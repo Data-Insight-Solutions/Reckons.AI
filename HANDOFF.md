@@ -3,6 +3,27 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-11-11 — Local deputy: first draft of F89.4.2 queue compaction (branch `agent/local-f89-4-2-ledger`, commit `003af82f`)
+
+**What was done:** `scripts/offline/queue-compact.ts` + its 9-test suite. By default REPORTS how many
+queue rows a reject verdict covers (matched by `rowId`, the app's own identity); `--write` moves exactly
+the reject-covered, unheld rows into a dated archive beside the queue (each archive line = the row's
+original index + verbatim text, so undo is the exact inverse); `--undo=<archive>` restores the queue byte
+for byte. A row covered by an accept or a defer never moves; an `ask` verdict covers nothing. Both
+`--queue` and `--journal` are required (no default paths). Rewrites go through `transactPendingFile`;
+the archive is written inside the queue's lock before the new queue content is returned. Wired into
+nothing — the brief says it is a first draft for an overseer. The earlier F89.4.2 commit on this branch
+(`657199d0`) is from another job and was left untouched.
+
+**Unverified by the deputy (an overseer should look):** the honest limit the script states itself — the
+double-undo guard is TEXTUAL, so a producer re-proposing a byte-identical row after the compaction makes
+the undo refuse (safe direction, but a real false refusal); the `--write` CLI branch is covered by test,
+not by a hand run (the sandbox declined the /tmp fixture write); nothing else in the repo has been asked
+to use this yet. Checks run here: `npx vitest run` 9/9 green, `npm run check` 0 errors 0 warnings
+(both 2026-11-11).
+
+**Matt decided:** nothing this session — the job was prescriptive; no product-shape choices were opened.
+
 ## 2026-11-10 (night) — START HERE: build wave merged into LOCAL dev; one batch PR open (Fable 5.2 + Sonnet overseers)
 
 **Local `dev` is AHEAD of `origin/dev`.** It equals branch `integration/2026-11-10` (PR #610, base dev, NOT merged
