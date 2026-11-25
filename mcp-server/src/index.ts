@@ -32,6 +32,7 @@ import { validateToolArgs } from './validate-args.js';
 import { appendPendingRows } from './pending-file.js';
 import { defaultCtx, jobEnqueue, jobLanes, jobList, jobStatus } from './local-jobs.js';
 import { routeLanes } from './review-lane.js';
+import { cadGenerate, contentCtx } from './content-tools.js';
 
 /**
  * Core usage instructions returned on `initialize` — MCP clients inject these
@@ -457,6 +458,19 @@ const TOOLS = [
         ...KB_PARAM
       },
       required: ['entity']
+    }
+  },
+  {
+    name: 'cad_generate',
+    description: 'F299: build a 3D part from a part-spec entity (p:part-kind "bracket" or "enclosure" + named numeric p:param-* values) through the build123d chain — STEP + STL, then the headless Blender stage (turntable frames + GLB) — and return the file paths, the measured bounding box and volume, and the receipt. Needs the optional local tools (build123d venv and Blender); on failure the reply names the stage that failed (spec, environment, build or blender).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        spec: { type: 'string', description: 'The part spec entity — its IRI or a name/slug to resolve' },
+        out: { type: 'string', description: 'Optional output directory (default: $XDG_STATE_HOME/reckons/cad/<name>-<hash>)' },
+        ...KB_PARAM
+      },
+      required: ['spec']
     }
   }
 ];
@@ -1780,6 +1794,11 @@ rl.on('line', (line) => {
           case 'kb_job_enqueue': { const r = jobEnqueue(defaultCtx(), toolArgs as { name?: string; args?: string[] }); respond(id ?? null, { content: [{ type: 'text', text: r.text }], ...(r.ok ? {} : { isError: true }) }); break; }
           case 'kb_job_status': respond(id ?? null, { content: [{ type: 'text', text: jobStatus(defaultCtx(), toolArgs as { id?: string; name?: string }) }] }); break;
           case 'kb_entity_markdown': respond(id ?? null, handleKbEntityMarkdown(toolArgs as { entity: string; kb?: string })); break;
+          case 'cad_generate': {
+            const r = cadGenerate(contentCtx(), kb, toolArgs as { spec: string; out?: string; kb?: string });
+            respond(id ?? null, { content: [{ type: 'text', text: r.text }], ...(r.ok ? {} : { isError: true }) });
+            break;
+          }
           default:
             respondError(id ?? null, -32601, `Unknown tool: ${toolName}`);
             return;
