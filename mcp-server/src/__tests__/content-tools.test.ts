@@ -4,14 +4,21 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unwatchFile, 
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { MultiKBReader } from '../kb-reader.js';
-import { cadGenerate, specFromTriples, type ContentCtx } from '../content-tools.js';
+import { blenderRender, cadGenerate, specFromTriples, type ContentCtx } from '../content-tools.js';
 
 let dir: string;
 let kb: MultiKBReader;
 /** Repository root holding scripts/ — this test lives in mcp-server/src/__tests__/, three levels down. */
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const ctx: ContentCtx = { root: REPO_ROOT };
+
+/** Optional local tools, checked once — the integration tests skip cleanly without them.
+ *  Never run a second Blender consumer while a suite is running; inside a suite the tests are
+ *  the only ones. */
+const hasCad = existsSync(process.env.CAD_PYTHON ?? path.join(process.env.XDG_DATA_HOME ?? path.join(os.homedir(), '.local/share'), 'reckons/venvs/cad/bin/python'));
+const hasBlender = (() => { try { execSync('command -v blender', { stdio: 'ignore' }); return true; } catch { return existsSync('/snap/bin/blender') || existsSync('/usr/bin/blender'); } })();
 
 const TTL = `@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
@@ -90,11 +97,6 @@ describe('cad_generate', () => {
     expect(r.text).toContain('stage spec');
   });
 
-  // The full chain needs BOTH optional local tools (build123d venv and headless Blender).
-  // Never run these alongside another Blender consumer — this suite is their only user here.
-  const hasCad = existsSync(process.env.CAD_PYTHON ?? path.join(process.env.XDG_DATA_HOME ?? path.join(os.homedir(), '.local/share'), 'reckons/venvs/cad/bin/python'));
-  const hasBlender = (() => { try { execSync('command -v blender', { stdio: 'ignore' }); return true; } catch { return existsSync('/snap/bin/blender') || existsSync('/usr/bin/blender'); } })();
-
   describe.skipIf(!(hasCad && hasBlender))('full chain (needs the build123d venv and Blender)', { timeout: 600_000 }, () => {
     it('builds the bracket to STEP + STL + GLB and reports the measured box', () => {
       const out = path.join(dir, 'built');
@@ -108,6 +110,53 @@ describe('cad_generate', () => {
       const receipt = JSON.parse(readFileSync(path.join(out, 'cad-receipt.json'), 'utf8'));
       expect(receipt.bboxMm).toEqual({ x: 60, y: 35, z: 40 });
       expect(receipt.blender.frames.length).toBe(4);
+    });
+  });
+});
+
+describe('blender_render', () => {
+  it('refuses a path that has no file — no tools needed to know', () => {
+    const r = blenderRender(ctx, { glb: path.join(dir, 'nope.glb') });
+    expect(r.ok).toBe(false);
+    expect(r.text).toContain('no file at');
+  });
+
+  it('refuses a resolution that is not a number, naming what it expects', () => {
+    const glb = path.join(dir, 'dummy.glb');
+    writeFileSync(glb, 'a file, so the path check passes and the parameter check is what fires');
+    const r = blenderRender(ctx, { glb, resolution: -3 });
+    expect(r.ok).toBe(false);
+    expect(r.text).toContain('between 64 and 4096');
+  });
+
+  describe.skipIf(!hasBlender)('full render (needs headless Blender)', { timeout: 300_000 }, () => {
+    it('renders a small GLB, passes the black-frame guard, and writes a receipt that hashes the real files', () => {
+      const d = path.join(dir, 'tiny');
+      mkdirSync(d, { recursive: true });
+      // A tiny GLB first — the very CLI the tool drives, exporting one cube.
+      const sceneFile = path.join(d, 'scene.json');
+      writeFileSync(sceneFile, JSON.stringify({ objects: [{ shape: 'cube', color: [0.8, 0.3, 0.2] }], resolution: [160, 160], samples: 16 }));
+      const glb = path.join(d, 'cube.glb');
+      execSync(`npx tsx "${path.join(REPO_ROOT, 'scripts', 'content', 'blender-render.ts')}" --scene "${sceneFile}" --out "${glb}" --format glb`, { cwd: REPO_ROOT, encoding: 'utf8', timeout: 240_000, stdio: 'pipe' });
+
+      const out = path.join(d, 'render.png');
+      const r = blenderRender(ctx, { glb, resolution: 240, azimuth_deg: 60, elevation_deg: 20, out });
+      expect(r.ok, r.text).toBe(true);
+      expect(existsSync(out)).toBe(true);
+
+      const receiptPath = path.join(d, 'render-receipt.json');
+      expect(existsSync(receiptPath)).toBe(true);
+      const receipt = JSON.parse(readFileSync(receiptPath, 'utf8'));
+      expect(receipt.origin).toBe('rendered from model file');
+      expect(receipt.camera).toEqual({ azimuth_deg: 60, elevation_deg: 20, distance_factor: 2.0 });
+      expect(receipt.resolution).toEqual([240, 240]);
+      expect(receipt.check.ok).toBe(true);
+      expect(String(receipt.tools.blender)).toMatch(/Blender/);
+      const sha = (f: string) => createHash('sha256').update(readFileSync(f)).digest('hex');
+      expect(receipt.input.sha256).toBe(sha(glb));
+      expect(receipt.output.sha256).toBe(sha(out));
+      expect(r.text).toContain(out);
+      expect(r.text).toContain('receipt');
     });
   });
 });

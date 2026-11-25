@@ -1,5 +1,6 @@
 /**
- * Content tools — F299.4 (kb:cad-creation, clause "the same as a tool"): cad_generate.
+ * Content tools — F299.4 (kb:cad-creation, clause "the same as a tool") and kb:blender-mcp
+ * Phase 1: cad_generate, blender_render.
  *
  * The MCP server is a standalone package (tsconfig rootDir: src), so it CANNOT import the
  * build chain in scripts/. It drives it the same way local-jobs.ts drives the defined jobs —
@@ -10,7 +11,8 @@
  * the result — or the stage that failed, which the chain's --json mode names.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { MultiKBReader, Triple } from './kb-reader.js';
@@ -132,5 +134,114 @@ export function cadGenerate(ctx: ContentCtx, kb: MultiKBReader, params: { spec: 
   if (receipt.tools) lines.push(`- tools  build123d ${receipt.tools.build123d}, OCP ${receipt.tools.ocp}, Python ${receipt.tools.python}${receipt.tools.blender ? `, ${receipt.tools.blender}` : ''}`);
   if (Array.isArray(receipt.blender?.frames)) lines.push(`- shows  ${receipt.blender!.frames.length} turntable frames + GLB in ${outDir}`);
   lines.push(`- receipt ${path.join(outDir, 'cad-receipt.json')}`);
+  return { ok: true, text: lines.join('\n') };
+}
+
+/** A caller-supplied number outside the range the renderer can honour is a mistake — say so,
+ *  do not guess a nearby value (the reply is read by an agent that would act on a silent fix). */
+function inRange(name: string, v: number, lo: number, hi: number): number {
+  if (!Number.isFinite(v) || v < lo || v > hi) throw new Error(`${name} must be a number between ${lo} and ${hi}, got ${v}`);
+  return v;
+}
+
+export interface BlenderRenderParams {
+  glb: string;
+  resolution?: number;
+  azimuth_deg?: number;
+  elevation_deg?: number;
+  distance_factor?: number;
+  out?: string;
+}
+
+/**
+ * blender_render: a GLB model in, a verified PNG + render-receipt.json out (kb:blender-mcp
+ * Phase 1). Blender is the RENDER stage only — the geometry is whatever the file contains.
+ * Drives the same one-line --json contract as cad_generate drives on the CAD chain; the black-
+ * frame guard inside decides whether the image is an image. Failure names the stage:
+ * "environment" (no Blender), "render" (Blender itself), or the acceptance check's reason.
+ */
+export function blenderRender(ctx: ContentCtx, params: BlenderRenderParams): ContentToolResult {
+  const glb = path.resolve(params.glb);
+  if (!existsSync(glb)) {
+    return { ok: false, text: `blender_render: no file at ${glb} — pass the .glb to render (cad_generate produces one)` };
+  }
+
+  let resolution: number;
+  let camera: { azimuth_deg: number; elevation_deg: number; distance_factor: number };
+  try {
+    resolution = Math.round(inRange('resolution', params.resolution ?? 800, 64, 4096));
+    camera = {
+      azimuth_deg: inRange('azimuth_deg', params.azimuth_deg ?? 45, -360, 360),
+      elevation_deg: inRange('elevation_deg', params.elevation_deg ?? 25, -85, 85),
+      distance_factor: inRange('distance_factor', params.distance_factor ?? 2.0, 0.5, 50),
+    };
+  } catch (e) {
+    return { ok: false, text: `blender_render: ${(e as Error).message}` };
+  }
+
+  const out = path.resolve(params.out ?? path.join(path.dirname(glb), 'render.png'));
+  const scene = {
+    objects: [{ shape: 'glb', glb }],
+    resolution: [resolution, resolution],
+    samples: 24,
+    background: [0.12, 0.13, 0.16],
+    autoFrame: camera,
+  };
+
+  const work = mkdtempSync(path.join(os.tmpdir(), 'reckons-render-'));
+  const sceneFile = path.join(work, 'scene.json');
+  writeFileSync(sceneFile, JSON.stringify(scene));
+
+  let stdout = '';
+  try {
+    stdout = execFileSync(
+      'npx',
+      ['tsx', path.join(ctx.root, 'scripts', 'content', 'blender-render.ts'), '--scene', sceneFile, '--out', out, '--json'],
+      { cwd: ctx.root, encoding: 'utf8', timeout: 10 * 60 * 1000, stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+  } catch (e) {
+    const err = e as { stdout?: string | Buffer; stderr?: string | Buffer; code?: string | number; message?: string };
+    const j = lastJsonLine(String(err?.stdout ?? ''));
+    if (j && j.ok === false) return { ok: false, text: `blender_render failed at stage ${String(j.stage)}: ${String(j.error)}` };
+    if (err?.code === 'ENOENT') return { ok: false, text: 'blender_render: npx/tsx is not reachable, so Blender could not be started' };
+    const detail = String(err?.stderr ?? '').trim().split('\n').slice(-3).join(' | ');
+    return { ok: false, text: `blender_render failed before it reported a stage: ${detail || err?.message || 'unknown error'}` };
+  }
+
+  const j = lastJsonLine(stdout);
+  if (!j || j.ok !== true) {
+    const check = j?.check as { reason?: string } | undefined;
+    return { ok: false, text: `blender_render: the render failed the acceptance check — ${check?.reason ?? 'no result line'} (last output: ${stdout.trim().slice(-400) || '(none)'})` };
+  }
+
+  // The receipt: proof this image IS a render of this model — the input's hash, the output's
+  // hash, the camera used, the guard's verdict, the Blender version. Same shape of promise as
+  // cad-receipt.json, without the CAD kernel's part of it.
+  const sha = (f: string) => createHash('sha256').update(readFileSync(f)).digest('hex');
+  const check = j.check as { ok: boolean; reason?: string; variation?: number };
+  const receipt = {
+    schema: 1,
+    origin: 'rendered from model file',
+    input: { name: path.basename(glb), path: glb, sha256: sha(glb), bytes: statSync(glb).size },
+    output: { name: path.basename(out), path: out, sha256: sha(out), bytes: statSync(out).size },
+    resolution: [resolution, resolution],
+    camera,
+    check: { ok: check.ok, reason: check.reason, variation: check.variation },
+    blenderExit: j.blenderExit,
+    tools: { blender: String(j.blender ?? 'unknown') },
+    renderedAt: new Date().toISOString(),
+  };
+  mkdirSync(path.dirname(out), { recursive: true });
+  const receiptPath = path.join(path.dirname(out), 'render-receipt.json');
+  writeFileSync(receiptPath, JSON.stringify(receipt, null, 2) + '\n');
+
+  const lines = [
+    `Rendered ${path.basename(glb)} → ${out}`,
+    `- image   ${receipt.output.bytes} bytes, sha256 ${receipt.output.sha256.slice(0, 12)}…`,
+    `- input   ${receipt.input.bytes} bytes, sha256 ${receipt.input.sha256.slice(0, 12)}…`,
+    `- camera  azimuth ${camera.azimuth_deg}°, elevation ${camera.elevation_deg}°, ${resolution}×${resolution}${typeof check.variation === 'number' ? `, ${(check.variation * 100).toFixed(0)}% of pixels vary` : ''}`,
+    `- blender ${receipt.tools.blender}`,
+    `- receipt ${receiptPath}`,
+  ];
   return { ok: true, text: lines.join('\n') };
 }
