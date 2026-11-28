@@ -199,7 +199,18 @@ test('background props materialize on a default tap cast; the chest opens once a
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
   await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 40, y: y - 70, id: 1 }] });
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.locator('.background-prop[data-object-id="room-plant"]')).toHaveCount(1);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.getByRole('status').first()).toContainText('Alohomora opens a chest or a door');
+  await expect(page.locator('.background-prop[data-object-id="room-plant"]')).toHaveCount(1);
+  await menu(page); await page.getByLabel('Ready spell', { exact: true }).selectOption('wingardium-leviosa');
+  await page.getByRole('button', { name: 'Close panel', exact: true }).click();
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expect(page.locator('.background-prop[data-object-id="room-plant"]')).toHaveCount(0);
+  await menu(page); await page.getByLabel('Ready spell', { exact: true }).selectOption('alohomora');
+  await page.getByRole('button', { name: 'Close panel', exact: true }).click();
   const door = (await page.locator('.background-prop[data-object-id="room-door"]').boundingBox())!;
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: door.x + door.width / 2, y: door.y + door.height / 2, id: 1 }] });
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });

@@ -66,7 +66,7 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   host.appendChild(backdrop);
   if (backgroundData) { backdrop.src = backgroundData; backdrop.dataset.artwork = 'bundled-image'; }
   else backdrop.dataset.artwork = 'procedural-fallback';
-  // Dormant props are flat image layers. Only casting/dragging creates their visible, solid body.
+  // Dormant props are flat image layers. A successful spell creates their visible, solid body.
   const stillLayer = document.createElement('div'); stillLayer.className = 'background-props';
   stillLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none';
   stillLayer.setAttribute('aria-hidden', 'true'); host.appendChild(stillLayer);
@@ -572,13 +572,13 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   function cast(spell: Spell): boolean {
     if (!playing || paused || !['supported', 'demo-recorded'].includes(spell.status)) return false;
     const target = selected ? objects.get(selected) : undefined;
-    // Merely choosing a dormant background item never outlines or turns it into geometry.
-    // A cast or a drag is the point at which that same address becomes a solid 3D body.
-    if (target) materialize(target);
     const origin = target?.mesh.position.clone() ?? vec3(0, 3, 0);
     const popsBubble = target?.kind === 'bubble';
     if (popsBubble) remove(target!, 'magic');
     else if (!effects[spell.effect]?.(target)) return false;
+    // Selection, dragging and failed spells leave scenery dormant. Reset/removal may replace
+    // the addressed body, so only materialize the same still-live object after a successful cast.
+    if (target && objects.get(target.id) === target) materialize(target);
     magicVisual(popsBubble ? 'disintegrate' : spell.effect, origin, spell.color);
     options.onCast(popsBubble ? { ...spell, effect: 'disintegrate', description: 'The bubble popped.' } : spell); publish(); return true;
   }
@@ -645,7 +645,9 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     if (!drag || drag.pointer !== event.pointerId || paused || !playing) return;
     if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return;
     const target = objects.get(drag.id); if (!target) return;
-    drag.moved = true; target.environmental = false; materialize(target);
+    drag.moved = true;
+    if (!target.materialized) return;
+    target.environmental = false;
     target.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
     aimRay(event);
     const point = raycaster.ray.intersectPlane(drag.plane, new THREE.Vector3());

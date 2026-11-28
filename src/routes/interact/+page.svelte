@@ -290,7 +290,7 @@
           <button class="charge" onpointerdown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); engine?.charge(true); }} onkeydown={(event) => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); engine?.charge(true); } }} onkeyup={() => engine?.charge(false)} aria-label="Charge spell power">Power <meter min="0" max="1" value={view?.power ?? 0.5}></meter></button>
           {#if mic === 'on'}<meter aria-label="Local microphone energy" min="0" max="1" value={energy}></meter>{/if}
         </div>
-        <p class="muted">Pick a spell to resume and cast at the selected object. Dragging always moves an object.</p>
+        <p class="muted">Pick a spell to resume and cast at the selected object. Cast on scenery to bring it into play, then drag it to move it.</p>
         <div class="chips" aria-label="Cast a spell">
           {#each available as spell (spell.id)}<button class:chosen={highlighted === spell.id} style={`--spell-color:${spell.color}`} onclick={() => quickCast(spell)} disabled={settings.spellLock && highlighted !== spell.id} title={settings.spellHints ? spell.description : undefined}><SpellGlyph glyph={spell.glyph} /><span>{spell.incantation}</span></button>{/each}
         </div>

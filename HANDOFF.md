@@ -7,7 +7,8 @@ the graph holds what was decided.
 
 Implementation: **feat/spell-canvas-draft**, worktree `../tripleNotes-spell-canvas-draft`
 (alias `.claude/worktrees/spell-canvas-draft`), based on `origin/dev` **577d4426**.
-Earlier checkpoints: **d144d27e** (original draft), **d1b62cd0** (v3). This is **F314 / 24 spells**.
+Earlier checkpoints: **d144d27e** (original draft), **d1b62cd0** (v3), **0091e151** (v4 core).
+The current follow-up requires successful spells before scenery materializes. **F314 / 24 spells**.
 Delivery remains **local only: no push, PR, merge or deployment**. Use
 **http://localhost:5190/interact** for the production preview, or `http://localhost:5189/interact`
 for the live development server. `/spells` redirects.
@@ -21,9 +22,10 @@ Implemented in v4:
   fallback) and releases one addressable, solid star. Repeated unlocking does not duplicate it.
 - **Doors lead onward.** Their own `urn:reckons:leap` attributes link Study → Workshop → Grove →
   Study. After the hinge opens, existing stable-id navigation enters that destination.
-- **Background props rest as flat images.** A spell or drag materializes the same addressed
+- **Background props rest as flat images.** A successful spell materializes the same addressed
   object as visible solid geometry and removes its still image. Choosing it in the target list
-  alone does not materialize it or draw an outline. Global effects can wake all affected props.
+  alone does not materialize it or draw an outline. Dragging or an inapplicable spell leaves it
+  dormant. After a successful spell, it can be dragged. Global effects can wake affected props.
 - **Full-viewport image layout.** The backdrop reaches every edge above the actual footer in
   desktop, portrait and landscape. Reviewed `background-image` assets can replace the fallback.
   The current image caches the previous procedural scenery; it is NOT new detailed artwork.
@@ -43,13 +45,15 @@ request complete. The previous default-casting-mode question HAS been answered: 
 
 Validation on **2026-11-28**:
 - Full Vitest **460 files / 5,817 passed / 18 todo** (106 s); focused generation/game checks
-  **9 files / 139 passed**. After the final welcome-copy adjustment, **7 files / 64 passed**.
+  **9 files / 139 passed**. After the final copy and spell-only correction, **7 files / 64 passed**.
 - Full production-browser suite **9/9 passed**, zero page errors/external requests. Includes
-  existing lessons/outcomes/settings/lock, chest contents, latent-prop touch dragging, automatic
+  existing lessons/outcomes/settings/lock, chest contents, spell-gated background props and touch casting, automatic
   door leap, exact image/footer coverage and off-preference persistence. Final welcome-copy
-  follow-up: **2/2 passed** against the refreshed production build.
+  follow-up: **2/2 passed**. After enforcing spell-only materialization, the full browser suite
+  passed **9/9 again**, including failed-spell and dormant-drag checks.
 - Engine smoke: **all 24 effects**, dormant non-colliding props, solid Accio, one chest reward,
   unlocking, mouse/emulated-touch drag and tap casting passed; no page errors/external requests.
+  The final smoke also verifies that failed spells leave props dormant and reset restores them.
   Desktop, 390px portrait and 844px landscape were inspected; chest hinge visibly opens.
 - Svelte-check **0 errors / 0 warnings**; production build passed. Build guard **0 errors /
   3 existing ONNX size warnings**. Graph lint **0 errors / 15 existing warnings**, md-align
