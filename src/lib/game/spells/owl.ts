@@ -7,7 +7,7 @@ export type OwlEvent = { type: 'start' | 'next' } | { type: 'cast'; effect: stri
   | { type: 'result'; status: 'won' | 'lost' | 'alternate' };
 
 export function startOwl(): OwlState {
-  return { level: 1, phase: 'setup', message: 'Welcome to this space. Tap a balloon, then cast Wingardium Leviosa. Keep them aloft for 20 seconds. Chips work without a microphone.' };
+  return { level: 1, phase: 'setup', message: 'Welcome to this space. Keep the balloons aloft for 20 seconds with Wingardium Leviosa. Tap-to-cast starts on; drag to move an object. No microphone needed.' };
 }
 
 export function owlObjective(state: OwlState): ObjectiveKind {

@@ -11,6 +11,7 @@ export interface SceneSpec {
   name: SceneName; title: string; stableId: string; mood: 'moonlit' | 'ember' | 'forest';
   objective: ObjectiveKind; wall: string; floor: string; sky: string; light: string;
   environment: EnvironmentObject[];
+  background?: string;
   iri: string; width: number; depth: number; gravity: number; lightIntensity: number; intro: string; introIri: string;
 }
 export function readScene(name: SceneName, facts: readonly Fact[]): SceneSpec {
@@ -28,6 +29,7 @@ export function readScene(name: SceneName, facts: readonly Fact[]): SceneSpec {
   return { name, iri: subject!, title: facts.find(f => f.subject === subject && f.predicate.endsWith('#label'))?.object ?? name,
     stableId: facts.find(f => f.predicate === 'urn:reckons:meta/kbStableId')?.object ?? '',
     mood: mood as SceneSpec['mood'], objective: objective as ObjectiveKind,
+    background: /^assets\/environments\/spell-[a-z-]+\.webp$/.test(value('background-image')) ? value('background-image') : undefined,
     wall: color('wall-color'), floor: color('floor-color'), sky: color('sky-color'), light: color('light-color'), environment: readEnvironment(facts),
     width: number('scene-width', 14, 10, 20), depth: number('scene-depth', 16, 10, 24), gravity: number('gravity', 4.5, 1, 12), lightIntensity: number('light-intensity', 12, 1, 30),
     intro: story?.steps[0]?.content ?? '', introIri: story?.steps[0]?.iri ?? '' };

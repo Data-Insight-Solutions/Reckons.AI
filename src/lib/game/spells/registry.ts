@@ -89,7 +89,10 @@ export const OBJECTS = {
 } as const;
 export type ObjectKind = keyof typeof OBJECTS;
 
-export interface EnvironmentObject { id: string; iri: string; kind: ObjectKind; position: [number, number, number]; model?: string; scale: number }
+export interface EnvironmentObject {
+  id: string; iri: string; kind: ObjectKind; position: [number, number, number]; model?: string; scale: number;
+  destination?: string; contents?: { iri: string; kind: ObjectKind };
+}
 /** Addressable solid props come from the scene space, ready for Accio and future object-conjuring games. */
 export function readEnvironment(facts: readonly Fact[]): EnvironmentObject[] {
   return facts.filter(f => f.predicate === PREDICATE + 'object-id').map(f => {
@@ -102,7 +105,12 @@ export function readEnvironment(facts: readonly Fact[]): EnvironmentObject[] {
     const model = facts.find(v => v.subject === f.subject && v.predicate === 'urn:kbase:asset/model')?.object;
     const scale = Number(value('object-scale') || 1);
     if (!Number.isFinite(scale) || scale < 0.3 || scale > 2) throw new Error(`Invalid object scale: ${f.object}`);
+    const destination = facts.find(v => v.subject === f.subject && v.predicate === 'urn:reckons:leap')?.object;
+    const contentsIri = facts.find(v => v.subject === f.subject && v.predicate === PREDICATE + 'contains' && v.objectType === 'iri')?.object;
+    const contentsKind = facts.find(v => v.subject === contentsIri && v.predicate === PREDICATE + 'object-kind')?.object;
     return { id: f.object, iri: f.subject, kind: kind as ObjectKind, position: position as [number, number, number], scale,
+      destination: destination && /^[a-f0-9-]{36}$/i.test(destination) ? destination : undefined,
+      contents: contentsIri && contentsKind && Object.hasOwn(OBJECTS, contentsKind) ? { iri: contentsIri, kind: contentsKind as ObjectKind } : undefined,
       model: model && /^assets\/models\/spell-[a-z]+\.glb$/.test(model) ? model : undefined };
   });
 }

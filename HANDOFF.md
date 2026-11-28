@@ -3,7 +3,72 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
-## 2026-11-28 — Spell Canvas v3 implemented locally; device review is next
+## 2026-11-28 — CURRENT: Spell Canvas v4 interaction fixes; detailed artwork still pending
+
+Implementation: **feat/spell-canvas-draft**, worktree `../tripleNotes-spell-canvas-draft`
+(alias `.claude/worktrees/spell-canvas-draft`), based on `origin/dev` **577d4426**.
+Earlier checkpoints: **d144d27e** (original draft), **d1b62cd0** (v3). This is **F314 / 24 spells**.
+Delivery remains **local only: no push, PR, merge or deployment**. Use
+**http://localhost:5190/interact** for the production preview, or `http://localhost:5189/interact`
+for the live development server. `/spells` redirects.
+
+Implemented in v4:
+- **Tap-to-cast defaults on.** Pristine old graph defaults migrate; the old localStorage fallback
+  migrates to `reckons.spells.v2`. Explicit JSON imports and authored graph values still win.
+  Subsequent off choices survive reload. New settings writes are refined facts. Welcome copy no
+  longer instructs a separate Cast press for the default mode.
+- **Chests open.** Alohomora animates the Kenney model's existing lid hinge (with a procedural
+  fallback) and releases one addressable, solid star. Repeated unlocking does not duplicate it.
+- **Doors lead onward.** Their own `urn:reckons:leap` attributes link Study → Workshop → Grove →
+  Study. After the hinge opens, existing stable-id navigation enters that destination.
+- **Background props rest as flat images.** A spell or drag materializes the same addressed
+  object as visible solid geometry and removes its still image. Choosing it in the target list
+  alone does not materialize it or draw an outline. Global effects can wake all affected props.
+- **Full-viewport image layout.** The backdrop reaches every edge above the actual footer in
+  desktop, portrait and landscape. Reviewed `background-image` assets can replace the fallback.
+  The current image caches the previous procedural scenery; it is NOT new detailed artwork.
+  Static prop captures happen once per model/scale per visit, not on each animation frame.
+- The existing backdrop job now proposes three **1536 × 1024** images, with room-specific prompts,
+  empty foregrounds and no baked-in interactive chests/doors. Image stage only. Optional bounded
+  dimensions were added to the shared generation runner; its normal 768-square default is unchanged.
+  The actual-game demo job now handles the paused target picker and demonstrates chest opening.
+
+**NOT DONE: the requested detailed artwork.** Existing job **dfa7bfc4** remains queued behind
+Matt's manual pause. The original asset brief requires local queued generation, not inline
+creation; no override has been confirmed. Do not resume the worker, duplicate the job, invent
+asset paths, or claim the old scenery is newly generated high-detail art. The image-generation
+choice is pending. Other existing queued jobs: **5e48de2f** object assets and **75241d9f** demos.
+No generation or demo capture was run. This remaining work prevents calling the whole visual
+request complete. The previous default-casting-mode question HAS been answered: on by default.
+
+Validation on **2026-11-28**:
+- Full Vitest **460 files / 5,817 passed / 18 todo** (106 s); focused generation/game checks
+  **9 files / 139 passed**. After the final welcome-copy adjustment, **7 files / 64 passed**.
+- Full production-browser suite **9/9 passed**, zero page errors/external requests. Includes
+  existing lessons/outcomes/settings/lock, chest contents, latent-prop touch dragging, automatic
+  door leap, exact image/footer coverage and off-preference persistence. Final welcome-copy
+  follow-up: **2/2 passed** against the refreshed production build.
+- Engine smoke: **all 24 effects**, dormant non-colliding props, solid Accio, one chest reward,
+  unlocking, mouse/emulated-touch drag and tap casting passed; no page errors/external requests.
+  Desktop, 390px portrait and 844px landscape were inspected; chest hinge visibly opens.
+- Svelte-check **0 errors / 0 warnings**; production build passed. Build guard **0 errors /
+  3 existing ONNX size warnings**. Graph lint **0 errors / 15 existing warnings**, md-align
+  **231 aligned**, blocking script checks **9/9 passed** without changing terminology baselines.
+  Session startup sweep: **51/59 clean**; advisory findings remain outside this task.
+- Required `visual:local` on a COPY of real data (`/kb,/interact`): **zero page errors**. Four
+  ReadPixels GPU-stall warnings during bitmap capture on `/interact`; `/kb` had zero app console
+  warnings/errors and two harness messages. Scratch copy deleted. Private evidence is outside Git.
+- Snapshot comparison against the v3 snapshot: **0.60 → 0.70**. This is the existing alignment
+  heuristic, not a lifecycle promotion or evidence that the missing artwork exists.
+
+**Still FAILED / UNVERIFIED:** the previously recorded cold offline reload failure remains
+unfixed (app-wide service-worker registration is absent). Loaded-game offline casting worked
+in v3; this revision does not claim cold startup. Physical iPhone/iPad Safari, real microphone
+permission/calibration and device performance remain unverified. The microphone measures energy,
+not incantations. The yard/house hub, achievements, mysteries, difficulty ramp, Whisper, gestures,
+scans, scene conjurer, Godot/output integration and Threlte migration remain deferred.
+
+## Historical — 2026-11-28 — Spell Canvas v3 implemented locally; device review is next
 
 Active branch: `feat/spell-canvas-draft`, worktree `../tripleNotes-spell-canvas-draft`
 (alias `.claude/worktrees/spell-canvas-draft`), based on `origin/dev` 577d4426.

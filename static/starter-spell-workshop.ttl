@@ -26,7 +26,7 @@ kb:spell-workshop kpred:has-part kb:spell-workshop-book .
 kb:spell-workshop-lantern rdf:type ktype:Concept ; rdfs:label "Workshop lantern" ; kpred:object-id "workshop-lantern" ; kpred:object-kind "lantern" ; kpred:position "2.5 2.95 -2.7" ; kpred:description "A solid selectable lantern in this scene. Accio summons this same object into reach." .
 kb:spell-workshop kpred:has-part kb:spell-workshop-lantern .
 
-kb:spell-workshop-door rdf:type ktype:Concept ; rdfs:label "Workshop door" ; kpred:object-id "workshop-door" ; kpred:object-kind "door" ; kpred:position "-3.15 1.3 -2.7" ; kpred:description "A solid selectable door in this scene. Alohomora unlocks this door." .
+kb:spell-workshop-door rdf:type ktype:Concept ; rdfs:label "Workshop door" ; kpred:object-id "workshop-door" ; kpred:object-kind "door" ; kpred:position "-3.15 1.3 -2.7" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000004" ; kpred:description "Alohomora opens this door and leads into the Glass Grove." .
 kb:spell-workshop kpred:has-part kb:spell-workshop-door .
 
 @prefix story: <urn:reckons:story/> .
@@ -38,6 +38,8 @@ kb:spell-workshop-barrel rdf:type ktype:Concept ; rdfs:label "Workshop barrel" ;
 kb:spell-workshop kpred:has-part kb:spell-workshop-barrel .
 kb:spell-workshop-chest rdf:type ktype:Concept ; rdfs:label "Workshop chest" ; kpred:object-id "workshop-chest" ; kpred:object-kind "chest" ; kpred:position "2.8 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-chest.glb" ; kpred:description "A solid selectable chest. Position and size are editable attributes; Accio summons it into reach." .
 kb:spell-workshop kpred:has-part kb:spell-workshop-chest .
+kb:spell-workshop-chest kpred:contains kb:spell-workshop-treasure .
+kb:spell-workshop-treasure rdf:type ktype:Concept ; rdfs:label "A star from the workshop chest" ; kpred:object-kind "star" ; kpred:description "Alohomora opens the chest and releases this star. It can be selected, dragged and enchanted." .
 story:spell-workshop-story rdf:type story:Story ; rdfs:label "Workshop story" ; story:description "A short guide to exploring this game space." ; story:autoplay "false" ; story:pace "12" .
 story:spell-workshop-welcome rdf:type story:Step ; story:partOf story:spell-workshop-story ; story:order 1 ; story:title "Catch the delivery." ; story:content "Only boxes fall in this space. Break one, or hold one up for five seconds. Five missed boxes ends the round." ; story:highlight kb:spell-workshop .
 story:spell-workshop-explore rdf:type story:Step ; story:partOf story:spell-workshop-story ; story:order 2 ; story:title "Make it your own" ; story:content "Explore the solid objects. Use Edit space to change positions, dimensions, colours, gravity and this welcome story; every edit is an ordinary graph attribute." ; story:highlight kb:spell-workshop-potion, kb:spell-workshop-book .

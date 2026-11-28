@@ -94,7 +94,7 @@ kb:spell-stupefy rdf:type ktype:Concept ;
 kb:spell-alohomora rdf:type ktype:Concept ;
     rdfs:label "Alohomora" ; kpred:spell-id "alohomora" ;
     kpred:incantation "Alohomora" ; kpred:effect "unlock" ; kpred:glyph "unlock" ;
-    kpred:description "Unlock the space door and swing it open." ; kpred:canonical true ;
+    kpred:description "Open a chest to reveal its treasure, or a door to enter the next space." ; kpred:canonical true ;
     kpred:spell-status "supported" ; kpred:representation "procedural:unlock" ;
     kpred:color "#f6c481" ; kpred:order 7 ;
     kpred:alias "alohamora", "unlock" ;
@@ -274,7 +274,7 @@ kb:spell-alarte-ascendare rdf:type ktype:Concept ;
     kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
     kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ; kpred:demo-job kb:spell-demo-job .
 
-kb:spell-room-settings kpred:spell-lock false ; kpred:click-to-cast false .
+kb:spell-room-settings kpred:spell-lock false ; kpred:click-to-cast true .
 
 kb:spell-lapifors kpred:honest-note "Lapifors is Matt's corrected bunny incantation (2026-11-28). Canonical false is retained pending published-source verification; its crafted effect is transfigure:rabbit." .
 

@@ -6,15 +6,18 @@ const settings = new Set(settingsFacts({ ...DEFAULT_SETTINGS }).map(f => `${f.su
 const same = (a: Statement, b: Statement) => a.o.kind === b.o.kind && a.o.value === b.o.value;
 
 /** Upgrade bundled defaults, preserving edited, refined, rejected and externally sourced facts.
- * Settings are always the person's values, even when they still equal the original defaults. */
+ * Only the never-edited opt-in casting default migrates; authored preferences stay authoritative. */
 export function presetChanges(current: readonly Statement[], bundled: readonly Statement[], sourceId: string) {
   const supersede: string[] = [], add: Statement[] = [];
   const pristine = (s: Statement) => s.sourceId === sourceId && s.status === 'confirmed' && s.createdAt === s.updatedAt;
   const groups = new Map<string, Statement[]>();
   for (const row of bundled) groups.set(pair(row), [...(groups.get(pair(row)) ?? []), row]);
   for (const [key, desired] of groups) {
-    if (settings.has(key)) continue;
     const history = current.filter(s => pair(s) === key);
+    const castingDefault = key === 'urn:kbase:concept/spell-room-settings\nurn:kbase:predicate/click-to-cast'
+      && history.length === 1 && pristine(history[0]) && history[0].o.value === 'false'
+      && desired.length === 1 && desired[0].o.value === 'true';
+    if (settings.has(key) && !castingDefault) continue;
     const active = history.filter(s => !['superseded', 'rejected'].includes(s.status));
     if (history.some(s => s.status === 'rejected') || active.some(s => !pristine(s)) || history.length && !active.length) continue;
     if (active.length === desired.length && desired.every(s => active.some(a => same(a, s)))) continue;

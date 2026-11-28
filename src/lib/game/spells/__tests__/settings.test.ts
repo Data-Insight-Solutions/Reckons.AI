@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, exportSettings, importSettings, loadSettings, owlSettingsCommand, saveSettings, settingsFacts, settingsFromFacts, validateSettings } from '../settings';
+import { DEFAULT_SETTINGS, SETTINGS_KEY, exportSettings, importSettings, loadSettings, owlSettingsCommand, saveSettings, settingsFacts, settingsFromFacts, validateSettings } from '../settings';
 
 describe('settings', () => {
   it('round-trips a complete validated settings file', () => {
     const changed = { ...DEFAULT_SETTINGS, balloonCount: 8, owl: false };
     expect(importSettings(exportSettings(changed))).toEqual(changed);
+  });
+  it('enables tapping by default and migrates only the old local fallback', () => {
+    expect(DEFAULT_SETTINGS.clickToCast).toBe(true);
+    const values = new Map([['reckons.spells.v1', exportSettings({ ...DEFAULT_SETTINGS, clickToCast: false, balloonCount: 7 })]]);
+    const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+    expect(loadSettings(storage)).toEqual({ ...DEFAULT_SETTINGS, balloonCount: 7 });
+    saveSettings(storage, { ...DEFAULT_SETTINGS, clickToCast: false });
+    expect(values.has(SETTINGS_KEY)).toBe(true);
+    expect(loadSettings(storage).clickToCast).toBe(false);
+    expect(importSettings(values.get('reckons.spells.v1')!).clickToCast).toBe(false);
   });
   it.each(['{bad', 'null', '[]', '{"version":2,"settings":{}}', '{"version":1,"settings":{"balloonCount":8}}'])('rejects invalid import %s', json => {
     expect(() => importSettings(json)).toThrow();

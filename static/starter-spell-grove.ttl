@@ -26,7 +26,7 @@ kb:spell-grove kpred:has-part kb:spell-grove-book .
 kb:spell-grove-lantern rdf:type ktype:Concept ; rdfs:label "Grove lantern" ; kpred:object-id "grove-lantern" ; kpred:object-kind "lantern" ; kpred:position "2.5 2.95 -2.7" ; kpred:description "A solid selectable lantern in this scene. Accio summons this same object into reach." .
 kb:spell-grove kpred:has-part kb:spell-grove-lantern .
 
-kb:spell-grove-door rdf:type ktype:Concept ; rdfs:label "Grove door" ; kpred:object-id "grove-door" ; kpred:object-kind "door" ; kpred:position "-3.15 1.3 -2.7" ; kpred:description "A solid selectable door in this scene. Alohomora unlocks this door." .
+kb:spell-grove-door rdf:type ktype:Concept ; rdfs:label "Grove door" ; kpred:object-id "grove-door" ; kpred:object-kind "door" ; kpred:position "-3.15 1.3 -2.7" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000001" ; kpred:description "Alohomora opens this door and returns to the Moon Study." .
 kb:spell-grove kpred:has-part kb:spell-grove-door .
 
 @prefix story: <urn:reckons:story/> .

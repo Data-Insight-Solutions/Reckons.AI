@@ -12,6 +12,17 @@ it('gives the three lessons distinct persistent identities, backgrounds and obje
   expect(SCENES.grove.mood).toBe('forest');
   for (const scene of Object.values(SCENES)) expect(scene.stableId).toMatch(/^[a-f\d-]{36}$/);
 });
+it('links the physical doors around the three rooms and gives chests addressable contents', () => {
+  for (const [from, to] of [['room', 'workshop'], ['workshop', 'grove'], ['grove', 'room']] as const) {
+    expect(SCENES[from].environment.find(o => o.kind === 'door')?.destination).toBe(SCENES[to].stableId);
+  }
+  for (const name of ['room', 'workshop'] as const) {
+    const chest = SCENES[name].environment.find(o => o.kind === 'chest')!;
+    expect(chest.contents?.kind).toBe('star');
+    expect(chest.contents?.iri).toMatch(/^urn:kbase:concept\/spell-/);
+    expect(SCENES[name].environment.some(o => o.iri === chest.contents?.iri)).toBe(false);
+  }
+});
 
 it('reads the shared story vocabulary and round-trips authored space details', () => {
   const facts = turtleFacts(study), scene = readScene('room', facts);

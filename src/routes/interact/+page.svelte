@@ -74,6 +74,10 @@
           },
           onCast(spell) { owl = stepOwl(owl, { type: 'cast', effect: spell.effect }); notice = `${spell.incantation} · ${spell.description}`; },
           onTargetTap() { if (activeSpell) cast(activeSpell); },
+          onDoorEnter(destination) {
+            const next = (Object.keys(SCENES) as SceneName[]).find(name => SCENES[name].stableId === destination);
+            if (next) goScene(next); else notice = 'This door has no available destination. Edit its leap in the main editor.';
+          },
           onAssetWarning(text) { notice = text; },
         });
         if (cancelled) { game.dispose(); return; }
@@ -111,7 +115,8 @@
   function cast(spell: Spell) {
     if (settings.spellLock && spell.id !== highlighted) { notice = 'Unlock the ready spell to choose another.'; return; }
     highlighted = spell.id;
-    if (!engine?.cast(spell)) notice = panel ? 'Close the panel to cast.' : 'Tap an object first, then cast. Start a round if the space is waiting.';
+    if (!engine?.cast(spell)) notice = panel ? 'Close the panel to cast.' : spell.effect === 'unlock' && view?.selectedKind
+      ? 'Alohomora opens a chest or a door. Choose one to unlock it.' : 'Tap an object to cast the ready spell. Start a round if the space is waiting.';
   }
   async function toggleMode(key: 'spellLock' | 'clickToCast') {
     try { await applySettings({ ...settings, [key]: !settings[key] }); }
@@ -242,7 +247,7 @@
         <p class="eyebrow">{scene.title} · {owl.phase === 'sandbox' ? 'Free play' : `Lesson ${owl.level}`}</p>
         <h1>{owl.phase === 'sandbox' ? 'A little more magic.' : owl.level === 1 ? 'A little lift.' : owl.level === 2 ? 'Something is falling.' : 'What else could it be?'}</h1>
         <p>{owl.message}</p><button class="primary" onclick={() => begin()}>Enter space</button>
-        <small>Tap or drag an object. Open the spell menu to explore.</small>
+        <small>{settings.clickToCast ? 'Tap an object to cast. Drag to move it.' : 'Tap to select, then Cast. Drag to move it.'}</small>
       </section>
     {:else if owl.phase === 'complete' || ended}
       <section class="welcome ending" class:escape={view?.objective.status === 'alternate'} aria-label="Round ending">
@@ -327,7 +332,7 @@
         <div class="actions"><button class="primary" onclick={saveScene} disabled={saving}>Save and restart space</button><button onclick={() => visit(sceneName)}>Open full editor</button></div>
       {:else}
         <p>Select an object with a tap, drag, or keyboard.</p>
-        <div class="target-list">{#each view?.objects ?? [] as object, index (object.id)}<button data-object-id={object.id} onclick={() => { engine?.select(object.id); openPanel('quick'); }} aria-label={`Select ${object.kind} ${index + 1}`}>{object.kind}{object.environmental ? ' · in the space' : ` ${index + 1}`}</button>{/each}</div>
+        <div class="target-list">{#each view?.objects ?? [] as object, index (object.id)}<button data-object-id={object.id} data-materialized={object.materialized} data-opened={object.opened} onclick={() => { engine?.select(object.id); openPanel('quick'); }} aria-label={`Select ${object.kind} ${index + 1}`}>{object.kind}{object.opened ? ' · open' : !object.materialized ? ' · in the background' : ` ${index + 1}`}</button>{/each}</div>
       {/if}
       <p class="panel-notice" role="status">{notice}</p>
     </div>
@@ -335,8 +340,8 @@
 </main>
 
 <style>
-  .spell-canvas { position: relative; width: 100%; height: 100dvh; overflow: hidden; background: var(--bg); color: var(--ink); touch-action: manipulation; isolation: isolate; }
-  .space-view { position: absolute; inset: 0 0 5.5rem; }.space-view :global(canvas) { display: block; width: 100%; height: 100%; }
+  .spell-canvas { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; width: 100%; height: 100dvh; overflow: hidden; background: var(--bg); color: var(--ink); touch-action: manipulation; isolation: isolate; }
+  .space-view { position: relative; grid-row: 1; min-height: 0; overflow: hidden; isolation: isolate; }
   button, input, select, a { touch-action: manipulation; }button { min-height: 44px; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: .875rem var(--font-body); cursor: pointer; }
   button:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-2); }button:disabled { opacity: .4; cursor: default; }button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700; }button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
@@ -349,7 +354,7 @@
   .welcome { position: absolute; z-index: 30; top: 46%; left: 50%; transform: translate(-50%, -50%); width: min(29rem, calc(100% - 2rem)); box-sizing: border-box; padding: 2rem; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); background: color-mix(in srgb, var(--surface) 96%, transparent); border-radius: 24px; text-align: center; box-shadow: 0 24px 80px #0008; max-height: calc(100dvh - 13rem); overflow-y: auto; }
   .welcome h1 { font: 2.4rem/1.1 var(--font-display); margin: .8rem 0; }.welcome p { color: var(--ink-2); line-height: 1.55; }.welcome button { margin: .3rem; }.welcome small { display: block; font-size: .75rem; color: var(--ink-2); margin-top: 1rem; }.escape { background: radial-gradient(ellipse at top, #284b3a, var(--surface)); }
   .target-button { position: absolute; z-index: 20; bottom: calc(6.5rem + env(safe-area-inset-bottom)); left: max(1rem, env(safe-area-inset-left)); display: flex; gap: .8rem; align-items: center; background: color-mix(in srgb, var(--surface) 85%, transparent); }
-  .spell-deck { position: absolute; z-index: 25; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: .65rem; padding: .8rem max(1rem, env(safe-area-inset-right)) calc(.8rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); background: color-mix(in srgb, var(--surface) 96%, transparent); border-top: 1px solid var(--line); }
+  .spell-deck { position: relative; grid-row: 2; z-index: 25; display: flex; align-items: center; justify-content: center; gap: .65rem; padding: .8rem max(1rem, env(safe-area-inset-right)) calc(.8rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); background: var(--surface); border-top: 1px solid var(--line); }
   .ready-spell { display: flex; align-items: center; gap: .7rem; text-align: left; min-width: 13rem; }.ready-spell span { display: grid; }.ready-spell small { font-size: .65rem; color: var(--ink-2); }.ready-spell :global(svg) { color: var(--accent); flex: 0 0 auto; }.charge { display: flex; gap: .5rem; align-items: center; user-select: none; touch-action: none; }meter { width: 4rem; height: .8rem; accent-color: var(--accent); }.cast-button { min-width: 5rem; }.menu-button { display: flex; gap: .6rem; align-items: center; }
   .notice { position: absolute; z-index: 24; left: 50%; bottom: calc(6rem + env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; color: var(--ink-2); background: color-mix(in srgb, var(--bg) 80%, transparent); border-radius: .5rem; font-size: .8rem; max-width: min(38rem, 60%); text-align: center; max-height: 3rem; overflow-y: auto; }.notice:empty { display: none; }
   .scrim { position: absolute; z-index: 100; inset: 0; background: #0009; backdrop-filter: blur(6px); }.sheet { position: absolute; z-index: 110; top: calc(1rem + env(safe-area-inset-top)); bottom: calc(1rem + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(52rem, calc(100% - 2rem)); box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 1.5rem; overflow-y: auto; overscroll-behavior: contain; box-shadow: 0 24px 80px #0008; }

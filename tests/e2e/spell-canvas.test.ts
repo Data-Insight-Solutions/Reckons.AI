@@ -114,7 +114,7 @@ test('dragging moves a frozen object without casting; tapping its new position c
   await page.getByLabel('Ready spell', { exact: true }).selectOption('wingardium-leviosa');
   await menu(page);
   await page.getByRole('button', { name: 'Lock spell', exact: true }).click();
-  await page.getByRole('button', { name: 'Tap to cast off', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Tap to cast on', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Close panel', exact: true }).click();
   const bounds = (await page.locator('canvas').boundingBox())!;
   const aspect = bounds.width / bounds.height, halfWidth = Math.max(3.6, aspect * 5.4), halfHeight = halfWidth / aspect;
@@ -168,4 +168,59 @@ test('a narrow space editor persists story, dimensions and object placement in t
   await page.locator('.object-editor summary').first().click();
   await expect(page.getByLabel('Across (x)', { exact: true }).first()).toHaveValue('-1.5');
   await expect(page.getByLabel('Object size', { exact: true }).first()).toHaveValue('1.4');
+});
+
+test('background props materialize on a default tap cast; the chest opens once and the door leads onward', async ({ page }) => {
+  await page.goto('/interact'); await menu(page);
+  await expect(page.getByRole('button', { name: 'Tap to cast on', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('Ready spell', { exact: true }).selectOption('alohomora');
+  await page.getByRole('button', { name: 'Close panel', exact: true }).click();
+  await enter(page);
+  await expect(page.locator('.background-prop')).toHaveCount(6);
+  await page.locator('.target-button').click();
+  await expect(page.locator('.target-list [data-object-id="room-chest"]')).toHaveAttribute('data-materialized', 'false');
+  await page.locator('.target-list [data-object-id="room-chest"]').click();
+  await page.getByRole('button', { name: 'Close panel', exact: true }).click();
+  await expect(page.locator('.background-prop')).toHaveCount(6);
+  const chest = page.locator('.background-prop[data-object-id="room-chest"]');
+  const box = (await chest.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(chest).toHaveCount(0);
+  await page.locator('.target-button').click();
+  await expect(page.locator('.target-list [data-object-id="room-chest"]')).toHaveAttribute('data-opened', 'true');
+  await expect(page.locator('.target-list [data-object-id="room-chest"]')).toHaveAttribute('data-materialized', 'true');
+  await expect(page.getByRole('button', { name: /^Select star / })).toHaveCount(1);
+  await page.locator('.target-list [data-object-id="room-chest"]').click(); await cast(page, 'Alohomora');
+  await page.locator('.target-button').click(); await expect(page.getByRole('button', { name: /^Select star / })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Close panel', exact: true }).click();
+  const touch = await page.context().newCDPSession(page);
+  const plant = (await page.locator('.background-prop[data-object-id="room-plant"]').boundingBox())!;
+  const x = plant.x + plant.width / 2, y = plant.y + plant.height / 2;
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 40, y: y - 70, id: 1 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.locator('.background-prop[data-object-id="room-plant"]')).toHaveCount(0);
+  const door = (await page.locator('.background-prop[data-object-id="room-door"]').boundingBox())!;
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: door.x + door.width / 2, y: door.y + door.height / 2, id: 1 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.locator('.round-info')).toContainText('Ember Workshop');
+  await expect(page).toHaveURL(/\/interact\?kb=/);
+  await expect(page.getByRole('button', { name: 'Enter space', exact: true })).toBeVisible();
+});
+
+test('the image fills the viewport above the footer and a saved tap preference survives reload', async ({ page }) => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(viewport); await page.goto('/interact');
+    await expect(page.getByRole('button', { name: 'Enter space', exact: true })).toBeVisible();
+    await expect(page.locator('.space-backdrop')).toBeVisible();
+    const image = (await page.locator('.space-backdrop').boundingBox())!, footer = (await page.locator('.spell-deck').boundingBox())!;
+    expect(image.x).toBe(0); expect(image.y).toBe(0); expect(image.width).toBe(viewport.width);
+    expect(Math.abs(image.height - footer.y)).toBeLessThan(1);
+    expect(Math.abs(footer.y + footer.height - viewport.height)).toBeLessThan(1);
+    expect(await page.locator('.space-backdrop').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  }
+  await menu(page); await page.getByRole('button', { name: 'Tap to cast on', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Tap to cast off', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await page.reload(); await menu(page);
+  await expect(page.getByRole('button', { name: 'Tap to cast off', exact: true })).toHaveAttribute('aria-pressed', 'false');
 });

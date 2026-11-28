@@ -23,6 +23,16 @@ it('never replaces a settings attribute or re-adds a removed predicate', () => {
   expect(presetChanges([row('8', attribute)], [row('5', attribute)], 'seed')).toEqual({ supersede: [], add: [] });
   expect(presetChanges([row('pull', { status: 'superseded' })], [row('summon')], 'seed')).toEqual({ supersede: [], add: [] });
 });
+it('upgrades the untouched tap-to-cast default, preserving explicit off and all other settings', () => {
+  const attribute = { s: { kind: 'iri' as const, value: 'urn:kbase:concept/spell-room-settings' }, p: { kind: 'iri' as const, value: 'urn:kbase:predicate/click-to-cast' } };
+  const old = row('false', attribute), enabled = row('true', attribute);
+  expect(presetChanges([old], [enabled], 'seed')).toEqual({ supersede: ['false'], add: [enabled] });
+  for (const authored of [{ ...old, status: 'refined' as const }, { ...old, updatedAt: 11 }, { ...old, sourceId: 'person' }]) {
+    expect(presetChanges([authored], [enabled], 'seed')).toEqual({ supersede: [], add: [] });
+  }
+  expect(presetChanges([{ ...enabled, status: 'superseded' }, old], [enabled], 'seed')).toEqual({ supersede: [], add: [] });
+  expect(presetChanges([{ ...old, status: 'superseded' }, enabled], [enabled], 'seed')).toEqual({ supersede: [], add: [] });
+});
 it('retires the old bird spelling only if every fact is still a pristine default', () => {
   const bird = row('transfigure:bird', { s: { kind: 'iri', value: 'urn:kbase:concept/spell-avifauna' } });
   expect(presetChanges([bird], [], 'seed').supersede).toEqual([bird.id]);

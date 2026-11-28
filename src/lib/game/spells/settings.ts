@@ -1,4 +1,5 @@
-export const SETTINGS_KEY = 'reckons.spells.v1';
+export const SETTINGS_KEY = 'reckons.spells.v2';
+const LEGACY_SETTINGS_KEY = 'reckons.spells.v1';
 export interface SpellSettings {
   balloonCount: number;
   buoyancyDecay: number;
@@ -12,7 +13,7 @@ export interface SpellSettings {
   clickToCast: boolean;
 }
 export const DEFAULT_SETTINGS: Readonly<SpellSettings> = Object.freeze({ balloonCount: 5, buoyancyDecay: 0.045,
-  boxInterval: 7, fallHeight: 6, micGain: 1.5, shoutThreshold: 0.18, spellHints: true, owl: true, spellLock: false, clickToCast: false });
+  boxInterval: 7, fallHeight: 6, micGain: 1.5, shoutThreshold: 0.18, spellHints: true, owl: true, spellLock: false, clickToCast: true });
 export const SETTING_RULES = {
   balloonCount: { entity: 'balloons', attribute: 'count', min: 1, max: 12, step: 1 },
   buoyancyDecay: { entity: 'balloons', attribute: 'buoyancy-decay', min: 0.005, max: 0.15, step: 0.005 },
@@ -55,12 +56,18 @@ export function importSettings(json: string): SpellSettings {
     throw new Error('Expected a version 1 Spell Canvas settings file.');
   }
   // Saved v1 files predate these two controls. Only the new optional fields gain defaults.
-  return validateSettings({ spellLock: false, clickToCast: false, ...(envelope.settings as object) });
+  return validateSettings({ spellLock: false, clickToCast: true, ...(envelope.settings as object) });
 }
 export const exportSettings = (settings: SpellSettings) => JSON.stringify({ version: 1, settings: validateSettings(settings) }, null, 2);
 export interface SettingsStorage { getItem(key: string): string | null; setItem(key: string, value: string): void }
 export function loadSettings(storage?: SettingsStorage): SpellSettings {
-  try { const raw = storage?.getItem(SETTINGS_KEY); if (raw) return importSettings(raw); } catch { /* Invalid local fallback cannot block play. */ }
+  try {
+    const raw = storage?.getItem(SETTINGS_KEY); if (raw) return importSettings(raw);
+    const legacy = storage?.getItem(LEGACY_SETTINGS_KEY);
+    // The old fallback wrote the opt-in default even without a user choice. Upgrade that rail
+    // once; authored spellbook facts and explicit JSON imports still take precedence.
+    if (legacy) return { ...importSettings(legacy), clickToCast: true };
+  } catch { /* Invalid local fallback cannot block play. */ }
   return { ...DEFAULT_SETTINGS };
 }
 export function saveSettings(storage: SettingsStorage, settings: SpellSettings): void {

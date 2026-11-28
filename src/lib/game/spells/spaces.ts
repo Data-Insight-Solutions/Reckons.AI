@@ -116,7 +116,7 @@ export async function openGameSpaces(onChange: (snapshot: SpaceSnapshot) => void
         await db.statements.put({ id: crypto.randomUUID(), s: { kind: 'iri', value: fact.subject },
           p: { kind: 'iri', value: fact.predicate }, o: { kind: 'literal', value: fact.object },
           g: { kind: 'iri', value: `urn:kbase:source/${source.id}` }, confidence: 1,
-          sourceId: source.id, status: 'confirmed', createdAt: now, updatedAt: now });
+          sourceId: source.id, status: 'refined', createdAt: now, updatedAt: now });
       }
     });
     // The space write has succeeded even if the optional localStorage rail is unavailable.

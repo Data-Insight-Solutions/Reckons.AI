@@ -39,6 +39,7 @@ kb:spell-room kpred:scene-id "study" ; kpred:scene-mood "moonlit" .
 
 kb:spell-room-door rdf:type ktype:Concept ; rdfs:label "Study door" ; kpred:object-id "room-door" ; kpred:object-kind "door" ; kpred:position "-3.15 1.3 -2.7" ; kpred:locked true ; kpred:description "A solid door. Alohomora unlocks it; Liberacorpus releases held objects instead." .
 kb:spell-room kpred:has-part kb:spell-room-door .
+kb:spell-room-door <urn:reckons:leap> "b0314000-0000-4000-8000-000000000003" .
 
 kb:spell-workshop-door rdf:type ktype:Concept ; rdfs:label "To the workshop" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000003" .
 
@@ -51,8 +52,10 @@ kb:spell-room-potion kasset:model "assets/models/spell-bottle.glb" .
 kb:spell-room-book kasset:model "assets/models/spell-books.glb" .
 kb:spell-room-chest rdf:type ktype:Concept ; rdfs:label "Study chest" ; kpred:object-id "room-chest" ; kpred:object-kind "chest" ; kpred:position "-2.7 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-chest.glb" ; kpred:description "A solid selectable chest. Position and size are editable attributes; Accio summons it into reach." .
 kb:spell-room kpred:has-part kb:spell-room-chest .
+kb:spell-room-chest kpred:contains kb:spell-study-treasure .
+kb:spell-study-treasure rdf:type ktype:Concept ; rdfs:label "A star from the study chest" ; kpred:object-kind "star" ; kpred:description "Alohomora opens the chest and releases this star. It can be selected, dragged and enchanted." .
 kb:spell-room-plant rdf:type ktype:Concept ; rdfs:label "Study plant" ; kpred:object-id "room-plant" ; kpred:object-kind "plant" ; kpred:position "3 0.7 -1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-plant.glb" ; kpred:description "A solid selectable plant. Position and size are editable attributes; Accio summons it into reach." .
 kb:spell-room kpred:has-part kb:spell-room-plant .
 story:spell-study-story rdf:type story:Story ; rdfs:label "Study story" ; story:description "A short guide to exploring this game space." ; story:autoplay "false" ; story:pace "12" .
-story:spell-study-welcome rdf:type story:Step ; story:partOf story:spell-study-story ; story:order 1 ; story:title "A little lift." ; story:content "Tap a balloon, then cast Wingardium Leviosa. Keep the balloons aloft for 20 seconds. Dragging and spell chips work without a microphone." ; story:highlight kb:spell-room .
+story:spell-study-welcome rdf:type story:Step ; story:partOf story:spell-study-story ; story:order 1 ; story:title "A little lift." ; story:content "Keep the balloons aloft for 20 seconds with Wingardium Leviosa. Tap-to-cast starts on; drag to move an object. Change the ready spell in the spell menu. No microphone needed." ; story:highlight kb:spell-room .
 story:spell-study-explore rdf:type story:Step ; story:partOf story:spell-study-story ; story:order 2 ; story:title "Make it your own" ; story:content "Explore the solid objects. Use Edit space to change positions, dimensions, colours, gravity and this welcome story; every edit is an ordinary graph attribute." ; story:highlight kb:spell-room-potion, kb:spell-room-book .

@@ -72,6 +72,7 @@ export interface RunOpts {
 export interface Brief {
   slug: string; label: string; imagePrompt: string; videoPrompt: string;
   seed: number; gaussians: number; role: 'node' | 'background';
+  imageSize?: number | { width: number; height: number };
 }
 
 /** `path` is relative to RECKONS_GEN_HOME/models, or absolute (a bench candidate kept in its own folder). */
@@ -180,16 +181,24 @@ function sd(args: string[], extra: Record<string, string> = {}) { execFileSync(j
 // ── Stages ────────────────────────────────────────────────────────────────────
 
 /** Text → PNG with the image model set. The caller owns `png`. */
-export function generateImagePng(prompt: string, seed: number, png: string, size = 768, o: RunOpts = {}): void {
+export function imageDimensions(size: Brief['imageSize'] = 768): { width: number; height: number } {
+  const dimensions = typeof size === 'number' ? { width: size, height: size } : size;
+  if (![dimensions.width, dimensions.height].every(n => Number.isInteger(n) && n >= 256 && n <= 2048 && n % 64 === 0)) {
+    throw new Error('Image dimensions must be multiples of 64 between 256 and 2048.');
+  }
+  return dimensions;
+}
+export function generateImagePng(prompt: string, seed: number, png: string, size: Brief['imageSize'] = 768, o: RunOpts = {}): void {
   const m = o.models ?? MODELS.image;
+  const { width, height } = imageDimensions(size);
   sd(['--diffusion-model', byRole(m, 'diffusion'), '--llm', byRole(m, 'text encoder'), '--vae', byRole(m, 'vae'),
-    '-p', prompt, '--cfg-scale', '1.0', '--steps', '8', '-W', String(size), '-H', String(size), '--seed', String(seed), ...(o.extraArgs ?? []), '-o', png], o.env);
+    '-p', prompt, '--cfg-scale', '1.0', '--steps', '8', '-W', String(width), '-H', String(height), '--seed', String(seed), ...(o.extraArgs ?? []), '-o', png], o.env);
 }
 
 async function stageImage(b: Brief, dir: string): Promise<StageReceipt> {
-  const size = 768;
+  const size = b.imageSize ?? 768, dimensions = imageDimensions(size);
   const tmp = join(dir, '.image.png'); // scratch, git-ignored, deleted once the WebP is written
-  const settings = { width: size, height: size, steps: 8, cfgScale: 1, sampler: 'euler', seed: b.seed };
+  const settings = { ...dimensions, steps: 8, cfgScale: 1, sampler: 'euler', seed: b.seed };
   const t = Date.now();
   generateImagePng(b.imagePrompt, b.seed, tmp, size);
   const out = join(dir, OUTPUTS.image);
@@ -197,7 +206,7 @@ async function stageImage(b: Brief, dir: string): Promise<StageReceipt> {
   rmSync(tmp, { force: true });
   return finish('image', b, dir, out, t, settings, { prompt: b.imagePrompt },
     { name: 'stable-diffusion.cpp', license: 'MIT', version: sdVersion(), repo: 'https://github.com/leejet/stable-diffusion.cpp' },
-    await checkImage(out, { width: size, height: size }));
+    await checkImage(out, dimensions));
 }
 
 export const VIDEO_FRAMES = 49;
