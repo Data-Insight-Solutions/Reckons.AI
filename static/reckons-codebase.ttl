@@ -1307,3 +1307,9 @@ code:test-e2e kpred:has-file "tests/e2e/showcase-walk.test.ts" .
 # F310 — open a Turtle file from GitHub.
 code:integrations kpred:has-file "src/lib/integrations/github/open-space.ts", "src/lib/integrations/github/__tests__/open-space.test.ts" .
 code:test-e2e kpred:has-file "tests/e2e/open-from-github.test.ts" .
+
+code:spell-canvas rdf:type ktype:Concept ;
+    rdfs:label "Spell Canvas game spaces (F314)" ;
+    skos:definition "Local /interact route with a /spells redirect, lazy three.js/Rapier engine, 24 spell effects, object registries and pure objective, Owl and settings reducers. Three procedural diorama spaces have different backgrounds; lesson changes use stable-id leaps. The bundled spellbook seeds an ordinary editable knowledge base; preset upgrades preserve authored values. Asset and actual-game video jobs produce private review artifacts." ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/spells/objectives.ts", "src/lib/game/spells/owl.ts", "src/lib/game/spells/settings.ts", "src/lib/game/spells/spaces.ts", "src/lib/game/spells/scenes.ts", "src/lib/game/spells/presets.ts", "src/lib/game/engine/spell-poc.ts", "src/routes/interact/+page.svelte", "src/routes/spells/+page.svelte", "src/routes/spells/+page.ts", "static/starter-spellbook.ttl", "static/starter-spell-room.ttl", "static/starter-spell-workshop.ttl", "static/starter-spell-grove.ttl", "scripts/game/assets.ts", "scripts/game/demos.ts", "vite.config.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts", "src/lib/game/spells/__tests__/objectives.test.ts", "src/lib/game/spells/__tests__/owl.test.ts", "src/lib/game/spells/__tests__/settings.test.ts", "src/lib/game/spells/__tests__/scenes.test.ts", "src/lib/game/spells/__tests__/presets.test.ts", "tests/e2e/spell-canvas.test.ts" .

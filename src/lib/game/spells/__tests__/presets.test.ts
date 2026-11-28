@@ -1,0 +1,30 @@
+import { expect, it } from 'vitest';
+import type { Statement } from '$lib/rdf/types';
+import { presetChanges } from '../presets';
+
+function row(value: string, patch: Partial<Statement> = {}): Statement {
+  return { id: value, s: { kind: 'iri', value: 'urn:kbase:concept/spell-accio' },
+    p: { kind: 'iri', value: 'urn:kbase:predicate/effect' }, o: { kind: 'literal', value },
+    g: { kind: 'iri', value: 'urn:source' }, status: 'confirmed', confidence: 1,
+    sourceId: 'seed', createdAt: 10, updatedAt: 10, ...patch };
+}
+it('upgrades untouched defaults idempotently and adds new spells', () => {
+  expect(presetChanges([row('pull')], [row('summon')], 'seed')).toEqual({ supersede: ['pull'], add: [row('summon')] });
+  expect(presetChanges([row('summon')], [row('summon')], 'seed')).toEqual({ supersede: [], add: [] });
+  expect(presetChanges([], [row('summon')], 'seed').add).toHaveLength(1);
+});
+it('preserves authored, refined, rejected and foreign-source values', () => {
+  for (const patch of [{ updatedAt: 20 }, { status: 'refined' as const }, { status: 'rejected' as const }, { sourceId: 'personal' }]) {
+    expect(presetChanges([row('pull', patch)], [row('summon')], 'seed')).toEqual({ supersede: [], add: [] });
+  }
+});
+it('never replaces a settings attribute or re-adds a removed predicate', () => {
+  const attribute = { s: { kind: 'iri' as const, value: 'urn:kbase:concept/spell-balloons' }, p: { kind: 'iri' as const, value: 'urn:kbase:predicate/count' } };
+  expect(presetChanges([row('8', attribute)], [row('5', attribute)], 'seed')).toEqual({ supersede: [], add: [] });
+  expect(presetChanges([row('pull', { status: 'superseded' })], [row('summon')], 'seed')).toEqual({ supersede: [], add: [] });
+});
+it('retires the old bird spelling only if every fact is still a pristine default', () => {
+  const bird = row('transfigure:bird', { s: { kind: 'iri', value: 'urn:kbase:concept/spell-avifauna' } });
+  expect(presetChanges([bird], [], 'seed').supersede).toEqual([bird.id]);
+  expect(presetChanges([{ ...bird, status: 'refined' }], [], 'seed').supersede).toEqual([]);
+});

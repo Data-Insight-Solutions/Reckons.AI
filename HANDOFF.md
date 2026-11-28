@@ -3,6 +3,42 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-11-28 — Spell Canvas checkpoint; v3 polish is next
+
+Implementation: `feat/spell-canvas-draft` in `../tripleNotes-spell-canvas-draft`, based on
+`origin/dev` 577d4426. The `.claude/worktrees/spell-canvas-draft` alias still resolves there.
+F314 is the game; F309 was already allocated. F315/F316 remain speculative.
+
+Built: `/interact` with `/spells` redirect, 24 spell effects, three distinct graph-backed scenes,
+solid selectable Accio props, separate balloon/box objectives, three Owl lessons, mouse/touch drag,
+spell lock and tap-to-cast, graph settings and JSON import/export. The backgrounds are procedural
+wizardly dioramas. A public ocean image is reused only on the book prop.
+
+Checkpoint evidence (2026-11-28): full Vitest **459 files, 5809 passed, 18 todo**; svelte-check
+**0 errors / 0 warnings**; production build passed. Graph lint was 0 errors; two new workspace-link
+warnings were repaired by the setup script, with a final rerun pending. md-align: 231 aligned.
+The initial full suite's job vocabulary/catalog failures were fixed; its six timeouts did not recur
+with four workers. Chromium engine smoke: all 24 casts, solid props, freeze/release, unlocked door,
+inflation, Bombarda, mouse and emulated-touch dragging, tap-to-cast and disposal passed, no page
+errors/external requests. Three browser workflow tests passed; the last test was interrupted by
+Vite reloads from concurrent svelte-kit sync. Final workflow checks will use a production preview.
+Physical iPhone/iPad Safari and microphone permission/calibration are UNVERIFIED.
+
+Next: the supplied v3 brief at `~/.local/state/reckons/briefs/spell-canvas-astra-restart-2026-11-27.md`.
+Tier 1: reliable pause + q quick menu, per-spell SVG icons, slim footer/mobile, spaces terminology.
+Tier 2: locally vendored licensed GLB objects/HDRI, deeper wider scene, distinct effects, Lapifors.
+Graph-editable scene details and story/set semantics are Matt's latest direction. Tier 3 yard/house
+hub, achievement gates and mysteries are explicitly deferred by v3. No Godot bridge or replatform.
+
+Queue truth from the actual MCP status, checked 2026-11-28: **5e48de2f** assets, **75241d9f** demos,
+**dfa7bfc4** diorama are **queued behind a paused worker**. The deputy's newest handoff says his
+own attempts failed; that does not remove these successful earlier enqueues. Do not enqueue duplicates
+or resume the owner's manual pause. No generated assets are claimed. Whisper/gestures/conjurer remain
+follow-ups. No private theme or scan content is included.
+
+Delivery remains local proposal only: no push, PR or merge. This checkpoint precedes the v3 edits;
+update dated evidence again before the final handoff.
+
 ## 2026-11-24 (night) — START HERE: four deputy jobs in the local queue; overseers and batch d come next
 
 Matt went to bed with the local queue running. Rule (Matt, 2026-11-24): builds are local deputy jobs; a Sonnet overseer

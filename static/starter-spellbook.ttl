@@ -1,0 +1,277 @@
+@prefix kb: <urn:kbase:concept/> .
+@prefix kpred: <urn:kbase:predicate/> .
+@prefix ktype: <urn:kbase:type/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<urn:reckons:kb> <urn:reckons:meta/kbStableId> "b0314000-0000-4000-8000-000000000002" .
+kb:spellbook rdf:type ktype:Concept ; rdfs:label "The Spellbook" ;
+    kpred:description "The room's cheat code. Spell names have traditional or invented origins; their effects are adapted for this game. The spell-status lifecycle is inspired, 3d-crafted, supported, demo-recorded. A supported spell has a procedural representation and an implemented effect." ;
+    <urn:reckons:leap> "b0314000-0000-4000-8000-000000000001" ;
+    kpred:has-part kb:spell-balloons, kb:spell-box, kb:spell-mic, kb:spell-room-settings ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" .
+kb:spell-play rdf:type ktype:Concept ; rdfs:label "Play in the room" ; <urn:reckons:leap> "/interact" .
+kb:spell-balloons rdf:type ktype:Concept ; rdfs:label "Balloons" ;
+    kpred:count 5 ; kpred:buoyancy-decay 0.045 ;
+    kpred:description "Room settings: count 1-12, buoyancy-decay 0.005-0.15. Edit attributes here or tell the Owl: set balloons to 8." .
+kb:spell-box rdf:type ktype:Concept ; rdfs:label "Box" ;
+    kpred:fall-interval 7 ; kpred:fall-height 6 ;
+    kpred:description "Room settings: fall-interval 2-20 seconds, fall-height 4-8 metres." .
+kb:spell-mic rdf:type ktype:Concept ; rdfs:label "Mic" ;
+    kpred:gain 1.5 ; kpred:shout-threshold 0.18 ;
+    kpred:description "Local microphone energy only: gain 0.1-5, shout-threshold 0.03-0.8 RMS. No recording or speech service. Chips always work." .
+kb:spell-room-settings rdf:type ktype:Concept ; rdfs:label "Room settings" ;
+    kpred:spell-hints true ; kpred:owl true ;
+    kpred:description "Show spell hints and the Owl. Turning off the Owl does not prevent tutorial progress." .
+
+kb:spell-wingardium-leviosa rdf:type ktype:Concept ;
+    rdfs:label "Wingardium Leviosa" ; kpred:spell-id "wingardium-leviosa" ;
+    kpred:incantation "Wingardium Leviosa" ; kpred:effect "levitate" ;
+    kpred:description "Lift the selected object; cast again to release it." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:levitate" ;
+    kpred:color "#8de6dc" ; kpred:order 1 ;
+    kpred:alias "wingardium", "leviosa", "wingardium leviosah" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-accio rdf:type ktype:Concept ;
+    rdfs:label "Accio" ; kpred:spell-id "accio" ;
+    kpred:incantation "Accio" ; kpred:effect "summon" ;
+    kpred:description "Summon a solid potion, book or lantern from the room. Select and manipulate it." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:summon" ;
+    kpred:color "#8fbcff" ; kpred:order 2 ;
+    kpred:alias "summon" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-locomotoria rdf:type ktype:Concept ;
+    rdfs:label "Locomotor" ; kpred:spell-id "locomotoria" ;
+    kpred:incantation "Locomotor" ; kpred:effect "fling" ;
+    kpred:description "Fling an object along your aim with charged power." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:fling" ;
+    kpred:color "#ffc881" ; kpred:order 3 ;
+    kpred:alias "locomotoria", "fling" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-expelliarmus rdf:type ktype:Concept ;
+    rdfs:label "Expelliarmus" ; kpred:spell-id "expelliarmus" ;
+    kpred:incantation "Expelliarmus" ; kpred:effect "blast" ;
+    kpred:description "Blast outward from the target; break a targeted box." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:blast" ;
+    kpred:color "#ff8b8b" ; kpred:order 4 ;
+    kpred:alias "expeliarmus", "blast" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-repello rdf:type ktype:Concept ;
+    rdfs:label "Repello Inimicum" ; kpred:spell-id "repello" ;
+    kpred:incantation "Repello Inimicum" ; kpred:effect "repel" ;
+    kpred:description "Push every object away from the centre." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:repel" ;
+    kpred:color "#d7b4ff" ; kpred:order 5 ;
+    kpred:alias "repello", "repel" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-stupefy rdf:type ktype:Concept ;
+    rdfs:label "Stupefy" ; kpred:spell-id "stupefy" ;
+    kpred:incantation "Stupefy" ; kpred:effect "freeze" ;
+    kpred:description "Freeze the selected object in place." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:freeze" ;
+    kpred:color "#9fceff" ; kpred:order 6 ;
+    kpred:alias "stupify" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-alohomora rdf:type ktype:Concept ;
+    rdfs:label "Alohomora" ; kpred:spell-id "alohomora" ;
+    kpred:incantation "Alohomora" ; kpred:effect "unlock" ;
+    kpred:description "Unlock the room door and swing it open." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:unlock" ;
+    kpred:color "#f6c481" ; kpred:order 7 ;
+    kpred:alias "alohamora", "unlock" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-finite-incantatem rdf:type ktype:Concept ;
+    rdfs:label "Finite Incantatem" ; kpred:spell-id "finite-incantatem" ;
+    kpred:incantation "Finite Incantatem" ; kpred:effect "disintegrate" ;
+    kpred:description "Pop a balloon or shatter a box." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:disintegrate" ;
+    kpred:color "#ffb789" ; kpred:order 8 ;
+    kpred:alias "finite", "finite incantatum", "pop" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-protego rdf:type ktype:Concept ;
+    rdfs:label "Protego" ; kpred:spell-id "protego" ;
+    kpred:incantation "Protego" ; kpred:effect "shield" ;
+    kpred:description "Protect the balloons with a dome for four seconds." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:shield" ;
+    kpred:color "#7df0db" ; kpred:order 9 ;
+    kpred:alias "shield" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-expecto-patronum rdf:type ktype:Concept ;
+    rdfs:label "Expecto Patronum" ; kpred:spell-id "expecto-patronum" ;
+    kpred:incantation "Expecto Patronum" ; kpred:effect "spirit" ;
+    kpred:description "Send a luminous spirit wave through falling objects." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:spirit" ;
+    kpred:color "#e5faff" ; kpred:order 10 ;
+    kpred:alias "expecto", "patronum" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-nox rdf:type ktype:Concept ;
+    rdfs:label "Nox" ; kpred:spell-id "nox" ;
+    kpred:incantation "Nox" ; kpred:effect "sink" ;
+    kpred:description "Remove buoyancy from the target: watch it sink." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:sink" ;
+    kpred:color "#9290c5" ; kpred:order 11 ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-lumos rdf:type ktype:Concept ;
+    rdfs:label "Lumos" ; kpred:spell-id "lumos" ;
+    kpred:incantation "Lumos" ; kpred:effect "light" ;
+    kpred:description "Light the room and reveal the smallest details." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:light" ;
+    kpred:color "#fff0ab" ; kpred:order 12 ;
+    kpred:alias "light" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-petrificus-totalus rdf:type ktype:Concept ;
+    rdfs:label "Petrificus Totalus" ; kpred:spell-id "petrificus-totalus" ;
+    kpred:incantation "Petrificus Totalus" ; kpred:effect "freeze-all" ;
+    kpred:description "Freeze every object. Liberacorpus releases one at a time." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:freeze-all" ;
+    kpred:color "#b5daff" ; kpred:order 13 ;
+    kpred:alias "petrificus", "petrificus totalis" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-obliviate rdf:type ktype:Concept ;
+    rdfs:label "Obliviate" ; kpred:spell-id "obliviate" ;
+    kpred:incantation "Obliviate" ; kpred:effect "reset" ;
+    kpred:description "Forget the mess and begin this round again." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:reset" ;
+    kpred:color "#e3c4ff" ; kpred:order 14 ;
+    kpred:alias "reset" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-leporida rdf:type ktype:Concept ;
+    rdfs:label "Leporida" ; kpred:spell-id "leporida" ;
+    kpred:incantation "Leporida" ; kpred:effect "transfigure:rabbit" ;
+    kpred:description "Turn the target into a bobbing rabbit." ; kpred:canonical false ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:transfigure:rabbit" ;
+    kpred:color "#ffcbdc" ; kpred:order 15 ;
+    kpred:alias "rabbit" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-avifors rdf:type ktype:Concept ;
+    rdfs:label "Avifors" ; kpred:spell-id "avifors" ;
+    kpred:incantation "Avifors" ; kpred:effect "transfigure:bird" ;
+    kpred:description "Turn the target into a circling bird." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:transfigure:bird" ;
+    kpred:color "#8fd7fd" ; kpred:order 16 ;
+    kpred:alias "bird", "avifauna" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-stella rdf:type ktype:Concept ;
+    rdfs:label "Stella" ; kpred:spell-id "stella" ;
+    kpred:incantation "Stella" ; kpred:effect "transfigure:star" ;
+    kpred:description "Turn the target into a glowing, drifting star." ; kpred:canonical false ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:transfigure:star" ;
+    kpred:color "#ffdf7b" ; kpred:order 17 ;
+    kpred:alias "star" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-bubulus rdf:type ktype:Concept ;
+    rdfs:label "Bubulus" ; kpred:spell-id "bubulus" ;
+    kpred:incantation "Bubulus" ; kpred:effect "transfigure:bubble" ;
+    kpred:description "Turn the target into a bubble; any spell pops it." ; kpred:canonical false ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:transfigure:bubble" ;
+    kpred:color "#c1b7ff" ; kpred:order 18 ;
+    kpred:alias "bubble" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-demo-job rdf:type ktype:Concept ; rdfs:label "Spell demonstrations" ;
+    kpred:queue-id "75241d9f" ;
+    kpred:description "Local capture job sched:spell-canvas-demos, queued 2026-11-27. Queue 75241d9f records each supported spell in the actual game; outputs require human review. No video file is claimed before publication." .
+
+kb:spell-liberacorpus rdf:type ktype:Concept ;
+    rdfs:label "Liberacorpus" ; kpred:spell-id "liberacorpus" ; kpred:incantation "Liberacorpus" ;
+    kpred:effect "release" ; kpred:description "Release a frozen or levitated object." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:release" ;
+    kpred:color "#acd5ff" ; kpred:order 19 ; kpred:alias "release", "unfreeze", "thaw" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ; kpred:demo-job kb:spell-demo-job .
+
+kb:spell-ascendio rdf:type ktype:Concept ;
+    rdfs:label "Ascendio" ; kpred:spell-id "ascendio" ; kpred:incantation "Ascendio" ;
+    kpred:effect "ascend" ; kpred:description "Launch the target upward with a strong rising impulse." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:ascend" ;
+    kpred:color "#c4d8ff" ; kpred:order 20 ; kpred:alias "ascend" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ; kpred:demo-job kb:spell-demo-job .
+
+kb:spell-bombarda rdf:type ktype:Concept ;
+    rdfs:label "Bombarda" ; kpred:spell-id "bombarda" ; kpred:incantation "Bombarda" ;
+    kpred:effect "bombard" ; kpred:description "Throw a glowing charge that explodes around the target." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:bombard" ;
+    kpred:color "#ffb579" ; kpred:order 21 ; kpred:alias "attack", "grenade" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ; kpred:demo-job kb:spell-demo-job .
+
+kb:spell-descendo rdf:type ktype:Concept ;
+    rdfs:label "Descendo" ; kpred:spell-id "descendo" ; kpred:incantation "Descendo" ;
+    kpred:effect "lower" ; kpred:description "Lower the target with a downward push." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:lower" ;
+    kpred:color "#9bbdec" ; kpred:order 22 ; kpred:alias "lower" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ; kpred:demo-job kb:spell-demo-job .
+
+kb:spell-inflatus rdf:type ktype:Concept ;
+    rdfs:label "Inflatus" ; kpred:spell-id "inflatus" ; kpred:incantation "Inflatus" ;
+    kpred:effect "inflate" ; kpred:description "Add air: grow the target and boost balloon buoyancy." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:inflate" ;
+    kpred:color "#f4c3dc" ; kpred:order 23 ; kpred:alias "inflate" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ; kpred:demo-job kb:spell-demo-job .
+
+kb:spell-alarte-ascendare rdf:type ktype:Concept ;
+    rdfs:label "Alarte Ascendare" ; kpred:spell-id "alarte-ascendare" ; kpred:incantation "Alarte Ascendare" ;
+    kpred:effect "nudge" ; kpred:description "Give a soft upward nudge. Cast again to keep it up." ; kpred:canonical false ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:nudge" ;
+    kpred:color "#f2d69b" ; kpred:order 24 ; kpred:alias "alarte", "ascendare" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ; kpred:demo-job kb:spell-demo-job .
+
+kb:spell-room-settings kpred:spell-lock false ; kpred:click-to-cast false .

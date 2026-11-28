@@ -1120,3 +1120,27 @@ jobset:all rdf:type          skos:Collection ;
     skos:prefLabel      "Offline jobs" ;
     skos:definition     "Every job the offline sweep can run — 80 of them, 67 needing no model at all." ;
     skos:member         jobset:agent, jobset:script .
+
+# Manual Spell Canvas work. Disabled in recurring sweeps; a private, one-shot schedule
+# points at the reviewed worktree while this draft is local (no source mutation by a worker).
+job:spell-canvas-assets rdf:type ktype:OfflineJob ;
+    rdfs:label "spell-canvas-assets" ; skos:prefLabel "Spell Canvas asset proposals" ;
+    skos:definition "Generate six generic prop image/splat proposals with the existing local pipeline, reusing the ocean visual language. Outputs and receipts stay in private state for human review. Never regenerates ocean/forest sets or publishes a model. Manual only." ;
+    kpred:job-tier "agent" ; kpred:job-kind "image-generation" ; kpred:emits "nothing" ;
+    kpred:command "npx tsx scripts/game/assets.ts --generate" ;
+    kpred:job-enabled "false" ; kpred:job-blocking "false" ; hnav:order 200 ;
+    kpred:has-file "scripts/game/assets.ts" .
+job:spell-canvas-demos rdf:type ktype:OfflineJob ;
+    rdfs:label "spell-canvas-demos" ; skos:prefLabel "Spell Canvas demonstration capture" ;
+    skos:definition "Start an isolated local server, play each supported spell with a synthetic browser profile, and capture actual videos into private state. Reports runtime failures and never labels captures approved or demo-recorded. Manual only." ;
+    kpred:job-tier "script" ; kpred:emits "nothing" ;
+    kpred:command "npx tsx scripts/game/demos.ts --capture" ;
+    kpred:job-enabled "false" ; kpred:job-blocking "false" ; hnav:order 201 ;
+    kpred:has-file "scripts/game/demos.ts" .
+job:spell-canvas-diorama rdf:type ktype:OfflineJob ;
+    rdfs:label "spell-canvas-diorama" ; skos:prefLabel "Tide Room diorama proposal" ;
+    skos:definition "Manual high-quality room image/splat proposal: layered architectural diorama, ocean island, arch, shelves and warm practical lights. Extends the existing ocean visual language without regenerating its image sets. Human review before a generated scene replaces procedural geometry." ;
+    kpred:job-tier "agent" ; kpred:job-kind "image-generation" ; kpred:emits "nothing" ;
+    kpred:command "npx tsx scripts/game/assets.ts --generate --diorama" ;
+    kpred:job-enabled "false" ; kpred:job-blocking "false" ; hnav:order 202 ;
+    kpred:has-file "scripts/game/assets.ts" .

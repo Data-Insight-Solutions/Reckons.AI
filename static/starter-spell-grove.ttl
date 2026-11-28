@@ -1,0 +1,30 @@
+@prefix kb: <urn:kbase:concept/> .
+@prefix kpred: <urn:kbase:predicate/> .
+@prefix ktype: <urn:kbase:type/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<urn:reckons:kb> <urn:reckons:meta/kbStableId> "b0314000-0000-4000-8000-000000000004" .
+kb:spell-grove rdf:type ktype:Concept ; rdfs:label "The Glass Grove" ;
+    kpred:scene-id "grove" ; kpred:scene-mood "forest" ; kpred:objective "keepy-uppy" ;
+    kpred:description "A separate wizardly diorama scene in the Spell Canvas game. Greenhouse arches, layered trees and a forest clearing. Freestyle transfiguration lesson and free play." ;
+    kpred:settings-space "b0314000-0000-4000-8000-000000000002" ;
+    kpred:has-file "src/lib/game/engine/spell-poc.ts" .
+kb:spellbook-door rdf:type ktype:Concept ; rdfs:label "The spellbook" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000002" .
+kb:spell-next-room rdf:type ktype:Concept ; rdfs:label "To the moon study" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000001" .
+kb:spell-play rdf:type ktype:Concept ; rdfs:label "Enter space" ; <urn:reckons:leap> "/interact" .
+
+kb:spell-grove kpred:wall-color "#254333" ; kpred:floor-color "#4e6753" ; kpred:sky-color "#122c25" ; kpred:light-color "#aff3c5" .
+
+kb:spell-grove-potion rdf:type ktype:Concept ; rdfs:label "Grove potion" ; kpred:object-id "grove-potion" ; kpred:object-kind "potion" ; kpred:position "-2.65 2.95 -2.7" ; kpred:description "A solid selectable potion in this scene. Accio summons this same object into reach." .
+kb:spell-grove kpred:has-part kb:spell-grove-potion .
+
+kb:spell-grove-book rdf:type ktype:Concept ; rdfs:label "Grove book" ; kpred:object-id "grove-book" ; kpred:object-kind "book" ; kpred:position "-1.9 2.95 -2.7" ; kpred:description "A solid selectable book in this scene. Accio summons this same object into reach." .
+kb:spell-grove kpred:has-part kb:spell-grove-book .
+
+kb:spell-grove-lantern rdf:type ktype:Concept ; rdfs:label "Grove lantern" ; kpred:object-id "grove-lantern" ; kpred:object-kind "lantern" ; kpred:position "2.5 2.95 -2.7" ; kpred:description "A solid selectable lantern in this scene. Accio summons this same object into reach." .
+kb:spell-grove kpred:has-part kb:spell-grove-lantern .
+
+kb:spell-grove-door rdf:type ktype:Concept ; rdfs:label "Grove door" ; kpred:object-id "grove-door" ; kpred:object-kind "door" ; kpred:position "-3.15 1.3 -2.7" ; kpred:description "A solid selectable door in this scene. Alohomora unlocks this door." .
+kb:spell-grove kpred:has-part kb:spell-grove-door .

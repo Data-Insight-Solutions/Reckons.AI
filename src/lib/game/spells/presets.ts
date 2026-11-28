@@ -1,0 +1,27 @@
+import type { Statement } from '$lib/rdf/types';
+import { DEFAULT_SETTINGS, settingsFacts } from './settings';
+
+const pair = (s: Statement) => `${s.s.value}\n${s.p.value}`;
+const settings = new Set(settingsFacts({ ...DEFAULT_SETTINGS }).map(f => `${f.subject}\n${f.predicate}`));
+const same = (a: Statement, b: Statement) => a.o.kind === b.o.kind && a.o.value === b.o.value;
+
+/** Upgrade bundled defaults, preserving edited, refined, rejected and externally sourced facts.
+ * Settings are always the person's values, even when they still equal the original defaults. */
+export function presetChanges(current: readonly Statement[], bundled: readonly Statement[], sourceId: string) {
+  const supersede: string[] = [], add: Statement[] = [];
+  const pristine = (s: Statement) => s.sourceId === sourceId && s.status === 'confirmed' && s.createdAt === s.updatedAt;
+  const groups = new Map<string, Statement[]>();
+  for (const row of bundled) groups.set(pair(row), [...(groups.get(pair(row)) ?? []), row]);
+  for (const [key, desired] of groups) {
+    if (settings.has(key)) continue;
+    const history = current.filter(s => pair(s) === key);
+    const active = history.filter(s => !['superseded', 'rejected'].includes(s.status));
+    if (history.some(s => s.status === 'rejected') || active.some(s => !pristine(s)) || history.length && !active.length) continue;
+    if (active.length === desired.length && desired.every(s => active.some(a => same(a, s)))) continue;
+    supersede.push(...active.map(s => s.id)); add.push(...desired);
+  }
+  // The original draft misspelled Avifors. Retire that pristine entry, preserving any authored edits.
+  const old = current.filter(s => s.s.value === 'urn:kbase:concept/spell-avifauna' && s.status !== 'superseded');
+  if (old.length && old.every(pristine)) supersede.push(...old.map(s => s.id));
+  return { supersede, add };
+}

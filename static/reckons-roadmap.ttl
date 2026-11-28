@@ -14586,3 +14586,44 @@ kb:release-0-2-9 kpred:has-status "functional" ;
 kb:release-0-2-9 kpred:progress "2026-11-26, CUT AND BUILT, NOT YET IN PRODUCTION. package.json 0.2.9; release notes at content/releases/v0-2-9.md; review space static/review-0.2.9.ttl (unlisted). Cut from dev: 16 parts by release:burndown, 2 functional (F292.4, F310) and 14 partial (in-progress, scaffolded or planned), each at the status the graph holds on this date. NOT DONE, and said first: the planned headline, a narrated demo video on the documentation pages (F275.22, F300.5). Two narrated demo renders exist on the maintainer's machine; neither is on a documentation page. F300 (three ways to play a story) is planned." ;
     kpred:honest-note "FUNCTIONAL HERE MEANS built and on dev, promoted to staging for Matt's review, not in production. Matt's 2026-11-26 decision overrides the 2026-11-18 cut conditions; the demo-video headline did not ship. Reported by the maintainer and NOT re-run here: on 2026-11-26 a pooled splat from two separately filmed recordings ran successfully on his machine (F58.9.19, which stays scaffolded because the graph holds no receipt for that run and the pooled layout is not measured against one scan at a time). The scan files are private." .
 
+
+# Spell Canvas draft, 2026-11-27. The brief's F309 was stale: view-state already owns it.
+# F311-F313 are allocated on existing local branches; this draft uses F314-F316.
+kb:spell-canvas rdf:type ktype:Feature ;
+    rdfs:label "F314 — Spell Canvas: a local-first spell game whose world is linked spaces" ;
+    kpred:feature-id "F314" ;
+    kpred:has-status "scaffolded" ;
+    kpred:priority "high" ;
+    kpred:relates-to kb:game-development, kb:rapier-physics, kb:theming ;
+    kpred:description "A local first draft at /interact (/spells redirects), rendered with three.js and Rapier. The Moon Study, Ember Workshop and Glass Grove are separate graph-backed dioramas, linked by the existing stable-id space navigation. Twenty-four crafted effects include solid-prop summoning, door unlocking, release, lifting, lowering, inflation and a grenade-like Bombarda projectile. Box-drop contains no balloons. Touch/mouse dragging, ready-spell lock and tap-to-cast are implemented. A deterministic three-lesson Owl, alternate ending, spellbook, editable graph settings and validated JSON import/export complete the draft. LocalStorage is a fallback; no server or word-recognition service is used." ;
+    kpred:decided "MATT, 2026-11-27: 'iPhone and iPad browser is first goal device.' 'We should place game settings in the 3d space, editable by chat or by hand on the node / entity attributes.' 'We should have a space, listing available spells, demo video of them happening in game, etc.' A game is a set of spaces; each scene is a space. This is a local draft for human review: no push, PR or merge." ;
+    kpred:progress "2026-11-27: implementation exists on feat/spell-canvas-draft, based on origin/dev 577d4426. F314 replaces the brief's already-allocated F309. Focused pure tests: 57 passed. Svelte-check: 0 errors, 0 warnings before the final validation pass. Chromium physics smoke exercised all 24 casts, solid Accio objects, unlocked doors, freeze/release, inflation, Bombarda, mouse/touch dragging and tap-to-cast; no page errors or remote requests. Final full-suite/build/offline checks are still pending at this edit." ;
+    kpred:remaining "Final validation is pending. Real iPhone/iPad Safari, microphone permission and energy calibration, and device performance in landscape/portrait require human testing. Whisper recognition, hand gestures, scanned rooms and the local-first scene conjurer remain follow-ups, with preset scenes as fallback." .
+
+kb:soccer-diorama rdf:type ktype:Feature ;
+    rdfs:label "F315 — Soccer diorama: aim, charge and kick playful objects into a goal" ;
+    kpred:feature-id "F315" ;
+    kpred:has-status "speculative" ;
+    kpred:priority "medium" ;
+    kpred:depends-on kb:spell-canvas ;
+    kpred:description "A future game on the Spell Canvas architecture: a static image becomes a diorama space, raycast selection aims, the charge slot controls kick power, and the object registry can conjure a ball or a rubber duck. A new objective machine measures goals. No soccer game is built by the spell draft." ;
+    kpred:decided "MATT, 2026-11-27: 'Soccer goal, static image turned into a diarama style screen for the game.' 'We need to be able to generate random objects like rubber duckies to kick into the goal.'" .
+
+kb:fox-exploration rdf:type ktype:Feature ;
+    rdfs:label "F316 — Fox exploration: linked diorama spaces and hidden clues" ;
+    kpred:feature-id "F316" ;
+    kpred:has-status "speculative" ;
+    kpred:priority "medium" ;
+    kpred:depends-on kb:spell-canvas ;
+    kpred:description "A future game comprising linked scene spaces, with leap-style navigation. A fox chooses paths and discovers objects occluded by scenery, such as a scarf behind a bush. Object registry and objective machines extend the same renderer and physics seam. No exploration game is built by the spell draft." ;
+    kpred:decided "MATT, 2026-11-27: 'The 3d space would need to allow for a fox, to choose different paths, see different scenes, and find clues, within the 3d scene.'" .
+
+kb:spell-canvas
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/spells/objectives.ts", "src/lib/game/spells/owl.ts", "src/lib/game/spells/settings.ts", "src/lib/game/spells/spaces.ts", "src/lib/game/spells/scenes.ts", "src/lib/game/spells/presets.ts", "src/lib/game/engine/spell-poc.ts", "src/routes/interact/+page.svelte", "src/routes/spells/+page.svelte", "src/routes/spells/+page.ts", "static/starter-spellbook.ttl", "static/starter-spell-room.ttl", "static/starter-spell-workshop.ttl", "static/starter-spell-grove.ttl", "scripts/game/assets.ts", "scripts/game/demos.ts", "vite.config.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts", "src/lib/game/spells/__tests__/objectives.test.ts", "src/lib/game/spells/__tests__/owl.test.ts", "src/lib/game/spells/__tests__/settings.test.ts", "src/lib/game/spells/__tests__/scenes.test.ts", "src/lib/game/spells/__tests__/presets.test.ts", "tests/e2e/spell-canvas.test.ts" ;
+    kpred:progress "2026-11-27 asset receipts: local MCP queue 5e48de2f (sched:spell-canvas-assets) requests six image/splat proposals, 75241d9f (sched:spell-canvas-demos) captures actual gameplay for all 24 spells. Queued, not completed or approved. Balloons, boxes, rabbits, birds, stars, bubbles and room props remain procedural. The existing public lighthouse-island image is embedded only as the physical book cover; no private theme or scan material is copied. No public forest image set was located in the queried theme graph, generated-assets demo runs or committed assets; the alternate ending uses a procedural forest mood pending a publishable forest set." .
+
+kb:spell-canvas kpred:decided "MATT, 2026-11-27, while reviewing the draft: 'Accio should summon environmental objects, in as addressable objects into the 3d scene as manipulatable / selectable and solid 3d not background.' 'We will need a nice, high quality 3d diaramma style background for the space.' 'Enter space.' The draft treats the last phrase as the entry-button label. Accio summons named solid props from the room; each diorama has purpose-built near, middle and far geometry; the ocean image appears only on a physical book cover. A higher-quality scene asset is queued as dfa7bfc4; the worker is paused, so it is not generated or installed." .
+
+kb:spell-canvas kpred:decided "MATT, 2026-11-27: Avifauna is Avifors in the book. Alohomora unlocks doors; Liberacorpus releases held/frozen objects. Add Ascendio, Bombarda (a grenade-like attack), Descendo and Inflatus. Box-drop belongs in its own space/background, without balloons. Add touch/mouse dragging, spell lock and click-to-cast. Confirmed inclusion of the newer handoff: /interact with /spells redirect; a purpose-built wizardly backdrop rather than reusing a theme room; Alarte Ascendare as a soft upward nudge alongside Ascendio." ;
+    kpred:remaining "Future, NOT BUILT: play through a personally controlled smart-TV browser. No TV integration, hardware modification or device compatibility claim is made by this draft." .

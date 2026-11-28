@@ -1,0 +1,30 @@
+@prefix kb: <urn:kbase:concept/> .
+@prefix kpred: <urn:kbase:predicate/> .
+@prefix ktype: <urn:kbase:type/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<urn:reckons:kb> <urn:reckons:meta/kbStableId> "b0314000-0000-4000-8000-000000000003" .
+kb:spell-workshop rdf:type ktype:Concept ; rdfs:label "The Ember Workshop" ;
+    kpred:scene-id "workshop" ; kpred:scene-mood "ember" ; kpred:objective "box-drop" ;
+    kpred:description "A separate wizardly diorama scene in the Spell Canvas game. Falling boxes only: destroy a box or keep one levitated for five seconds. Five boxes reaching the floor loses the round; there are no balloons in this space." ;
+    kpred:settings-space "b0314000-0000-4000-8000-000000000002" ;
+    kpred:has-file "src/lib/game/engine/spell-poc.ts" .
+kb:spellbook-door rdf:type ktype:Concept ; rdfs:label "The spellbook" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000002" .
+kb:spell-next-room rdf:type ktype:Concept ; rdfs:label "To the glass grove" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000004" .
+kb:spell-play rdf:type ktype:Concept ; rdfs:label "Enter space" ; <urn:reckons:leap> "/interact" .
+
+kb:spell-workshop kpred:wall-color "#483337" ; kpred:floor-color "#635148" ; kpred:sky-color "#27171b" ; kpred:light-color "#ffb979" .
+
+kb:spell-workshop-potion rdf:type ktype:Concept ; rdfs:label "Workshop potion" ; kpred:object-id "workshop-potion" ; kpred:object-kind "potion" ; kpred:position "-2.65 2.95 -2.7" ; kpred:description "A solid selectable potion in this scene. Accio summons this same object into reach." .
+kb:spell-workshop kpred:has-part kb:spell-workshop-potion .
+
+kb:spell-workshop-book rdf:type ktype:Concept ; rdfs:label "Workshop book" ; kpred:object-id "workshop-book" ; kpred:object-kind "book" ; kpred:position "-1.9 2.95 -2.7" ; kpred:description "A solid selectable book in this scene. Accio summons this same object into reach." .
+kb:spell-workshop kpred:has-part kb:spell-workshop-book .
+
+kb:spell-workshop-lantern rdf:type ktype:Concept ; rdfs:label "Workshop lantern" ; kpred:object-id "workshop-lantern" ; kpred:object-kind "lantern" ; kpred:position "2.5 2.95 -2.7" ; kpred:description "A solid selectable lantern in this scene. Accio summons this same object into reach." .
+kb:spell-workshop kpred:has-part kb:spell-workshop-lantern .
+
+kb:spell-workshop-door rdf:type ktype:Concept ; rdfs:label "Workshop door" ; kpred:object-id "workshop-door" ; kpred:object-kind "door" ; kpred:position "-3.15 1.3 -2.7" ; kpred:description "A solid selectable door in this scene. Alohomora unlocks this door." .
+kb:spell-workshop kpred:has-part kb:spell-workshop-door .

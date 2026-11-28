@@ -1,0 +1,45 @@
+@prefix kb: <urn:kbase:concept/> .
+@prefix kpred: <urn:kbase:predicate/> .
+@prefix ktype: <urn:kbase:type/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<urn:reckons:kb> <urn:reckons:meta/kbStableId> "b0314000-0000-4000-8000-000000000001" .
+kb:spell-game rdf:type ktype:Concept ; rdfs:label "Spell Canvas" ;
+    kpred:description "A game is a set of spaces. The Moon Study, Ember Workshop, Glass Grove and spellbook form this game; scene changes use stable-id leaps." ;
+    kpred:has-part kb:spell-room, kb:spellbook-door, kb:spell-workshop-door .
+kb:spell-room rdf:type ktype:Concept ; rdfs:label "The Moon Study" ;
+    kpred:description "A purpose-built wizardly study with receding architecture, an arched night window, books, bottles, candles and a cauldron. Balloons belong to this scene; boxes fall in a separate workshop space." ;
+    kpred:scene-kind "procedural-room" ;
+    kpred:objective "keepy-uppy" ;
+    kpred:settings-space "b0314000-0000-4000-8000-000000000002" ;
+    kpred:has-file "src/lib/game/engine/spell-poc.ts" .
+kb:spellbook-door rdf:type ktype:Concept ; rdfs:label "Open the spellbook space" ;
+    <urn:reckons:leap> "b0314000-0000-4000-8000-000000000002" ;
+    kpred:description "The spellbook lists available spells, their representations, queued demonstrations and the editable settings. Those setting attributes are the source of truth." .
+kb:spell-play rdf:type ktype:Concept ; rdfs:label "Play in the room" ; <urn:reckons:leap> "/interact" .
+
+kb:spell-room-potion rdf:type ktype:Concept ; rdfs:label "Room potion" ;
+    kpred:object-id "room-potion" ; kpred:object-kind "potion" ; kpred:position "-2.65 2.95 -2.7" ;
+    kpred:description "A solid selectable potion in the environment. Accio brings this same object into the playable space; levitate, freeze, blast or transfigure it." .
+kb:spell-room kpred:has-part kb:spell-room-potion .
+
+kb:spell-room-book rdf:type ktype:Concept ; rdfs:label "Room book" ;
+    kpred:object-id "room-book" ; kpred:object-kind "book" ; kpred:position "-1.9 2.95 -2.7" ;
+    kpred:description "A solid selectable book in the environment. Accio brings this same object into the playable space; levitate, freeze, blast or transfigure it." .
+kb:spell-room kpred:has-part kb:spell-room-book .
+
+kb:spell-room-lantern rdf:type ktype:Concept ; rdfs:label "Room lantern" ;
+    kpred:object-id "room-lantern" ; kpred:object-kind "lantern" ; kpred:position "2.5 2.95 -2.7" ;
+    kpred:description "A solid selectable lantern in the environment. Accio brings this same object into the playable space; levitate, freeze, blast or transfigure it." .
+kb:spell-room kpred:has-part kb:spell-room-lantern .
+
+kb:spell-room kpred:scene-id "study" ; kpred:scene-mood "moonlit" .
+
+kb:spell-room-door rdf:type ktype:Concept ; rdfs:label "Study door" ; kpred:object-id "room-door" ; kpred:object-kind "door" ; kpred:position "-3.15 1.3 -2.7" ; kpred:locked true ; kpred:description "A solid door. Alohomora unlocks it; Liberacorpus releases held objects instead." .
+kb:spell-room kpred:has-part kb:spell-room-door .
+
+kb:spell-workshop-door rdf:type ktype:Concept ; rdfs:label "To the workshop" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000003" .
+
+kb:spell-room kpred:wall-color "#302e4c" ; kpred:floor-color "#555167" ; kpred:sky-color "#11172c" ; kpred:light-color "#c9b7ff" .
