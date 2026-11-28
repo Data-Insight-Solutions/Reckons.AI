@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { MODEL_DATA, SKY_DATA, bundledBytes } from '../spells/bundled-assets';
 import oceanImage from '../../../../static/generated/lighthouse-island/image.webp?inline';
-import { OBJECTS, type Effect, type ObjectKind, type Spell } from '../spells/registry';
+import { OBJECTS, OBJECT_MODELS, type Effect, type ObjectKind, type Spell, type EnvironmentObject } from '../spells/registry';
 import { startObjective, stepObjective, type ObjectiveEvent, type ObjectiveKind, type ObjectiveState, type RemovalCause } from '../spells/objectives';
 import type { SpellSettings } from '../spells/settings';
 import { SCENES, type SceneSpec } from '../spells/scenes';
@@ -17,6 +21,7 @@ export interface GameOptions {
   onChange(view: GameView): void;
   onCast(spell: Spell): void;
   onTargetTap?(): void;
+  onAssetWarning?(message: string): void;
 }
 interface BodyObject {
   id: string; kind: ObjectKind; role: 'balloon' | 'hazard' | 'prop'; body: RAPIER.RigidBody;
@@ -24,29 +29,60 @@ interface BodyObject {
   levitated: boolean; frozen: boolean; anchor: THREE.Vector3; iri?: string; environmental: boolean; scale: number;
 }
 let rapierReady: Promise<void> | undefined;
+let modelLibrary: Promise<Map<string, THREE.Group>> | undefined;
+function loadModels() {
+  return modelLibrary ??= (async () => {
+    const result = new Map<string, THREE.Group>();
+    await Promise.allSettled(Object.entries(MODEL_DATA).map(async ([path, data]) => {
+      const gltf = await new GLTFLoader().parseAsync(bundledBytes(data), '');
+      const box = new THREE.Box3().setFromObject(gltf.scene), size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+      gltf.scene.position.sub(centre); const root = new THREE.Group(); root.add(gltf.scene);
+      root.scale.setScalar(1 / Math.max(size.x, size.y, size.z)); result.set(path, root);
+    }));
+    return result;
+  })();
+}
 const vec = (x = 0, y = 0, z = 0) => ({ x, y, z });
 const fixedStep = 1 / 60;
 
 /** Loaded only by /interact. Objects, effect functions and objective reducers are independent content slots. */
 export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   await (rapierReady ??= RAPIER.init()); // compat embeds WASM; never downloads physics from a CDN
+  const models = await loadModels();
+  if (models.size !== Object.keys(MODEL_DATA).length) options.onAssetWarning?.('Some models could not open; their procedural shapes remain available.');
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const space = options.scene ?? SCENES.room;
   renderer.domElement.dataset.runtime = 'spell-canvas-runtime';
+  renderer.domElement.dataset.models = String(models.size);
   renderer.domElement.setAttribute('aria-label', `${space.title}. Tap to select; drag to move an object.`);
   renderer.domElement.style.touchAction = 'none'; // the canvas owns dragging; the surrounding controls use manipulation
   host.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(space.sky);
-  scene.fog = new THREE.Fog(space.sky, 16, 35);
-  const camera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 50);
+  // A sky-only perspective pass fills the viewport. Three's unit background cube is cropped by
+  // an orthographic camera; keep object projection/raycast coordinates unchanged in the main pass.
+  const skyScene = new THREE.Scene(), skyCamera = new THREE.PerspectiveCamera(55, 1, 0.1, 100);
+  skyScene.background = new THREE.Color(space.sky);
+  scene.fog = new THREE.Fog(space.sky, 28, 70);
+  let environment: THREE.DataTexture | undefined;
+  try {
+    const hdr = new HDRLoader().parse(bundledBytes(SKY_DATA));
+    environment = new THREE.DataTexture(hdr.data, hdr.width, hdr.height, THREE.RGBAFormat, hdr.type);
+    Object.assign(environment, { colorSpace: hdr.colorSpace, minFilter: hdr.minFilter, magFilter: hdr.magFilter, flipY: hdr.flipY, generateMipmaps: false });
+    environment.mapping = THREE.EquirectangularReflectionMapping; environment.needsUpdate = true;
+    skyScene.background = environment; scene.environment = environment;
+    skyScene.backgroundIntensity = space.mood === 'moonlit' ? 0.09 : space.mood === 'ember' ? 0.22 : 0.65;
+    scene.environmentIntensity = 0.35; skyScene.backgroundBlurriness = 0.08;
+    renderer.domElement.dataset.environment = 'bundled-hdri';
+  } catch { options.onAssetWarning?.('The sky could not open; the space uses its fallback colour.'); }
+  const camera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 90);
   camera.position.set(0, 6, 12);
   camera.lookAt(0, 3.1, 0);
-  const world = new RAPIER.World(vec(0, -4.5, 0));
+  skyCamera.quaternion.copy(camera.quaternion); skyCamera.rotation.x += 0.35;
+  const world = new RAPIER.World(vec(0, -space.gravity, 0));
   world.timestep = fixedStep;
   const events = new RAPIER.EventQueue(true);
   let settings = { ...options.settings }, disposed = false, playing = false, paused = false;
@@ -58,6 +94,7 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   const objects = new Map<string, BodyObject>(), handles = new Map<number, string>();
   let objective = startObjective('keepy-uppy', []);
   const particles: { points: THREE.Points; velocity: Float32Array; life: number }[] = [];
+  const magic: { root: THREE.Group; effect: Effect; age: number; duration: number }[] = [];
   const animatedCandles: THREE.Group[] = [];
   const projectiles: { mesh: THREE.Mesh; origin: THREE.Vector3; destination: THREE.Vector3; target: string; age: number }[] = [];
   let drag: { id: string; pointer: number; startX: number; startY: number; moved: boolean; frozen: boolean; offset: THREE.Vector3; plane: THREE.Plane } | null = null;
@@ -81,27 +118,26 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     });
   }
 
-  scene.add(new THREE.HemisphereLight('#a5dfec', '#182f35', 2.2));
-  const key = new THREE.DirectionalLight('#ffdb9e', 3);
+  scene.add(new THREE.HemisphereLight('#a5dfec', '#182f35', 1.1));
+  const key = new THREE.DirectionalLight('#ffdb9e', 2.1);
   key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.normalBias = 0.04;
   Object.assign(key.shadow.camera, { left: -6, right: 6, top: 9, bottom: -4, near: 0.5, far: 25 });
   key.position.set(-3, 7, 5); scene.add(key);
-  const roomLight = new THREE.PointLight(space.light, 12, 10);
+  const roomLight = new THREE.PointLight(space.light, space.lightIntensity, 14);
   roomLight.position.set(2.2, 2, -1.5); scene.add(roomLight);
-  const room = new THREE.Group(); scene.add(room);
+  const room = new THREE.Group(); room.scale.set(space.width / 14, 1, space.depth / 16); scene.add(room);
   // A shallow dollhouse on a stepped base: modeled thickness, alcoves and a layered wizardly vista.
-  mesh(room, new THREE.BoxGeometry(8, 0.4, 7), material('#18323d'), vec(0, -0.35, 0));
-  mesh(room, new THREE.BoxGeometry(7.6, 0.15, 6.7), material(space.floor), vec(0, -0.08, 0));
+  mesh(room, new THREE.BoxGeometry(14, 0.4, 16), material('#18323d'), vec(0, -0.35, -3));
+  mesh(room, new THREE.BoxGeometry(13.6, 0.15, 15.7), material(space.floor), vec(0, -0.08, -3));
   for (const side of [-1, 1]) {
-    mesh(room, new THREE.BoxGeometry(1.9, 7.6, 0.5), material(space.wall), vec(side * 2.85, 3.75, -3.5));
-    mesh(room, new THREE.BoxGeometry(0.25, 5.6, 3), material(space.wall), vec(side * 3.75, 2.7, -2));
-    for (let i = 0; i < 5; i++) mesh(room, new THREE.BoxGeometry(1.85, 0.06, 0.07), material('#42616a'), vec(side * 2.85, i * 1.1 + 0.4, -3.2));
-    mesh(room, new THREE.CylinderGeometry(0.17, 0.22, 4.8, 12), material('#b39d76'), vec(side * 1.85, 2.4, -3.15));
-    mesh(room, new THREE.BoxGeometry(0.5, 0.18, 0.6), material('#d3bb8d'), vec(side * 1.85, 0.08, -3.15));
+    mesh(room, new THREE.BoxGeometry(3.5, 6.2, 0.6), material(space.wall), vec(side * 5.15, 3, -7));
+    mesh(room, new THREE.BoxGeometry(0.3, 5.6, 8), material(space.wall), vec(side * 6.75, 2.7, -3));
+    for (let i = 0; i < 6; i++) mesh(room, new THREE.BoxGeometry(3.4, 0.06, 0.07), material('#42616a'), vec(side * 5.15, i * 1.1 + 0.4, -6.65));
+    mesh(room, new THREE.CylinderGeometry(0.2, 0.28, 3.4, 12), material('#b39d76'), vec(side * 3.25, 1.7, -6.6));
+    mesh(room, new THREE.BoxGeometry(0.6, 0.18, 0.7), material('#d3bb8d'), vec(side * 3.25, 0.08, -6.6));
   }
-  mesh(room, new THREE.BoxGeometry(7.6, 0.28, 0.8), material('#8a7351'), vec(0, 7.1, -3.3));
-  mesh(room, new THREE.BoxGeometry(3.7, 0.8, 0.5), material(space.wall), vec(0, 7, -3.5));
-  mesh(room, new THREE.TorusGeometry(1.85, 0.17, 8, 36, Math.PI), material('#b39d76'), vec(0, 4.8, -3.15));
+  mesh(room, new THREE.BoxGeometry(14, 0.28, 0.8), material('#8a7351'), vec(0, 6.6, -6.8));
+  mesh(room, new THREE.TorusGeometry(3.25, 0.2, 8, 48, Math.PI), material('#b39d76'), vec(0, 3.4, -6.6));
   const rug = mesh(room, new THREE.CircleGeometry(2.25, 64), material(space.wall), vec(0, 0.012, 0.3)); rug.rotation.x = -Math.PI / 2;
   for (const radius of [1.85, 2.08]) {
     const trim = mesh(room, new THREE.TorusGeometry(radius, 0.016, 4, 64), material('#b7aa7d'), vec(0, 0.025, 0.3)); trim.rotation.x = Math.PI / 2;
@@ -110,10 +146,10 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     const angle = i * Math.PI / 6;
     const rune = mesh(room, new THREE.OctahedronGeometry(0.065), material('#c8ba86'), vec(Math.cos(angle) * 1.94, 0.03, Math.sin(angle) * 1.94 + 0.3)); rune.scale.y = 0.2;
   }
-  for (let x = -5; x <= 5; x++) {
-    if (Math.abs(x) < 4) mesh(room, new THREE.BoxGeometry(0.018, 0.005, 6.6), material('#769095'), vec(x, 0, 0));
+  for (let x = -6; x <= 6; x++) {
+    mesh(room, new THREE.BoxGeometry(0.018, 0.005, 15.6), material('#769095'), vec(x, 0, -3));
   }
-  for (let z = -3; z <= 3; z++) mesh(room, new THREE.BoxGeometry(7.5, 0.005, 0.018), material('#769095'), vec(0, 0, z));
+  for (let z = -10; z <= 4; z++) mesh(room, new THREE.BoxGeometry(13.5, 0.005, 0.018), material('#769095'), vec(0, 0, z));
   // DIORAMA SEAM: a scene space can replace this group with depth-sliced/parallax planes or a reviewed
   // room splat. These purpose-built backgrounds are modeled at near, middle and far depth, not theme
   // wallpaper. An existing ocean image is reused only on the physical book prop below.
@@ -121,30 +157,40 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   const texture = new THREE.Texture(image); texture.colorSpace = THREE.SRGBColorSpace;
   image.onload = () => { if (!disposed) texture.needsUpdate = true; };
   image.src = oceanImage;
-  mesh(room, new THREE.PlaneGeometry(10, 10), new THREE.MeshBasicMaterial({ color: space.sky }), vec(0, 4, -9));
   if (space.mood === 'moonlit') {
-    mesh(room, new THREE.SphereGeometry(0.7, 24, 16), new THREE.MeshBasicMaterial({ color: '#f1e7d0' }), vec(0.8, 5.1, -8));
-    for (let i = 0; i < 35; i++) mesh(room, new THREE.OctahedronGeometry(0.02 + i % 3 * 0.008), new THREE.MeshBasicMaterial({ color: '#d6d2fa' }), vec(Math.sin(i * 2.4) * 4.5, 2 + (i % 13) * 0.45, -8.7));
-    for (const [x, z, h] of [[-1.4, -6, 2.1], [1.2, -7.3, 3], [-0.6, -8, 1.8]]) {
+    mesh(room, new THREE.SphereGeometry(0.9, 24, 16), new THREE.MeshBasicMaterial({ color: '#f1e7d0' }), vec(1.8, 1.5, -25));
+    for (let i = 0; i < 35; i++) mesh(room, new THREE.OctahedronGeometry(0.02 + i % 3 * 0.008), new THREE.MeshBasicMaterial({ color: '#d6d2fa' }), vec(Math.sin(i * 2.4) * 10, -2 + (i % 13) * 0.45, -27));
+    for (const [x, z, h] of [[-2.5, -12, 2.8], [2, -16, 3.5], [-0.6, -20, 2.3], [6, -22, 3], [-6, -18, 3.8]]) {
+      const island = mesh(room, new THREE.ConeGeometry(1.5, 2.7, 7), material('#283b50'), vec(x, -1.3, z)); island.rotation.z = Math.PI;
+      mesh(room, new THREE.CylinderGeometry(1.5, 1.5, 0.18, 7), material('#4c5c68'), vec(x, 0, z));
       mesh(room, new THREE.CylinderGeometry(0.4, 0.5, h, 12), material('#3b405c'), vec(x, h / 2, z));
       mesh(room, new THREE.ConeGeometry(0.65, 1.2, 12), material('#66567f'), vec(x, h + 0.5, z));
       mesh(room, new THREE.BoxGeometry(0.12, 0.3, 0.03), new THREE.MeshBasicMaterial({ color: '#ffc77d' }), vec(x, h * 0.6, z + 0.5));
     }
   } else if (space.mood === 'ember') {
     for (let i = 0; i < 5; i++) {
-      mesh(room, new THREE.BoxGeometry(0.35, 5.5, 0.4), material('#594844'), vec((i - 2) * 0.8, 2.75, -5.3 - i * 0.45));
+      mesh(room, new THREE.BoxGeometry(0.35, 5.5, 0.4), material('#594844'), vec((i - 2) * 1.4, 2.75, -10 - i * 1.4));
     }
-    mesh(room, new THREE.BoxGeometry(3.2, 0.25, 2), material('#64534b'), vec(0, 1.2, -5.5));
-    mesh(room, new THREE.CylinderGeometry(0.8, 1, 1.4, 10), material('#59423d'), vec(0, 0.7, -6.7));
-    mesh(room, new THREE.SphereGeometry(0.6, 16, 10), material('#ff9f53', { emissive: '#fd6735', emissiveIntensity: 2 }), vec(0, 1.7, -6.7));
+    mesh(room, new THREE.BoxGeometry(4.2, 0.25, 3), material('#64534b'), vec(0, 1.2, -11));
+    mesh(room, new THREE.CylinderGeometry(1.2, 1.4, 2.4, 12), material('#59423d'), vec(0, 1.2, -17));
+    mesh(room, new THREE.SphereGeometry(0.85, 16, 10), material('#ff9f53', { emissive: '#fd6735', emissiveIntensity: 2 }), vec(0, 2.7, -17));
   } else {
-    const soil = mesh(room, new THREE.CircleGeometry(4, 40), material('#315043'), vec(0, 0.1, -6)); soil.rotation.x = -Math.PI / 2;
-    for (let i = 0; i < 7; i++) {
-      const x = Math.sin(i * 2.1) * 3, z = -5 - i * 0.45, h = 1.8 + i % 3 * 0.6;
-      mesh(room, new THREE.CylinderGeometry(0.09, 0.18, h, 8), material('#80725a'), vec(x, h / 2, z));
-      mesh(room, new THREE.IcosahedronGeometry(0.8 + i % 2 * 0.2, 1), material(i % 2 ? '#66856b' : '#3f7763'), vec(x, h, z)).scale.y = 1.3;
+    const soil = mesh(room, new THREE.CircleGeometry(12, 48), material('#315043'), vec(0, 0.1, -14)); soil.rotation.x = -Math.PI / 2;
+    for (let i = 0; i < 11; i++) {
+      const x = Math.sin(i * 2.1) * 9, z = -10 - i * 1.2, h = 3 + i % 3;
+      const tree = libraryModel(`assets/models/spell-${i % 2 ? 'oak' : 'pine'}.glb`, h);
+      if (tree) { tree.position.set(x, h / 2, z); room.add(tree); }
+      else mesh(room, new THREE.ConeGeometry(1, h, 10), material('#4b836c'), vec(x, h / 2, z));
     }
-    for (let i = 0; i < 3; i++) mesh(room, new THREE.TorusGeometry(2.3, 0.06, 6, 32, Math.PI), material('#b4b897'), vec(0, 3.5, -4.8 - i * 1.2));
+    for (let i = 0; i < 4; i++) mesh(room, new THREE.TorusGeometry(3.2, 0.06, 6, 40, Math.PI), material('#b4b897'), vec(0, 3.5, -9 - i * 2.5));
+  }
+  const display = space.mood === 'forest' ? 'oak' : space.mood === 'ember' ? 'barrel' : 'bookcase';
+  for (const [asset, x, y, z, size] of [[display, -5.1, 1.7, -5.8, 3.5], [display, 5.1, 1.7, -5.8, 3.5], ['table', 4.5, 0.6, -1.6, 2], ['chair', 5.2, 0.7, 0.3, 1.4], ['plant', -5, 0.9, -1.1, 1.8]] as const) {
+    const model = libraryModel(`assets/models/spell-${asset}.glb`, size); if (model) { model.position.set(x, y, z); room.add(model); }
+  }
+  if (space.mood === 'moonlit') for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
+    const books = libraryModel('assets/models/spell-books.glb', 0.6);
+    if (books) { books.position.set(side * 5.1 + (i % 2 ? 0.45 : -0.4), 0.6 + Math.floor(i / 2) * 0.85, -5.4); room.add(books); }
   }
   for (const side of [-1, 1]) {
     mesh(room, new THREE.CylinderGeometry(0.12, 0.14, 8, 8), material('#50606b'), vec(side * 4.2, 3.7, -3.5));
@@ -166,6 +212,26 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     mesh(candle, new THREE.SphereGeometry(0.085, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffe6a1' }), vec(0, 0.3, 0));
     scene.add(candle); animatedCandles.push(candle);
   }
+  // Batch static scenery only. Selectable/animated objects keep their own identities and meshes.
+  room.updateMatrixWorld(true);
+  const inverse = room.matrixWorld.clone().invert();
+  const batches = new Map<string, { material: THREE.Material; geometry: THREE.BufferGeometry[] }>();
+  const scenery: THREE.Mesh[] = [];
+  room.traverse(child => { if (child instanceof THREE.Mesh && !Array.isArray(child.material)) scenery.push(child); });
+  for (const child of scenery) {
+    const m = child.material as THREE.MeshStandardMaterial;
+    const key = [m.type, m.color?.getHex(), m.emissive?.getHex(), m.emissiveIntensity, m.roughness, m.metalness, m.map?.uuid,
+      m.transparent, m.opacity, m.side, m.alphaTest, m.vertexColors, m.flatShading, child.geometry.index !== null,
+      Object.entries(child.geometry.attributes).map(([name, a]) => `${name}:${a.itemSize}:${a.normalized}`).sort().join(',')].join('|');
+    let batch = batches.get(key); if (!batch) { batch = { material: m.clone(), geometry: [] }; batches.set(key, batch); }
+    batch.geometry.push(child.geometry.clone().applyMatrix4(inverse.clone().multiply(child.matrixWorld)));
+    child.removeFromParent(); freeObject(child);
+  }
+  for (const batch of batches.values()) {
+    const combined = mergeGeometries(batch.geometry);
+    if (combined) { mesh(room, combined, batch.material); batch.geometry.forEach(g => g.dispose()); }
+    else for (const geometry of batch.geometry) mesh(room, geometry, batch.material);
+  }
   world.createCollider(RAPIER.ColliderDesc.cuboid(6, 0.12, 4.5).setTranslation(0, -0.14, 0));
   const selection = new THREE.Mesh(new THREE.TorusGeometry(0.49, 0.022, 6, 48), new THREE.MeshBasicMaterial({ color: '#fff1b5', depthTest: false }));
   selection.renderOrder = 10; scene.add(selection);
@@ -173,8 +239,19 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     material('#9df9e5', { transparent: true, opacity: 0.12, side: THREE.DoubleSide, wireframe: true }));
   shield.position.set(0, 0.1, 0); scene.add(shield);
 
-  function objectMesh(kind: ObjectKind, color: string = OBJECTS[kind].color): THREE.Group {
+  function libraryModel(path: string, size: number) {
+    const template = models.get(path); if (!template) return null;
+    const copy = template.clone(true); copy.scale.multiplyScalar(size);
+    copy.traverse(child => { if (child instanceof THREE.Mesh) {
+      child.geometry = child.geometry.clone(); child.material = Array.isArray(child.material) ? child.material.map(m => m.clone()) : child.material.clone();
+      child.castShadow = true; child.receiveShadow = true;
+    } });
+    return copy;
+  }
+  function objectMesh(kind: ObjectKind, color: string = OBJECTS[kind].color, model = OBJECT_MODELS[kind]): THREE.Group {
     const group = new THREE.Group();
+    const library = model && libraryModel(model, OBJECTS[kind].radius * 2);
+    if (library) { group.add(library); return group; }
     const mat = material(color, { roughness: kind === 'balloon' ? 0.25 : 0.55 });
     const radius = OBJECTS[kind].radius;
     if (kind === 'balloon' || kind === 'bubble') {
@@ -217,6 +294,8 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
       mesh(group, new THREE.SphereGeometry(0.22, 12, 10), mat);
       for (const x of [-0.25, 0.25]) mesh(group, new THREE.SphereGeometry(0.16, 10, 8), material('#bdddea'), vec(x, 0, 0)).scale.set(1.8, 0.25, 1);
       const beak = mesh(group, new THREE.ConeGeometry(0.08, 0.2, 6), material('#efc578'), vec(0, 0, 0.28)); beak.rotation.x = Math.PI / 2;
+    } else if (kind !== 'star') {
+      mesh(group, new THREE.BoxGeometry(radius * 2, radius * 2, radius * 2), mat);
     } else {
       const shape = new THREE.Shape();
       for (let i = 0; i < 10; i++) {
@@ -229,15 +308,19 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     return group;
   }
 
-  function spawn(kind: ObjectKind, position: THREE.Vector3, role: BodyObject['role'] = OBJECTS[kind].role, address?: { id: string; iri: string }): BodyObject {
+  function spawn(kind: ObjectKind, position: THREE.Vector3, role: BodyObject['role'] = OBJECTS[kind].role, address?: EnvironmentObject): BodyObject {
     const id = address?.id ?? `object-${++sequence}`, spec = OBJECTS[kind];
     const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(position.x, position.y, position.z).setLinearDamping(0.6).setCcdEnabled(true));
     body.setEnabledRotations(false, false, false, true);
     const descriptor = kind === 'door' ? RAPIER.ColliderDesc.cuboid(0.48, 1.2, 0.08) : kind === 'box' ? RAPIER.ColliderDesc.cuboid(spec.radius, spec.radius, spec.radius) : RAPIER.ColliderDesc.ball(spec.radius);
     const collider = world.createCollider(descriptor.setMass(spec.mass).setRestitution(0.2).setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), body);
     const color = kind === 'balloon' ? ['#dc91b9', '#85cfd2', '#ddb982', '#a8a0de'][sequence % 4] : spec.color;
-    const visual = objectMesh(kind, color); visual.position.copy(position); visual.userData.id = id; scene.add(visual);
+    const visual = objectMesh(kind, color, address?.model); visual.position.copy(position); visual.userData.id = id; scene.add(visual);
     const value: BodyObject = { id, kind, role, body, collider, mesh: visual, age: 0, buoyancy: 1.16, levitated: false, frozen: false, anchor: position.clone(), iri: address?.iri, environmental: !!address, scale: 1 };
+    if (address?.scale && address.scale !== 1) {
+      value.scale = address.scale; visual.scale.setScalar(value.scale);
+      const r = spec.radius * value.scale; collider.setShape(kind === 'door' ? new RAPIER.Cuboid(0.48 * value.scale, 1.2 * value.scale, 0.08 * value.scale) : new RAPIER.Ball(r));
+    }
     objects.set(id, value); handles.set(collider.handle, id);
     return value;
   }
@@ -253,6 +336,52 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(points, 3));
     const visual = new THREE.Points(geometry, new THREE.PointsMaterial({ color, size: 0.065, transparent: true, depthWrite: false }));
     scene.add(visual); particles.push({ points: visual, velocity, life: 1 });
+  }
+  function magicVisual(effect: Effect, position: THREE.Vector3, color: string) {
+    if (magic.length >= 12) { const old = magic.shift()!; scene.remove(old.root); freeObject(old.root); }
+    const root = new THREE.Group(); root.position.copy(position); scene.add(root);
+    const glow = () => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide });
+    const ring = (radius: number, y = 0, flat = false) => {
+      const r = mesh(root, new THREE.TorusGeometry(radius, 0.025, 5, 40), glow(), vec(0, y, 0));
+      if (flat) r.rotation.x = Math.PI / 2; return r;
+    };
+    const stroke = (points: number[][]) => root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points.map(p => new THREE.Vector3(...p))),
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false })));
+    if (effect === 'freeze' || effect === 'freeze-all') {
+      for (let i = 0; i < (effect === 'freeze-all' ? 18 : 8); i++) {
+        const a = i * 2.4, r = effect === 'freeze-all' ? 1.8 : 0.65;
+        const crystal = mesh(root, new THREE.OctahedronGeometry(0.11), glow(), vec(Math.cos(a) * r, Math.sin(a) * r, Math.sin(i) * 0.4)); crystal.scale.y = 2;
+      }
+    } else if (['ascend', 'nudge', 'lower', 'sink', 'levitate'].includes(effect)) {
+      const down = effect === 'lower' || effect === 'sink', count = effect === 'ascend' ? 3 : 1;
+      for (let i = 0; i < count; i++) stroke([[-0.35, i * 0.3, 0], [0, (down ? -0.35 : 0.35) + i * 0.3, 0], [0.35, i * 0.3, 0]]);
+      ring(effect === 'levitate' ? 0.75 : 0.45, -0.35, true);
+      if (effect === 'sink') ring(0.65, -0.55, true);
+    } else if (effect === 'fling' || effect === 'summon' || effect === 'spirit') {
+      for (let i = 0; i < (effect === 'spirit' ? 5 : 3); i++) {
+        const points = Array.from({ length: 24 }, (_, n) => [Math.sin(n / 6 + i) * 0.25 + (i - 1) * 0.22, n / 16 - 0.5, -n / 10]); stroke(points);
+      }
+      if (effect === 'summon') ring(0.55);
+    } else if (effect === 'unlock' || effect === 'release') {
+      for (const side of [-1, 1]) {
+        const r = mesh(root, new THREE.TorusGeometry(0.4, 0.035, 6, 24, Math.PI), glow(), vec(side * 0.3, 0, 0)); r.rotation.z = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+      }
+      if (effect === 'unlock') { ring(0.12, 0.3); stroke([[0, 0.18, 0], [0, -0.4, 0], [0.18, -0.4, 0]]); }
+    } else if (effect.startsWith('transfigure:')) {
+      ring(0.7).rotation.y = 0.6; ring(0.9).rotation.y = -0.6;
+      if (effect.endsWith('rabbit')) for (const x of [-0.15, 0.15]) mesh(root, new THREE.SphereGeometry(0.12, 8, 6), glow(), vec(x, 0.5, 0)).scale.y = 3;
+      else if (effect.endsWith('bird')) stroke([[-0.8, 0.3, 0], [-0.3, 0.5, 0], [0, 0, 0], [0.3, 0.5, 0], [0.8, 0.3, 0]]);
+      else if (effect.endsWith('star')) mesh(root, new THREE.OctahedronGeometry(0.5), glow());
+      else for (let i = 0; i < 3; i++) ring(0.15 + i * 0.09, i * 0.25);
+    } else if (effect === 'disintegrate') {
+      for (let i = 0; i < 12; i++) mesh(root, new THREE.TetrahedronGeometry(0.08), glow(), vec(Math.sin(i * 2.4) * 0.45, Math.cos(i * 2.4) * 0.45, Math.sin(i) * 0.3));
+    } else {
+      const count = effect === 'repel' ? 4 : effect === 'blast' || effect === 'bombard' ? 3 : 2;
+      for (let i = 0; i < count; i++) { const r = ring(0.35 + i * 0.22, 0, effect === 'shield'); r.rotation.y = effect === 'inflate' ? i * Math.PI / 2 : i * 0.15; }
+      if (effect === 'light') for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; stroke([[Math.cos(a) * 0.8, Math.sin(a) * 0.8, 0], [Math.cos(a) * 1.2, Math.sin(a) * 1.2, 0]]); }
+      if (effect === 'reset') root.rotation.x = Math.PI / 3;
+    }
+    magic.push({ root, effect, age: 0, duration: effect.includes('freeze') ? 2.2 : 1.1 });
   }
   function remove(value: BodyObject, cause?: RemovalCause) {
     if (!objects.has(value.id)) return;
@@ -345,10 +474,11 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   function cast(spell: Spell): boolean {
     if (!playing || paused || !['supported', 'demo-recorded'].includes(spell.status)) return false;
     const target = selected ? objects.get(selected) : undefined;
+    const origin = target?.mesh.position.clone() ?? vec3(0, 3, 0);
     const popsBubble = target?.kind === 'bubble';
     if (popsBubble) remove(target!, 'magic');
     else if (!effects[spell.effect]?.(target)) return false;
-    if (target && objects.has(target.id)) burst(target.mesh.position, spell.color);
+    magicVisual(popsBubble ? 'disintegrate' : spell.effect, origin, spell.color);
     options.onCast(popsBubble ? { ...spell, effect: 'disintegrate', description: 'The bubble popped.' } : spell); publish(); return true;
   }
   function reset(kind: ObjectiveKind) {
@@ -357,6 +487,8 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     projectiles.length = 0;
     for (const particle of particles) { scene.remove(particle.points); freeObject(particle.points); }
     particles.length = 0;
+    for (const visual of magic) { scene.remove(visual.root); freeObject(visual.root); }
+    magic.length = 0;
     for (const obj of [...objects.values()]) remove(obj);
     selected = null; shieldUntil = 0; glowUntil = 0; time = 0; droppedAt = kind === 'box-drop' ? -settings.boxInterval : 0;
     const balloons = [];
@@ -433,9 +565,10 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   renderer.domElement.addEventListener('pointercancel', releaseDrag);
   function resize() {
     const width = Math.max(1, host.clientWidth), height = Math.max(1, host.clientHeight), aspect = width / height;
-    const halfWidth = Math.max(3.2, aspect * 4.1), halfHeight = halfWidth / aspect;
+    const halfWidth = Math.max(3.6, aspect * 5.4), halfHeight = halfWidth / aspect;
     camera.left = -halfWidth; camera.right = halfWidth; camera.top = halfHeight; camera.bottom = -halfHeight;
     camera.updateProjectionMatrix(); renderer.setSize(width, height);
+    skyCamera.aspect = aspect; skyCamera.updateProjectionMatrix();
   }
   const observer = new ResizeObserver(resize); observer.observe(host); resize();
 
@@ -447,6 +580,7 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
       p.mesh.position.lerpVectors(p.origin, p.destination, Math.min(1, p.age / 0.45));
       if (p.age >= 0.45) {
         burst(p.destination, '#ffb579');
+        magicVisual('bombard', p.destination, '#ffb579');
         for (const obj of [...objects.values()]) {
           const distance = obj.mesh.position.distanceTo(p.destination);
           if (distance < 1.5 && obj.kind !== 'door') remove(obj, 'magic');
@@ -455,7 +589,6 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
         scene.remove(p.mesh); freeObject(p.mesh); projectiles.splice(i, 1);
       }
     }
-    if (charging) power = Math.min(1, power + dt * 0.65);
     if (objective.kind === 'box-drop' && time - droppedAt >= settings.boxInterval) {
       // Six hazards is a hard performance cap, even after freeze-all in a long round.
       if ([...objects.values()].filter(o => o.role === 'hazard').length < 6) {
@@ -473,7 +606,7 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
         value.body.setLinvel(vec(0, (value.anchor.y - value.body.translation().y) * 3, 0), true);
       } else if (value.kind === 'balloon') {
         value.buoyancy = Math.max(0, value.buoyancy - settings.buoyancyDecay * dt);
-        value.body.setGravityScale(1, true); value.body.addForce(vec(0, 4.5 * value.body.mass() * value.buoyancy, 0), true);
+        value.body.setGravityScale(1, true); value.body.addForce(vec(0, space.gravity * value.body.mass() * value.buoyancy, 0), true);
       } else if (['rabbit', 'bird', 'star', 'bubble'].includes(value.kind)) {
         value.body.setGravityScale(0, true);
         const y = value.kind === 'bird' ? Math.cos(value.age * 2) * 0.6 : Math.cos(value.age * 3) * 0.3;
@@ -511,23 +644,38 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   }
   function animate(now: number) {
     if (disposed) return;
-    const dt = previous ? Math.min((now - previous) / 1000, 0.05) : 0; previous = now;
+    // Up to six fixed physics steps let modest devices keep time at 10 fps without an unbounded catch-up.
+    const dt = previous ? Math.min((now - previous) / 1000, 0.1) : 0; previous = now;
+    if (charging && !document.hidden) power = Math.min(1, power + dt * 0.65);
     if (!paused && !document.hidden && playing) {
       accumulator += dt;
       while (accumulator >= fixedStep && playing) { advance(fixedStep); accumulator -= fixedStep; }
     } else accumulator = 0;
+    const visualDt = paused || document.hidden ? 0 : dt;
+    for (let i = magic.length - 1; i >= 0; i--) {
+      const visual = magic[i]; visual.age += visualDt;
+      const t = visual.age / visual.duration;
+      const rise = ['ascend', 'nudge', 'levitate', 'spirit'].includes(visual.effect) ? 1 : ['lower', 'sink'].includes(visual.effect) ? -1 : 0;
+      visual.root.position.y += visualDt * rise * (visual.effect === 'ascend' ? 2 : 0.7);
+      visual.root.scale.setScalar(1 + t * (['blast', 'bombard', 'repel', 'disintegrate'].includes(visual.effect) ? 3 : 0.4));
+      visual.root.rotation.z += visualDt * (visual.effect.includes('freeze') ? 0.1 : visual.effect.startsWith('transfigure:') ? 1.5 : 0);
+      visual.root.traverse(child => { if (child instanceof THREE.Mesh || child instanceof THREE.Line) for (const mat of Array.isArray(child.material) ? child.material : [child.material]) mat.opacity = Math.max(0, 0.9 * (1 - t)); });
+      if (t >= 1) { scene.remove(visual.root); freeObject(visual.root); magic.splice(i, 1); }
+    }
     for (let i = particles.length - 1; i >= 0; i--) {
-      const particle = particles[i]; particle.life -= dt;
+      const particle = particles[i]; const particleDt = paused || document.hidden ? 0 : dt; particle.life -= particleDt;
       if (particle.life <= 0) { scene.remove(particle.points); freeObject(particle.points); particles.splice(i, 1); continue; }
       const positions = particle.points.geometry.attributes.position as THREE.BufferAttribute;
-      for (let n = 0; n < positions.array.length; n++) (positions.array as Float32Array)[n] += particle.velocity[n] * dt;
+      for (let n = 0; n < positions.array.length; n++) (positions.array as Float32Array)[n] += particle.velocity[n] * particleDt;
       positions.needsUpdate = true; (particle.points.material as THREE.PointsMaterial).opacity = particle.life;
     }
     selection.visible = !!selected && objects.has(selected);
     if (selected && objects.has(selected)) { selection.position.copy(objects.get(selected)!.mesh.position); selection.quaternion.copy(camera.quaternion); }
-    shield.visible = time < shieldUntil; roomLight.intensity = time < glowUntil ? 35 : 12;
-    animatedCandles.forEach((c, i) => { c.rotation.z = Math.sin(now / 1400 + i) * 0.06; });
-    renderer.render(scene, camera);
+    shield.visible = time < shieldUntil; roomLight.intensity = time < glowUntil ? 35 : space.lightIntensity;
+    roomLight.color.set(time < glowUntil ? '#fff0ab' : space.light);
+    animatedCandles.forEach((c, i) => { c.rotation.z = Math.sin(time / 1.4 + i) * 0.06; });
+    renderer.render(skyScene, skyCamera);
+    renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, camera); renderer.autoClear = true;
     if (now - publishAt > 100) { publish(); publishAt = now; }
     frame = requestAnimationFrame(animate);
   }
@@ -543,14 +691,14 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
       if (disposed) return; disposed = true; cancelAnimationFrame(frame); observer.disconnect();
       renderer.domElement.removeEventListener('pointerdown', pick); renderer.domElement.removeEventListener('pointermove', move);
       renderer.domElement.removeEventListener('pointerup', releaseDrag); renderer.domElement.removeEventListener('pointercancel', releaseDrag);
-      image.onload = null; texture.dispose();
+      image.onload = null; texture.dispose(); environment?.dispose();
       freeObject(scene); renderer.dispose(); renderer.domElement.remove(); events.free(); world.free();
     },
   };
 }
 export type SpellGame = Awaited<ReturnType<typeof createSpellGame>>;
 
-/** User-gesture mic activation. Samples never leave the AnalyserNode and are never stored. */
+/** User-gesture mic activation. Sound is analysed locally and never recorded. */
 export function createShoutMeter(onEnergy: (energy: number) => void, onShout: () => void) {
   let context: AudioContext | undefined, stream: MediaStream | undefined, source: MediaStreamAudioSourceNode | undefined;
   let analyser: AnalyserNode | undefined, frame = 0, generation = 0, armed = true, lastShout = 0;

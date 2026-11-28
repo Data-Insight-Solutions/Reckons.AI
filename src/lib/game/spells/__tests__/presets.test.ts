@@ -5,7 +5,7 @@ import { presetChanges } from '../presets';
 function row(value: string, patch: Partial<Statement> = {}): Statement {
   return { id: value, s: { kind: 'iri', value: 'urn:kbase:concept/spell-accio' },
     p: { kind: 'iri', value: 'urn:kbase:predicate/effect' }, o: { kind: 'literal', value },
-    g: { kind: 'iri', value: 'urn:source' }, status: 'confirmed', confidence: 1,
+    g: { kind: 'iri', value: 'urn:kbase:source/seed' }, status: 'confirmed', confidence: 1,
     sourceId: 'seed', createdAt: 10, updatedAt: 10, ...patch };
 }
 it('upgrades untouched defaults idempotently and adds new spells', () => {
@@ -13,7 +13,7 @@ it('upgrades untouched defaults idempotently and adds new spells', () => {
   expect(presetChanges([row('summon')], [row('summon')], 'seed')).toEqual({ supersede: [], add: [] });
   expect(presetChanges([], [row('summon')], 'seed').add).toHaveLength(1);
 });
-it('preserves authored, refined, rejected and foreign-source values', () => {
+it('preserves authored, refined, rejected and externally authored values', () => {
   for (const patch of [{ updatedAt: 20 }, { status: 'refined' as const }, { status: 'rejected' as const }, { sourceId: 'personal' }]) {
     expect(presetChanges([row('pull', patch)], [row('summon')], 'seed')).toEqual({ supersede: [], add: [] });
   }
@@ -27,4 +27,9 @@ it('retires the old bird spelling only if every fact is still a pristine default
   const bird = row('transfigure:bird', { s: { kind: 'iri', value: 'urn:kbase:concept/spell-avifauna' } });
   expect(presetChanges([bird], [], 'seed').supersede).toEqual([bird.id]);
   expect(presetChanges([{ ...bird, status: 'refined' }], [], 'seed').supersede).toEqual([]);
+});
+it('upgrades Lapifors independently of a personally edited old bird', () => {
+  const bird = row('bird', { s: { kind: 'iri', value: 'urn:kbase:concept/spell-avifauna' }, status: 'refined' });
+  const rabbit = row('rabbit', { s: { kind: 'iri', value: 'urn:kbase:concept/spell-leporida' } });
+  expect(presetChanges([bird, rabbit], [], 'seed').supersede).toEqual(['rabbit']);
 });

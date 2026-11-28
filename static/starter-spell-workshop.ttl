@@ -28,3 +28,16 @@ kb:spell-workshop kpred:has-part kb:spell-workshop-lantern .
 
 kb:spell-workshop-door rdf:type ktype:Concept ; rdfs:label "Workshop door" ; kpred:object-id "workshop-door" ; kpred:object-kind "door" ; kpred:position "-3.15 1.3 -2.7" ; kpred:description "A solid selectable door in this scene. Alohomora unlocks this door." .
 kb:spell-workshop kpred:has-part kb:spell-workshop-door .
+
+@prefix story: <urn:reckons:story/> .
+@prefix kasset: <urn:kbase:asset/> .
+kb:spell-workshop kpred:scene-width 14 ; kpred:scene-depth 16 ; kpred:gravity 4.5 ; kpred:light-intensity 12 .
+kb:spell-workshop-potion kasset:model "assets/models/spell-bottle.glb" .
+kb:spell-workshop-book kasset:model "assets/models/spell-books.glb" .
+kb:spell-workshop-barrel rdf:type ktype:Concept ; rdfs:label "Workshop barrel" ; kpred:object-id "workshop-barrel" ; kpred:object-kind "barrel" ; kpred:position "-2.8 0.5 0" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-barrel.glb" ; kpred:description "A solid selectable barrel. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-workshop kpred:has-part kb:spell-workshop-barrel .
+kb:spell-workshop-chest rdf:type ktype:Concept ; rdfs:label "Workshop chest" ; kpred:object-id "workshop-chest" ; kpred:object-kind "chest" ; kpred:position "2.8 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-chest.glb" ; kpred:description "A solid selectable chest. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-workshop kpred:has-part kb:spell-workshop-chest .
+story:spell-workshop-story rdf:type story:Story ; rdfs:label "Workshop story" ; story:description "A short guide to exploring this game space." ; story:autoplay "false" ; story:pace "12" .
+story:spell-workshop-welcome rdf:type story:Step ; story:partOf story:spell-workshop-story ; story:order 1 ; story:title "Catch the delivery." ; story:content "Only boxes fall in this space. Break one, or hold one up for five seconds. Five missed boxes ends the round." ; story:highlight kb:spell-workshop .
+story:spell-workshop-explore rdf:type story:Step ; story:partOf story:spell-workshop-story ; story:order 2 ; story:title "Make it your own" ; story:content "Explore the solid objects. Use Edit space to change positions, dimensions, colours, gravity and this welcome story; every edit is an ordinary graph attribute." ; story:highlight kb:spell-workshop-potion, kb:spell-workshop-book .

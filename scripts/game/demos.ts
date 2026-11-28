@@ -38,10 +38,13 @@ if (!process.argv.includes('--capture')) {
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(base + '/interact');
       await page.getByRole('button', { name: 'Enter space', exact: true }).click({ timeout: 60000 });
-      await page.getByRole('button', { name: 'Tap an object', exact: true }).click();
+      await page.locator('.target-button').click();
       await page.getByRole('button', { name: 'Select balloon 1', exact: true }).click();
-      if (spell.object.value === 'liberacorpus') await page.getByRole('button', { name: 'Stupefy', exact: true }).click();
-      await page.getByRole('button', { name: title, exact: true }).click();
+      if (spell.object.value === 'liberacorpus') {
+        await page.keyboard.press('q'); await page.locator('.chips').getByRole('button', { name: 'Stupefy', exact: true }).click();
+      }
+      await page.keyboard.press('q');
+      await page.locator('.chips').getByRole('button', { name: title, exact: true }).click();
       await page.waitForTimeout(1600);
       if (errors.length) throw new Error(`${spell.object.value}: ${errors.join('; ')}`);
       const video = page.video(); await context.close();

@@ -26,7 +26,7 @@ export const SETTING_RULES = {
   clickToCast: { entity: 'room-settings', attribute: 'click-to-cast' },
 } as const;
 export type SettingsKey = keyof SpellSettings;
-export interface Fact { subject: string; predicate: string; object: string }
+export interface Fact { subject: string; predicate: string; object: string; objectType?: 'iri' | 'literal' | 'bnode' }
 export const CONCEPT = 'urn:kbase:concept/';
 export const PREDICATE = 'urn:kbase:predicate/';
 export const settingSubject = (key: SettingsKey) => `${CONCEPT}spell-${SETTING_RULES[key].entity}`;
@@ -54,7 +54,7 @@ export function importSettings(json: string): SpellSettings {
   if (!envelope || typeof envelope !== 'object' || !('version' in envelope) || envelope.version !== 1 || !('settings' in envelope)) {
     throw new Error('Expected a version 1 Spell Canvas settings file.');
   }
-  // Existing v1 exports predate these two controls. Only the new optional fields gain defaults.
+  // Saved v1 files predate these two controls. Only the new optional fields gain defaults.
   return validateSettings({ spellLock: false, clickToCast: false, ...(envelope.settings as object) });
 }
 export const exportSettings = (settings: SpellSettings) => JSON.stringify({ version: 1, settings: validateSettings(settings) }, null, 2);

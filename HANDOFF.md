@@ -3,41 +3,130 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
-## 2026-11-28 — Spell Canvas checkpoint; v3 polish is next
+## 2026-11-28 — Spell Canvas v3 implemented locally; device review is next
 
-Implementation: `feat/spell-canvas-draft` in `../tripleNotes-spell-canvas-draft`, based on
-`origin/dev` 577d4426. The `.claude/worktrees/spell-canvas-draft` alias still resolves there.
-F314 is the game; F309 was already allocated. F315/F316 remain speculative.
+Active branch: `feat/spell-canvas-draft`, worktree `../tripleNotes-spell-canvas-draft`
+(alias `.claude/worktrees/spell-canvas-draft`), based on `origin/dev` 577d4426.
+Checkpoint **d144d27e** preserves the original draft. This revision follows the supplied v3 brief.
+**F314**, not F309; F315 soccer and F316 fox exploration remain speculative. Delivery is a
+**local proposal only: no push, PR, merge or deployment**. Preview: `http://localhost:5189/interact`;
+`/spells` redirects. The current production preview is `http://localhost:5190/interact`.
 
-Built: `/interact` with `/spells` redirect, 24 spell effects, three distinct graph-backed scenes,
-solid selectable Accio props, separate balloon/box objectives, three Owl lessons, mouse/touch drag,
-spell lock and tap-to-cast, graph settings and JSON import/export. The backgrounds are procedural
-wizardly dioramas. A public ocean image is reused only on the book prop.
+Built in this revision:
+- Reliable Pause and `q` menu in setup, play and ending; SVG effect glyphs; one-line footer;
+  narrow mobile shows ready spell, Cast and menu. Target selection stays paused through spell choice.
+- 24 spells, including corrected Avifors and Lapifors, separate unlock/release and both lifting
+  spells; solid addressable Accio props, mouse/touch drag, spell lock and tap-to-cast.
+- 13 reviewed CC0 Kenney GLBs and one Poly Haven HDRI, vendored with creator/licence/source/hash
+  facts. Binary total **1,373,658 bytes**. Textures are embedded, with procedural fallbacks.
+  Wider/deeper dioramas, distinct spell visuals, separate lesson backgrounds and no balloons in
+  box-drop. Static scenery is batched. The sky has its own perspective pass; object picking stays
+  orthographic. Models/sky and the physics runtime are excluded from install-time precaching.
+- Three editable scene KBs plus the spellbook: dimensions, gravity, lighting, colours, object
+  positions/scales and welcome stories edit stored facts. Saving restarts the visit. Game collection
+  and per-space stories use existing vocabulary and the shared story reader; lesson leaps use
+  existing stable-id navigation. Authored values survive bundled preset upgrades.
 
-Checkpoint evidence (2026-11-28): full Vitest **459 files, 5809 passed, 18 todo**; svelte-check
-**0 errors / 0 warnings**; production build passed. Graph lint was 0 errors; two new workspace-link
-warnings were repaired by the setup script, with a final rerun pending. md-align: 231 aligned.
-The initial full suite's job vocabulary/catalog failures were fixed; its six timeouts did not recur
-with four workers. Chromium engine smoke: all 24 casts, solid props, freeze/release, unlocked door,
-inflation, Bombarda, mouse and emulated-touch dragging, tap-to-cast and disposal passed, no page
-errors/external requests. Three browser workflow tests passed; the last test was interrupted by
-Vite reloads from concurrent svelte-kit sync. Final workflow checks will use a production preview.
-Physical iPhone/iPad Safari and microphone permission/calibration are UNVERIFIED.
+Validation on **2026-11-28**:
+- Full Vitest: **460 files passed; 5,813 tests passed, 18 todo** (105 s). The final copy/decor
+  cleanup was subsequently checked by the focused suite: **7 files / 61 tests passed**.
+- Svelte-check: **0 errors / 0 warnings**; production build passed. Build guard: **0 errors,
+  3 existing ONNX file-size warnings**. Existing Vite/generated-doc build warnings remain.
+- Complete production-browser suite: **7/7 passed** (tutorial, both box outcomes, timed win/loss,
+  settings import/download, lock, drag/tap, pause, mobile editing persistence); **0 page errors,
+  0 external requests**. The final copy/decor follow-up also passed **4/4** relevant scenarios.
+- Physics smoke: **all 24 spells** cast; solid summoning, unlocking, freeze/release, inflation,
+  Bombarda, mouse and emulated touch dragging, tap-to-cast and disposal pass; no page errors or
+  external requests. Desktop, 390px portrait and 844px landscape were visually inspected in Chromium.
+- Mandatory `visual:local` used a COPY of real browser data for `/kb,/interact`: no page errors;
+  `/kb` had no app console warnings/errors, `/interact` had four screenshot-related ReadPixels GPU
+  warnings. Scratch copy deleted. Private evidence stays outside Git under the local visual state.
+- Graph lint: **0 errors, 15 existing warnings**. md-align: **231 files aligned**. Blocking
+  script checks: **9/9 passed** after terminology cleanup. Per the existing trim-then-measure rule,
+  only residual product wording (`space`, 644→674) and literal Owl grammar (`set`, 719→725) moved;
+  graph/source/node/export/share baselines stayed unchanged. No check was retired.
+- Post-review snapshot: **0.62→0.60 (FAIR)**, +7 entities at the measured checkpoint. This is a
+  filename/slug heuristic with different ref windows, not file-link coverage; a review proposal
+  records that limitation. New implementation and tests are linked in the Roadmap/Codebase KBs.
 
-Next: the supplied v3 brief at `~/.local/state/reckons/briefs/spell-canvas-astra-restart-2026-11-27.md`.
-Tier 1: reliable pause + q quick menu, per-spell SVG icons, slim footer/mobile, spaces terminology.
-Tier 2: locally vendored licensed GLB objects/HDRI, deeper wider scene, distinct effects, Lapifors.
-Graph-editable scene details and story/set semantics are Matt's latest direction. Tier 3 yard/house
-hub, achievement gates and mysteries are explicitly deferred by v3. No Godot bridge or replatform.
+**FAILED, still open:** cold offline reload in the local production preview fails with
+`net::ERR_INTERNET_DISCONNECTED`; no app service worker is registered despite generated SW files.
+An already-loaded game DOES cast with the browser offline. The app-wide registration gap is a
+pending graph observation; this draft does not repair it or claim offline startup.
 
-Queue truth from the actual MCP status, checked 2026-11-28: **5e48de2f** assets, **75241d9f** demos,
-**dfa7bfc4** diorama are **queued behind a paused worker**. The deputy's newest handoff says his
-own attempts failed; that does not remove these successful earlier enqueues. Do not enqueue duplicates
-or resume the owner's manual pause. No generated assets are claimed. Whisper/gestures/conjurer remain
-follow-ups. No private theme or scan content is included.
+**UNVERIFIED:** physical iPhone/iPad Safari, real microphone permission/calibration and device
+performance. The mic measures sound energy only; it does not recognise incantations. Whisper,
+hand gestures, scanned backgrounds, the conjurer and TV compatibility remain future work.
 
-Delivery remains local proposal only: no push, PR or merge. This checkpoint precedes the v3 edits;
-update dated evidence again before the final handoff.
+**Queue truth:** MCP confirms **5e48de2f** assets, **75241d9f** demos and **dfa7bfc4** diorama are
+queued behind the owner's manual pause. Do not duplicate them or resume it. No generated asset or
+recorded demo is claimed. The earlier deputy statement that they were NOT queued was incorrect;
+his failed enqueue attempts did not remove these successful enqueues.
+
+**Next dedicated pass:** the v3 brief explicitly defers the yard/house level hub, achievement gates,
+mysteries and difficulty ramp. Godot/output integration and a Threlte migration are not built.
+Pending preference questions remain in the graph: default tap-to-cast mode, unlocked-door leap
+behaviour, and the next input method. None blocks review of this draft.
+
+<details>
+<summary>Files changed from 577d4426 (complete draft)</summary>
+
+```text
+HANDOFF.md
+scripts/game/assets.ts
+scripts/game/demos.ts
+scripts/game/vendor-assets.py
+src/lib/game/engine/spell-poc.ts
+src/lib/game/spells/SpellGlyph.svelte
+src/lib/game/spells/__tests__/assets.test.ts
+src/lib/game/spells/__tests__/objectives.test.ts
+src/lib/game/spells/__tests__/owl.test.ts
+src/lib/game/spells/__tests__/presets.test.ts
+src/lib/game/spells/__tests__/registry.test.ts
+src/lib/game/spells/__tests__/scenes.test.ts
+src/lib/game/spells/__tests__/settings.test.ts
+src/lib/game/spells/bundled-assets.ts
+src/lib/game/spells/objectives.ts
+src/lib/game/spells/owl.ts
+src/lib/game/spells/presets.ts
+src/lib/game/spells/registry.ts
+src/lib/game/spells/scenes.ts
+src/lib/game/spells/settings.ts
+src/lib/game/spells/spaces.ts
+src/routes/interact/+page.svelte
+src/routes/spells/+page.svelte
+src/routes/spells/+page.ts
+static/assets/environments/spell-sky.hdr
+static/assets/licenses/kenney-furniture-kit.txt
+static/assets/licenses/kenney-nature-kit.txt
+static/assets/licenses/kenney-pirate-kit.txt
+static/assets/models/spell-barrel.glb
+static/assets/models/spell-bookcase.glb
+static/assets/models/spell-books.glb
+static/assets/models/spell-bottle.glb
+static/assets/models/spell-chair.glb
+static/assets/models/spell-chest.glb
+static/assets/models/spell-crate.glb
+static/assets/models/spell-flowers.glb
+static/assets/models/spell-oak.glb
+static/assets/models/spell-pine.glb
+static/assets/models/spell-plant.glb
+static/assets/models/spell-rock.glb
+static/assets/models/spell-table.glb
+static/reckons-catalog.ttl
+static/reckons-codebase.ttl
+static/reckons-jobs.ttl
+static/reckons-roadmap.ttl
+static/reckons-terminology.ttl
+static/starter-spell-grove.ttl
+static/starter-spell-room.ttl
+static/starter-spell-workshop.ttl
+static/starter-spellbook.ttl
+tests/e2e/spell-canvas.test.ts
+vite.config.ts
+```
+
+</details>
 
 ## 2026-11-24 (night) — START HERE: four deputy jobs in the local queue; overseers and batch d come next
 

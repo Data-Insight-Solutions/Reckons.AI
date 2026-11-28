@@ -7,7 +7,7 @@ export type OwlEvent = { type: 'start' | 'next' } | { type: 'cast'; effect: stri
   | { type: 'result'; status: 'won' | 'lost' | 'alternate' };
 
 export function startOwl(): OwlState {
-  return { level: 1, phase: 'setup', message: 'Welcome to the room. Tap a balloon, then cast Wingardium Leviosa. Keep them aloft for 20 seconds. Chips work without a microphone.' };
+  return { level: 1, phase: 'setup', message: 'Welcome to this space. Tap a balloon, then cast Wingardium Leviosa. Keep them aloft for 20 seconds. Chips work without a microphone.' };
 }
 
 export function owlObjective(state: OwlState): ObjectiveKind {
@@ -21,19 +21,19 @@ export function stepOwl(state: OwlState, event: OwlEvent): OwlState {
     if (state.level === 3) return { ...state, phase: 'sandbox', message: UNLOCK_LINE };
     return { level: state.level === 1 ? 2 : 3, phase: 'setup', message: state.level === 1
       ? 'Welcome to the workshop. Only boxes fall here. Break one, or hold one up for five seconds. Five missed boxes ends the round.'
-      : 'Welcome to the glass grove. Select anything and try Leporida, Avifors, Stella or Bubulus. A new shape changes what happens next.' };
+      : 'Welcome to the glass grove. Select anything and try Lapifors, Avifors, Stella or Bubulus. A new shape changes what happens next.' };
   }
   if (state.phase !== 'playing') return state;
   if (event.type === 'cast') {
     if (event.effect.startsWith('transfigure:') && state.level === 3) {
       return { ...state, phase: 'complete', message: 'A different shape, a different possibility. Your third lesson is complete.' };
     }
-    if (event.effect === 'reset') return { ...state, message: 'Obliviate: forgetting the mess. Same lesson, fresh balloons.' };
+    if (event.effect === 'reset') return { ...state, message: 'Obliviate: forgetting the mess. Same lesson, a fresh start.' };
   }
   if (event.type === 'result') {
     if (event.status === 'lost') return { ...state, message: 'Again is part of learning. Try lifting sooner, or try another spell.' };
     if (state.level < 3) return { ...state, phase: 'complete', message: event.status === 'alternate'
-      ? 'You found another ending! There is more than one way through this room.' : 'Nicely done. Ready for the next lesson?' };
+      ? 'You found another ending! There is more than one way through this space.' : 'Nicely done. Ready for the next lesson?' };
   }
   return state;
 }

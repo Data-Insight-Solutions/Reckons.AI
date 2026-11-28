@@ -30,26 +30,26 @@ describe('the spellbook registry', () => {
     expect(() => readSpells(SPELLBOOK_FACTS.filter(f => f.predicate !== PREDICATE + 'representation'))).toThrow('no crafted effect');
   });
   it('marks room variants and contains no dark killing curse', () => {
-    expect(SPELLS.filter(s => !s.canonical).map(s => s.id)).toEqual(['leporida', 'stella', 'bubulus', 'alarte-ascendare']);
+    expect(SPELLS.filter(s => !s.canonical).map(s => s.id)).toEqual(['lapifors', 'stella', 'bubulus', 'alarte-ascendare']);
     const words = SPELLS.flatMap(s => [s.id, s.incantation, ...s.aliases]).join(' ').toLowerCase();
     for (const curse of ['avada', 'kedavra', 'crucio', 'imperio']) expect(words).not.toContain(curse);
   });
   it('Accio summons addressable solid props from the scene space', () => {
     expect(SPELLS.find(s => s.id === 'accio')?.effect).toBe('summon');
-    expect(ENVIRONMENT_OBJECTS.map(o => o.kind)).toEqual(['potion', 'book', 'lantern', 'door']);
-    expect(new Set(ENVIRONMENT_OBJECTS.map(o => o.id)).size).toBe(4);
+    expect(ENVIRONMENT_OBJECTS.map(o => o.kind)).toEqual(['potion', 'book', 'lantern', 'door', 'chest', 'plant']);
+    expect(new Set(ENVIRONMENT_OBJECTS.map(o => o.id)).size).toBe(6);
     for (const prop of ENVIRONMENT_OBJECTS) {
       expect(prop.iri).toMatch(/^urn:kbase:concept\/spell-room-/);
       expect(OBJECTS[prop.kind].mass).toBeGreaterThan(0);
       expect(OBJECTS[prop.kind].radius).toBeGreaterThan(0);
     }
-    expect(() => readEnvironment([{ subject: 'x', predicate: PREDICATE + 'object-id', object: 'bad' }])).toThrow('Invalid room object');
+    expect(() => readEnvironment([{ subject: 'x', predicate: PREDICATE + 'object-id', object: 'bad' }])).toThrow('Invalid space object');
   });
   it('keeps spell order stable when stored statements arrive in a different order', () => {
     expect(readSpells([...SPELLBOOK_FACTS].reverse()).map(s => s.id)).toEqual(SPELLS.map(s => s.id));
   });
   it.each([
-    ['Avifors', 'transfigure:bird'], ['Alohomora', 'unlock'], ['Liberacorpus', 'release'],
+    ['Lapifors', 'transfigure:rabbit'], ['Avifors', 'transfigure:bird'], ['Alohomora', 'unlock'], ['Liberacorpus', 'release'],
     ['Ascendio', 'ascend'], ['Alarte Ascendare', 'nudge'], ['Bombarda', 'bombard'], ['Descendo', 'lower'], ['Inflatus', 'inflate'],
   ])('maps the corrected incantation %s to %s', (name, effect) => {
     expect(matchSpoken(name)?.effect).toBe(effect);

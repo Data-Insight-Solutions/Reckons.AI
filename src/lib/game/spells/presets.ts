@@ -20,8 +20,10 @@ export function presetChanges(current: readonly Statement[], bundled: readonly S
     if (active.length === desired.length && desired.every(s => active.some(a => same(a, s)))) continue;
     supersede.push(...active.map(s => s.id)); add.push(...desired);
   }
-  // The original draft misspelled Avifors. Retire that pristine entry, preserving any authored edits.
-  const old = current.filter(s => s.s.value === 'urn:kbase:concept/spell-avifauna' && s.status !== 'superseded');
-  if (old.length && old.every(pristine)) supersede.push(...old.map(s => s.id));
+  // Retire each obsolete default independently; an authored bird must not keep the old rabbit too.
+  for (const subject of ['urn:kbase:concept/spell-avifauna', 'urn:kbase:concept/spell-leporida']) {
+    const old = current.filter(s => s.s.value === subject && s.status !== 'superseded');
+    if (old.length && old.every(pristine)) supersede.push(...old.map(s => s.id));
+  }
   return { supersede, add };
 }

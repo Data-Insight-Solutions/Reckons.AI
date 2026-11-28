@@ -11,10 +11,11 @@ export type SpellStatus = 'inspired' | '3d-crafted' | 'supported' | 'demo-record
 export interface Spell {
   id: string; incantation: string; aliases: string[]; effect: Effect; description: string;
   canonical: boolean; status: SpellStatus; color: string; representation: string; demo?: string;
+  glyph: string;
 }
 export function turtleFacts(text: string): Fact[] {
-  return new Parser().parse(text).map((q: { subject: { value: string }; predicate: { value: string }; object: { value: string } }) =>
-    ({ subject: q.subject.value, predicate: q.predicate.value, object: q.object.value }));
+  return new Parser().parse(text).map((q: { subject: { value: string }; predicate: { value: string }; object: { value: string; termType: string } }) =>
+    ({ subject: q.subject.value, predicate: q.predicate.value, object: q.object.value, objectType: q.object.termType === 'NamedNode' ? 'iri' : q.object.termType === 'BlankNode' ? 'bnode' : 'literal' }));
 }
 export const SPELLBOOK_FACTS = turtleFacts(spellbook);
 
@@ -33,7 +34,7 @@ export function readSpells(facts: readonly Fact[]): Spell[] {
     if (!['true', 'false'].includes(value('canonical'))) throw new Error(`Missing spell origin: ${f.object}`);
     const demo = value('demo-video');
     return { id: f.object, incantation: value('incantation'), aliases: values('alias'), effect, status,
-      description: value('description'), canonical: value('canonical') === 'true', representation: value('representation'),
+      description: value('description'), canonical: value('canonical') === 'true', representation: value('representation'), glyph: value('glyph') || effect,
       color: /^#[\da-f]{6}$/i.test(value('color')) ? value('color') : '#8de6dc',
       // Only reviewed, bundled demo files. No remote media or invented URL from edited data.
       demo: status === 'demo-recorded' && /^\/generated\/spells\/[a-z-]+\.webm$/.test(demo) ? demo : undefined };
@@ -79,10 +80,16 @@ export const OBJECTS = {
   book: { radius: 0.3, mass: 0.7, role: 'prop', color: '#9567a6' },
   lantern: { radius: 0.26, mass: 0.6, role: 'prop', color: '#d9b66e' },
   door: { radius: 0.7, mass: 5, role: 'prop', color: '#725784' },
+  chest: { radius: 0.42, mass: 2, role: 'prop', color: '#9a744e' },
+  barrel: { radius: 0.38, mass: 1.5, role: 'prop', color: '#8c6848' },
+  plant: { radius: 0.38, mass: 0.6, role: 'prop', color: '#72a078' },
+  chair: { radius: 0.45, mass: 1.5, role: 'prop', color: '#ad8b62' },
+  rock: { radius: 0.4, mass: 3, role: 'prop', color: '#91968f' },
+  flowers: { radius: 0.3, mass: 0.3, role: 'prop', color: '#ba85be' },
 } as const;
 export type ObjectKind = keyof typeof OBJECTS;
 
-export interface EnvironmentObject { id: string; iri: string; kind: ObjectKind; position: [number, number, number] }
+export interface EnvironmentObject { id: string; iri: string; kind: ObjectKind; position: [number, number, number]; model?: string; scale: number }
 /** Addressable solid props come from the scene space, ready for Accio and future object-conjuring games. */
 export function readEnvironment(facts: readonly Fact[]): EnvironmentObject[] {
   return facts.filter(f => f.predicate === PREDICATE + 'object-id').map(f => {
@@ -90,9 +97,16 @@ export function readEnvironment(facts: readonly Fact[]): EnvironmentObject[] {
     const kind = value('object-kind');
     const position = value('position').split(/\s+/).map(Number);
     if (!Object.hasOwn(OBJECTS, kind) || position.length !== 3 || position.some(n => !Number.isFinite(n) || Math.abs(n) > 10)) {
-      throw new Error(`Invalid room object: ${f.object}`);
+      throw new Error(`Invalid space object: ${f.object}`);
     }
-    return { id: f.object, iri: f.subject, kind: kind as ObjectKind, position: position as [number, number, number] };
+    const model = facts.find(v => v.subject === f.subject && v.predicate === 'urn:kbase:asset/model')?.object;
+    const scale = Number(value('object-scale') || 1);
+    if (!Number.isFinite(scale) || scale < 0.3 || scale > 2) throw new Error(`Invalid object scale: ${f.object}`);
+    return { id: f.object, iri: f.subject, kind: kind as ObjectKind, position: position as [number, number, number], scale,
+      model: model && /^assets\/models\/spell-[a-z]+\.glb$/.test(model) ? model : undefined };
   });
 }
 export const ENVIRONMENT_OBJECTS = readEnvironment(turtleFacts(room));
+
+export const OBJECT_MODELS = Object.fromEntries(SPELLBOOK_FACTS.filter(f => f.predicate === PREDICATE + 'model-kind').map(f =>
+  [f.object, SPELLBOOK_FACTS.find(v => v.subject === f.subject && v.predicate === 'urn:kbase:asset/model')?.object]));

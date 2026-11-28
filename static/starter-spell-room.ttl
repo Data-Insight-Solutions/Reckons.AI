@@ -18,19 +18,19 @@ kb:spell-room rdf:type ktype:Concept ; rdfs:label "The Moon Study" ;
 kb:spellbook-door rdf:type ktype:Concept ; rdfs:label "Open the spellbook space" ;
     <urn:reckons:leap> "b0314000-0000-4000-8000-000000000002" ;
     kpred:description "The spellbook lists available spells, their representations, queued demonstrations and the editable settings. Those setting attributes are the source of truth." .
-kb:spell-play rdf:type ktype:Concept ; rdfs:label "Play in the room" ; <urn:reckons:leap> "/interact" .
+kb:spell-play rdf:type ktype:Concept ; rdfs:label "Play in the space" ; <urn:reckons:leap> "/interact" .
 
-kb:spell-room-potion rdf:type ktype:Concept ; rdfs:label "Room potion" ;
+kb:spell-room-potion rdf:type ktype:Concept ; rdfs:label "Study potion" ;
     kpred:object-id "room-potion" ; kpred:object-kind "potion" ; kpred:position "-2.65 2.95 -2.7" ;
     kpred:description "A solid selectable potion in the environment. Accio brings this same object into the playable space; levitate, freeze, blast or transfigure it." .
 kb:spell-room kpred:has-part kb:spell-room-potion .
 
-kb:spell-room-book rdf:type ktype:Concept ; rdfs:label "Room book" ;
+kb:spell-room-book rdf:type ktype:Concept ; rdfs:label "Study book" ;
     kpred:object-id "room-book" ; kpred:object-kind "book" ; kpred:position "-1.9 2.95 -2.7" ;
     kpred:description "A solid selectable book in the environment. Accio brings this same object into the playable space; levitate, freeze, blast or transfigure it." .
 kb:spell-room kpred:has-part kb:spell-room-book .
 
-kb:spell-room-lantern rdf:type ktype:Concept ; rdfs:label "Room lantern" ;
+kb:spell-room-lantern rdf:type ktype:Concept ; rdfs:label "Study lantern" ;
     kpred:object-id "room-lantern" ; kpred:object-kind "lantern" ; kpred:position "2.5 2.95 -2.7" ;
     kpred:description "A solid selectable lantern in the environment. Accio brings this same object into the playable space; levitate, freeze, blast or transfigure it." .
 kb:spell-room kpred:has-part kb:spell-room-lantern .
@@ -43,3 +43,16 @@ kb:spell-room kpred:has-part kb:spell-room-door .
 kb:spell-workshop-door rdf:type ktype:Concept ; rdfs:label "To the workshop" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000003" .
 
 kb:spell-room kpred:wall-color "#302e4c" ; kpred:floor-color "#555167" ; kpred:sky-color "#11172c" ; kpred:light-color "#c9b7ff" .
+
+@prefix story: <urn:reckons:story/> .
+@prefix kasset: <urn:kbase:asset/> .
+kb:spell-room kpred:scene-width 14 ; kpred:scene-depth 16 ; kpred:gravity 4.5 ; kpred:light-intensity 12 .
+kb:spell-room-potion kasset:model "assets/models/spell-bottle.glb" .
+kb:spell-room-book kasset:model "assets/models/spell-books.glb" .
+kb:spell-room-chest rdf:type ktype:Concept ; rdfs:label "Study chest" ; kpred:object-id "room-chest" ; kpred:object-kind "chest" ; kpred:position "-2.7 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-chest.glb" ; kpred:description "A solid selectable chest. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-room kpred:has-part kb:spell-room-chest .
+kb:spell-room-plant rdf:type ktype:Concept ; rdfs:label "Study plant" ; kpred:object-id "room-plant" ; kpred:object-kind "plant" ; kpred:position "3 0.7 -1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-plant.glb" ; kpred:description "A solid selectable plant. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-room kpred:has-part kb:spell-room-plant .
+story:spell-study-story rdf:type story:Story ; rdfs:label "Study story" ; story:description "A short guide to exploring this game space." ; story:autoplay "false" ; story:pace "12" .
+story:spell-study-welcome rdf:type story:Step ; story:partOf story:spell-study-story ; story:order 1 ; story:title "A little lift." ; story:content "Tap a balloon, then cast Wingardium Leviosa. Keep the balloons aloft for 20 seconds. Dragging and spell chips work without a microphone." ; story:highlight kb:spell-room .
+story:spell-study-explore rdf:type story:Step ; story:partOf story:spell-study-story ; story:order 2 ; story:title "Make it your own" ; story:content "Explore the solid objects. Use Edit space to change positions, dimensions, colours, gravity and this welcome story; every edit is an ordinary graph attribute." ; story:highlight kb:spell-room-potion, kb:spell-room-book .

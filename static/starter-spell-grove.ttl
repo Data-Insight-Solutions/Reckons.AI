@@ -28,3 +28,18 @@ kb:spell-grove kpred:has-part kb:spell-grove-lantern .
 
 kb:spell-grove-door rdf:type ktype:Concept ; rdfs:label "Grove door" ; kpred:object-id "grove-door" ; kpred:object-kind "door" ; kpred:position "-3.15 1.3 -2.7" ; kpred:description "A solid selectable door in this scene. Alohomora unlocks this door." .
 kb:spell-grove kpred:has-part kb:spell-grove-door .
+
+@prefix story: <urn:reckons:story/> .
+@prefix kasset: <urn:kbase:asset/> .
+kb:spell-grove kpred:scene-width 14 ; kpred:scene-depth 16 ; kpred:gravity 4.5 ; kpred:light-intensity 12 .
+kb:spell-grove-potion kasset:model "assets/models/spell-bottle.glb" .
+kb:spell-grove-book kasset:model "assets/models/spell-books.glb" .
+kb:spell-grove-flowers rdf:type ktype:Concept ; rdfs:label "Grove flowers" ; kpred:object-id "grove-flowers" ; kpred:object-kind "flowers" ; kpred:position "-2.8 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-flowers.glb" ; kpred:description "A solid selectable flowers. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-grove kpred:has-part kb:spell-grove-flowers .
+kb:spell-grove-rock rdf:type ktype:Concept ; rdfs:label "Grove rock" ; kpred:object-id "grove-rock" ; kpred:object-kind "rock" ; kpred:position "2.8 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-rock.glb" ; kpred:description "A solid selectable rock. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-grove kpred:has-part kb:spell-grove-rock .
+kb:spell-grove-plant rdf:type ktype:Concept ; rdfs:label "Grove plant" ; kpred:object-id "grove-plant" ; kpred:object-kind "plant" ; kpred:position "3 0.7 -1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-plant.glb" ; kpred:description "A solid selectable plant. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-grove kpred:has-part kb:spell-grove-plant .
+story:spell-grove-story rdf:type story:Story ; rdfs:label "Grove story" ; story:description "A short guide to exploring this game space." ; story:autoplay "false" ; story:pace "12" .
+story:spell-grove-welcome rdf:type story:Step ; story:partOf story:spell-grove-story ; story:order 1 ; story:title "What else could it be?" ; story:content "Try Lapifors, Avifors, Stella or Bubulus on a selected object. A different shape changes what can happen next." ; story:highlight kb:spell-grove .
+story:spell-grove-explore rdf:type story:Step ; story:partOf story:spell-grove-story ; story:order 2 ; story:title "Make it your own" ; story:content "Explore the solid objects. Use Edit space to change positions, dimensions, colours, gravity and this welcome story; every edit is an ordinary graph attribute." ; story:highlight kb:spell-grove-potion, kb:spell-grove-book .
