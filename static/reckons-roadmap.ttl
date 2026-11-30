@@ -12,13 +12,16 @@
 @prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
 @prefix schema:  <https://schema.org/> .
 
-# =======================================================================# Reckons.AI Product Design & Roadmap KB
-# =======================================================================# This KB captures the product vision, design decisions, and planned features.
+# ==============================================================================
+# Reckons.AI Product Design & Roadmap KB
+# ==============================================================================
+# This KB captures the product vision, design decisions, and planned features.
 # Compare against the Production Status KB to identify gaps between design
 # intent and current implementation.
 #
 # Status values: production | functional | scaffolded | planned | speculative
-# =======================================================================
+# ==============================================================================
+
 # -- Core Product ---------------------------------------------------------------
 
 kb:readme-space-guide rdf:type ktype:Phase ;
@@ -3184,7 +3187,8 @@ kb:video-asset-analysis rdf:type ktype:Feature ;
                kpred:principle    "Sample frames with a rule (deterministic, script tier); reason about them with the local model (agent tier, proposals only). The expensive part is the reasoning, not the sampling — do not spend a model to pick frames a cadence can pick." ;
                kpred:idea         "AUTO-CUT VIDEO GENERATION (Matt, 2026-07-15): orchestrate a produced video FROM real footage with automatic cutting. MoviePy (Python) is a candidate editing engine. INTEGRATION BOUNDARY: this is NOT in-browser JS — it is a Python tool, so it must be a SIDELOADED, optional, per-user local service (Matt's third-party rule: sideload where complexity is high and the license permits, NEVER core-critical, and the user confirms the code is not controlled by Reckons.AI — the Sveltia precedent). MoviePy is MIT (verify at build time). The graph orchestrates (which clips, which cuts, in what order — a plan the graph holds); the sideloaded tool renders. Keep the app local-first: no auto-cut = the app is unaffected." .
 
-# == THE TTL / TRIG SPLIT — two products, not two file formats ===========# Matt, 2026-07-13, and it reframes everything above.
+# == THE TTL / TRIG SPLIT — two products, not two file formats ==================
+# Matt, 2026-07-13, and it reframes everything above.
 #
 # PROVENANCE IS NOT A DATA STRUCTURE. IT IS AN ACCOUNTABILITY RELATION.
 #
@@ -3290,7 +3294,8 @@ kb:graph-db-connectors rdf:type ktype:Feature ;
                kpred:decided      "Matt (2026-07-16): Enterprise features must connect to open-source graph databases, with TriG in/out working for several options. Recorded as one-protocol-covers-many (SPARQL GSP) rather than N bespoke connectors." ;
                kpred:remaining    "A SPARQL 1.1 GSP + Update client (fetch-based; auth via a settings token / basic-auth): export -> PUT named graph, import -> GET / CONSTRUCT. Round-trip TriG test against a local Fuseki or Oxigraph in CI (docker). Neo4j (n10s) + TerminusDB adapters as follow-ons. UI: pick store type + endpoint + credentials in graph settings, exactly like the n8n / Indico integrations. Reuses the existing TriG serialize (F75)." .
 
-# == THE THESIS — what Reckons.AI actually believes =======================# Surfaced on the landing page, GENERATED from these triples (scripts/landing-principles.ts)
+# == THE THESIS — what Reckons.AI actually believes ==============================
+# Surfaced on the landing page, GENERATED from these triples (scripts/landing-principles.ts)
 # so the marketing cannot drift from what the product actually does. Each tenet carries
 # kpred:tenet-status so the page can be honest about what is BUILT versus what is BELIEVED:
 # a principle we have not implemented is a commitment, and must not be dressed as a feature
@@ -3419,7 +3424,8 @@ kb:view-suggestions rdf:type   ktype:Feature ;
                kpred:principle    "Show the evidence, never imply it. 'Trust me' is not a reason." ;
                kpred:known-issue  "FIXED 2026-07-12 — ViewAdjust.layout omitted 'timeline' and 'hierarchy' while KnowledgeGraph supported them, so SHELLY COULD NOT REQUEST A TIMELINE LAYOUT AT ALL: the single most obvious thing to offer someone staring at dated facts. A view-control API that cannot express the view is not an API. Now typed from the one GraphLayout union both sides share." .
 
-# == THE MISSION — arrived at 2026-07-13, and worth not losing ===========# "It's never about the tool, it's about the knowledge."
+# == THE MISSION — arrived at 2026-07-13, and worth not losing ==================
+# "It's never about the tool, it's about the knowledge."
 #
 # The problem is not storage and it is not search. It is that the knowledge needed to
 # DECIDE something is usually a few team members away — which is a DISTANCE problem, not
@@ -3542,8 +3548,10 @@ kb:ci-cd-kb-watch  rdf:type         ktype:Feature ;
                kpred:has-command    "/check-plan" ;
                kpred:has-command    "/kb-align" .
 
-# =======================================================================# Story: Product Vision & Roadmap Tour
-# =======================================================================
+# ==============================================================================
+# Story: Product Vision & Roadmap Tour
+# ==============================================================================
+
 story:roadmap-tour  rdf:type         story:Story ;
                     rdfs:label       "Product Vision & Roadmap" ;
                     story:description "Walk through the design intent and planned features of Reckons.AI." ;
@@ -6917,8 +6925,10 @@ kb:perf-crawl rdf:type ktype:Feature ;
     kpred:remaining "Add latency assertions to the existing e2e suite, replacing presence-only checks, so a slow render fails instead of passing quietly." ;
     kpred:acceptance "The script aborts with a non-zero exit when the renderer is SwiftShader; a route whose usable-selector matches nothing is reported as a harness error and not counted as a page failure; the ladder reports a settle time or an explicit never-settled for each rung." .
 
-# =======================================================================# Voice capture from a phone — 2026-08-26
-# =======================================================================
+# ==============================================================================
+# Voice capture from a phone — 2026-08-26
+# ==============================================================================
+
 kb:ios-note-capture rdf:type   ktype:Feature ;
                rdfs:label         "iOS voice note capture via n8n" ;
                kpred:feature-id   "F178" ;
@@ -6996,8 +7006,10 @@ kb:mcp-capture-server rdf:type ktype:Feature ;
                kpred:constraint   "BEARER AUTH IS REQUIRED AND THE WRITE IS PENDING-ONLY. A public endpoint whose tool writes into a personal knowledge graph is a remote write path; it is acceptable only because what it writes is a PROPOSAL a human reviews. An MCP tool able to confirm facts directly would not be." ;
                kpred:known-issue  "SETUP ORDER IS LOAD-BEARING AND SILENT IF WRONG. The capture webhook must exist and be configured BEFORE this workflow is activated, or capture_note returns 404 while the MCP client reports success to the user. Stated on the workflow's own sticky note because nothing at runtime can catch it." ;
                kpred:fixed        "scripts/n8n-deploy.ts matched placeholders anchored to the whole string, so PUT-...-HERE embedded in \'Bearer PUT-...-HERE\' passed unreported — exactly the half-configured deploy the check exists to catch. Found by dry-running this workflow; now matched anywhere in the value." .
-## ======================================================================## F141: Interview mode — the model asks, you answer  (Matt, 2026-08-28)
-## ======================================================================## "A proactive approach for the LLM and TTS optional models to ask the user what
+## =============================================================================
+## F141: Interview mode — the model asks, you answer  (Matt, 2026-08-28)
+## =============================================================================
+## "A proactive approach for the LLM and TTS optional models to ask the user what
 ## they think about different elements of the graph, refinements and expansions,
 ## based on the goal of the graph. The proactive nature of the models and passive
 ## question answering of the user can be a refreshing change from most research
@@ -7083,8 +7095,10 @@ kb:interview-voice rdf:type  ktype:Phase ;
                kpred:relates-to   kb:orch-dictated-task ;
                kpred:remaining    "TTS playback of the question queue; STT answer capture; barge-in and repeat; a hard fallback to text when either model is unavailable." .
 
-## ======================================================================## F142: The goal of the graph — its title and description  (2026-08-28)
-## ======================================================================## Named as absent by the 2026-08-13 repo scan against danielmiessler/LifeOS, and
+## =============================================================================
+## F142: The goal of the graph — its title and description  (2026-08-28)
+## =============================================================================
+## Named as absent by the 2026-08-13 repo scan against danielmiessler/LifeOS, and
 ## still absent: "telos" appears exactly once in this roadmap, in the note saying
 ## it is missing. Minted now because TWO features need it — F99.1 to rank by what
 ## is important rather than what is imminent, and F141 to know what is worth asking.
@@ -7294,8 +7308,10 @@ kb:expertise-routing rdf:type ktype:Feature ;
     kpred:relates-to kb:ai-task-human-review ;
     kpred:relates-to kb:supervised-compute-sharing .
 
-## ======================================================================## F143: Game development on a graph  (Matt, 2026-08-28)
-## ======================================================================## "I see a lot of game developers struggle with cohesion, 3d asset creation, and
+## =============================================================================
+## F143: Game development on a graph  (Matt, 2026-08-28)
+## =============================================================================
+## "I see a lot of game developers struggle with cohesion, 3d asset creation, and
 ## many other design elements I believe Reckons.AI UI would help with. I think of
 ## AI agent usage as a new method to tackle sheer quantity, and approvals of many
 ## different generation attempts as a key process."
@@ -7381,8 +7397,10 @@ kb:game-engine-bridge rdf:type ktype:Phase ;
                kpred:relates-to   kb:ref-era-engine ;
                kpred:remaining    "A scene vocabulary that survives export; one engine chosen and justified in the graph; a round-trip test proving a scene regenerates from the graph rather than being hand-edited afterwards." .
 
-## ======================================================================## F144: The depth ladder — one hierarchy from every fact up to hubs  (2026-08-28)
-## ======================================================================
+## =============================================================================
+## F144: The depth ladder — one hierarchy from every fact up to hubs  (2026-08-28)
+## =============================================================================
+
 kb:graph-depth-ladder rdf:type ktype:Feature ;
                rdfs:label   "Depth ladder — draw the graph at six magnifications" ;
                kpred:feature-id   "F144" ;
@@ -7405,8 +7423,10 @@ kb:graph-depth-ladder rdf:type ktype:Feature ;
                kpred:known-issue  "IT DID NOT ACTUALLY FILTER WHEN FIRST SHIPPED, and the reason is worth keeping. The floor was applied to `topologyStatements`, and both renderers treat a statement missing from that set as an ATTRIBUTE — \u0027a unique literal is an attribute, not a leaf node; keep its subject visible even when this is the entity\u0027s only fact\u0027. That rule is right for attributes and exactly wrong for a floored fact: it resurrected the very nodes the floor was asked to hide, so edges vanished and the graph looked unchanged. Fixed by returning hidden.statementIds and having the renderers refuse to resurrect a subject on that list. Two correct rules composed into a wrong one, which is the kind of bug no unit test on either side would find." ;
                kpred:remaining    "Per-rung survivor counts on the chips, so an empty rung announces itself before it is clicked. The rung is not yet reflected in the 2D/3D legend or in exports." .
 
-## ======================================================================## F145: Derived facts ride with the fact they came from  (Matt, 2026-08-28)
-## ======================================================================
+## =============================================================================
+## F145: Derived facts ride with the fact they came from  (Matt, 2026-08-28)
+## =============================================================================
+
 kb:derived-fact-approval rdf:type ktype:Feature ;
                rdfs:label   "Sub-facts are approved — and rejected — with their parent" ;
                kpred:feature-id   "F145" ;
@@ -7422,8 +7442,10 @@ kb:derived-fact-approval rdf:type ktype:Feature ;
                kpred:open-question "What status does a derived fact take when its parent is rejected — `superseded` (it described something that no longer stands), `rejected` (it is wrong), or back to `pending`? They read very differently in an audit, and only one of them is honest about the fact that the pipeline DID run." ;
                kpred:remaining    "Everything. A parent link on derived facts; cascade on settle in both directions; the status question above answered before any of it." .
 
-## ======================================================================## F146: Extraction robustness — multiple strategies, and hierarchy  (Matt, 2026-08-28)
-## ======================================================================## "I think the extraction process must be very robust for all of this to occur
+## =============================================================================
+## F146: Extraction robustness — multiple strategies, and hierarchy  (Matt, 2026-08-28)
+## =============================================================================
+## "I think the extraction process must be very robust for all of this to occur
 ## correctly, we need much more time spent on the extraction processes, and to
 ## implement multiple strategies to gain an accurate triples extraction, and
 ## hierarchy."
@@ -7519,8 +7541,10 @@ kb:extraction-scoring rdf:type ktype:Phase ;
                kpred:remaining    "Wire proposeCoHyponyms into the ingest pipeline as its own stage and surface each group as ONE review question. There is no `repair` or `hierarchy` stage in ExtractionStageName today (route/extract/validate/ground/normalize/type/archive/diff/persist) — vocabulary repair lives beside the pipeline in the note path and hierarchy is used only for page rendering, which is the structural reason neither reaches the decision tree." ;
                kpred:remaining    "Report sentence-shaped entity slugs (a copula in the slug, 4+ tokens) from the app, not only the offline harness — such a node can never be typed, matched or placed, so every later stage silently skips it and nothing says so." .
 
-## ======================================================================## F147: Re-orienting a graph's own predicates into the hierarchy  (2026-08-28)
-## ======================================================================## Matt: "there must be a 'restructure' or some analyze action that can help
+## =============================================================================
+## F147: Re-orienting a graph's own predicates into the hierarchy  (2026-08-28)
+## =============================================================================
+## Matt: "there must be a 'restructure' or some analyze action that can help
 ## re-orient all triple facts into that hierarchy."
 
 kb:altitude-restructure rdf:type ktype:Feature ;
@@ -7553,8 +7577,10 @@ kb:hub-eligibility rdf:type  ktype:Feature ;
                kpred:principle    "INELIGIBLE NODES STILL COUNT TOWARD THE MEDIAN. They are really there and really connected; excluding them would make the graph look sparser than it is and lower the bar for everyone else. Eligibility governs who can BE a hub, not what a typical degree looks like." ;
                kpred:remaining    "EntityTypeDef.allowHub exists and defaults false for Document and Web Page, but NO SETTINGS UI EXPOSES IT — the flag is real, the toggle Matt asked for is not. Also unbuilt: a standalone 'hide log-type nodes' filter, distinct from raising the detail level." .
 
-## ======================================================================## F149: The vocabulary added this session, reviewed against the standards
-## ======================================================================## Matt: "We should research these definitions we are adding, compared to
+## =============================================================================
+## F149: The vocabulary added this session, reviewed against the standards
+## =============================================================================
+## Matt: "We should research these definitions we are adding, compared to
 ## standards like SKOS and SHACL, as well as compared to other github libraries
 ## we have researched."
 
@@ -7610,8 +7636,10 @@ kb:review-detail-ladder rdf:type ktype:Feature ;
                kpred:decided      "THE QUEUE USES RAW ALTITUDE WHERE THE CANVAS USES LIFTED, and the difference is deliberate rather than an oversight. Making the queue lifted — to match the graph — broke review.test.ts 'unplanned work is asked for its PURPOSE': lifting raises log facts INTO the queue, and cascade aggregation refuses decision- and judgment-altitude members by design, so the purpose row never formed. The canvas is showing a picture; the queue is assembling a decision. Revisit with the cascade validator in hand, not by changing the filter." ;
                kpred:remaining    "The rung is not persisted or shareable (the graph view's is, via ?detail=). No control yet for the other two review tabs." .
 
-## ======================================================================## F152: Ask before extracting — incremental extraction with the user in the loop
-## ======================================================================## Matt, 2026-08-28: "questions for proper extraction could be proposed for the
+## =============================================================================
+## F152: Ask before extracting — incremental extraction with the user in the loop
+## =============================================================================
+## Matt, 2026-08-28: "questions for proper extraction could be proposed for the
 ## user, before the full extraction is completed. We will need to queue the
 ## incremental analysis and extraction, and do best we can without user input.
 ## When user input occurs we recalculate everything."
@@ -7634,8 +7662,10 @@ kb:incremental-extraction rdf:type ktype:Feature ;
                kpred:open-question "Does an unanswered question BLOCK its triples or merely flag them? Blocking keeps bad facts out of the graph and stalls capture; flagging keeps capture flowing and lets a wrong reading spread. Matt's call, and it is the same trade the ring capture already made in the other direction — at-least-once delivery, duplicates over losses." ;
                kpred:remaining    "All of it. Needs F146 phase 1 first: without a scored corpus there is no way to tell whether asking the questions produced better triples than not asking them, and the whole feature is a claim about quality." .
 
-## ======================================================================## F153: Markdown as a first-class graph output — and input  (Matt, 2026-08-28)
-## ======================================================================## "I think the direct markdown within Handoff has been extremely difficult to
+## =============================================================================
+## F153: Markdown as a first-class graph output — and input  (Matt, 2026-08-28)
+## =============================================================================
+## "I think the direct markdown within Handoff has been extremely difficult to
 ## remove from this equation, so how about we make that a standard not a
 ## workaround... this increases interoperability even further, allowing for a
 ## markdown in, markdown out process for agents utilizing Reckons.AI."
@@ -7664,8 +7694,10 @@ kb:markdown-interchange rdf:type ktype:Feature ;
                kpred:open-question "Should the MCP server return markdown for more than pages? kb_entity_markdown already renders one entity deterministically, so kb_task / kb_queue would be the same shape. The trade is that an agent reading markdown cannot address a single triple — good for orientation, wrong for editing — so the honest split is markdown for READING and triples for WRITING." ;
                kpred:remaining    "Nothing calls either function yet. Needed: an export path that writes task documents where a Claude Code session can find them; a re-import that turns a filled-in document into pending facts; and the MCP tools if the open question above resolves that way. HANDOFF.md itself is untouched and still hand-written — this feature does not yet generate it, and should not be described as though it does." .
 
-## ======================================================================## F154: The positioning — headless agent orchestration, on standards
-## ======================================================================
+## =============================================================================
+## F154: The positioning — headless agent orchestration, on standards
+## =============================================================================
+
 kb:headless-orchestration-thesis rdf:type ktype:Decision ;
                rdfs:label   "Headless agent orchestration with standards — text is the interface" ;
                kpred:feature-id   "F154" ;
@@ -7684,8 +7716,10 @@ kb:headless-orchestration-thesis rdf:type ktype:Decision ;
                kpred:open-question "If text is the interface, what is the SMALLEST contract an outside agent must honour — a filename convention and a frontmatter schema, or something more? The answer decides whether 'any platform' means 'any agent that can read a file' or 'any agent we have written an adapter for', and those are very different products." ;
                kpred:remaining    "Everything downstream of the positioning: SKOS-ify the closed vocabularies (F149), wire a SHACL validator (F132), write task documents somewhere an agent finds them and read them back (F153), and prove the loop once end to end on a real task before the claim is made anywhere user-facing." .
 
-## ======================================================================## F155: The controlled vocabularies, as SKOS and SHACL  (Matt, 2026-08-28)
-## ======================================================================## "We need to work on defined with SKOS and SHACL then. Lets look at our
+## =============================================================================
+## F155: The controlled vocabularies, as SKOS and SHACL  (Matt, 2026-08-28)
+## =============================================================================
+## "We need to work on defined with SKOS and SHACL then. Lets look at our
 ## features, and align them with those standards or others. We want a strong
 ## foundation, and a place to look for refinement (W3C)."
 
@@ -7711,8 +7745,10 @@ kb:controlled-vocabularies rdf:type ktype:Feature ;
                kpred:done         "LANDING PAGE: an `interoperability` section now sits before the thesis, four cards, stated as FORMATS rather than integrations. Deliberately says nothing about which agent runtimes work, because F87\u0027s harness adapters are planned and unbuilt — naming Claude Code or Codex there would be the exact overclaim kb:honest-status warns about on user-facing surfaces. src/lib/components/LandingPage.svelte." ;
                kpred:remaining    "Migrate the WRITERS from literals to concept IRIs, one vocabulary at a time, with skos:notation keeping old graphs readable throughout. Wire a real SHACL validator so the shapes replace the procedural checks. Add rdfs:domain declarations for the schemaPredicates that entity-typing.ts currently inverts by hand (F149). And decide `in-progress`: promote or migrate." .
 
-## ======================================================================## F156: Terse communication with its context attached  (Matt, 2026-08-28)
-## ======================================================================## "The ability to share information has been transforming towards very terse and
+## =============================================================================
+## F156: Terse communication with its context attached  (Matt, 2026-08-28)
+## =============================================================================
+## "The ability to share information has been transforming towards very terse and
 ## image based memes, as well as terse language that is very ambiguous like 'so
 ## fire'... we must have a deeper definition attached to these terse communication
 ## formats... the context from the sender's graphs could be referenced to avoid
@@ -7742,8 +7778,10 @@ kb:contextual-communication rdf:type ktype:Feature ;
                kpred:open-question "What does this leak? A definition bundle carries the sender's private vocabulary, and vocabulary is diagnostic of a person — their employer's jargon, their client list, what they call things internally. Any sharing path here needs the F66-class gate before it has users, not after." ;
                kpred:remaining    "Everything. The cheapest falsification: take two real graphs that use one word differently, run cross-kb-alignment plus dichotomy across them, and see whether the disagreement is actually detected. That is an afternoon with shipped code and it decides whether the hard half is tractable." .
 
-## ======================================================================## F157: The verb — expand and refine a statement  (Matt, 2026-08-28)
-## ======================================================================## "It is not easy to gather references, to prepare logic statements. It is an
+## =============================================================================
+## F157: The verb — expand and refine a statement  (Matt, 2026-08-28)
+## =============================================================================
+## "It is not easy to gather references, to prepare logic statements. It is an
 ## innovation within LLMs that should enable the great expansion and refinement
 ## of simple prose, digging deeper into the meaning of the statement."
 
@@ -7777,8 +7815,10 @@ kb:statement-expansion rdf:type ktype:Feature ;
                kpred:decided      "GENERATE ON ARRIVAL, SHOW ON DEMAND (Matt, 2026-08-28). The question this entry first asked — expand on arrival or on demand — was framed as one decision and is two. GENERATING an expansion eagerly is safe, because the detail floor decides what is shown; SHOWING it eagerly is the thing that must never happen. The remaining cost of generating eagerly is compute and review volume, not attention, and those are governed by F152 and the review queue respectively." ;
                kpred:remaining    "All of it. The cheapest test of whether the verb is real: take ONE sentence from a dictated note, and hand-assemble on paper what a good expansion of it would look like — the claims, the support, the gaps, the disagreements. If that artifact is obviously useful, the surface is worth building; if it reads as busywork, the verb is wrong and the current object-shaped surfaces are right." .
 
-## ======================================================================## F158: What each layer is for, and where the expert belongs  (Matt, 2026-08-28)
-## ======================================================================## "I see the triple as a manageable logical structure, and an entity as a type
+## =============================================================================
+## F158: What each layer is for, and where the expert belongs  (Matt, 2026-08-28)
+## =============================================================================
+## "I see the triple as a manageable logical structure, and an entity as a type
 ## checkable shape, and the prose of literature as something to analyze with the
 ## assistance of an expert providing their interpretation. The expert must not
 ## define easily verifiable facts, but rather the ambiguous or conflicting. The
@@ -7806,8 +7846,10 @@ kb:interpretation-layer rdf:type ktype:Decision ;
                kpred:open-question "How is an interpretive entity MARKED so normalisation leaves it alone? Candidates: a type whose shape declares it non-mergeable; an explicit kpred:interpretation-of linking a reading to the term it reads, so many readings coexist under one word by design; or SKOS relatedMatch between them, which is the standard's own way of saying 'related, and NOT the same'. The third is portable and already in the vocabulary F155 established." ;
                kpred:remaining    "The subject-side opposition guard, which is the immediate safety gap — predicates got one in 2026-08-15 and entities never did. Then the marking mechanism above, decided rather than guessed. A regression test using two competing readings of one word, scored by the real embedder, so the guard is proved against the measurement rather than assumed." .
 
-## ======================================================================## F159: The next three, in Matt's order  (2026-08-28)
-## ======================================================================
+## =============================================================================
+## F159: The next three, in Matt's order  (2026-08-28)
+## =============================================================================
+
 kb:next-three rdf:type       ktype:Decision ;
                rdfs:label   "Next work, prioritised: dictated tasks · standards alignment · terse review" ;
                kpred:feature-id   "F159" ;
@@ -7837,8 +7879,10 @@ kb:next-three rdf:type       ktype:Decision ;
                kpred:relates-to   kb:graph-depth-ladder ;
                kpred:relates-to   kb:interpretation-layer .
 
-## ======================================================================## F160: The bridge — dictated task to a document a person or agent can answer
-## ======================================================================
+## =============================================================================
+## F160: The bridge — dictated task to a document a person or agent can answer
+## =============================================================================
+
 kb:task-bridge rdf:type      ktype:Feature ;
                rdfs:label   "Task bridge — export tasks as forms, import the answers" ;
                kpred:feature-id   "F160" ;
@@ -7859,8 +7903,10 @@ kb:task-bridge rdf:type      ktype:Feature ;
                kpred:known-issue  "AN AUTHORISED TASK IS STILL NOT A RUNNABLE ONE, AND THAT GAP IS DELIBERATE. Accepting the imported facts moves a task to `open` IN THE GRAPH IT CAME FROM — typically personal-notes, which accepts DICTATED content. runner.ts reads a graph named on its command line and its own header warns it \u0027must never be pointed at an imported or user-supplied graph\u0027, because kpred:command out of such a graph is remote code execution. A dictated graph is exactly that. So the last hop cannot be \u0027point the runner at personal-notes\u0027; authorising a task has to also mean TRANSCRIBING it into the authored queue, as a separate deliberate act. Voice must not reach a shell through a chain of individually reasonable steps." ;
                kpred:remaining    "The transcription step above — from an authorised task in a dictated graph into the authored queue — which is the only remaining link and must stay a human act. Nothing runs export on a schedule, and nothing tells a Claude Code session that documents are waiting — F162 is the intended answer. The app-side half of the loop is untested end to end: a dictated task has not yet round-tripped from the browser through the sync to a document and back, because that needs the app open with a workspace connected." .
 
-## ======================================================================## F161: The meme story — a terse thing, published with its context
-## ======================================================================## Matt, 2026-08-28: new graph, settings already configured, add a meme image,
+## =============================================================================
+## F161: The meme story — a terse thing, published with its context
+## =============================================================================
+## Matt, 2026-08-28: new graph, settings already configured, add a meme image,
 ## add a personal note, define a reaction, generate a GIF for publishing. The
 ## GIF has the meme character with the defined reaction and the note overlaid;
 ## the published GIF carries attached context, and the direct link is sent as a
@@ -7893,8 +7939,10 @@ kb:meme-with-context rdf:type ktype:Feature ;
                kpred:measured     "THE HARDWARE IS NOT THE BLOCKER HERE. The perf work in this repo ran on an RTX 3090, so a local diffusion sidecar is genuinely reachable for this user — which is why the tier-3 question is licensing and integration boundaries rather than feasibility." ;
                kpred:remaining    "TIER 1 FIRST, and it needs no model: image plus note overlaid, composed in canvas, published as a page whose graph context is one click away. Then GIF encoding. Only then the sidecar — and if LivePortrait is ever relicensed, revisit it, because its capability is the exact shape of the hard part." .
 
-## ======================================================================## F162: n8n as the OUTPUT side — send me the document, let me approve by phone
-## ======================================================================
+## =============================================================================
+## F162: n8n as the OUTPUT side — send me the document, let me approve by phone
+## =============================================================================
+
 kb:n8n-document-output rdf:type ktype:Feature ;
                kpred:test-coverage "none" ;
                kpred:honest-note  "NO AUTOMATED TEST — it POSTs to a live n8n instance and sends real email, which is not something a suite should do on every run. It is PROVEN instead, once and by execution id: 3531 and 3532 on 2026-08-28 both succeeded with the Send node running. That is evidence, not coverage, and the difference is stated rather than blurred." ;
@@ -7920,8 +7968,10 @@ kb:n8n-document-output rdf:type ktype:Feature ;
                kpred:principle    "DELIVERY IS A SIDE EFFECT AND MUST NEVER DECIDE WHETHER THE EXPORT SUCCEEDED. Documents are written to disk FIRST; a failed POST is warned about and the run continues. n8n owns web side-effects, the graph owns state — and an export that reported failure because an email bounced would have inverted that." ;
                kpred:remaining    "Other document kinds — a digest, a finished generation, a reckoning — each needing its own trigger and cadence, because sending all of them is how a notification channel becomes noise. Nothing runs the export on a schedule yet. And the approval question above is unanswered: today the forward is purely SOCIAL, with acceptance happening separately in the app, which is the honest shippable half." .
 
-## ======================================================================## F163: The schedule that never ran  (found 2026-08-28)
-## ======================================================================
+## =============================================================================
+## F163: The schedule that never ran  (found 2026-08-28)
+## =============================================================================
+
 kb:schedule-repair rdf:type  ktype:Decision ;
                rdfs:label   "The hourly schedule had never once run, and nothing pulled notes" ;
                kpred:feature-id   "F163" ;
@@ -7939,8 +7989,10 @@ kb:schedule-repair rdf:type  ktype:Decision ;
                kpred:relates-to   kb:orch-dictated-task ;
                kpred:remaining    "Nothing watches the schedule log, so the next silent failure is found the same way this one was — by someone asking. The cheapest guard is a job that reports when a schedule has not succeeded within its own interval, which is exactly the abandoned-lease check agent-task.ts already implements for tasks." .
 
-## ======================================================================## F164: Measuring the mess before cleaning it  (Matt, 2026-08-28)
-## ======================================================================
+## =============================================================================
+## F164: Measuring the mess before cleaning it  (Matt, 2026-08-28)
+## =============================================================================
+
 kb:graph-cleanup rdf:type    ktype:Feature ;
                kpred:tested-by    "scripts/offline/__tests__/graph-cleanup.test.ts" ;
                rdfs:label   "Find what an earlier, worse extractor left behind" ;
@@ -7959,8 +8011,10 @@ kb:graph-cleanup rdf:type    ktype:Feature ;
                kpred:remaining    "Nothing re-extracts. Acting on a finding still means rejecting the bad facts and clearing the kpred:extracted-at marker by hand so findUnextractedNotes picks the note up again — an obvious next script, and the one that would make this a cleanup tool rather than a report." .
 
 
-## ======================================================================## F165: Per-graph autonomy — run the task, review the output  (Matt, 2026-08-28)
-## ======================================================================
+## =============================================================================
+## F165: Per-graph autonomy — run the task, review the output  (Matt, 2026-08-28)
+## =============================================================================
+
 kb:graph-autonomy rdf:type   ktype:Feature ;
                rdfs:label   "Auto-run approved tasks, and land their outputs as pending" ;
                kpred:feature-id   "F165" ;
@@ -7978,8 +8032,10 @@ kb:graph-autonomy rdf:type   ktype:Feature ;
                kpred:open-question "Does an auto-run output carry a different provenance than a human-triggered one? It should be distinguishable — kpred:proposedBy already exists for exactly this reason, and \u0027was this run because I asked, or because the graph was set to\u0027 is the first question anyone will have about a surprising fact." ;
                kpred:remaining    "All of it. The setting per graph, the effect allowlist, the refusal on capture graphs, and a runner invocation that reads the allowlist instead of a CLI flag. kb:shelly-curation already defines suggest / auto-safe / auto-all, and orch-control-layers already says autonomy applies PER LAYER — this is that vocabulary, made real for one layer." .
 
-## ======================================================================## F166: Generation tools couple through the task queue  (Matt, 2026-08-28)
-## ======================================================================
+## =============================================================================
+## F166: Generation tools couple through the task queue  (Matt, 2026-08-28)
+## =============================================================================
+
 kb:generation-coupling rdf:type ktype:Decision ;
                rdfs:label   "A generation tool is a task with a command, not an integration" ;
                kpred:feature-id   "F166" ;
@@ -7999,8 +8055,10 @@ kb:generation-coupling rdf:type ktype:Decision ;
                kpred:remaining    "2026-10-16 correction: F58.9.1 has working local generation scripts and checked asset receipts, so the earlier claim that no generation command had run is obsolete. The remaining conversational gap is F166.1: Shelly cannot yet dispatch an asset job and attach its validated result in the originating space." ;
                kpred:has-phase kb:shelly-generation-jobs .
 
-## ======================================================================## F167: Ranking by fit, and composing by type  (Matt, 2026-08-28)
-## ======================================================================
+## =============================================================================
+## F167: Ranking by fit, and composing by type  (Matt, 2026-08-28)
+## =============================================================================
+
 kb:generation-fit rdf:type   ktype:Feature ;
                kpred:tested-by    "scripts/offline/__tests__/generation-fit.test.ts" ;
                rdfs:label   "Rank generation tools by what an agent can actually run" ;
@@ -8050,11 +8108,14 @@ kb:integration-health rdf:type ktype:Feature ;
                kpred:relates-to   kb:int-n8n ;
                kpred:remaining    "Reads only n8n and Ollama. The catalogue knows 20 tools and this checks 7 binaries by a hand-written list — deriving the binary names FROM the catalogue would close that gap. Nothing checks the MCP server, the workspace, or whether an integration\u0027s credentials have expired." .
 
-## ======================================================================## F176: Journey documentation — user paths, published, with diagrams
-## ======================================================================## Matt, 2026-09-06, after a first-time reader (his sister) reviewed the product:
+## =============================================================================
+## F176: Journey documentation — user paths, published, with diagrams
+## =============================================================================
+## Matt, 2026-09-06, after a first-time reader (his sister) reviewed the product:
 ## "She had a lot of great feedback, but was missing some of the core context
 ## condensation and was thinking more about generic story boarding and note taking."
-## ======================================================================
+## =============================================================================
+
 kb:journey-docs rdf:type     ktype:Feature ;
                rdfs:label   "User-path documentation, published with diagrams" ;
                kpred:feature-id   "F176" ;
@@ -8078,8 +8139,10 @@ kb:journey-docs rdf:type     ktype:Feature ;
                kpred:remaining    "VISUAL VERIFICATION IS STILL MANUAL. Both diagram faults were found by eye and fixed with unit tests written after the fact, which pin the specific regressions and would not catch the next unrelated one. The visual-regression suite already drives Chromium and the VLM gate (qwen2.5vl:7b) already scores screens against kb:web-uiux-rubric — pointing either at /docs/user-paths/* would close this, and is the natural next step." ;
                kpred:remaining    "The paths carry no screenshots — every diagram is schematic. The visual-regression suite already captures real screens, and attaching those to the step nodes (as docs-testing.ttl does via kpred:icon2d) would show a reader the actual surface rather than a box labelled with its name." .
 
-## ======================================================================## F177: Everyday notes and free organization in the personal graph
-## ======================================================================
+## =============================================================================
+## F177: Everyday notes and free organization in the personal graph
+## =============================================================================
+
 kb:freeform-capture rdf:type ktype:Decision ;
                rdfs:label   "Everyday notes and free-form storyboards in your personal graph" ;
                kpred:feature-id   "F177" ;
@@ -8146,9 +8209,11 @@ kb:add-quick-menu rdf:type ktype:Feature ;
     kpred:has-file "src/lib/components/NavBar.svelte" ;
     kpred:tested-by "tests/e2e/ingest.test.ts" .
 
-## ======================================================================## F181-F184: session of 2026-09-06 (evening) — Matt's directions, recorded as
+## =============================================================================
+## F181-F184: session of 2026-09-06 (evening) — Matt's directions, recorded as
 ## plan before any of it is built.
-## ======================================================================
+## =============================================================================
+
 kb:domain-strategy rdf:type    ktype:Decision ;
                rdfs:label   "Five domains, DNS only until a site earns a build" ;
                kpred:feature-id   "F181" ;
@@ -8361,9 +8426,11 @@ kb:blog-delivery rdf:type      ktype:Feature ;
                kpred:relates-to   kb:tenet-honesty ;
                kpred:remaining    "A blog collection in the CMS config, a post template, a feed route, and a decision on the hand-edit question above. None of it exists." .
 
-## ======================================================================## F186: Request a content type — a feature request, with dev and testing behind it
+## =============================================================================
+## F186: Request a content type — a feature request, with dev and testing behind it
 ## Matt, 2026-09-06. RECORDED AS PLAN.
-## ======================================================================
+## =============================================================================
+
 kb:submit-experiment rdf:type  ktype:Feature ;
                rdfs:label   "Request a new content type — submissions that become roadmap entries" ;
                kpred:description  "A public form for requesting a new content type — somebody describes an output modality they want, what it should produce and what it would need, and the request enters the roadmap as an entity at `speculative`. It is a feature request rather than a runnable artifact, so it is built and tested here before anything is published, and the status on its public page is the honest promise: `speculative` means nobody has agreed to build it." ;
@@ -8391,9 +8458,11 @@ kb:submit-experiment rdf:type  ktype:Feature ;
                kpred:relates-to   kb:tenet-no-account ;
                kpred:remaining    "In order: (1) the submission schema, so a request is structured data; (2) the n8n collector writing into the existing pending queue; (3) triage — one approval that mints a `speculative` roadmap entity from a submission; (4) the testing half, which is kb:task-model-bench and its missing multi-modal fixtures; (5) the public status page, which docs-pages.ts already generates once the entity exists. The form itself is the smallest part." .
 
-# ======================================================================## F187: Sets as the organizing layer — above the entity, below the graph
+# =============================================================================
+## F187: Sets as the organizing layer — above the entity, below the graph
 ## Matt, 2026-09-08. RECORDED AS PLAN. Prompted by /docs being unreadable.
-# ======================================================================
+# =============================================================================
+
 kb:set-semantics rdf:type    ktype:Feature ;
                rdfs:label   "Sets as a first-class organizing layer — typed, described, overlapping" ;
                kpred:feature-id   "F187" ;
@@ -8464,9 +8533,11 @@ kb:docs-graph-registration rdf:type ktype:Phase ;
                kpred:measured     "Verified in both directions on 2026-09-08: green on the corrected tree, and exit 1 naming the missing registry when docs-user-paths.ttl was removed from website.ttl. A check only ever seen passing has not been shown to check anything." ;
                kpred:tested-by    "scripts/__tests__/docs-graph-registration.test.ts" .
 
-# ======================================================================## F188: The lead term — which of an entity's names leads, and who decides
+# =============================================================================
+## F188: The lead term — which of an entity's names leads, and who decides
 ## Matt, 2026-09-08. RECORDED AS PLAN, not built.
-# ======================================================================
+# =============================================================================
+
 kb:lead-term rdf:type        ktype:Feature ;
                rdfs:label   "Lead term — a user-settable preferred label, with synonyms behind it" ;
                kpred:feature-id   "F188" ;
@@ -8587,9 +8658,11 @@ kb:disambiguation-evidence rdf:type ktype:Reference ;
                kpred:principle    "IT IS NOT AN ARGUMENT AGAINST NOTE-TAKING, AND FRAMING IT THAT WAY LOSES IT. Divergence is invisible at ten notes and decisive at a thousand — it is a claim about what happens AFTER capture, not about capture. Matt's sister is right that entry should be frictionless, which is kb:freeform-capture; Matt is right that structure is what makes the pile worth keeping. Those are the two ends of one pipeline, not competing products, and the argument is only won by showing the divergence rather than asserting the principle." ;
                kpred:honest-note  "A FIRST-TIME READER HAS NOW REACHED FOR generic notes app TWICE, 2026-09-06 and again 2026-09-08. Once is a data point about legibility, as kb:journey-docs records. Twice, from the same careful reader after further exposure, is a pattern — and the honest reading is that the product still does not SHOW its own differentiator on the way in. The measurement above is the first artifact that shows it rather than claiming it." .
 
-# ======================================================================## F189: The librarian — the graph keeps the archive AND updates the live pages
+# =============================================================================
+## F189: The librarian — the graph keeps the archive AND updates the live pages
 ## Matt, 2026-09-08. The positioning argument, and the mechanism under it.
-# ======================================================================
+# =============================================================================
+
 kb:librarian rdf:type        ktype:Feature ;
                rdfs:label   "The librarian — archived knowledge that keeps the live pages current" ;
                kpred:description  "Keeping the archive and the live pages in agreement. The graph records what is known and the site publishes it, and the work is the CORRESPONDENCE between them: which page rests on which fact, so that when a fact moves the page is known to be stale rather than discovered to be wrong by a reader. Page provenance records the link; fact altitude decides what counts as a change worth reacting to; hand edits on a page are proposed back onto the entity that owns the sentence." ;
@@ -8672,9 +8745,11 @@ kb:set-order rdf:type        ktype:Phase ;
                kpred:constraint   "A CURATED POSITION MUST SURVIVE RE-GATHERING. A gathered set recomputes its membership as the graph changes, and if that overwrote the order then curation would be erased by the next run and nobody would curate twice. So an inferred position is a PROPOSAL and a confirmed one is authored: re-gathering may add new members and must place them around the curated ones, never renumber them. This is the same rule as F188's propose aliases, never promote." ;
                kpred:open-question "What happens to a curated position when its member LEAVES the set? The membership node still exists and now points at a non-member. Deleting it discards a human decision; keeping it leaves a dangling fact. Probably the same answer as everywhere else here — mark it superseded rather than remove it, since the review vocabulary already has that status — but it is not settled and it is the first thing a real implementation will hit." .
 
-# ======================================================================## F190: Richer generated pages — images, statuses, and interactive scenes
+# =============================================================================
+## F190: Richer generated pages — images, statuses, and interactive scenes
 ## Matt, 2026-09-08. RECORDED AS PLAN — the last part conflicts with a decision.
-# ======================================================================
+# =============================================================================
+
 kb:rich-pages rdf:type       ktype:Feature ;
                rdfs:label   "Richer generated pages — embedded media, statuses, and 3D" ;
                kpred:description  "Everything a generated page can contain beyond prose and links: build-time diagrams, status banners, embedded images, three.js scenes rendered to a still or embedded as an interactive island, and the render-as transformations that turn a list of children into a card gallery or an accordion. The constraint that shapes all of it is that the docs route ships no client JavaScript, so each addition either renders at build time or is charged only to the page that asks for it." ;
@@ -8725,9 +8800,11 @@ kb:derived-prose rdf:type    ktype:Feature ;
                kpred:remaining    "THE OTHER HALF — A MODEL WRITING A DESCRIPTION — IS NOT BUILT, and it is a different problem with a different risk. mcp-server/src/generate-page.ts already drafts a page from the graph with a local model, proposal-only. What is missing is the ALIGNMENT CHECK Matt asked for: does the generated prose assert anything the graph does not say? That is the invention failure the extraction scorer already measures, arriving on the way OUT instead of the way in, and scripts/offline/claim-audit.ts is the nearest existing machinery — it audits hand-written prose against the graph today and would need to be pointed at generated prose." ;
                kpred:open-question "Where should generated prose LIVE? If it is written into the graph it stops being generated and becomes a literal that can go stale, which is the problem it was meant to solve. If it is generated at build time it must be cached and reviewed like the diagrams and scenes are, since a local model is not deterministic. The diagram cache is the precedent and probably the answer." .
 
-# ======================================================================## F193: The source document as a first-class node — not just the text pulled out of it
+# =============================================================================
+## F193: The source document as a first-class node — not just the text pulled out of it
 ## Matt's sister, relayed by Matt 2026-09-09. RECORDED AS PLAN, with the gap measured.
-# ======================================================================
+# =============================================================================
+
 kb:source-as-subject rdf:type ktype:Feature ;
                rdfs:label   "The source document is sometimes the thing being discussed" ;
                kpred:description  "Today a document is a conveyor: a PDF is OCRed, the text is extracted into triples, and the file itself is dropped. This feature treats the document as a node in its own right — addressable, reopenable, and available as the subject of facts rather than only their origin. It does not replace abstraction to triples; it keeps the original reachable underneath them." ;
@@ -8747,9 +8824,11 @@ kb:source-as-subject rdf:type ktype:Feature ;
                kpred:open-question "WHAT DOES A DOCUMENT NODE LOOK LIKE IN THE GRAPH UI? It has no obvious geometry in BUILT_IN_TYPES and it is not a concept. If it renders as an ordinary node then a graph of 200 ingested files drowns the concepts they describe — which is the argument for it being a distinct type with its own visibility control, not for leaving it out." ;
                kpred:honest-note  "NOTHING OF THIS IS BUILT. Documents are ingested, parsed, and forgotten; the uri they leave behind cannot be followed. Currents does keep a real URL for web sources, which is why the sister's comparison is apt — the web case already does what the file case does not." .
 
-# ======================================================================## F194: The relation layer — claim, provenance, question
+# =============================================================================
+## F194: The relation layer — claim, provenance, question
 ## Matt, 2026-09-09. Vocabulary landed the same day; nothing reads it yet.
-# ======================================================================
+# =============================================================================
+
 kb:relation-layers rdf:type  ktype:Feature ;
                rdfs:label   "Relation layers — claim, provenance, question" ;
                kpred:description  "Splitting every predicate into one of three layers by what its relation is ABOUT: a claim about the world, a record of where a claim came from, or a question deliberately left open. The layers overlap through shared IRIs and separate in the interface, so a reader can look at one kind of relation at a time." ;
@@ -8775,9 +8854,11 @@ kb:relation-layers rdf:type  ktype:Feature ;
                kpred:open-question "Does an open object in the question layer need skolemising? Wikidata represented `somevalue` with blank nodes, found it broken because SPARQL does not honour existential semantics, and is migrating to skolem IRIs. F187.2 reached the same conclusion for set membership independently. The same fix almost certainly applies here and has not been designed." ;
                kpred:honest-note  "SCAFFOLDED MEANS THE VOCABULARY EXISTS AND NOTHING USES IT. ktype:LayerScheme is declared with three concepts, kpred:layer can be hung on a predicate, and two offline jobs read the corpus. No statement is classified, no behaviour has changed, and deleting one block of reckons-vocabulary.ttl would undo the whole thing." .
 
-# ======================================================================## F195: A question is answered by the next document, not by a form
+# =============================================================================
+## F195: A question is answered by the next document, not by a form
 ## Matt, 2026-09-09. The review queue reordered around what it RESOLVES.
-# ======================================================================
+# =============================================================================
+
 kb:question-supersession rdf:type ktype:Feature ;
                rdfs:label   "Answering a question by accepting the claim that settles it" ;
                kpred:description  "When a new document contains the decision an older document only asked about, accepting the extracted claim should close the question in one action — superseding it, and unblocking whatever was waiting on it. The review queue then sorts by what an item RESOLVES rather than by when it arrived." ;
@@ -8797,9 +8878,11 @@ kb:question-supersession rdf:type ktype:Feature ;
                kpred:progress     "2026-10-28, REVIEW LINKS PHASE 1 (Matt: a usable link to review pending decisions in the app, without resyncing the workspace repeatedly). BUILT on branch feat/review-links: kb_review_links now groups the queue by (agent, graph, run) and every link carries kb= and agent=, because the app applies a verdict only to the graph that is open; a run is the same agent on the same UTC day unless a row carries run/runId (none do today); the base is the tool parameter, else RECKONS_APP_URL, else http://localhost:5173; rows naming no agent or graph are counted as unlinkable. /review opened from a link (?agent or ?kb) shows one Reconnect button when the stored folder needs permission, says plainly when this browser address has no folder linked and offers to link one, and shows loading from the folder until the first pull and drain finish instead of 0 proposals. NOT BUILT: links from GitHub PRs, document grouping, inline answering, agent pre-settlement. Each browser address still keeps its own folder handle and still needs one click per session." ;
                kpred:remaining    "NEXT PHASE, NOT STARTED: kb:local-host-mode, so the app reads the space .ttl files and the queue over loopback and needs no folder permission at all." .
 
-# ======================================================================## F196: Nanopublications — the pattern, then the integration
+# =============================================================================
+## F196: Nanopublications — the pattern, then the integration
 ## Matt, 2026-09-09: "Potentially Reckons.AI will be a UI interface layer for them."
-# ======================================================================
+# =============================================================================
+
 kb:nanopub-alignment rdf:type ktype:Feature ;
                rdfs:label   "Nanopublications — borrow the reasoning, then interoperate" ;
                kpred:description  "Aligning with the nanopublication ecosystem: first by adopting the pattern that a statement travels with its provenance and its publication info as separate named graphs, then by exporting and importing real nanopublications, and possibly by being a friendlier interface onto a network whose reference client is AGPL." ;
@@ -8819,9 +8902,11 @@ kb:nanopub-alignment rdf:type ktype:Feature ;
                kpred:open-question "Is publishing per-graph or per-statement? Publishing a kitchen-renovation vendor shortlist to a scientific-claim network is spam. Per-graph opt-in is simpler; per-statement is more honest and needs more gating interface." ;
                kpred:honest-note  "SPECULATIVE MEANS NOTHING IS BUILT AND NOTHING IS PROMISED. No export, no import, no signing, no trusty URIs. The licence facts here were verified against the GitHub and npm APIs on 2026-09-09 and are recorded on kb:ref-nanopub, where competitor-scan will notice if they change." .
 
-# ======================================================================## F197: Substantiation — is a claim corroborated by anything but its own author?
+# =============================================================================
+## F197: Substantiation — is a claim corroborated by anything but its own author?
 ## Matt, voice note 2026-09-09T16:05 (captured via ring -> n8n, execution 4484).
-# ======================================================================
+# =============================================================================
+
 kb:claim-substantiation rdf:type ktype:Feature ;
                rdfs:label   "Substantiation — whether anything but the claimant supports a claim" ;
                kpred:description  "A second axis beside provenance. Provenance says WHO said it; substantiation asks whether anything else in the graph supports it. Some claims are self-substantiating — a person describing their own view is the authority on it. A claim about somebody else's system is not, and the graph can go looking for evidence that corroborates or fails to." ;
@@ -8842,10 +8927,12 @@ kb:claim-substantiation rdf:type ktype:Feature ;
                kpred:remaining    "THE AGENT-TIER JOB IS THE OBVIOUS FIRST BUILD, and it is the shape kb:work-tiering already prescribes: take a pending claim, search the graph for statements that support or contradict it, and emit the finding as a proposal. scripts/offline/claim-audit.ts already audits prose against the graph and is the nearest existing machinery. What is genuinely new is the SUBJECT-VERSUS-SOURCE comparison that decides whether corroboration is needed at all." ;
                kpred:honest-note  "NOTHING IS BUILT. There is no substantiation field, no score, no search for corroborating evidence, and the review queue treats a self-serving assertion and a thrice-corroborated one identically." .
 
-# ======================================================================## F198: The observer — configuration is a claim, log data is the evidence
+# =============================================================================
+## F198: The observer — configuration is a claim, log data is the evidence
 ## Matt, 2026-09-09: "I think we need an observer, checking configurations,
 ## versus log data?"
-# ======================================================================
+# =============================================================================
+
 kb:config-observer rdf:type  ktype:Feature ;
                rdfs:label   "The observer — checking configuration against log data" ;
                kpred:description  "A check that treats every configuration file as a claim and goes looking for evidence that it is true: an active workflow that never fires, a webhook path two workflows both declare, instructions naming a retired dependency, a schedule that logs nothing, an environment variable a client cannot see. It crosses a stage boundary wherever it can, because a status is the configuration talking about itself." ;
@@ -8865,10 +8952,12 @@ kb:config-observer rdf:type  ktype:Feature ;
                kpred:remaining    "UNTESTED, and declared so. The checks run against a live n8n instance and a real crontab, which is why no test exists yet; the parsing and comparison logic could be extracted and tested without either, and should be before this is trusted to gate anything." ;
                kpred:open-question "Should it write proposals into the pending queue rather than only printing? Every other observer-shaped job in the sweep queues its findings for review. This one does not yet, and the argument against is that a configuration finding is for the operator rather than for the graph — which may be a distinction that does not survive contact with F87, where a task is a triple." .
 
-# ======================================================================## F199: A review procedure for the terminal — settle a claim without the app
+# =============================================================================
+## F199: A review procedure for the terminal — settle a claim without the app
 ## Matt, 2026-09-10: "we need a cli and mcp review procedure… I will ideally use
 ## Claude Code chat to review critical decisions, and choose a claim."
-# ======================================================================
+# =============================================================================
+
 kb:terminal-review rdf:type ktype:Feature ;
                rdfs:label   "Terminal review — choosing a claim from CLI or MCP" ;
                kpred:description  "A review procedure that runs where the work already happens. The queue is grouped into decisions rather than rows, each decision carries the candidate claims competing to settle it, and a verdict is recorded as a journal entry the app applies on its next drain. Reachable from `reckons review` in the CLI and from kb_review_next / kb_review_show / kb_review_decide over MCP." ;
@@ -8898,7 +8987,8 @@ kb:terminal-review rdf:type ktype:Feature ;
                kpred:honest-note  "THE RANKING IS NOT YET buildReviewTree. review-tree.ts ranks STATEMENTS already in a graph; the queue is rows that have not been drained into one, so this ranks on the fields a row actually carries — priority, competing claims, agent, age. That is a weaker signal than the dependency projection F195 specifies, and the two should converge once drained-and-pending rows can be ranked by the same code." .
 
 # Research runs — 2026-08-26
-# =======================================================================
+# ==============================================================================
+
 kb:research-run rdf:type       ktype:Feature ;
                rdfs:label         "Research run — a question becomes a graph you can throw away" ;
                kpred:feature-id   "F200" ;
@@ -8979,7 +9069,8 @@ kb:find-feed rdf:type          ktype:Feature ;
                kpred:decided      "A NEGATIVE IS A REAL ANSWER. When nothing is found the script says so plainly and points at email, rather than implying the user should try harder against a site that does not want to be read." .
 
 # Capture currents + personal workspace separation — 2026-08-26
-# =======================================================================
+# ==============================================================================
+
 kb:tasks-current rdf:type      ktype:Feature ;
                rdfs:label         "Google Tasks capture current" ;
                kpred:feature-id   "F29.4" ;
@@ -9031,7 +9122,8 @@ kb:announcement-channels rdf:type ktype:Concept ;
 # These are FACTS and are reviewable like any other. Measured effect on the real corpus by
 # tests/bench/run-synonym-search-bench.ts: synonym-phrased queries went from 75.0% to 100%
 # top-1 (MRR 0.828 -> 1.000) with no regression on the queries that already worked.
-# =======================================================================
+# ==============================================================================
+
 kb:entity-sets skos:altLabel "group" , "grouping" , "batch" , "collection" .
 
 kb:model-training skos:altLabel "fine-tuning" , "LoRA" .
@@ -9052,12 +9144,14 @@ kb:ingest-synonyms rdf:type    ktype:Feature ;
                kpred:known-issue  "IT ONLY LEARNS FROM FOLDS THAT ACTUALLY HAPPEN. A source using a name too distant to clear SUBJECT_MATCH_THRESHOLD creates a separate entity instead, and no synonym is proposed — the duplicate is left for the merge path, where F126 catches it. So this widens the mouth of the funnel, it does not remove the floor." ;
                kpred:fixed        "normalizeEntities reported every remap with similarity 0 under a comment claiming it was \'filled below\'. Nothing filled it, so no consumer could tell a certain fold from a marginal one. Now an exact label match scores 1 and an embedding match carries its cosine." .
 
-# ======================================================================## F200.1: topik.stream — public access to published graphs, as a SEPARATE project
+# =============================================================================
+## F200.1: topik.stream — public access to published graphs, as a SEPARATE project
 ## Matt, 2026-09-10: "my web domain topik.stream, should become the reddit esq.
 ## stream of published graphs… This Reckons.AI project should be front end only.
 ## Topik.stream must be a safe public access to knowledge graphs made with
 ## Reckons.AI."
-# ======================================================================
+# =============================================================================
+
 kb:topik-stream rdf:type ktype:Feature ;
                rdfs:label   "topik.stream — a public stream of published graphs" ;
                kpred:description  "A Reddit-shaped public surface for graphs published out of Reckons.AI: browse, discover, follow. A SEPARATE project on a separate domain with its own hosting, because a stream needs a server and Reckons.AI does not have one." ;
@@ -9117,9 +9211,11 @@ kb:cross-agent-instructions rdf:type ktype:Feature ;
     kpred:tested-by    "scripts/__tests__/agent-instructions.test.ts" ;
     kpred:remaining    "Extend the same treatment to the local agent tier: scripts/offline/*.ts prompts restate conventions inline rather than reading AGENTS.md, so the doctrine has a third copy that nothing checks. Consider a CI job that fails a PR whose branch has been open with uncommitted-equivalent drift, and a pre-push hook that runs npm run check so the gate is reachable before the PR exists." .
 
-# ======================================================================## F203: Terminology ontology — one word, one meaning, and the words we do not own
+# =============================================================================
+## F203: Terminology ontology — one word, one meaning, and the words we do not own
 ## Matt, 2026-09-17: "A Reckons.AI taxonomy and ontology for all terminology."
-# ======================================================================
+# =============================================================================
+
 kb:terminology-ontology rdf:type ktype:Feature ;
     rdfs:label "Terminology ontology — naming, disambiguation, and enforced use" ;
     kpred:feature-id "F203" ;
@@ -9196,9 +9292,11 @@ kb:taxonomy-rename rdf:type ktype:Phase ;
     kpred:relates-to kb:visual-acceptance ;
     kpred:relates-to kb:work-tiering .
 
-# ======================================================================## F204: Coding standards — measured, sourced, and decided where they conflict
+# =============================================================================
+## F204: Coding standards — measured, sourced, and decided where they conflict
 ## Matt, 2026-09-17: refer to Svelte, Threlte and Three.js sources; find conflicts.
-# ======================================================================
+# =============================================================================
+
 kb:coding-standards rdf:type ktype:Feature ;
     rdfs:label "Coding standards graph — naming rules and their conflicts" ;
     kpred:feature-id "F204" ;
@@ -9700,11 +9798,13 @@ kb:layout-math kpred:decided "MATT, 2026-10-15: \"We need the graph to be a bit 
 
 kb:layout-math kpred:progress "2026-10-15 (F58.9.16): free and focus spread out, MEASURED. KnowledgeGraph now writes data-spread (mean nearest-neighbour distance, overlapping pairs) to the canvas when a layout settles; tests/e2e/layout-spread.test.ts opens the Quick-Start and Generated assets examples and reads it, mean of 6 fresh loads each. BEFORE (free): nn 2.48 and 2.68, overlapping pairs 0.17 and 0.17 per load; (focus): nn 3.40 and 3.75, overlap 0. AFTER (free): nn 3.05 and 3.25, overlap 0 and 0; (focus): nn 4.06 and 3.61, overlap 0. So free is about +23 and +21 percent; focus is +19 percent on Quick-Start and NOT distinguishable from noise (-4 percent, run to run about plus or minus 0.2) on Generated assets (an intermediate setting gave 4.00 there). WHAT MOVED IT: REPEL 1.6 to 2.8 and BASE_REST 3.4 to 5.0 on free, REPEL 2.0 and BASE_REST 2.9 on focus, ring minimum 9 to 12 and ring gap 2.2 to 4.2, and the cube new nodes start in (8 to 14 units). The 2026-09-18 note that REPEL and BASE_REST alone move the spread by less than noise held for a first attempt too: the layout cools in about 130 frames and never reaches equilibrium, so where nodes START matters as much. Label overlap hiding and the GLB and splat radii (radiusOf, resolveOverlaps) are untouched: rest lengths still never go below the radii the nodes need." .
 
-# ======================================================================## F99.1: Approving a voiced task from the phone — and why the phone gets only
+# =============================================================================
+## F99.1: Approving a voiced task from the phone — and why the phone gets only
 ## half the decision.
 ## Matt, 2026-09-10: "how can we send it to my phone, can I open a linked
 ## session with QR code, and then get approvals to my phone for voiced tasks?"
-# ======================================================================
+# =============================================================================
+
 kb:phone-approvals rdf:type ktype:Feature ;
                rdfs:label   "Voiced tasks — a pre-approved menu, then a click on the defined task" ;
                kpred:description  "Voice can only start tasks of a PRE-APPROVED KIND. The spoken words pick a template and fill its parameters; the task is then defined in full and shown for one manual approval before it runs. \u0027Generate a document and email it to me\u0027 is the type case." ;
@@ -9731,10 +9831,12 @@ kb:meta-graph-view kpred:progress "2026-09-29, PHASE 1 BUILT (Matt chose it as t
     kpred:tested-by "src/lib/rdf/__tests__/space-graph.test.ts" ;
     kpred:measured "NOT YET: node labels are drawn inside the scaled drawing, so on a phone-width screen they render at roughly 10px; the detail panel below the map carries full-size text. No browser test covers the map yet; the check on 2026-09-29 was a manual screenshot run. Phases 2 (declared membership from a dcat:Catalog), 3 (a model per space) and 4 (scoping a view or a reckoning to a set) are not built, and the repository-graphs view Matt also asked for (app first, then this repo's 40 catalogued graphs) is not started." .
 
-# ======================================================================# 0.2.5 PLANNING, 2026-09-29 — the dual perspective, the source view, one canvas,
+# =============================================================================
+# 0.2.5 PLANNING, 2026-09-29 — the dual perspective, the source view, one canvas,
 # and proposals. Matt: "The Spaces Map and the Source View should be key features
 # for a more organized 0.2.5 version we prepare."
-# ======================================================================
+# =============================================================================
+
 kb:provenance-view kpred:measured "2026-09-29 WHAT THE TWO PERSPECTIVES ACTUALLY ARE, read from the code. There is ONE store and ONE export. Every fact is a Statement record: subject, predicate, object, plus g (the source, as a named graph) and review metadata; the Turtle export writes source records as urn:kbase:source/* nodes, and toTriG writes one named graph per source. The Statements perspective draws the triples with entities as hubs and ignores g. The Sources perspective is NOT a second file and NOT the triples flipped: src/lib/rdf/provenance-view.ts pivots on the fourth position, g, and builds a display-only graph, source -> group -> entity, whose edges (contributed-to, includes, in urn:reckons:view:provenance/) are never persisted, never exported and capped at five sources. Its middle layer is a heuristic: existing sets or entity mentions, labelled in the code as a guide and never evidence. Three things are missing, and they are why it cannot yet show where a statement came from: the document itself (Source has no content; the bytes are not kept), any layer between the whole source and a one-sentence excerpt (no page, block or chunk), and an addressable position for a statement (only sourceId plus an excerpt string)." ;
     kpred:decided "MATT, 2026-09-29: YES, the Sources perspective becomes a persisted, standard evidence layer (chosen over keeping it a display projection)." ;
     kpred:proposed "THE EVIDENCE LAYER: the claim layer stays exactly as it is, and the evidence layer becomes persisted and standard: source (the retained original, prov:Entity) -> chunk (chunks.ttl, dcterms:isPartOf the source, with page range and heading path; kb:source-corpus) -> anchor (a statement's span inside a chunk, kb:document-evidence-anchors, expressed with W3C Web Annotation selectors) -> statement. Each statement then has exactly one place in each perspective: the entities it connects, and the span of the chunk that supports it. The two views become genuinely dual, joined at the statement, and the heuristic groups and view-only edges are replaced by chunks and PROV/Web Annotation terms that export like everything else." .
@@ -9784,8 +9886,10 @@ kb:release-0-2-5 rdf:type ktype:Release ;
 
 kb:meta-graph-view kpred:measured "2026-09-29, PHASE 1 CORRECTED AFTER MATT USED IT: 'I'm confused about the need for the button count leaps in every space, also no visual of the edges between spaces.' The map only counted the current space automatically, so on a real registry it drew no lines until the button was pressed. Other spaces are now read in the background when the Spaces tab opens (only those never read or written to since, one at a time, each tried once per visit), the button is gone, and each space's own stable id is read from its settings while it is read, so a jump into a space never opened on this device still resolves to a line. When there are no lines the map says why and names the node panel's '+ add jump'. Verified end to end in Chromium with two spaces created by the app and a jump written into one space's own database: one line drawn, no button, no page errors." .
 
-## ======================================================================## F242 — Rapier physics in the canvas (Matt, 2026-10-01)
-## ======================================================================
+## =============================================================================
+## F242 — Rapier physics in the canvas (Matt, 2026-10-01)
+## =============================================================================
+
 kb:rapier-physics rdf:type ktype:Feature ;
     rdfs:label "Rapier physics in the graph canvas — collision and interaction, lazy-loaded" ;
     kpred:feature-id "F242" ;
@@ -9842,13 +9946,15 @@ kb:game-engine-bridge kpred:relates-to kb:rapier-physics .
 kb:meta-graph-view kpred:tested-by "tests/e2e/spaces-map.test.ts" ;
     kpred:measured "2026-09-30, THE FIRST BROWSER TEST: tests/e2e/spaces-map.test.ts writes two spaces the way the app does (registry entry plus each space's own database, through the app's own modules) with one jump between them, and one space registered with no database here. It checks that the line is drawn with no button pressed and carries a count per direction, that the space not on this device is described as not read rather than as unconnected, that selecting a space lists its connections and a connection selects that space, and keyboard selection. 4 tests, 12/12 over three repeats locally. NOT COVERED: grouping into tide pools by set, phone width, and the label size the 2026-09-29 note records as ~10px on a phone." .
 
-# ======================================================================# 2026-10-06 — SELF-CONTAINED SPACES. Matt: "Sets should live within the TTLs. I believe we
+# =============================================================================
+# 2026-10-06 — SELF-CONTAINED SPACES. Matt: "Sets should live within the TTLs. I believe we
 # need self containment in the smallest number of plain text files we can. Digital assets
 # should be stored in useful logical folders with a .ttl file self managing the storage
 # locations of the different assets. I imagine a very big ttl file so we need to focus on the
 # proper schema and ordering." And: "The spaces referenced but not available should have a
 # ghostly appearance, awareness is different than access."
-# ======================================================================
+# =============================================================================
+
 kb:meta-graph-view kpred:decided "MATT, 2026-10-06, SETS LIVE IN THE TTLS: 'Sets should live within the TTLs.' This settles phase 2's open storage question in favor of each member space's own graph, over a registry record or a separate workspace catalog. A space states its own membership on its self-describing subject (<urn:reckons:kb> dcterms:isPartOf <set>), and carries the set's title beside it, so a space exported alone still says which sets it belongs to and what they are called. Consequence accepted with the decision: making a set from several spaces writes into each member's graph, including spaces that are not open." ;
     kpred:decided "MATT, 2026-10-06, AWARENESS IS NOT ACCESS: 'The spaces referenced but not available should have a ghostly appearance, awareness is different than access.' A space this device knows about only because another graph names it (a jump target, a set member, later a shared source) is drawn on the Spaces map as a GHOST: translucent, labelled with the last title any graph recorded for it, with no open action, and described as known but not on this device. It is never drawn as missing or broken, and never as openable. Phase 1 already counts jumps to stable ids that are not on the device; this gives them a node instead of a footnote. The ghost style already exists for the explorer's preview (src/lib/rdf/ghost-graph.ts) and should be reused rather than invented again." ;
     kpred:depends-on kb:space-file-layout .
@@ -10185,7 +10291,8 @@ kb:aggressive-local-offload kpred:has-file "scripts/offline/lib/review-refute.ts
 # REST endpoints for polling as another option." And on certificates: "three good options ...
 # one time manual, tailscale, and if you are a publisher with your own domain with cert. I
 # worry about domain because we would need internet, not just local intranet."
-# ======================================================================
+# =============================================================================
+
 kb:local-host-mode rdf:type ktype:Feature ;
     rdfs:label "Local host mode — outbound event webhooks, and REST endpoints for polling" ;
     kpred:feature-id "F243" ;
@@ -10608,11 +10715,13 @@ kb:work-tiering kpred:has-file "scripts/offline/release-burndown.ts" ;
     kpred:tested-by "scripts/offline/__tests__/release-burndown.test.ts" ;
     kpred:progress "2026-10-13, release-burndown BUILT (script tier, advisory): npm run release:burndown reads kb:release-0-2-6's has-part, headline and starts/cut/ends and prints per-status counts, days remaining and a verdict. It counts statuses and dated notes; it does not test anything." .
 
-# =======================================================================# v0.2.6 SPINE: THE EVIDENCE CHAIN (planning, 2026-10-13, Overseer M)
+# ==============================================================================
+# v0.2.6 SPINE: THE EVIDENCE CHAIN (planning, 2026-10-13, Overseer M)
 # Matt's theme, one chain of three headline features. Plan only: every step below
 # is status planned. kpred:has-file lists files that exist today; files a step
 # CREATES are named in its kpred:creates text and are not claimed as existing.
-# =======================================================================
+# ==============================================================================
+
 kb:evidence-chain rdf:type ktype:Feature ;
     rdfs:label "The evidence chain — source passages, the statements that cite them, and the decisions that rest on both" ;
     kpred:has-status "planned" ;
@@ -10934,8 +11043,10 @@ kb:game-genre-templates rdf:type ktype:Phase ;
     kpred:principle "TEMPLATES BEFORE GENERATED CODE. A template with parameters is checkable by rule (script tier); free-form generated game code is not, and fails in ways a reviewer cannot see from a screenshot. Generated code, if ever, extends a template behind review." ;
     kpred:remaining "Everything. Do not start before the browser-only asset tutorial exists and phase 1 of F143 (one real canon) has been tried." .
 
-## ======================================================================## F260: A simulator, so a reckoning can be RUN instead of argued (Matt, 2026-10-20)
-## ======================================================================## "Build a simulator, and then we reckon it. reckoning text and reckoning 3d spatial problems also."
+## =============================================================================
+## F260: A simulator, so a reckoning can be RUN instead of argued (Matt, 2026-10-20)
+## =============================================================================
+## "Build a simulator, and then we reckon it. reckoning text and reckoning 3d spatial problems also."
 ## Matt chose the 3D physical scene: the graph is the scene, and a spatial reckoning's proposals are
 ## simulated and checked against the target.
 
@@ -11175,9 +11286,11 @@ kb:taxonomy-current kpred:measured "2026-10-23, FIRST RUN: 18 built-in entity ty
 
 kb:local-panel kpred:decided "MATT, 2026-10-23: remove the queue-run blocker that needs an active Claude session. Supersedes the 2026-09-30 session-heartbeat rule: the queue worker now starts jobs whenever it is running, and recurring jobs are enqueued on every pass. Stopping the worker, or the PAUSE file, is now the only way to keep the machine idle. The Ollama gate became per job: a job marked as not needing Ollama (generation) runs while Ollama is down." .
 
-## ===============================================================
+## ======================================================================
+
 ## F267: Local jobs are the default path (Matt, 2026-10-27)
-## ======================================================================## Agents kept running long jobs (e2e suites, benchmarks, research) inline on expensive cloud
+## =============================================================================
+## Agents kept running long jobs (e2e suites, benchmarks, research) inline on expensive cloud
 ## models instead of handing them to the local job queue. Make the queue the easiest path.
 
 kb:local-jobs-default rdf:type ktype:Feature ;
@@ -11215,8 +11328,10 @@ kb:local-jobs-ui rdf:type ktype:Phase ;
     kpred:has-status "planned" ;
     kpred:remaining "NOT BUILT. Matt wants to define a job by hand in the UI at some point; today jobs are edited in jobs.json or the schedules file." .
 
-## ======================================================================## F268: A very large local model as overseer (Matt, 2026-10-27)
-## ======================================================================
+## =============================================================================
+## F268: A very large local model as overseer (Matt, 2026-10-27)
+## =============================================================================
+
 kb:local-overseer-model kpred:decided "MATT, 2026-10-27: 'I do think a MoE model about 100B would be good to add to local. The idea would be between batches of jobs, the MoE model helps clear up issues, reviews and sets up the retry with modifications if necessary, etc.' So the first candidate class is a ~100B mixture-of-experts model that fits this machine's graphics memory plus RAM (about 79 GB), not the larger disk-streamed class. Its role is BETWEEN batches, not inside them: review what a batch of local jobs produced, settle what it can, and requeue a failed or weak job with changed inputs, escalating only what it cannot settle." .
 kb:local-jobs-default kpred:principle "SLOW IS SMOOTH, SMOOTH IS FAST (Matt, 2026-10-27). 'There has been many instances of rework, catch up on maintenance tasks, missed space updates, etc. that makes the result slower overall, and the process messy.' Work done quickly without planning, without updating the spaces or without asking for input is paid for later in rework; a harness that plans in the graph, queues the long work locally, checks before pushing and asks on product shape is slower per step and faster per result. 'I don't see vibe coding as a worthy skill, unless we can actually build real projects far beyond a flashy demo built in a few hours.'" .
 kb:device-space kpred:decided "MATT, 2026-10-27 (later): 'Maybe Reckons.AI default settings land in the new This Device space?' Proposed shape: the device's defaults (preferred backend, prefer-local, Ollama address, which local model does which task: ingest, analyze, chat, summaries, merges) are statements in the device space, measured choices beside the measured specs. Code defaults stay the last resort for a fresh install; .env only seeds a new device space instead of being where Matt's choices live; a space's own settings and the person's saved choices still win over the device. Same day, his .env was set to Ollama with qwen3.8-160k for chat/analyze/summaries/merges and mistral-small3.2 for ingest until the 2026-10-28 extraction bench names a winner." .
@@ -13509,16 +13624,6 @@ kb:gen-setup-by-os kpred:decided "MATT, 2026-11-12: 'I think its slightly invass
 kb:shelly-job-queue kpred:decided "MATT, 2026-11-12: 'If runner is installed, does the user still need the terminal command themself, I thought we had a new agent runner page and had incorperated the asset generation services there?' Answer: gen:serve is the queue worker; the Device page starts it from the local dev server only, and it did not serve a space's generation folder until F166.1.3; on the hosted site only a background service (F58.9.21) removes the command." .
 kb:gen-setup-by-os kpred:has-phase kb:gen-runner-service .
 
-## 2026-11-12 — Matt: settings become one plugin library (F61 + F69.1, v0.2.9).
-kb:integration-plugin-sdk kpred:decided "MATT, 2026-11-12 (chat): 'I think we need to simplify settings to plugins. All local services, cloud services, LLM services, everything is a damn plugin. We need a single cohesive plugin library, with filters, not a sprawling list vertical in an unreadable page. We could probably consolidate multiple settings pages with this strategy?' Then: '0.2.9 has that in it.' Read with his decisions the same day on local generation: the agent watcher lists installed services (image generation, splat generation, video and the rest) and starts each on demand, the generation services are not bundled, and nothing is always on. So a plugin is any of: an LLM provider, a cloud service, a local service the watcher can start, an integration (Canva F295, n8n, Google, Indico), a data source; each declares its kind, locality, purposes, requirements, status and its own settings." ;
-    kpred:measured "2026-11-12, the settings surface this replaces: seven pages. settings/ is 2,345 lines with 21 sections and 41 controls (provider status, AI backend and one section per LLM provider, display, OCR, Meshy, Google Workspace, re-analysis, source refresh, defaults, identity, extension highlights, backup and export, local workspace, reset); integrations/ 1,250 lines, 7 sections, 10 controls; turtle/ 1,007 lines, 8 sections, 21 controls; entity-types/ 547 lines; device/ 427 lines (the agent watcher, where the local services list is being added as plugin-shaped records); publishing/ 70; triple-check/ 63. Counted from the source files (h2/h3 headings and form controls), not measured on screen." .
-
-kb:settings-unified-integrations kpred:decided "MATT, 2026-11-12: one cohesive plugin library with filters replaces the vertical settings list, and multiple settings pages consolidate into it (quote on kb:integration-plugin-sdk). Extends this entity's 'everything is an integration' to local services the agent watcher runs, and moves it into v0.2.9 beside F61." ;
-    kpred:principle "ONE LIBRARY, FILTERED, NOT ONE LONG PAGE. Plugins are cards in a single library; filters (kind: LLM, cloud service, local service, integration, data source; locality: this device, local network, cloud; status: installed, enabled, connected, running, needs setup; purpose: the app verb or asset kind it serves) and search narrow it; a plugin's settings open in its own panel. What is not a plugin (display, identity, backup, reset) stays a short core preferences section." ;
-    kpred:open-question "FOR MATT: which settings are core rather than plugins (display, identity, backup and export, reset — anything else)? And do the entity-types and Triple Check pages fold in as plugins, or stay separate pages linked from the library?" .
-
-kb:release-0-3-0 kpred:has-part kb:settings-unified-integrations .
-
 ## 2026-11-12 — Matt: the plugin library (new, v0.2.9).
 kb:plugin-library rdf:type ktype:Feature ;
     rdfs:label "F296 — Plugin library: every service, provider and integration as a plugin in one filtered library" ;
@@ -13530,7 +13635,8 @@ kb:plugin-library rdf:type ktype:Feature ;
     kpred:description  "One library replaces the vertical settings list. A plugin is any of: an LLM provider, a cloud service, a local service the agent watcher starts on demand (image generation, splat generation, video and the rest, each separate, none bundled, nothing always on — Matt's decisions the same day), an integration (Canva, n8n, Google, Indico), or a data source. Each declares its kind, locality (this device, local network, cloud), purposes, requirements, status (needs setup, installed, enabled, connected, running, idle) and its own settings, which open in the plugin's panel. The library shows plugins as cards with filters for kind, locality, status and purpose, and search. Settings pages whose content is plugin settings consolidate into it; what is not a plugin (display, identity, backup and export, reset) stays a short core preferences section." ;
     kpred:principle    "ONE LIBRARY, FILTERED, NOT ONE LONG PAGE. A person finds a plugin by what it is, where it runs, whether it is ready and what it is for, not by scrolling." ;
     kpred:measured     "2026-11-12, the settings surface it replaces: seven pages. settings/ is 2,345 lines with 21 sections and 41 controls (provider status, AI backend and one section per LLM provider, display, OCR, Meshy, Google Workspace, re-analysis, source refresh, defaults, identity, extension highlights, backup and export, local workspace, reset); integrations/ 1,250 lines, 7 sections, 10 controls; turtle/ 1,007 lines, 8 sections, 21 controls; entity-types/ 547 lines; device/ 427 lines (the agent watcher, where local services are being added as plugin-shaped records); publishing/ 70; triple-check/ 63. Counted from the source files (h2/h3 headings and form controls), not measured on screen." ;
-    kpred:open-question "FOR MATT: which settings are core rather than plugins (display, identity, backup and export, reset — anything else)? And do the entity-types and Triple Check pages fold in as plugins, or stay separate pages linked from the library?" .
+    kpred:decided      "MATT, 2026-11-13 (chat), answering this entity's open question: 'I think entity types are seperate, but Triple Check and Currents, and other settings that are feature specific and need integration with local or online services are plugins in the library.' So entity types stay their own page; Triple Check, Currents and every feature-specific setting that depends on a local or online service become plugins; the rest (display, identity, backup and export, reset) stays core preferences." .
+
 kb:plugin-library kpred:decided "MATT, 2026-11-13 (model cleanup chat, on uninstalling command-r:35b, devstral-small-2, phi4:14b, lfm2.5 and llama3.2:3b): 'We need to make sure all references for removed models are changed. I believe llama3.2 is a default for ollama. We should tie this into plugin library ollama plugin.'" ;
     kpred:proposed "PLAN ONLY, NOTHING BUILT (2026-11-13). THE OLLAMA PLUGIN inside this library: (1) LISTS every installed model with its size (from Ollama /api/tags) and the ROLES it serves, where a role is a job kind in the routing table (kb:model-routing-ledger; ktype:ModelRoute in static/reckons-jobs.ttl) or an app task (ollamaModelFor); (2) FLAGS an installed model no role uses (the 2026-11-13 cleanup found five by hand); (3) FLAGS a role with no installed model, or only a candidate that cannot fit the RAM gate; (4) OFFERS install and uninstall, each following the recorded procedure: version and digest before, the passing check after, and the rollback (`ollama pull <name>`, noting a tag may then resolve to a newer digest than the one recorded), written to a private change record, never a silent action (upgrades of the local stack are a separate, recorded step, AGENTS.md). llama3.2 is the APP's default model for a fresh end-user install (src/lib/storage/db.ts, settings, SETUP.md, .env.example) because it runs anywhere; the app already resolves the model from what Ollama reports installed and shows a substitution notice (src/lib/integrations/llm/model-for-task.ts), so the plugin's job is to make that visible and to suggest the pull when nothing fits, not to hard-code a name." .
 
@@ -14490,3 +14596,4 @@ kb:release-0-2-9 kpred:progress "2026-11-26, CUT AND BUILT, NOT YET IN PRODUCTIO
 kb:option-review-space kpred:progress "2026-11-30: reconciled with current dev for 0.3.0 preparation. Append-only roadmap and codebase conflicts preserve both sides. Returning from an individual decision to all decisions now clears the restored card; the browser regression covers the return link. Focused unit checks pass (11 tests); full CI is pending on this revision." .
 
 kb:option-review-space kpred:progress "2026-11-30 CI failure: 14 browser checks still assumed the whole review list was the initial panel. They now explicitly choose Show the full review list before checking whole-queue lanes, source groups and accessibility; their assertions are retained. The dedicated follow-panel test checks the new default separately. Type/unit/build, visual and graph gates passed; the browser gate is being rerun." .
+kb:plugin-library kpred:progress "2026-11-30: integrated Matt's 2026-11-13 answer from the separate planning branch, retained the later Ollama-plugin plan and the move to 0.3.0. This reconciles the plan; it does not implement the plugin library." .
