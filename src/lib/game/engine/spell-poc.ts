@@ -3,26 +3,40 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { MODEL_DATA, SKY_DATA, BACKGROUND_DATA, bundledBytes } from '../spells/bundled-assets';
+import { MODEL_DATA, SKY_DATA, bundledBytes } from '../spells/bundled-assets';
 import oceanImage from '../../../../static/generated/lighthouse-island/image.webp?inline';
-import { OBJECTS, OBJECT_MODELS, type Effect, type ObjectKind, type Spell, type EnvironmentObject } from '../spells/registry';
+import { OBJECTS, OBJECT_MODELS, isUnlockTarget, type Effect, type ObjectKind, type Spell, type EnvironmentObject } from '../spells/registry';
 import { startObjective, stepObjective, type ObjectiveEvent, type ObjectiveKind, type ObjectiveState, type RemovalCause } from '../spells/objectives';
-import type { SpellSettings } from '../spells/settings';
+import { DEFAULT_SETTINGS, type SpellSettings } from '../spells/settings';
 import { SCENES, type SceneSpec } from '../spells/scenes';
+import { buildStudy } from './spell-study';
+import { createSpellXR, type XRAction, type XRStatus } from './spell-xr';
+import type { Lesson, CastingMode } from '../spells/progression';
+import { drawTreasure, TREASURES, type Power, type Treasure } from '../spells/treasures';
 
 export interface GameView {
-  objective: ObjectiveState; selected: string | null; selectedKind: ObjectKind | null;
-  objects: { id: string; kind: ObjectKind; iri?: string; environmental: boolean; materialized: boolean; opened: boolean; position: { x: number; y: number; z: number }; scale: number; frozen: boolean; levitated: boolean; solid: boolean }[];
+  objective: ObjectiveState; selected: string | null; selectedKind: ObjectKind | 'window' | null;
+  objects: { id: string; kind: ObjectKind | 'window'; iri?: string; label?: string; environmental: boolean; materialized: boolean; opened: boolean; position: { x: number; y: number; z: number }; scale: number; frozen: boolean; levitated: boolean; solid: boolean }[];
   power: number; shieldSeconds: number; playing: boolean;
+  effects: Effect[]; dragged: boolean; modified: boolean; mode: CastingMode; castsLeft: number | null;
+  rewards: Power[]; reaction: string; powers: { id: Power; seconds: number }[];
 }
 export interface GameOptions {
   settings: SpellSettings;
   scene?: SceneSpec;
+  treasures?: readonly Treasure[];
+  practice?: boolean;
   onChange(view: GameView): void;
   onCast(spell: Spell): void;
   onTargetTap?(): void;
   onDoorEnter?(destination: string): void;
   onAssetWarning?(message: string): void;
+  onXRState?(state: XRStatus): void;
+  onXRStart?(): void;
+  xrActions?(): XRAction[];
+  xrStatus?(): string;
+  canCast?(spell: Spell): boolean;
+  onDiscovery?(achievement: string): void;
 }
 interface BodyObject {
   id: string; kind: ObjectKind; role: 'balloon' | 'hazard' | 'prop'; body: RAPIER.RigidBody;
@@ -30,7 +44,7 @@ interface BodyObject {
   levitated: boolean; frozen: boolean; anchor: THREE.Vector3; iri?: string; environmental: boolean; scale: number;
   materialized: boolean; opened: boolean; opening: number; entered: boolean;
   destination?: string; contents?: EnvironmentObject['contents'];
-  still?: { image: HTMLImageElement; radius: number; centre: THREE.Vector3 };
+  reward?: Power; heldUntil?: number; nearFloor?: boolean;
 }
 let rapierReady: Promise<void> | undefined;
 let modelLibrary: Promise<Map<string, THREE.Group>> | undefined;
@@ -52,34 +66,49 @@ const fixedStep = 1 / 60;
 /** Loaded only by /interact. Objects, effect functions and objective reducers are independent content slots. */
 export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   await (rapierReady ??= RAPIER.init()); // compat embeds WASM; never downloads physics from a CDN
-  const models = await loadModels();
+  const models = new Map(await loadModels());
   if (models.size !== Object.keys(MODEL_DATA).length) options.onAssetWarning?.('Some models could not open; their procedural shapes remain available.');
+  const uploadedModels: THREE.Group[] = [];
+  for (const object of options.scene?.environment ?? []) {
+    const data = object.model;
+    if (!data?.startsWith('data:') || models.has(data)) continue;
+    let loaded: THREE.Group | undefined;
+    try {
+      // Uploaded geometry may contain resource references. Only embedded resources can
+      // load here, so editing a model cannot silently contact an external texture host.
+      const manager = new THREE.LoadingManager();
+      manager.setURLModifier(url => {
+        if (!url.startsWith('blob:') && !url.startsWith('data:')) throw new Error('The model has external resources.');
+        return url;
+      });
+      const gltf = await new GLTFLoader(manager).parseAsync(bundledBytes(data), '');
+      loaded = gltf.scene;
+      const bounds = new THREE.Box3().setFromObject(gltf.scene), size = bounds.getSize(new THREE.Vector3());
+      const extent = Math.max(size.x, size.y, size.z);
+      if (!Number.isFinite(extent) || extent <= 0) throw new Error('The model has no visible geometry.');
+      gltf.scene.position.sub(bounds.getCenter(new THREE.Vector3()));
+      const root = new THREE.Group(); root.add(gltf.scene); root.scale.setScalar(1 / extent);
+      models.set(data, root); uploadedModels.push(root);
+    } catch {
+      if (loaded) freeObject(loaded);
+      options.onAssetWarning?.(`${object.label ?? object.id}: that model could not open. Using its built-in shape.`);
+    }
+  }
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const space = options.scene ?? SCENES.room;
-  const backgroundData = space.background && BACKGROUND_DATA[space.background];
-  const backdrop = new Image(); backdrop.alt = ''; backdrop.className = 'space-backdrop';
-  backdrop.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none';
-  host.appendChild(backdrop);
-  if (backgroundData) { backdrop.src = backgroundData; backdrop.dataset.artwork = 'bundled-image'; }
-  else backdrop.dataset.artwork = 'procedural-fallback';
-  // Dormant props are flat image layers. A successful spell creates their visible, solid body.
-  const stillLayer = document.createElement('div'); stillLayer.className = 'background-props';
-  stillLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none';
-  stillLayer.setAttribute('aria-hidden', 'true'); host.appendChild(stillLayer);
+  // All rooms now have real depth for looking around. A spell wakes scenery into physics.
+  renderer.domElement.dataset.scenery = 'live-3d';
   renderer.domElement.dataset.runtime = 'spell-canvas-runtime';
   renderer.domElement.dataset.models = String(models.size);
   renderer.domElement.setAttribute('aria-label', `${space.title}. Tap to interact; drag to move an object.`);
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
   host.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
-  // A sky-only perspective pass fills the viewport. Three's unit background cube is cropped by
-  // an orthographic camera; keep object projection/raycast coordinates unchanged in the main pass.
-  const skyScene = new THREE.Scene(), skyCamera = new THREE.PerspectiveCamera(55, 1, 0.1, 100);
-  skyScene.background = new THREE.Color(space.sky);
+  scene.background = new THREE.Color(space.sky);
   scene.fog = new THREE.Fog(space.sky, 28, 70);
   let environment: THREE.DataTexture | undefined;
   try {
@@ -87,21 +116,32 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     environment = new THREE.DataTexture(hdr.data, hdr.width, hdr.height, THREE.RGBAFormat, hdr.type);
     Object.assign(environment, { colorSpace: hdr.colorSpace, minFilter: hdr.minFilter, magFilter: hdr.magFilter, flipY: hdr.flipY, generateMipmaps: false });
     environment.mapping = THREE.EquirectangularReflectionMapping; environment.needsUpdate = true;
-    skyScene.background = environment; scene.environment = environment;
-    skyScene.backgroundIntensity = space.mood === 'moonlit' ? 0.09 : space.mood === 'ember' ? 0.22 : 0.65;
-    scene.environmentIntensity = 0.35; skyScene.backgroundBlurriness = 0.08;
+    scene.background = environment; scene.environment = environment;
+    scene.backgroundIntensity = space.mood === 'moonlit' ? 0.09 : space.mood === 'ember' ? 0.22 : 0.65;
+    scene.environmentIntensity = 0.35; scene.backgroundBlurriness = 0.08;
     renderer.domElement.dataset.environment = 'bundled-hdri';
   } catch { options.onAssetWarning?.('The sky could not open; the space uses its fallback colour.'); }
-  const camera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 90);
-  camera.position.set(0, 6, 12);
-  camera.lookAt(0, 3.1, 0);
-  skyCamera.quaternion.copy(camera.quaternion); skyCamera.rotation.x += 0.35;
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+  let lookAngle = 0, lookTarget = 0;
+  function aimCamera() {
+    const portrait = host.clientWidth < host.clientHeight;
+    camera.fov = portrait ? 90 : 60; camera.updateProjectionMatrix();
+    camera.position.set(-Math.sin(lookAngle) * 0.75, 1.75, 5.7 - (1 - Math.cos(lookAngle)) * 0.35);
+    camera.lookAt(Math.sin(lookAngle) * 8, 2.8, -1); camera.updateMatrixWorld();
+    renderer.domElement.dataset.lookAngle = lookAngle.toFixed(3);
+  }
+  aimCamera();
   const world = new RAPIER.World(vec(0, -space.gravity, 0));
   world.timestep = fixedStep;
   const events = new RAPIER.EventQueue(true);
   let settings = { ...options.settings }, disposed = false, playing = false, paused = false;
-  let sequence = 0, selected: string | null = null, frame = 0, previous = 0, accumulator = 0, time = 0, droppedAt = -5;
+  const treasures = options.treasures ?? TREASURES;
+  let sequence = 0, selected: string | null = null, previous = 0, accumulator = 0, time = 0, droppedAt = -5;
   let shieldUntil = 0, glowUntil = 0, publishAt = 0;
+  let lesson: Lesson | undefined, castEffects: Effect[] = [], dragged = false, modified = false, mode: CastingMode = 'tap';
+  let casts = 0, extraCasts = 0, reaction = '', reactionUntil = 0, nextNearMiss = 0;
+  const labelTextures: THREE.Texture[] = [];
+  const rewards = new Map<Power, string>(), powerUntil: Partial<Record<Power, number>> = {};
   // POWER / CHARGE SLOT: the next game's kick consumes this same normalized power and raycast aim.
   let power = 0.5, charging = false;
   const aim = new THREE.Vector3(0, 1, -0.3).normalize();
@@ -112,6 +152,7 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   const animatedCandles: THREE.Group[] = [];
   const projectiles: { mesh: THREE.Mesh; origin: THREE.Vector3; destination: THREE.Vector3; target: string; age: number }[] = [];
   let drag: { id: string; pointer: number; startX: number; startY: number; moved: boolean; frozen: boolean; offset: THREE.Vector3; plane: THREE.Plane } | null = null;
+  let looking: { pointer: number; x: number; y: number; angle: number; observation?: boolean; moved?: boolean } | null = null;
 
   function material(color: string, extra: THREE.MeshStandardMaterialParameters = {}) {
     return new THREE.MeshStandardMaterial({ color, roughness: 0.65, ...extra });
@@ -140,9 +181,15 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   const roomLight = new THREE.PointLight(space.light, space.lightIntensity, 14);
   roomLight.position.set(2.2, 2, -1.5); scene.add(roomLight);
   const room = new THREE.Group(); room.scale.set(space.width / 14, 1, space.depth / 16); scene.add(room);
-  // DIORAMA SEAM: reviewed full-frame images replace the old procedural scenery. Until artwork
-  // is available, render that scenery once as a labelled fallback, never as live pickable props.
-  if (!backgroundData) {
+  let study: Awaited<ReturnType<typeof buildStudy>> | undefined;
+  if (space.name === 'room') {
+    try { study = await buildStudy(room, space, libraryModel); renderer.domElement.dataset.materials = '2k-pbr'; }
+    catch { options.onAssetWarning?.('The detailed materials could not open; using the procedural study.'); }
+    scene.backgroundIntensity = 0.09; scene.backgroundBlurriness = 0.08;
+    renderer.domElement.dataset.scenery = 'live-3d';
+  }
+  // The other rooms retain their earlier procedural detail until the PBR rollout.
+  if (!study) {
   // A shallow dollhouse on a stepped base: modeled thickness, alcoves and a layered wizardly vista.
   mesh(room, new THREE.BoxGeometry(14, 0.4, 16), material('#18323d'), vec(0, -0.35, -3));
   mesh(room, new THREE.BoxGeometry(13.6, 0.15, 15.7), material(space.floor), vec(0, -0.08, -3));
@@ -222,6 +269,7 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     mesh(candle, new THREE.SphereGeometry(0.085, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffe6a1' }), vec(0, 0.3, 0));
     scene.add(candle); animatedCandles.push(candle);
   }
+  }
   // Batch static scenery only. Selectable/animated objects keep their own identities and meshes.
   room.updateMatrixWorld(true);
   const inverse = room.matrixWorld.clone().invert();
@@ -230,7 +278,7 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   room.traverse(child => { if (child instanceof THREE.Mesh && !Array.isArray(child.material)) scenery.push(child); });
   for (const child of scenery) {
     const m = child.material as THREE.MeshStandardMaterial;
-    const key = [m.type, m.color?.getHex(), m.emissive?.getHex(), m.emissiveIntensity, m.roughness, m.metalness, m.map?.uuid,
+    const key = [m.type, m.color?.getHex(), m.emissive?.getHex(), m.emissiveIntensity, m.roughness, m.metalness, m.map?.uuid, m.normalMap?.uuid, m.roughnessMap?.uuid,
       m.transparent, m.opacity, m.side, m.alphaTest, m.vertexColors, m.flatShading, child.geometry.index !== null,
       Object.entries(child.geometry.attributes).map(([name, a]) => `${name}:${a.itemSize}:${a.normalized}`).sort().join(',')].join('|');
     let batch = batches.get(key); if (!batch) { batch = { material: m.clone(), geometry: [] }; batches.set(key, batch); }
@@ -242,7 +290,12 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     if (combined) { mesh(room, combined, batch.material); batch.geometry.forEach(g => g.dispose()); }
     else for (const geometry of batch.geometry) mesh(room, geometry, batch.material);
   }
+  if (study) {
+    study.immersive.scale.copy(room.scale); scene.add(study.immersive);
+    study.moon.root.scale.copy(room.scale); scene.add(study.moon.root);
   }
+  const moon = space.moonDiscovery && study ? study.moon : undefined;
+  const targetMeshes = () => [...objects.values()].map(o => o.mesh as THREE.Object3D).concat(moon ? [moon.target] : []);
   const image = new Image();
   const texture = new THREE.Texture(image); texture.colorSpace = THREE.SRGBColorSpace;
   image.onload = () => { if (!disposed) texture.needsUpdate = true; };
@@ -254,58 +307,7 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     material('#9df9e5', { transparent: true, opacity: 0.12, side: THREE.DoubleSide, wireframe: true }));
   shield.position.set(0, 0.1, 0); scene.add(shield);
 
-  const stills = new Map<string, { data: string; radius: number; centre: THREE.Vector3 }>();
-  function restInBackground(value: BodyObject) {
-    const cacheKey = `${value.kind}:${space.environment.find(o => o.id === value.id)?.model ?? ''}:${value.scale}`;
-    let still = stills.get(cacheKey);
-    if (!still) {
-      const iconScene = new THREE.Scene(), visual = value.mesh.clone(true); visual.position.set(0, 0, 0);
-      iconScene.add(visual); iconScene.add(new THREE.HemisphereLight('#a5dfec', '#182f35', 1.1));
-      const light = new THREE.DirectionalLight('#ffdb9e', 2.1); light.position.set(-3, 7, 5); iconScene.add(light);
-      iconScene.environment = environment ?? null; iconScene.environmentIntensity = 0.35;
-      const sphere = new THREE.Box3().setFromObject(visual).getBoundingSphere(new THREE.Sphere());
-      const radius = sphere.radius * 1.04, centre = sphere.center;
-      const iconCamera = new THREE.OrthographicCamera(-radius, radius, radius, -radius, 0.1, 30);
-      iconCamera.position.copy(centre).add(vec3(0, 0, 8).applyQuaternion(camera.quaternion));
-      iconCamera.quaternion.copy(camera.quaternion); iconCamera.updateMatrixWorld();
-      const target = new THREE.WebGLRenderTarget(256, 256), pixels = new Uint8Array(256 * 256 * 4);
-      target.texture.colorSpace = THREE.SRGBColorSpace;
-      const prior = renderer.getRenderTarget(); renderer.setRenderTarget(target); renderer.setClearColor(0, 0);
-      renderer.render(iconScene, iconCamera); renderer.readRenderTargetPixels(target, 0, 0, 256, 256, pixels);
-      renderer.setRenderTarget(prior); target.dispose();
-      const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
-      const context = canvas.getContext('2d')!, raster = context.createImageData(256, 256);
-      for (let y = 0; y < 256; y++) raster.data.set(pixels.subarray((255 - y) * 1024, (256 - y) * 1024), y * 1024);
-      context.putImageData(raster, 0, 0);
-      still = { data: canvas.toDataURL('image/png'), radius, centre }; stills.set(cacheKey, still);
-    }
-    const image = new Image(); image.src = still.data; image.alt = ''; image.draggable = false;
-    image.dataset.objectId = value.id; image.className = 'background-prop'; stillLayer.appendChild(image);
-    image.style.cssText = 'position:absolute;transform:translate(-50%,-50%);pointer-events:none';
-    value.still = { image, radius: still.radius, centre: still.centre }; value.mesh.visible = false; value.collider.setEnabled(false);
-    placeStill(value);
-  }
-  function placeStill(value: BodyObject) {
-    if (!value.still) return;
-    const p = value.mesh.position.clone().add(value.still.centre).project(camera);
-    const { image, radius } = value.still;
-    image.style.left = `${(p.x + 1) * 50}%`; image.style.top = `${(1 - p.y) * 50}%`;
-    image.style.width = image.style.height = `${radius * 2 / (camera.top - camera.bottom) * host.clientHeight}px`;
-  }
-  function paintFallback() {
-    if (backgroundData) return;
-    // A cached bitmap, not live scenery. A resize repaints it at the actual viewport resolution.
-    const transient = [...particles.map(p => p.points), ...magic.map(v => v.root), ...projectiles.map(p => p.mesh)];
-    const visibility = transient.map(o => o.visible); transient.forEach(o => { o.visible = false; });
-    for (const obj of objects.values()) obj.mesh.visible = false;
-    selection.visible = shield.visible = false; room.visible = true;
-    animatedCandles.forEach(c => { c.visible = true; });
-    renderer.render(skyScene, skyCamera); renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, camera); renderer.autoClear = true;
-    backdrop.src = renderer.domElement.toDataURL('image/png');
-    room.visible = false; animatedCandles.forEach(c => { c.visible = false; });
-    for (const obj of objects.values()) obj.mesh.visible = obj.materialized;
-    transient.forEach((o, i) => { o.visible = visibility[i]; });
-  }
+  function restInBackground(value: BodyObject) { value.collider.setEnabled(false); }
 
   function libraryModel(path: string, size: number) {
     const template = models.get(path); if (!template) return null;
@@ -394,6 +396,19 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     const collider = world.createCollider(descriptor.setMass(spec.mass).setRestitution(0.2).setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), body);
     const color = kind === 'balloon' ? ['#dc91b9', '#85cfd2', '#ddb982', '#a8a0de'][sequence % 4] : spec.color;
     const visual = objectMesh(kind, color, address?.model); visual.position.copy(position); visual.userData.id = id; scene.add(visual);
+    if (address?.yaw) {
+      const rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(address.yaw));
+      visual.quaternion.copy(rotation); body.setRotation(rotation, true);
+    }
+    if (kind === 'door' && address?.label) {
+      const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 128;
+      const ctx = canvas.getContext('2d')!; ctx.fillStyle = '#101b2a'; ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = '#c5b785'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, 508, 124);
+      ctx.fillStyle = '#f9e5b6'; ctx.textAlign = 'center'; ctx.font = '28px sans-serif'; ctx.fillText(address.label, 256, 52, 490);
+      ctx.font = '22px sans-serif'; ctx.fillText('Alohomora · level 5', 256, 92, 490);
+      const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; labelTextures.push(map);
+      mesh(visual, new THREE.PlaneGeometry(1.7, 0.43), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }), vec(0, 1.65, 0.12));
+    }
     const value: BodyObject = { id, kind, role, body, collider, mesh: visual, age: 0, buoyancy: 1.16, levitated: false, frozen: false, anchor: position.clone(), iri: address?.iri, environmental: !!address, scale: 1,
       materialized: !address, opened: false, opening: 0, entered: false, destination: address?.destination, contents: address?.contents };
     if (address?.scale && address.scale !== 1) {
@@ -403,7 +418,12 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     objects.set(id, value); handles.set(collider.handle, id);
     return value;
   }
-  function dispatch(event: ObjectiveEvent) { objective = stepObjective(objective, event); if (objective.status !== 'running') playing = false; }
+  function react(text: string) { reaction = text; reactionUntil = time + 3; }
+  function dispatch(event: ObjectiveEvent) {
+    const was = objective.status; objective = stepObjective(objective, event);
+    // A finished objective freezes its score, not the world. Secrets and exits remain usable.
+    if (was === 'running' && objective.status !== 'running') react(objective.status === 'lost' ? objective.message : space.successText);
+  }
   function burst(position: THREE.Vector3, color: string) {
     // Bounded particles and owned geometry: no sprite downloads and no growth over long sandbox sessions.
     if (particles.length >= 12) { const old = particles.shift()!; scene.remove(old.points); freeObject(old.points); }
@@ -464,26 +484,44 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   }
   function remove(value: BodyObject, cause?: RemovalCause) {
     if (!objects.has(value.id)) return;
+    if (cause && protectedObject(value)) return;
     if (cause) burst(value.mesh.position, OBJECTS[value.kind].color);
     if (cause && value.role === 'balloon') dispatch({ type: 'balloon-removed', id: value.id, cause });
     if (cause && value.role === 'hazard') dispatch({ type: 'hazard-removed', id: value.id, cause: cause === 'ground' ? 'ground' : 'magic' });
-    value.still?.image.remove();
     handles.delete(value.collider.handle); world.removeRigidBody(value.body);
     scene.remove(value.mesh); freeObject(value.mesh); objects.delete(value.id);
     if (selected === value.id) selected = null;
   }
   function freeze(value: BodyObject, frozen: boolean) {
+    if (frozen && value.materialized && (protectedObject(value) || time < (powerUntil['freeze-guard'] ?? 0))) return;
     value.frozen = frozen; value.levitated = false; value.body.setLinvel(vec(), true);
     value.body.setBodyType(frozen ? RAPIER.RigidBodyType.Fixed : RAPIER.RigidBodyType.Dynamic, true);
   }
   function materialize(value: BodyObject) {
     if (value.materialized) return;
     value.materialized = true; value.mesh.visible = true; value.collider.setEnabled(true);
-    value.still?.image.remove(); value.still = undefined;
   }
   function push(value: BodyObject, direction: THREE.Vector3, strength: number) {
     materialize(value);
     freeze(value, false); value.body.applyImpulse(direction.multiplyScalar(strength * value.body.mass()), true);
+  }
+  function protectedObject(value: BodyObject) { return value.materialized && value.kind !== 'door' && time < (powerUntil.ward ?? 0); }
+  function useReward(id: Power) {
+    if (!playing || paused || !rewards.has(id)) return false;
+    const item = treasures.find(t => t.id === id);
+    if (!item) return false;
+    if (id === 'keep-aloft') {
+      const chosen = selected ? objects.get(selected) : undefined;
+      const target = chosen && chosen.materialized && chosen.role !== 'prop' ? chosen : [...objects.values()].filter(o => o.materialized && o.role !== 'prop').sort((a, b) => a.mesh.position.y - b.mesh.position.y)[0];
+      if (!target) { react('Choose a moving balloon or box for Keep-aloft.'); return false; }
+      freeze(target, false); target.heldUntil = time + item.seconds; target.anchor.copy(target.mesh.position); target.anchor.y = Math.max(2.4, target.anchor.y);
+    } else if (id === 'bonus-cast') extraCasts++;
+    else {
+      if (id === 'freeze-guard') for (const obj of objects.values()) if (obj.materialized && obj.role !== 'prop') freeze(obj, false);
+      powerUntil[id] = time + item.seconds;
+    }
+    const body = objects.get(rewards.get(id)!); if (body) remove(body);
+    rewards.delete(id); react(`${item.title}: ${item.description}`); publish(); return true;
   }
   function conjure(value: BodyObject, kind: ObjectKind) {
     // CONJURE SLOT: preserve identity/role for hazards; the objective knows what the transformed thing was.
@@ -506,7 +544,8 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
       return true;
     },
     summon(target) {
-      const prop = target?.iri && target.kind !== 'door' ? target : [...objects.values()].find(obj => obj.environmental && obj.kind !== 'door');
+      if (target?.kind === 'door') return false;
+      const prop = target?.iri ? target : [...objects.values()].find(obj => obj.environmental && obj.kind !== 'door');
       if (!prop) return false;
       materialize(prop);
       burst(prop.mesh.position, '#a7e8dc'); freeze(prop, false); prop.environmental = false;
@@ -525,16 +564,21 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     repel() { for (const obj of objects.values()) push(obj, obj.mesh.position.clone().sub(vec3(0, 2.5, 0)).normalize(), 5); return true; },
     freeze(target) { if (!target) return false; freeze(target, true); return true; },
     unlock(target) {
-      const object = target ?? [...objects.values()].find(obj => obj.kind === 'door');
-      if (!object || !['door', 'chest'].includes(object.kind)) return false;
+      const object = target;
+      if (!object || !isUnlockTarget(object.kind)) return false;
       materialize(object);
       if (!object.opened) {
         object.opened = true; burst(object.mesh.position, '#ffe6a1');
         if (object.kind === 'door') { object.collider.setSensor(true); const portal = object.mesh.getObjectByName('portal'); if (portal) portal.visible = true; }
-        if (object.kind === 'chest' && object.contents) {
+        if (object.kind === 'chest') {
           const at = object.mesh.position.clone().add(vec3(0, 0.8 * object.scale, 0.25));
-          const treasure = spawn(object.contents.kind, at, 'prop', { id: `${object.id}-treasure`, iri: object.contents.iri, kind: object.contents.kind, position: [at.x, at.y, at.z], scale: 1 });
-          materialize(treasure); treasure.environmental = false;
+          const item = drawTreasure(space.treasures, treasures);
+          if (item) {
+            const treasure = spawn(item.kind, at, 'prop', { id: `${object.id}-treasure`, iri: item.iri, kind: item.kind, position: [at.x, at.y, at.z], scale: 1 });
+            materialize(treasure); treasure.environmental = false; treasure.reward = item.id;
+            rewards.set(item.id, treasure.id); react(`${item.title} found. Choose a target, then use your gift.`);
+          } else react('This chest has no treasures configured.');
+          if (!space.custom) options.onDiscovery?.(space.name === 'room' ? 'study-secret' : space.name === 'workshop' ? 'workshop-secret' : 'grove-secret');
         }
       }
       return true;
@@ -570,19 +614,37 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   };
   function vec3(x: number, y: number, z: number) { return new THREE.Vector3(x, y, z); }
   function cast(spell: Spell): boolean {
-    if (!playing || paused || !['supported', 'demo-recorded'].includes(spell.status)) return false;
+    if (!playing || paused || !['supported', 'demo-recorded'].includes(spell.status) || options.canCast?.(spell) === false) return false;
+    if (selected === 'moon-window' && spell.effect !== 'light' && spell.effect !== 'reset') { react(space.moonDiscovery!.hint); return false; }
     const target = selected ? objects.get(selected) : undefined;
+    // Validate before generic bubble/gift interactions: an incompatible target must stay untouched.
+    if (spell.effect === 'unlock' && !isUnlockTarget(target?.kind)) return false;
+    if (target?.reward) return useReward(target.reward);
+    if (objective.status === 'running' && lesson && casts >= lesson.casts + extraCasts && spell.effect !== 'reset') { react('No casts left. Use a Bonus cast gift or restart the lesson.'); return false; }
     const origin = target?.mesh.position.clone() ?? vec3(0, 3, 0);
     const popsBubble = target?.kind === 'bubble';
-    if (popsBubble) remove(target!, 'magic');
+    if (target && protectedObject(target) && ['disintegrate', 'bombard', 'blast', 'freeze', 'sink', 'lower'].includes(spell.effect)) { react('Ward protects this object.'); return false; }
+    if (popsBubble && !protectedObject(target!)) remove(target!, 'magic');
     else if (!effects[spell.effect]?.(target)) return false;
+    if (spell.effect === 'light' && selected === 'moon-window' && moon) {
+      if (moon.reveal() && !space.custom) options.onDiscovery?.(space.moonDiscovery!.achievement);
+      react(space.moonDiscovery!.message);
+    }
     // Selection, dragging and failed spells leave scenery dormant. Reset/removal may replace
     // the addressed body, so only materialize the same still-live object after a successful cast.
     if (target && objects.get(target.id) === target) materialize(target);
     magicVisual(popsBubble ? 'disintegrate' : spell.effect, origin, spell.color);
+    if (spell.effect !== 'reset') { castEffects.push(spell.effect); casts++; }
+    if (lesson?.difficulty === 'very-easy' && spell.effect === 'freeze-all') { objective = { ...objective, status: 'won', message: 'A quiet start. Very easy complete; Easy is ready whenever you are.' }; react(space.successText); }
     options.onCast(popsBubble ? { ...spell, effect: 'disintegrate', description: 'The bubble popped.' } : spell); publish(); return true;
   }
-  function reset(kind: ObjectiveKind) {
+  function reset(kind: ObjectiveKind, nextLesson: Lesson | undefined = lesson) {
+    lesson = nextLesson;
+    castEffects = []; casts = 0; extraCasts = 0; dragged = false;
+    modified = !!options.practice || space.custom || ['balloonCount', 'buoyancyDecay', 'boxInterval', 'fallHeight'].some(key => settings[key as keyof SpellSettings] !== DEFAULT_SETTINGS[key as keyof SpellSettings]) || space.gravity !== 4.5;
+    mode = settings.clickToCast ? 'tap' : 'manual'; rewards.clear(); for (const key of Object.keys(powerUntil)) delete powerUntil[key as Power];
+    reaction = ''; reactionUntil = 0; nextNearMiss = 0;
+    moon?.reset();
     drag = null; charging = false; accumulator = 0;
     for (const projectile of projectiles) { scene.remove(projectile.mesh); freeObject(projectile.mesh); }
     projectiles.length = 0;
@@ -591,23 +653,34 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     for (const visual of magic) { scene.remove(visual.root); freeObject(visual.root); }
     magic.length = 0;
     for (const obj of [...objects.values()]) remove(obj);
+    labelTextures.forEach(t => t.dispose()); labelTextures.length = 0;
     selected = null; shieldUntil = 0; glowUntil = 0; time = 0; droppedAt = kind === 'box-drop' ? -settings.boxInterval : 0;
     const balloons = [];
-    for (let i = 0; i < (kind === 'box-drop' ? 0 : settings.balloonCount); i++) {
-      const x = settings.balloonCount === 1 ? 0 : ((i % 5) - Math.min(4, settings.balloonCount - 1) / 2) * 0.9;
+    const count = space.custom || kind === 'box-drop' ? 0 : settings.balloonCount !== DEFAULT_SETTINGS.balloonCount ? settings.balloonCount : lesson?.count ?? settings.balloonCount;
+    for (let i = 0; i < count; i++) {
+      const x = count === 1 ? 0 : ((i % 5) - Math.min(4, count - 1) / 2) * 0.9;
       balloons.push(spawn('balloon', vec3(x, 2.8 + Math.floor(i / 5) * 0.8 + (i % 2) * 0.5, 0.4)).id);
     }
-    objective = startObjective(kind, balloons); playing = true; publish();
+    if (space.custom) for (const item of space.customObjects) for (let i = 0; i < item.count; i++) {
+      const o = spawn(item.kind, vec3(((sequence % 5) - 2) * 0.95, 2.7 + (i % 3) * 0.75, -0.4 + sequence % 3 * 0.4));
+      if (o.role === 'balloon') balloons.push(o.id);
+    }
+    objective = startObjective(kind, balloons, lesson?.seconds ?? 20); playing = true; publish();
     for (const prop of space.environment) {
       const obj = spawn(prop.kind, new THREE.Vector3(...prop.position), 'prop', prop); freeze(obj, true); restInBackground(obj);
     }
     publish();
   }
   function publish() {
-    options.onChange({ objective, selected, selectedKind: selected ? objects.get(selected)?.kind ?? null : null,
-      objects: [...objects.values()].map(o => ({ id: o.id, kind: o.kind, iri: o.iri, environmental: o.environmental, materialized: o.materialized, opened: o.opened,
-        position: { ...o.body.translation() }, scale: o.scale, frozen: o.frozen, levitated: o.levitated, solid: o.materialized && !o.collider.isSensor() })),
-      power, shieldSeconds: Math.max(0, shieldUntil - time), playing });
+    const targets: GameView['objects'] = [...objects.values()].map(o => ({ id: o.id, kind: o.kind, iri: o.iri, label: space.environment.find(p => p.id === o.id)?.label, environmental: o.environmental, materialized: o.materialized, opened: o.opened,
+        position: { ...o.body.translation() }, scale: o.scale, frozen: o.frozen, levitated: o.levitated, solid: o.materialized && !o.collider.isSensor() }));
+    if (moon) targets.push({ id: 'moon-window', kind: 'window', label: 'Moonlit willow · Lumos', environmental: true, materialized: false, opened: moon.seen,
+      position: moon.target.getWorldPosition(new THREE.Vector3()), scale: 1, frozen: false, levitated: false, solid: false });
+    options.onChange({ objective, selected, selectedKind: selected === 'moon-window' ? 'window' : selected ? objects.get(selected)?.kind ?? null : null,
+      objects: targets,
+      power, shieldSeconds: Math.max(0, shieldUntil - time), playing, effects: [...castEffects], dragged, modified, mode,
+      castsLeft: lesson && objective.status === 'running' ? Math.max(0, lesson.casts + extraCasts - casts) : null, rewards: [...rewards.keys()],
+      reaction: time < reactionUntil ? reaction : '', powers: Object.entries(powerUntil).filter(([, until]) => until > time).map(([id, until]) => ({ id: id as Power, seconds: until - time })) });
   }
 
   const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
@@ -617,16 +690,20 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     raycaster.setFromCamera(pointer, camera);
   }
   function pick(event: PointerEvent) {
-    if (paused || !playing || drag || !event.isPrimary || event.button !== 0) return;
+    if (paused || drag || !event.isPrimary || event.button !== 0) return;
     aimRay(event);
-    // Hidden meshes still provide precise picking, but never draw or collide before interaction.
-    const hits = raycaster.intersectObjects([...objects.values()].map(o => o.mesh), true);
+    // Scenery has an address, but no selection outline or collision before a spell wakes it.
+    const hits = raycaster.intersectObjects(targetMeshes(), true);
     const hit = hits[0];
-    if (hit) {
+    if (hit && playing) {
       let ancestor: THREE.Object3D | null = hit.object;
       while (ancestor && !ancestor.userData.id) ancestor = ancestor.parent;
       selected = ancestor?.userData.id ?? null;
       const target = selected ? objects.get(selected) : undefined;
+      if (selected === 'moon-window') {
+        looking = { pointer: event.pointerId, x: event.clientX, y: event.clientY, angle: lookTarget, observation: true };
+        renderer.domElement.setPointerCapture(event.pointerId);
+      }
       if (target) {
         const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -target.mesh.position.z);
         const hitPoint = raycaster.ray.intersectPlane(plane, new THREE.Vector3()) ?? target.mesh.position;
@@ -635,6 +712,7 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
         renderer.domElement.setPointerCapture(event.pointerId);
       }
     } else {
+      looking = { pointer: event.pointerId, x: event.clientX, y: event.clientY, angle: lookTarget }; renderer.domElement.setPointerCapture(event.pointerId);
       const point = raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), new THREE.Vector3());
       const target = selected ? objects.get(selected) : undefined;
       if (point && target) aim.copy(point).sub(target.mesh.position).normalize();
@@ -642,11 +720,17 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     publish();
   }
   function move(event: PointerEvent) {
+    if (looking && looking.pointer === event.pointerId) {
+      if (Math.hypot(event.clientX - looking.x, event.clientY - looking.y) >= 6) looking.moved = true;
+      if (looking.moved) look(looking.angle - (event.clientX - looking.x) * 0.003, true);
+      return;
+    }
     if (!drag || drag.pointer !== event.pointerId || paused || !playing) return;
     if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return;
     const target = objects.get(drag.id); if (!target) return;
     drag.moved = true;
     if (!target.materialized) return;
+    dragged = true;
     target.environmental = false;
     target.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
     aimRay(event);
@@ -656,6 +740,12 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     target.body.setNextKinematicTranslation(point); target.anchor.copy(point);
   }
   function releaseDrag(event: PointerEvent) {
+    if (looking?.pointer === event.pointerId) {
+      const observe = looking.observation && !looking.moved && event.type === 'pointerup';
+      looking = null; if (renderer.domElement.hasPointerCapture(event.pointerId)) renderer.domElement.releasePointerCapture(event.pointerId);
+      if (observe && settings.clickToCast) options.onTargetTap?.();
+      return;
+    }
     if (!drag || drag.pointer !== event.pointerId) return;
     const target = objects.get(drag.id), moved = drag.moved;
     if (target && moved) { target.body.setBodyType(drag.frozen ? RAPIER.RigidBodyType.Fixed : RAPIER.RigidBodyType.Dynamic, true); target.body.setLinvel(vec(), true); }
@@ -669,14 +759,11 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   renderer.domElement.addEventListener('pointerup', releaseDrag);
   renderer.domElement.addEventListener('pointercancel', releaseDrag);
   function resize() {
+    if (renderer.xr.isPresenting) return;
     const width = Math.max(1, host.clientWidth), height = Math.max(1, host.clientHeight), aspect = width / height;
-    const halfWidth = Math.max(3.6, aspect * 5.4), halfHeight = halfWidth / aspect;
-    camera.left = -halfWidth; camera.right = halfWidth; camera.top = halfHeight; camera.bottom = -halfHeight;
+    camera.aspect = aspect;
     camera.updateProjectionMatrix(); renderer.setSize(width, height);
-    skyCamera.aspect = aspect; skyCamera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
-    paintFallback();
-    for (const obj of objects.values()) placeStill(obj);
+    aimCamera();
   }
   const observer = new ResizeObserver(resize); observer.observe(host); resize();
 
@@ -697,7 +784,7 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
         scene.remove(p.mesh); freeObject(p.mesh); projectiles.splice(i, 1);
       }
     }
-    if (objective.kind === 'box-drop' && time - droppedAt >= settings.boxInterval) {
+    if (!space.custom && objective.kind === 'box-drop' && objective.status === 'running' && time - droppedAt >= settings.boxInterval) {
       // Six hazards is a hard performance cap, even after freeze-all in a long round.
       if ([...objects.values()].filter(o => o.role === 'hazard').length < 6) {
         const target = [...objects.values()].find(o => o.role === 'balloon');
@@ -709,17 +796,20 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
       value.age += dt;
       if (value.frozen || drag?.id === value.id && drag.moved) continue;
       value.body.resetForces(true);
-      if (value.levitated) {
+      if (value.levitated || time < (value.heldUntil ?? 0)) {
         value.body.setGravityScale(0, true);
         value.body.setLinvel(vec(0, (value.anchor.y - value.body.translation().y) * 3, 0), true);
       } else if (value.kind === 'balloon') {
         value.buoyancy = Math.max(0, value.buoyancy - settings.buoyancyDecay * dt);
         value.body.setGravityScale(1, true); value.body.addForce(vec(0, space.gravity * value.body.mass() * value.buoyancy, 0), true);
-      } else if (['rabbit', 'bird', 'star', 'bubble'].includes(value.kind)) {
+      } else if (value.reward || ['rabbit', 'bird', 'star', 'bubble'].includes(value.kind)) {
         value.body.setGravityScale(0, true);
         const y = value.kind === 'bird' ? Math.cos(value.age * 2) * 0.6 : Math.cos(value.age * 3) * 0.3;
         value.body.setLinvel(vec(value.kind === 'bird' ? Math.sin(value.age * 1.3) * 0.8 : 0, y, 0), true);
       } else value.body.setGravityScale(1, true);
+      if (time < (powerUntil['slow-fall'] ?? 0)) {
+        value.body.setGravityScale(0.25, true); const v = value.body.linvel(); if (v.y < -0.8) value.body.setLinvel(vec(v.x, -0.8, v.z), true);
+      }
     }
     world.step(events);
     const collisions: [string, string][] = [];
@@ -741,6 +831,10 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
         const v = value.body.linvel(); value.body.setLinvel(vec(Math.abs(p.x) > 2.8 ? -v.x * 0.6 : v.x, p.y > 7.6 ? -0.2 : v.y, Math.abs(p.z) > 2 ? -v.z * 0.6 : v.z), true);
       }
       value.mesh.position.copy(value.body.translation());
+      if (value.materialized && value.role !== 'prop' && p.y < space.nearMissHeight && !value.nearFloor && time >= nextNearMiss) {
+        value.nearFloor = true; nextNearMiss = time + 4; react(space.nearMissText);
+      } else if (p.y > space.nearMissHeight + 0.6) value.nearFloor = false;
+      if (protectedObject(value) && p.y < OBJECTS[value.kind].radius * value.scale + 0.2) { value.body.setTranslation(vec(p.x, 1.2, p.z), true); value.body.setLinvel(vec(0, 1.2, 0), true); }
       if (value.role === 'hazard' && time < shieldUntil && p.y < 3.2 && value.body.linvel().y < 0) { remove(value, 'magic'); continue; }
       if (value.kind === 'star') value.mesh.rotation.z += dt * 0.5;
       if (drag?.id !== value.id && value.age > 0.5 && p.y <= OBJECTS[value.kind].radius * value.scale + 0.025) {
@@ -750,16 +844,36 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     }
     dispatch({ type: 'tick', dt, levitated: [...objects.values()].filter(o => o.role === 'hazard' && o.levitated && drag?.id !== o.id).map(o => o.id) });
   }
+  const xr = createSpellXR(renderer, scene, {
+    enabled: space.name === 'room',
+    targets: targetMeshes,
+    onState(state) { renderer.domElement.dataset.xr = state.presenting ? 'presenting' : 'idle'; previous = 0; if (!state.presenting) queueMicrotask(resize); options.onXRState?.(state); },
+    onStart() { options.onXRStart?.(); },
+    actions: () => [...(options.xrActions?.() ?? []), { id: 'exit', label: 'Exit VR', run: () => { void xr.exit(); } }],
+    status: () => options.xrStatus?.() ?? space.title,
+    onPoint(ray) {
+      if (paused || !playing) return;
+      const hit = ray.intersectObjects(targetMeshes(), true)[0];
+      if (!hit) return;
+      let node: THREE.Object3D | null = hit.object;
+      while (node && !node.userData.id) node = node.parent;
+      if (node) { selected = node.userData.id; publish(); if (settings.clickToCast) options.onTargetTap?.(); }
+    },
+  });
   function animate(now: number) {
     if (disposed) return;
     // Up to six fixed physics steps let modest devices keep time at 10 fps without an unbounded catch-up.
     const dt = previous ? Math.min((now - previous) / 1000, 0.1) : 0; previous = now;
-    if (charging && !document.hidden) power = Math.min(1, power + dt * 0.65);
-    if (!paused && !document.hidden && playing) {
+    if (!xr.presenting) { lookAngle += (lookTarget - lookAngle) * Math.min(1, dt * 9); aimCamera(); }
+    const visible = xr.presenting ? xr.visible : !document.hidden;
+    if (charging && visible) power = Math.min(1, power + dt * 0.65);
+    if (!paused && visible && playing) {
       accumulator += dt;
       while (accumulator >= fixedStep && playing) { advance(fixedStep); accumulator -= fixedStep; }
     } else accumulator = 0;
-    const visualDt = paused || document.hidden ? 0 : dt;
+    const visualDt = paused || !visible ? 0 : dt;
+    moon?.tick(visualDt);
+    renderer.domElement.dataset.moonDiscovered = String(moon?.seen ?? false);
     for (let i = magic.length - 1; i >= 0; i--) {
       const visual = magic[i]; visual.age += visualDt;
       const t = visual.age / visual.duration;
@@ -771,14 +885,14 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
       if (t >= 1) { scene.remove(visual.root); freeObject(visual.root); magic.splice(i, 1); }
     }
     for (let i = particles.length - 1; i >= 0; i--) {
-      const particle = particles[i]; const particleDt = paused || document.hidden ? 0 : dt; particle.life -= particleDt;
+      const particle = particles[i]; const particleDt = paused || !visible ? 0 : dt; particle.life -= particleDt;
       if (particle.life <= 0) { scene.remove(particle.points); freeObject(particle.points); particles.splice(i, 1); continue; }
       const positions = particle.points.geometry.attributes.position as THREE.BufferAttribute;
       for (let n = 0; n < positions.array.length; n++) (positions.array as Float32Array)[n] += particle.velocity[n] * particleDt;
       positions.needsUpdate = true; (particle.points.material as THREE.PointsMaterial).opacity = particle.life;
     }
     selection.visible = !!selected && objects.get(selected)?.materialized === true;
-    if (selected && objects.has(selected)) { selection.position.copy(objects.get(selected)!.mesh.position); selection.quaternion.copy(camera.quaternion); }
+    if (selected && objects.has(selected)) { selection.position.copy(objects.get(selected)!.mesh.position); selection.quaternion.copy(xr.presenting ? renderer.xr.getCamera().quaternion : camera.quaternion); }
     shield.visible = time < shieldUntil; roomLight.intensity = time < glowUntil ? 35 : space.lightIntensity;
     for (const obj of objects.values()) if (obj.opened) {
       obj.opening = Math.min(1, obj.opening + visualDt / 0.85);
@@ -786,31 +900,49 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
       const hinge = obj.mesh.getObjectByName(obj.kind === 'door' ? 'door-hinge' : 'lid');
       if (hinge) { if (obj.kind === 'door') hinge.rotation.y = -1.7 * eased; else hinge.rotation.x = -1.45 * eased; }
       if (obj.kind === 'door' && obj.opening === 1 && !obj.entered && obj.destination && !paused && playing) {
-        obj.entered = true; options.onDoorEnter?.(obj.destination);
+        obj.entered = true; if (!space.custom) options.onDiscovery?.('secret-passage'); options.onDoorEnter?.(obj.destination);
       }
     }
     roomLight.color.set(time < glowUntil ? '#fff0ab' : space.light);
-    renderer.render(scene, camera);
+    if (study) study.immersive.visible = true;
+    xr.update(now);
+    renderer.render(scene, xr.presenting ? xr.camera : camera);
     if (now - publishAt > 100) { publish(); publishAt = now; }
-    frame = requestAnimationFrame(animate);
   }
   // Show a composed room before the Start gesture without advancing the objective clock.
-  reset(space.objective); playing = false; publish(); frame = requestAnimationFrame(animate);
+  reset(space.objective); playing = false; publish(); renderer.setAnimationLoop(animate);
+  function look(angle: number, absolute = false) { lookTarget = Math.max(-0.8, Math.min(0.8, absolute ? angle : lookTarget + angle)); }
   return {
-    cast, reset,
-    select(id: string) { if (objects.has(id)) { selected = id; publish(); } },
+    cast, reset, useReward, look, enterVR: () => xr.enter(), exitVR: () => xr.exit(),
+    select(id: string) { if (objects.has(id) || id === 'moon-window' && moon) { selected = id; publish(); } },
     pause(value: boolean) { paused = value; },
     charge(value: boolean) { charging = value; if (value) power = 0; publish(); },
-    configure(next: SpellSettings) { const changed = next.balloonCount !== settings.balloonCount; settings = { ...next }; if (changed && objective.kind === 'keepy-uppy') { const active = playing; reset(objective.kind); playing = active; publish(); } },
+    configure(next: SpellSettings) {
+      const countChanged = settings.balloonCount !== next.balloonCount;
+      if (playing && objective.status === 'running' && ['balloonCount', 'buoyancyDecay', 'boxInterval', 'fallHeight', 'clickToCast'].some(key => settings[key as keyof SpellSettings] !== next[key as keyof SpellSettings])) modified = true;
+      settings = { ...next };
+      if (countChanged && !space.custom) {
+        const wasPlaying = playing;
+        reset(objective.kind); playing = wasPlaying; modified = true; publish();
+      }
+      return countChanged;
+    },
     dispose() {
-      if (disposed) return; disposed = true; cancelAnimationFrame(frame); observer.disconnect();
+      if (disposed) return; disposed = true; renderer.setAnimationLoop(null); observer.disconnect(); xr.dispose(); study?.dispose();
       renderer.domElement.removeEventListener('pointerdown', pick); renderer.domElement.removeEventListener('pointermove', move);
       renderer.domElement.removeEventListener('pointerup', releaseDrag); renderer.domElement.removeEventListener('pointercancel', releaseDrag);
       image.onload = null; texture.dispose(); environment?.dispose();
-      for (const obj of objects.values()) obj.still?.image.remove();
-      backdrop.remove(); stillLayer.remove();
-      stills.clear();
-      freeObject(scene); renderer.dispose(); renderer.domElement.remove(); events.free(); world.free();
+      labelTextures.forEach(t => t.dispose());
+      freeObject(scene);
+      for (const root of uploadedModels) {
+        root.traverse(child => {
+          if (child instanceof THREE.Mesh) for (const material of Array.isArray(child.material) ? child.material : [child.material]) {
+            for (const value of Object.values(material)) if (value instanceof THREE.Texture) value.dispose();
+          }
+        });
+        freeObject(root);
+      }
+      renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); events.free(); world.free();
     },
   };
 }

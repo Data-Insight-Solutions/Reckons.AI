@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { SCENES, readScene, sceneEditFacts, sceneForLesson } from '../scenes';
 import study from '../../../../../static/starter-spell-room.ttl?raw';
 import { turtleFacts } from '../registry';
+import { PREDICATE } from '../settings';
 
 it('gives the three lessons distinct persistent identities, backgrounds and objectives', () => {
   expect([1, 2, 3].map(sceneForLesson)).toEqual(['room', 'workshop', 'grove']);
@@ -12,16 +13,14 @@ it('gives the three lessons distinct persistent identities, backgrounds and obje
   expect(SCENES.grove.mood).toBe('forest');
   for (const scene of Object.values(SCENES)) expect(scene.stableId).toMatch(/^[a-f\d-]{36}$/);
 });
-it('links the physical doors around the three rooms and gives chests addressable contents', () => {
-  for (const [from, to] of [['room', 'workshop'], ['workshop', 'grove'], ['grove', 'room']] as const) {
+it('gives the study distinct exits, other rooms a way home, and each chest its own treasure pool', () => {
+  for (const [from, to] of [['room', 'workshop'], ['workshop', 'room'], ['grove', 'room']] as const) {
     expect(SCENES[from].environment.find(o => o.kind === 'door')?.destination).toBe(SCENES[to].stableId);
   }
-  for (const name of ['room', 'workshop'] as const) {
-    const chest = SCENES[name].environment.find(o => o.kind === 'chest')!;
-    expect(chest.contents?.kind).toBe('star');
-    expect(chest.contents?.iri).toMatch(/^urn:kbase:concept\/spell-/);
-    expect(SCENES[name].environment.some(o => o.iri === chest.contents?.iri)).toBe(false);
-  }
+  expect(SCENES.room.environment.filter(o => o.kind === 'door').map(o => o.destination)).toEqual([SCENES.workshop.stableId, SCENES.grove.stableId]);
+  expect(new Set(Object.values(SCENES).map(s => s.environment.find(o => o.kind === 'door')!.position.join(' '))).size).toBe(3);
+  for (const scene of Object.values(SCENES)) expect(scene.environment.some(o => o.kind === 'chest')).toBe(true);
+  expect(Object.values(SCENES).map(s => s.treasures)).toEqual([['ward', 'keep-aloft'], ['slow-fall', 'freeze-guard'], ['bonus-cast', 'ward']]);
 });
 
 it('reads the shared story vocabulary and round-trips authored space details', () => {
@@ -35,4 +34,22 @@ it('reads the shared story vocabulary and round-trips authored space details', (
   expect(readScene('room', merged)).toEqual(scene);
   expect(() => readScene('room', merged.map(f => f.predicate.endsWith('/gravity') ? { ...f, object: 'NaN' } : f))).toThrow('Invalid scene value');
   expect(() => readScene('room', merged.map(f => f.predicate.endsWith('/object-scale') ? { ...f, object: '100' } : f))).toThrow();
+});
+
+it('uses the latest accepted values for room and object attributes without duplicating objects', () => {
+  const facts = turtleFacts(study);
+  const changed = readScene('room', [...facts,
+    { subject: SCENES.room.iri, predicate: PREDICATE + 'gravity', object: '6' },
+    { subject: 'urn:kbase:concept/spell-room-potion', predicate: PREDICATE + 'object-kind', object: 'rabbit' },
+    { subject: 'urn:kbase:concept/spell-room-potion', predicate: PREDICATE + 'position', object: '1 2 3' },
+    facts.find(f => f.object === 'room-potion')!,
+  ]);
+  expect(changed.gravity).toBe(6);
+  expect(changed.environment.filter(o => o.id === 'room-potion')).toHaveLength(1);
+  expect(changed.environment.find(o => o.id === 'room-potion')).toMatchObject({ kind: 'rabbit', position: [1, 2, 3] });
+});
+
+it('rejects conflicting object identities before the renderer can overwrite a body', () => {
+  const facts = turtleFacts(study).map(f => f.object === 'room-book' ? { ...f, object: 'room-potion' } : f);
+  expect(() => readScene('room', facts)).toThrow('Duplicate or empty object id');
 });

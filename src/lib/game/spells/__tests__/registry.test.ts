@@ -36,8 +36,8 @@ describe('the spellbook registry', () => {
   });
   it('Accio summons addressable solid props from the scene space', () => {
     expect(SPELLS.find(s => s.id === 'accio')?.effect).toBe('summon');
-    expect(ENVIRONMENT_OBJECTS.map(o => o.kind)).toEqual(['potion', 'book', 'lantern', 'door', 'chest', 'plant']);
-    expect(new Set(ENVIRONMENT_OBJECTS.map(o => o.id)).size).toBe(6);
+    expect(ENVIRONMENT_OBJECTS.map(o => o.kind)).toEqual(['potion', 'book', 'lantern', 'door', 'chest', 'plant', 'door']);
+    expect(new Set(ENVIRONMENT_OBJECTS.map(o => o.id)).size).toBe(7);
     for (const prop of ENVIRONMENT_OBJECTS) {
       expect(prop.iri).toMatch(/^urn:kbase:concept\/spell-room-/);
       expect(OBJECTS[prop.kind].mass).toBeGreaterThan(0);

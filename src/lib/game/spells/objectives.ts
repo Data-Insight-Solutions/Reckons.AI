@@ -24,7 +24,7 @@ export interface ObjectiveState {
 export function startObjective(kind: ObjectiveKind, balloons: readonly string[], targetSeconds = 20): ObjectiveState {
   return { kind, balloons: [...new Set(balloons)], status: 'running', elapsed: 0, targetSeconds,
     losses: 0, transformed: 0, held: {}, missedBoxes: [], message: kind === 'keepy-uppy'
-      ? 'Keep the balloons off the floor for 20 seconds.'
+      ? `Keep the balloons off the floor for ${targetSeconds} seconds.`
       : 'Break a falling box, or levitate one for 5 seconds. Five boxes reaching the floor ends the round.' };
 }
 

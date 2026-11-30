@@ -17,16 +17,23 @@ export function presetChanges(current: readonly Statement[], bundled: readonly S
     const castingDefault = key === 'urn:kbase:concept/spell-room-settings\nurn:kbase:predicate/click-to-cast'
       && history.length === 1 && pristine(history[0]) && history[0].o.value === 'false'
       && desired.length === 1 && desired[0].o.value === 'true';
-    if (settings.has(key) && !castingDefault) continue;
+    // Missing settings introduced by a newer starter must still be imported. Existing
+    // choices, including a removal, remain authoritative.
+    if (settings.has(key) && history.length && !castingDefault) continue;
     const active = history.filter(s => !['superseded', 'rejected'].includes(s.status));
     if (history.some(s => s.status === 'rejected') || active.some(s => !pristine(s)) || history.length && !active.length) continue;
     if (active.length === desired.length && desired.every(s => active.some(a => same(a, s)))) continue;
     supersede.push(...active.map(s => s.id)); add.push(...desired);
   }
   // Retire each obsolete default independently; an authored bird must not keep the old rabbit too.
-  for (const subject of ['urn:kbase:concept/spell-avifauna', 'urn:kbase:concept/spell-leporida']) {
+  for (const subject of ['urn:kbase:concept/spell-avifauna', 'urn:kbase:concept/spell-leporida', 'urn:kbase:concept/spell-study-treasure', 'urn:kbase:concept/spell-workshop-treasure']) {
     const old = current.filter(s => s.s.value === subject && s.status !== 'superseded');
     if (old.length && old.every(pristine)) supersede.push(...old.map(s => s.id));
+  }
+  for (const row of current) {
+    if (pristine(row) && row.p.value === 'urn:kbase:predicate/contains'
+      && ['urn:kbase:concept/spell-room-chest', 'urn:kbase:concept/spell-workshop-chest'].includes(row.s.value)
+      && ['urn:kbase:concept/spell-study-treasure', 'urn:kbase:concept/spell-workshop-treasure'].includes(row.o.value)) supersede.push(row.id);
   }
   return { supersede, add };
 }

@@ -12,6 +12,7 @@ export interface Spell {
   id: string; incantation: string; aliases: string[]; effect: Effect; description: string;
   canonical: boolean; status: SpellStatus; color: string; representation: string; demo?: string;
   glyph: string;
+  unlockLevel: number; unlockAchievement?: string;
 }
 export function turtleFacts(text: string): Fact[] {
   return new Parser().parse(text).map((q: { subject: { value: string }; predicate: { value: string }; object: { value: string; termType: string } }) =>
@@ -33,7 +34,9 @@ export function readSpells(facts: readonly Fact[]): Spell[] {
     }
     if (!['true', 'false'].includes(value('canonical'))) throw new Error(`Missing spell origin: ${f.object}`);
     const demo = value('demo-video');
-    return { id: f.object, incantation: value('incantation'), aliases: values('alias'), effect, status,
+    const unlockLevel = Number(value('unlock-level') || 1);
+    if (!Number.isInteger(unlockLevel) || unlockLevel < 1 || unlockLevel > 100) throw new Error(`Invalid unlock level: ${f.object}`);
+    return { id: f.object, incantation: value('incantation'), aliases: values('alias'), effect, status, unlockLevel, unlockAchievement: value('unlock-achievement') || undefined,
       description: value('description'), canonical: value('canonical') === 'true', representation: value('representation'), glyph: value('glyph') || effect,
       color: /^#[\da-f]{6}$/i.test(value('color')) ? value('color') : '#8de6dc',
       // Only reviewed, bundled demo files. No remote media or invented URL from edited data.
@@ -88,27 +91,39 @@ export const OBJECTS = {
   flowers: { radius: 0.3, mass: 0.3, role: 'prop', color: '#ba85be' },
 } as const;
 export type ObjectKind = keyof typeof OBJECTS;
+export const isUnlockTarget = (kind?: ObjectKind | 'window' | null) => kind === 'door' || kind === 'chest';
 
 export interface EnvironmentObject {
   id: string; iri: string; kind: ObjectKind; position: [number, number, number]; model?: string; scale: number;
-  destination?: string; contents?: { iri: string; kind: ObjectKind };
+  destination?: string; label?: string; yaw?: number; contents?: { iri: string; kind: ObjectKind };
 }
 /** Addressable solid props come from the scene space, ready for Accio and future object-conjuring games. */
 export function readEnvironment(facts: readonly Fact[]): EnvironmentObject[] {
-  return facts.filter(f => f.predicate === PREDICATE + 'object-id').map(f => {
-    const value = (predicate: string) => facts.find(v => v.subject === f.subject && v.predicate === PREDICATE + predicate)?.object ?? '';
+  const latest = [...facts].reverse();
+  const subjects = new Set<string>(), ids = new Set<string>();
+  const objects = facts.filter(f => {
+    if (f.predicate !== PREDICATE + 'object-id' || subjects.has(f.subject)) return false;
+    subjects.add(f.subject); return true;
+  }).map(f => latest.find(v => v.subject === f.subject && v.predicate === f.predicate)!);
+  return objects.map(f => {
+    if (!f.object.trim() || ids.has(f.object)) throw new Error(`Duplicate or empty object id: ${f.object}`);
+    ids.add(f.object);
+    const value = (predicate: string) => latest.find(v => v.subject === f.subject && v.predicate === PREDICATE + predicate)?.object ?? '';
     const kind = value('object-kind');
     const position = value('position').split(/\s+/).map(Number);
     if (!Object.hasOwn(OBJECTS, kind) || position.length !== 3 || position.some(n => !Number.isFinite(n) || Math.abs(n) > 10)) {
       throw new Error(`Invalid space object: ${f.object}`);
     }
-    const model = facts.find(v => v.subject === f.subject && v.predicate === 'urn:kbase:asset/model')?.object;
+    const model = latest.find(v => v.subject === f.subject && v.predicate === 'urn:kbase:asset/model')?.object;
     const scale = Number(value('object-scale') || 1);
     if (!Number.isFinite(scale) || scale < 0.3 || scale > 2) throw new Error(`Invalid object scale: ${f.object}`);
-    const destination = facts.find(v => v.subject === f.subject && v.predicate === 'urn:reckons:leap')?.object;
-    const contentsIri = facts.find(v => v.subject === f.subject && v.predicate === PREDICATE + 'contains' && v.objectType === 'iri')?.object;
-    const contentsKind = facts.find(v => v.subject === contentsIri && v.predicate === PREDICATE + 'object-kind')?.object;
-    return { id: f.object, iri: f.subject, kind: kind as ObjectKind, position: position as [number, number, number], scale,
+    const yaw = Number(value('rotation-y') || 0);
+    if (!Number.isFinite(yaw) || Math.abs(yaw) > 180) throw new Error(`Invalid object rotation: ${f.object}`);
+    const destination = latest.find(v => v.subject === f.subject && v.predicate === 'urn:reckons:leap')?.object;
+    const contentsIri = latest.find(v => v.subject === f.subject && v.predicate === PREDICATE + 'contains' && v.objectType === 'iri')?.object;
+    const contentsKind = latest.find(v => v.subject === contentsIri && v.predicate === PREDICATE + 'object-kind')?.object;
+    return { id: f.object, iri: f.subject, kind: kind as ObjectKind, position: position as [number, number, number], scale, yaw,
+      label: latest.find(v => v.subject === f.subject && v.predicate.endsWith('#label'))?.object,
       destination: destination && /^[a-f0-9-]{36}$/i.test(destination) ? destination : undefined,
       contents: contentsIri && contentsKind && Object.hasOwn(OBJECTS, contentsKind) ? { iri: contentsIri, kind: contentsKind as ObjectKind } : undefined,
       model: model && /^assets\/models\/spell-[a-z]+\.glb$/.test(model) ? model : undefined };

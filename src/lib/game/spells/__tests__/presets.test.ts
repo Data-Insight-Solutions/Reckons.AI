@@ -21,6 +21,8 @@ it('preserves authored, refined, rejected and externally authored values', () =>
 it('never replaces a settings attribute or re-adds a removed predicate', () => {
   const attribute = { s: { kind: 'iri' as const, value: 'urn:kbase:concept/spell-balloons' }, p: { kind: 'iri' as const, value: 'urn:kbase:predicate/count' } };
   expect(presetChanges([row('8', attribute)], [row('5', attribute)], 'seed')).toEqual({ supersede: [], add: [] });
+  expect(presetChanges([], [row('5', attribute)], 'seed').add).toEqual([row('5', attribute)]);
+  expect(presetChanges([row('8', { ...attribute, status: 'superseded' })], [row('5', attribute)], 'seed').add).toEqual([]);
   expect(presetChanges([row('pull', { status: 'superseded' })], [row('summon')], 'seed')).toEqual({ supersede: [], add: [] });
 });
 it('upgrades the untouched tap-to-cast default, preserving explicit off and all other settings', () => {
@@ -42,4 +44,10 @@ it('upgrades Lapifors independently of a personally edited old bird', () => {
   const bird = row('bird', { s: { kind: 'iri', value: 'urn:kbase:concept/spell-avifauna' }, status: 'refined' });
   const rabbit = row('rabbit', { s: { kind: 'iri', value: 'urn:kbase:concept/spell-leporida' } });
   expect(presetChanges([bird, rabbit], [], 'seed').supersede).toEqual(['rabbit']);
+});
+it('retires pristine star rewards without removing authored chest contents', () => {
+  const star = row('star', { s: { kind: 'iri', value: 'urn:kbase:concept/spell-study-treasure' } });
+  const contains = row('contents', { s: { kind: 'iri', value: 'urn:kbase:concept/spell-room-chest' }, p: { kind: 'iri', value: 'urn:kbase:predicate/contains' }, o: { kind: 'iri', value: star.s.value } });
+  expect(presetChanges([star, contains], [], 'seed').supersede).toEqual(['star', 'contents']);
+  expect(presetChanges([{ ...star, status: 'refined' }, { ...contains, updatedAt: 20 }], [], 'seed').supersede).toEqual([]);
 });

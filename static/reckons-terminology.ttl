@@ -543,10 +543,10 @@ kterm:access-link a skos:Concept ; skos:inScheme <urn:kbase:vocabulary/terminolo
 # scripts/offline/term-usage.ts --check (script tier, blocking). Lower a baseline in the same
 # commit as a cleanup; raise one only with a reason in the commit message.
 <urn:kbase:vocabulary/terminology>
-    kpred:term-ratchet "graph/prose/3278" ;
+    kpred:term-ratchet "graph/prose/3284" ;
     kpred:term-ratchet "source/prose/1521" ;
-    kpred:term-ratchet "space/prose/674" ;
-    kpred:term-ratchet "node/prose/1250" ;
+    kpred:term-ratchet "space/prose/689" ;
+    kpred:term-ratchet "node/prose/1252" ;
     kpred:term-ratchet "export/prose/252" ;
     kpred:term-ratchet "share/prose/143" ;
     kpred:term-ratchet "set/prose/725" ;
@@ -583,7 +583,7 @@ kterm:access-link a skos:Concept ; skos:inScheme <urn:kbase:vocabulary/terminolo
     kpred:docs-jargon "TTL", "RDF", "SPARQL", "URI", "JSON-LD", "Manifest V3", "content hashing",
         "roundtrip", "round-trip", "ontology", "schema.org", "SKOS", "PROV-O" .
 # Baselines measured 2026-10-07 on dev (before #386 fixed /kb). The ratchet lets them fall, never rise.
-<urn:kbase:vocabulary/terminology> kpred:ui-term-ratchet "jargon/43", "graph-as-space/71" .
+<urn:kbase:vocabulary/terminology> kpred:ui-term-ratchet "jargon/43", "graph-as-space/73" .
 # A feature name containing a jargon word is the name, not the word (ui-terms.ts skips it). Matt named
 # Triple Check (F100, 2026-10-25): a play on words, since to triple-check something is diligence (Matt,
 # 2026-10-27). Its settings page tripped the "triple" jargon rule on every heading.
@@ -607,3 +607,7 @@ kterm:access-link a skos:Concept ; skos:inScheme <urn:kbase:vocabulary/terminolo
     kpred:decided "MATT, 2026-11-17 (AskUserQuestion), choosing 'Retire statement from the check' over raising its baseline and over keeping 'facts' in the Reckoning and Compare screens: 'statement' is the product's user word for what a person holds, reviews and reckons with (his review of the Reckoning script: 'statements not just facts'; of Compare: 'extract statements'), so new uses of it are no longer guarded. Its last baseline was statement/prose/1017. The other ambiguous words keep their ratchets." .
 
 <urn:kbase:vocabulary/terminology> kpred:measured "2026-11-28 F314, trim then measure: removed all added free uses of graph, source, node, export and share from the game editor copy, comments and fixtures. Residual space 644 to 674 is Matt-requested product wording (Enter space, Edit space, saved scene details and their assertions); residual set 719 to 725 is the literal Owl command grammar, its example and parser tests (set balloons to 8, set hints to off). No terminology check is retired; no unrelated baseline changes. Reason is repeated in the v3 commit message." .
+
+<urn:kbase:vocabulary/terminology> kpred:measured "2026-11-30 F314.1: graph 3278 to 3284, node 1250 to 1252, space 674 to 689 for the game integration and its generated documentation. These are the existing product words in contextual instructions for editing game entities in the space graph, as Matt requested with the LittleJS reference; no concept is renamed. Counts from term-usage --check; identifiers are excluded." .
+
+<urn:kbase:vocabulary/terminology> kpred:decided "2026-11-30 F314.1: the two added graph UI references say space graph and spellbook graph, using Matt's explicit requested editing surface (space graph view, entity nodes). Retain that wording so people can distinguish editing entities from playing the room. ui-terms graph-as-space baseline 71 to 73; no general terminology change." .

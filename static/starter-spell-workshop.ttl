@@ -6,7 +6,7 @@
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 
 <urn:reckons:kb> <urn:reckons:meta/kbStableId> "b0314000-0000-4000-8000-000000000003" .
-kb:spell-workshop rdf:type ktype:Concept ; rdfs:label "The Ember Workshop" ;
+kb:spell-workshop rdf:type ktype:GameScene ; rdfs:label "The Ember Workshop" ;
     kpred:scene-id "workshop" ; kpred:scene-mood "ember" ; kpred:objective "box-drop" ;
     kpred:description "A separate wizardly diorama scene in the Spell Canvas game. Falling boxes only: destroy a box or keep one levitated for five seconds. Five boxes reaching the floor loses the round; there are no balloons in this space." ;
     kpred:settings-space "b0314000-0000-4000-8000-000000000002" ;
@@ -17,16 +17,16 @@ kb:spell-play rdf:type ktype:Concept ; rdfs:label "Enter space" ; <urn:reckons:l
 
 kb:spell-workshop kpred:wall-color "#483337" ; kpred:floor-color "#635148" ; kpred:sky-color "#27171b" ; kpred:light-color "#ffb979" .
 
-kb:spell-workshop-potion rdf:type ktype:Concept ; rdfs:label "Workshop potion" ; kpred:object-id "workshop-potion" ; kpred:object-kind "potion" ; kpred:position "-2.65 2.95 -2.7" ; kpred:description "A solid selectable potion in this scene. Accio summons this same object into reach." .
+kb:spell-workshop-potion rdf:type ktype:GameObject ; rdfs:label "Workshop potion" ; kpred:object-id "workshop-potion" ; kpred:object-kind "potion" ; kpred:position "-2.65 2.95 -2.7" ; kpred:description "A solid selectable potion in this scene. Accio summons this same object into reach." .
 kb:spell-workshop kpred:has-part kb:spell-workshop-potion .
 
-kb:spell-workshop-book rdf:type ktype:Concept ; rdfs:label "Workshop book" ; kpred:object-id "workshop-book" ; kpred:object-kind "book" ; kpred:position "-1.9 2.95 -2.7" ; kpred:description "A solid selectable book in this scene. Accio summons this same object into reach." .
+kb:spell-workshop-book rdf:type ktype:GameObject ; rdfs:label "Workshop book" ; kpred:object-id "workshop-book" ; kpred:object-kind "book" ; kpred:position "-1.9 2.95 -2.7" ; kpred:description "A solid selectable book in this scene. Accio summons this same object into reach." .
 kb:spell-workshop kpred:has-part kb:spell-workshop-book .
 
-kb:spell-workshop-lantern rdf:type ktype:Concept ; rdfs:label "Workshop lantern" ; kpred:object-id "workshop-lantern" ; kpred:object-kind "lantern" ; kpred:position "2.5 2.95 -2.7" ; kpred:description "A solid selectable lantern in this scene. Accio summons this same object into reach." .
+kb:spell-workshop-lantern rdf:type ktype:GameObject ; rdfs:label "Workshop lantern" ; kpred:object-id "workshop-lantern" ; kpred:object-kind "lantern" ; kpred:position "2.5 2.95 -2.7" ; kpred:description "A solid selectable lantern in this scene. Accio summons this same object into reach." .
 kb:spell-workshop kpred:has-part kb:spell-workshop-lantern .
 
-kb:spell-workshop-door rdf:type ktype:Concept ; rdfs:label "Workshop door" ; kpred:object-id "workshop-door" ; kpred:object-kind "door" ; kpred:position "-3.15 1.3 -2.7" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000004" ; kpred:description "Alohomora opens this door and leads into the Glass Grove." .
+kb:spell-workshop-door rdf:type ktype:GameObject ; rdfs:label "Return to Moon Study" ; kpred:object-id "workshop-door" ; kpred:object-kind "door" ; kpred:position "3.7 1.3 -3.5" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000001" ; kpred:description "Alohomora opens this door and returns to the Moon Study." .
 kb:spell-workshop kpred:has-part kb:spell-workshop-door .
 
 @prefix story: <urn:reckons:story/> .
@@ -34,12 +34,34 @@ kb:spell-workshop kpred:has-part kb:spell-workshop-door .
 kb:spell-workshop kpred:scene-width 14 ; kpred:scene-depth 16 ; kpred:gravity 4.5 ; kpred:light-intensity 12 .
 kb:spell-workshop-potion kasset:model "assets/models/spell-bottle.glb" .
 kb:spell-workshop-book kasset:model "assets/models/spell-books.glb" .
-kb:spell-workshop-barrel rdf:type ktype:Concept ; rdfs:label "Workshop barrel" ; kpred:object-id "workshop-barrel" ; kpred:object-kind "barrel" ; kpred:position "-2.8 0.5 0" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-barrel.glb" ; kpred:description "A solid selectable barrel. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-workshop-barrel rdf:type ktype:GameObject ; rdfs:label "Workshop barrel" ; kpred:object-id "workshop-barrel" ; kpred:object-kind "barrel" ; kpred:position "-2.8 0.5 0" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-barrel.glb" ; kpred:description "A solid selectable barrel. Position and size are editable attributes; Accio summons it into reach." .
 kb:spell-workshop kpred:has-part kb:spell-workshop-barrel .
-kb:spell-workshop-chest rdf:type ktype:Concept ; rdfs:label "Workshop chest" ; kpred:object-id "workshop-chest" ; kpred:object-kind "chest" ; kpred:position "2.8 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-chest.glb" ; kpred:description "A solid selectable chest. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-workshop-chest rdf:type ktype:GameObject ; rdfs:label "Workshop chest" ; kpred:object-id "workshop-chest" ; kpred:object-kind "chest" ; kpred:position "2.8 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-chest.glb" ; kpred:description "A solid selectable chest. Position and size are editable attributes; Accio summons it into reach." .
 kb:spell-workshop kpred:has-part kb:spell-workshop-chest .
-kb:spell-workshop-chest kpred:contains kb:spell-workshop-treasure .
-kb:spell-workshop-treasure rdf:type ktype:Concept ; rdfs:label "A star from the workshop chest" ; kpred:object-kind "star" ; kpred:description "Alohomora opens the chest and releases this star. It can be selected, dragged and enchanted." .
 story:spell-workshop-story rdf:type story:Story ; rdfs:label "Workshop story" ; story:description "A short guide to exploring this game space." ; story:autoplay "false" ; story:pace "12" .
 story:spell-workshop-welcome rdf:type story:Step ; story:partOf story:spell-workshop-story ; story:order 1 ; story:title "Catch the delivery." ; story:content "Only boxes fall in this space. Break one, or hold one up for five seconds. Five missed boxes ends the round." ; story:highlight kb:spell-workshop .
-story:spell-workshop-explore rdf:type story:Step ; story:partOf story:spell-workshop-story ; story:order 2 ; story:title "Make it your own" ; story:content "Explore the solid objects. Use Edit space to change positions, dimensions, colours, gravity and this welcome story; every edit is an ordinary graph attribute." ; story:highlight kb:spell-workshop-potion, kb:spell-workshop-book .
+story:spell-workshop-explore rdf:type story:Step ; story:partOf story:spell-workshop-story ; story:order 2 ; story:title "Make it your own" ; story:content "Explore the solid objects. Choose Edit space to open the graph. Select an entity and change its Game attributes; each edit updates the playable room." ; story:highlight kb:spell-workshop-potion, kb:spell-workshop-book .
+
+kb:spell-workshop kpred:treasure-pool "slow-fall freeze-guard" ; kpred:custom-mode false ;
+    kpred:near-miss-height 0.9 ; kpred:near-miss-text "Close one! Lift it before it touches down." ;
+    kpred:success-text "Beautifully done. Stay and explore, or choose your next lesson." .
+
+kb:spell-workshop kpred:custom-guide "The Owl opens an empty workbench: choose your objects, hide a few gifts in the chest, and try your creation. Save to apply the edits and begin a fresh practice attempt. Turn custom mode off to return to the achievement lessons." .
+
+# The example teaches the same edit-to-play contract used by the application.
+story:spell-workshop-edit-live rdf:type story:Step ;
+    story:partOf story:spell-workshop-story ; story:order 3 ;
+    story:title "Edit it, then play it" ;
+    story:content "Open this space from Edit in another tab in the game. Select an object in the graph, open Game attributes, and edit its object-kind, position or object-scale. Click its name to rename it. Accepted values update the open game; room changes start a new practice attempt. Pending suggestions wait for review. Use the spellbook for shared settings, spell effects and treasures." ;
+    story:highlight kb:spell-workshop .
+
+# Portable types expose supported attributes in the existing graph node panel.
+ktype:GameScene rdf:type ktype:EntityType ; rdfs:label "Game scene" ;
+    kpred:icon "box" ; kpred:color "#8b79ce" ;
+    kpred:description "A playable room. Width 10–20, depth 10–24, gravity 1–12, light intensity 1–30. Colours are hex values; custom-mode is true or false. Accepted edits rebuild the current practice attempt." ;
+    kpred:schema-predicate kpred:scene-width, kpred:scene-depth, kpred:gravity, kpred:light-intensity, kpred:wall-color, kpred:floor-color, kpred:sky-color, kpred:light-color, kpred:scene-mood, kpred:objective, kpred:treasure-pool, kpred:custom-mode, kpred:custom-balloon-count, kpred:custom-box-count, kpred:custom-rabbit-count, kpred:custom-bird-count, kpred:custom-bubble-count, kpred:custom-potion-count, kpred:custom-book-count, kpred:custom-lantern-count, kpred:custom-barrel-count, kpred:custom-plant-count, kpred:custom-chair-count, kpred:custom-rock-count, kpred:custom-flowers-count .
+
+ktype:GameObject rdf:type ktype:EntityType ; rdfs:label "Game object" ;
+    kpred:icon "octahedron" ; kpred:color "#79c6b6" ;
+    kpred:description "An addressable object in a playable room. Position is x y z, each between -10 and 10; scale is 0.3–2 and rotation-y is degrees between -180 and 180. The kind chooses a supported behavior; the entity model attachment chooses its appearance." ;
+    kpred:schema-predicate kpred:object-kind, kpred:position, kpred:object-scale, kpred:rotation-y .
