@@ -32,6 +32,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByRole('status').filter({ hasText: 'Settings saved' })).toBeVisible(); await page.reload();
     await expect(enable).toBeChecked(); await expect(page.getByLabel('SearXNG address')).toHaveValue('http://localhost:8888'); await expect(page.getByLabel('Evidence model')).toHaveValue('ollama'); await expect(page.getByRole('checkbox', { name: 'Also check the internet', exact: true })).not.toBeChecked();
     await page.screenshot({ path: testInfo.outputPath('settings.png'), fullPage: true }); await page.goto('/review?group=source');
+    await page.getByTestId('follow-show-all').click();
     // What the check found is an ordinary pending statement from its own source, in the queue — not a panel beside it.
     const found = page.getByTestId('source-cards').locator('.entity-card').filter({ hasText: 'Engineering reference (another space)' });
     await expect(found).toBeVisible({ timeout: 30000 }); await expect(found).toContainText('200');

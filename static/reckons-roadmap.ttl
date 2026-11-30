@@ -14488,3 +14488,5 @@ kb:release-0-2-9 kpred:progress "2026-11-26, CUT AND BUILT, NOT YET IN PRODUCTIO
 
 
 kb:option-review-space kpred:progress "2026-11-30: reconciled with current dev for 0.3.0 preparation. Append-only roadmap and codebase conflicts preserve both sides. Returning from an individual decision to all decisions now clears the restored card; the browser regression covers the return link. Focused unit checks pass (11 tests); full CI is pending on this revision." .
+
+kb:option-review-space kpred:progress "2026-11-30 CI failure: 14 browser checks still assumed the whole review list was the initial panel. They now explicitly choose Show the full review list before checking whole-queue lanes, source groups and accessibility; their assertions are retained. The dedicated follow-panel test checks the new default separately. Type/unit/build, visual and graph gates passed; the browser gate is being rerun." .
