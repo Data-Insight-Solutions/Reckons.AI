@@ -128,4 +128,7 @@ test('a generated option-review knowledge base: decisions are listed, options sh
   await expect(page).toHaveURL(/[?&]r=document/);
   await expect(page.getByTestId('proposal-option')).toHaveCount(2, { timeout: 15_000 }); // the Document decision has two
   await expect(page.getByTestId('proposal-option').first().getByTestId('option-image')).toBeVisible();
+  await page.getByRole('link', { name: 'all decisions', exact: true }).click();
+  await expect(page.getByTestId('open-decisions')).toBeVisible();
+  await expect(page.getByTestId('open-decision')).toHaveCount(2);
 });

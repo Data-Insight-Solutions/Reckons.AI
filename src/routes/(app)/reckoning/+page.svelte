@@ -127,6 +127,13 @@
   // Restore from the entity once your facts have loaded (the canvas action and a reload both arrive here).
   $effect(() => {
     const id = $page.url.searchParams.get('r');
+    if (!id && restoredFor !== null) {
+      restoredFor = null;
+      reckoningId = null;
+      written = null;
+      saveNote = null;
+      step = 'situation';
+    }
     if (!id || restoredFor === id || !loaded()) return;
     restoredFor = id;
     const found = readReckoning(statements(), id);
