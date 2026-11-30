@@ -32,7 +32,7 @@ is the remaining merge gate. Real-data COPY visuals on /kb and /interact had zer
 reported console items were blocked dev websocket and four ReadPixels warnings. Copy deleted.
 Initial script sweep was 50/59 clean (advisories and an initial terminology gate failure).
 Final typecheck: zero errors/warnings. Production build and build:verify pass (three existing
-ONNX file-size warnings). Alignment and all nine blocking script checks pass. Game PR pending.
+ONNX file-size warnings). Alignment and all nine blocking script checks pass. Game PR: #699, CI pending at this checkpoint.
 
 Dev server for this branch: 5193. Options integration server: 5194. Do not edit/sync/build during
 browser checks. Use Node 24.18.0 in PATH; shared node_modules must not be installed into.
