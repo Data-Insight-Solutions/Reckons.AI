@@ -594,3 +594,10 @@ kb:threejs-example-nodes rdf:type ktype:Feature ;
 kb:triple-check a ktype:Feature ; rdfs:label "Triple Check and research comparison views" ;
     kpred:has-status "in-progress" ;
     kpred:description "Feature branch implements optional continuous per-statement web and local-space evidence, reference taxonomy suggestions through Ollama, reactive conflict notices, focused repository comparison views and recoverable purpose organization. Not deployed. Live provider classification quality, evidence export and enterprise authorization remain outside the implemented local scope." .
+
+kb:spell-space-binding rdf:type ktype:Feature ;
+    rdfs:label "Spell Canvas space adapter" ; kpred:has-status "functional" ;
+    kpred:description "2026-11-30 branch implementation: observes accepted scene and spellbook statements in Dexie, including another tab's writes. Supported attributes feed the game; it does not interpret arbitrary predicates as code. Scene edits restart practice; achievement records persist. This is an example adapter, not the general F285 interactive-mode feature." ;
+    kpred:tested-by "tests/e2e/spell-space-binding.test.ts", "src/lib/game/spells/__tests__/scenes.test.ts", "src/lib/game/spells/__tests__/presets.test.ts" .
+
+kb:spell-space-binding kpred:progress "2026-11-30 local verification: five browser checks pass for graph object editing, persisted custom levels at 390px, pending/invalid recovery, live uploaded GLB replacement and spellbook settings across tabs. Game and workspace unit subset: 86 pass. Real browser-data COPY visual on /kb and /interact: zero page errors, blocked dev websocket and four ReadPixels warnings; copy deleted. This phase is functional locally; integration CI and dev deployment are still pending at this checkpoint. Physical devices and the general F285 mode remain unverified or unbuilt." .
