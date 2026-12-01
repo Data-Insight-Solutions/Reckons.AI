@@ -39,6 +39,10 @@ room-editor interaction. Software rendering starved startup, UI actions and simu
 The revised game tests retain real assets, physics and assertions with half-resolution
 framebuffers; three focused progression/manual/gaze regressions pass. The full rerun is pending.
 The deployed PR preview independently passed a live entity edit without navigation or page errors.
+The next CI revision also encountered newly published glob advisory GHSA-qxr8-q827-836c.
+Lock-only resolution in an isolated temporary directory updates glob/minimatch and one transitive
+patch. The audit gate passes with the existing dated SvelteKit exceptions (one high remains).
+Shared node_modules is unchanged; fresh-install CI is the validation of the new lockfile.
 
 Side task: `docs/context-rooting` in `../tripleNotes-context-rooting` develops the requested
 Context Rooting explanation and synthetic résumé demo. Original checkout deputy notes remain
