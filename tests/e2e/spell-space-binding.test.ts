@@ -44,7 +44,11 @@ test('main editor changes reach the live game and survive reopening', async ({ p
   await editor.getByRole('button', { name: /Game attributes/ }).click();
   await editor.getByLabel('object-kind', { exact: true }).fill('rabbit');
   await editor.getByLabel('object-kind', { exact: true }).press('Enter');
-  await expect(target).toHaveAttribute('aria-label', /^Select rabbit /);
+  // Saved first, so a failed save fails here with its own message; then the same 20s the label
+  // edit above allows for the cross-tab update. With the 5s default this failed twice on CI
+  // (2026-12-01) and passed on the third attempt: slow, not lost.
+  await expect(editor.locator('.schema-save-status')).toHaveText('Saved', { timeout: 20_000 });
+  await expect(target).toHaveAttribute('aria-label', /^Select rabbit /, { timeout: 20_000 });
   await expect(page.locator('canvas[data-runtime]')).toHaveCount(1);
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(navigation);
   await page.reload();

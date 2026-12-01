@@ -22,17 +22,45 @@ async function readySpell(page: Page, name: string) {
   await menu(page); await page.locator('.chips').getByRole('button', { name, exact: true }).click();
 }
 async function cast(page: Page, name: string) { await readySpell(page, name); await page.getByRole('button', { name: 'Cast', exact: true }).click(); }
-async function choose(page: Page, kind: string, index = 0) {
+async function choose(page: Page, kind: string, index = 0, optional = false) {
   // Native keyboard activation avoids mouse actionability waiting on rendered frames
   // while these timed lessons run. Separate tests exercise pointer and touch casting.
   await page.locator('.target-button').press('Enter');
-  await page.getByRole('button', { name: new RegExp(`^Select ${kind} `) }).nth(index).press('Enter');
+  const chooser = page.getByRole('dialog', { name: 'Choose an object', exact: true });
+  await expect(chooser).toBeVisible();
+  // The open chooser PAUSES the round and lists only objects still in play, so an unlisted
+  // object cannot arrive while it is open. Waiting for one hung this suite for four minutes per
+  // attempt on CI (2026-12-01): a balloon touched down between the test's last check and this
+  // call. An optional target that is gone closes the chooser; a required one fails within 15s.
+  const options = chooser.getByRole('button', { name: new RegExp(`^Select ${kind} `) });
+  if (optional && await options.count() <= index) { await close(page); return false; }
+  await options.nth(index).press('Enter', { timeout: 15_000 });
+  return true;
 }
-async function targetCast(page: Page, kind: string, spell: string, index = 0) {
+async function targetCast(page: Page, kind: string, spell: string, index = 0, optional = false) {
   await readySpell(page, spell);
   const manual = /manual/i.test(await page.locator('.round-info').textContent() ?? '');
-  await choose(page, kind, index);
+  if (!await choose(page, kind, index, optional)) return false;
   if (manual) await page.getByRole('button', { name: 'Cast', exact: true }).press('Enter');
+  return true;
+}
+/** One round of "Catch the falling sky": two balloons, Ascendio as they fall. */
+async function keepTwoAloft(page: Page): Promise<'won' | 'lost'> {
+  const result = page.getByLabel('Lesson result'), ending = page.getByRole('region', { name: 'Round ending', exact: true });
+  const over = async () => await result.isVisible() || await ending.isVisible();
+  await page.locator('.target-button').press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Choose an object', exact: true }).getByRole('button', { name: /^Select balloon / })).toHaveCount(2);
+  await page.getByRole('button', { name: 'Close panel', exact: true }).press('Enter');
+  // Use the lesson's elapsed time, not a delay added after every pair of UI interactions.
+  // Six timely waves still use the real physics and the lesson's twelve-cast budget.
+  for (let wave = 0; wave < 6 && !await over(); wave++) {
+    await expect.poll(async () => await over() ? 20
+      : Number((await page.locator('.score').textContent())?.replace('s', '')), { timeout: 15_000 }).toBeGreaterThanOrEqual(2 + wave * 3);
+    for (let i = 0; i < 2 && !await over(); i++) await targetCast(page, 'balloon', 'Ascendio', i, true);
+  }
+  await expect.poll(async () => await ending.isVisible() ? 'lost'
+    : (await page.locator('.round-info').textContent() ?? '').includes('Level 4') ? 'won' : 'running', { timeout: 25_000 }).not.toBe('running');
+  return await ending.isVisible() ? 'lost' : 'won';
 }
 async function enter(page: Page) { await page.getByRole('button', { name: 'Enter space', exact: true }).click({ timeout: 30_000 }); }
 async function lessons(page: Page) { await menu(page); await page.getByRole('dialog').getByRole('button', { name: 'Lessons & discoveries', exact: true }).click(); }
@@ -132,7 +160,8 @@ test('default easy entry, locked spells, settings import/export and saved tap pr
 });
 
 test('earned progression persists, unlocks level five, opens a real chest and a labelled route', async ({ page }) => {
-  test.setTimeout(240_000);
+  // Room for up to three rounds of the timed Ascendio lesson below, at software-GPU speed.
+  test.setTimeout(420_000);
   await page.goto('/interact'); await enter(page); await liftAll(page);
   await expectTimedFinish(page);
   await expect(page.locator('.round-info')).toContainText('Level 3', { timeout: 35_000 });
@@ -141,20 +170,16 @@ test('earned progression persists, unlocks level five, opens a real chest and a 
   await page.reload(); await lessons(page);
   await expect(page.getByRole('dialog')).toContainText('Earned: tap');
   await page.getByRole('button', { name: 'Play Catch the falling sky', exact: true }).click();
-  await page.locator('.target-button').press('Enter');
-  await expect(page.getByRole('button', { name: /^Select balloon / })).toHaveCount(2);
-  await page.getByRole('button', { name: 'Close panel', exact: true }).press('Enter');
-  // Use the lesson's elapsed time, not a delay added after every pair of UI interactions.
-  // Six timely waves still use the real physics and the lesson's twelve-cast budget.
-  for (let wave = 0; wave < 6; wave++) {
-    if (await page.getByLabel('Lesson result').isVisible()) break;
-    await expect.poll(async () => await page.getByLabel('Lesson result').isVisible() ? 20
-      : Number((await page.locator('.score').textContent())?.replace('s', '')), { timeout: 15_000 }).toBeGreaterThanOrEqual(2 + wave * 3);
-    for (let i = 0; i < 2; i++) {
-      if (await page.getByLabel('Lesson result').isVisible()) break;
-      await targetCast(page, 'balloon', 'Ascendio', i);
-    }
-    await expect(page.getByRole('region', { name: 'Round ending', exact: true })).not.toBeVisible();
+  // Scripted casts race real physics. On CI's software GPU a slow stretch can let a balloon touch
+  // down before the next Ascendio, and the game ends the round as lost, exactly as it would for a
+  // person. A person presses Try Again, so the test does too, at most three rounds, and records
+  // each loss in the report so a run that needed a retry says so instead of passing silently.
+  const ending = page.getByRole('region', { name: 'Round ending', exact: true });
+  for (let round = 1; await keepTwoAloft(page) === 'lost'; round++) {
+    const why = (await ending.textContent())?.replace(/\s+/g, ' ').trim();
+    test.info().annotations.push({ type: 'retried round', description: `Catch the falling sky, round ${round} lost: ${why}` });
+    expect(round, `Catch the falling sky lost three rounds in a row; last: ${why}`).toBeLessThan(3);
+    await ending.getByRole('button', { name: 'Try Again', exact: true }).click();
   }
   await expect(page.locator('.round-info')).toContainText('Level 4', { timeout: 25_000 });
   await lessons(page); await page.getByRole('button', { name: 'Play A difficult delivery', exact: true }).click();
