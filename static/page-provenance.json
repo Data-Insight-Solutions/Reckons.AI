@@ -572,8 +572,8 @@
       "path": "features/context-rooting",
       "entity": "urn:reckons:feature/ContextRooting",
       "graph": "docs-features.ttl",
-      "factHash": "db9864eb59213c98",
-      "factCount": 8,
+      "factHash": "c051b2bc6bf2c5c7",
+      "factCount": 7,
       "floor": "evidence",
       "pageHash": "7bd2fd49285ae168"
     },

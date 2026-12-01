@@ -687,7 +687,7 @@ feat:ContextRooting
     kpred:video "/video/demos/context-rooting.mp4" ;
     kpred:video-captions "/video/demos/context-rooting.vtt" ;
     kpred:video-poster "/video/demos/context-rooting.webp" ;
-    skos:exactMatch kb:context-rooting ;
+    kpred:relates-to kb:context-rooting ;
     skos:broader feat:AddMenu ;
     kpred:status-not-applicable "A way to use existing Add, Review and Reckoning capabilities; not a claim that a new model or automatic personalization system has shipped." ;
     skos:definition "A model can know how a resume usually reads. It cannot know which work you did, what you want next or which claims you can support from the request ‘generate my resume’. Context Rooting connects a task to those specifics: your sources, experience, goals and constraints. **Add gives an output its roots.** Start with something you already have; you do not need to describe your whole life." ;
