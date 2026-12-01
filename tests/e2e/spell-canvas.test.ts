@@ -1,8 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect as baseExpect, test, type Page } from '@playwright/test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { installSpellXR } from './fixtures/spell-xr';
 
 test.setTimeout(120_000);
+const expect = baseExpect.configure({ timeout: 15_000 });
+// CI renders PBR with a software GPU. Keep the real assets, physics, CSS viewport
+// and pointer coordinates, while reducing framebuffer work for interaction checks.
+// Pixel fidelity is inspected separately by the real-data visual pass.
+test.use({ deviceScaleFactor: 0.5 });
 const issues = new WeakMap<Page, string[]>();
 test.beforeEach(async ({ page, baseURL }) => {
   const found: string[] = []; issues.set(page, found);
@@ -29,7 +34,7 @@ async function targetCast(page: Page, kind: string, spell: string, index = 0) {
   await choose(page, kind, index);
   if (manual) await page.getByRole('button', { name: 'Cast', exact: true }).press('Enter');
 }
-async function enter(page: Page) { await page.getByRole('button', { name: 'Enter space', exact: true }).click(); }
+async function enter(page: Page) { await page.getByRole('button', { name: 'Enter space', exact: true }).click({ timeout: 30_000 }); }
 async function lessons(page: Page) { await menu(page); await page.getByRole('dialog').getByRole('button', { name: 'Lessons & discoveries', exact: true }).click(); }
 async function liftAll(page: Page) { for (let i = 0; i < 5; i++) await targetCast(page, 'balloon', 'Wingardium Leviosa', i); }
 async function expectTimedFinish(page: Page) {
@@ -300,7 +305,7 @@ test('custom objects and treasure selection authored in the graph survive reload
 
 test('the live 3D viewport fills desktop, portrait and landscape above the slim footer', async ({ page }) => {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
-    await page.setViewportSize(viewport); await page.goto('/interact'); await expect(page.getByRole('button', { name: 'Enter space', exact: true })).toBeVisible();
+    await page.setViewportSize(viewport); await page.goto('/interact'); await expect(page.getByRole('button', { name: 'Enter space', exact: true })).toBeVisible({ timeout: 30_000 });
     const canvas = page.locator('canvas[data-runtime]'); await expect(canvas).toHaveAttribute('data-scenery', 'live-3d'); await expect(canvas).toHaveAttribute('data-materials', '2k-pbr');
     const box = (await canvas.boundingBox())!, footer = (await page.locator('.spell-deck').boundingBox())!;
     expect(box.x).toBe(0); expect(box.y).toBe(0); expect(box.width).toBe(viewport.width); expect(Math.abs(box.height - footer.y)).toBeLessThan(1); expect(Math.abs(footer.y + footer.height - viewport.height)).toBeLessThan(1);
@@ -323,7 +328,7 @@ test('WebXR entry renders stereo, controller casting works, and session end rest
 });
 
 test('look controls and background dragging move the camera while targets retain their identities', async ({ page }) => {
-  await page.goto('/interact'); await expect(page.getByRole('button', { name: 'Look left', exact: true })).toBeVisible();
+  await page.goto('/interact'); await expect(page.getByRole('button', { name: 'Look left', exact: true })).toBeVisible({ timeout: 30_000 });
   const canvas = page.locator('canvas[data-runtime]');
   await page.getByRole('button', { name: 'Look left', exact: true }).click();
   await expect.poll(() => canvas.getAttribute('data-look-angle')).toMatch(/^-0\.3/);

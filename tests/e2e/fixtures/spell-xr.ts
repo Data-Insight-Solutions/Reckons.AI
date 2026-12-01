@@ -42,8 +42,9 @@ export async function installSpellXR(page: Page) {
     Object.defineProperty(navigator, 'xr', { value: xr, configurable: true });
     Object.defineProperty(window, 'XRWebGLBinding', { value: undefined, configurable: true });
     Object.defineProperty(window, 'XRWebGLLayer', { value: class {
-      framebuffer = null; framebufferWidth = 1024; framebufferHeight = 768; ignoreDepthValues = true;
-      getViewport(view: { eye: string }) { return { x: view.eye === 'left' ? 0 : 512, y: 0, width: 512, height: 768 }; }
+      // Same stereo aspect and poses, with a modest framebuffer for software CI.
+      framebuffer = null; framebufferWidth = 512; framebufferHeight = 384; ignoreDepthValues = true;
+      getViewport(view: { eye: string }) { return { x: view.eye === 'left' ? 0 : 256, y: 0, width: 256, height: 384 }; }
     }, configurable: true });
     (WebGL2RenderingContext.prototype as unknown as { makeXRCompatible(): Promise<void> }).makeXRCompatible = async () => {};
     Object.assign(window, { __spellXR: {

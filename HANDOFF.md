@@ -17,8 +17,8 @@ ready work into **dev**, after green CI. No staging/main promotion is authorized
   schema-predicate. Game attributes are edited on the selected graph entity. No new nav tab.
 - The level editor reference is LittleJS; Reckons.AI keeps its own graph as the authored data.
   Physical play does not silently write authored object positions.
-- Label/notification PR #695 has merged into dev. F312 option review #692 is reconciled with
-  current dev and in CI, including a fix for returning to all decisions. Plugin plan #631 has merged
+- Label/notification PR #695 has merged into dev. F312 option review #692 has merged after
+  green CI, including a fix for returning to all decisions. Plugin plan #631 has merged
   after green CI, retaining the move to 0.3.0 and its later Ollama-plugin plan.
 - F306 compare and F258 forecast baselines already exist in dev. Their parent statuses now
   reflect partial implementation. F285 general interactive mode remains planned, and F258's
@@ -32,7 +32,18 @@ is the remaining merge gate. Real-data COPY visuals on /kb and /interact had zer
 reported console items were blocked dev websocket and four ReadPixels warnings. Copy deleted.
 Initial script sweep was 50/59 clean (advisories and an initial terminology gate failure).
 Final typecheck: zero errors/warnings. Production build and build:verify pass (three existing
-ONNX file-size warnings). Alignment and all nine blocking script checks pass. Game PR: #699, CI pending at this checkpoint.
+ONNX file-size warnings). Alignment and all nine blocking script checks pass. Game PR: #699.
+CI at 8dc96c2b passed unit/build, visual, production smoke and other gates, but **E2E FAILED**:
+255 passed, 10 failed, 4 flaky, 9 skipped. Nine failures are game cases, one is an existing
+room-editor interaction. Software rendering starved startup, UI actions and simulation time.
+The revised game tests retain real assets, physics and assertions with half-resolution
+framebuffers; three focused progression/manual/gaze regressions pass. The full rerun is pending.
+The deployed PR preview independently passed a live entity edit without navigation or page errors.
+
+Side task: `docs/context-rooting` in `../tripleNotes-context-rooting` develops the requested
+Context Rooting explanation and synthetic résumé demo. Original checkout deputy notes remain
+untouched. They see older TTL: F314.1 exists on this branch. ThreeNative adapter placement belongs
+to F307.1 asset libraries per Matt; its package currently says UNLICENSED. No adapter is installed.
 
 Dev server for this branch: 5193. Options integration server: 5194. Do not edit/sync/build during
 browser checks. Use Node 24.18.0 in PATH; shared node_modules must not be installed into.
