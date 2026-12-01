@@ -787,6 +787,8 @@ code:mcp-server  rdf:type     ktype:Concept ;
                  kpred:tested-by "mcp-server/src/__tests__/page-markdown.test.ts" ;
                  kpred:tested-by "mcp-server/src/__tests__/entity-markdown.test.ts" ;
                  kpred:tested-by "mcp-server/src/__tests__/generate-page.test.ts" ;
+                 kpred:has-file "mcp-server/src/content-tools.ts" ;
+                 kpred:tested-by "mcp-server/src/__tests__/content-tools.test.ts" ;
                  kpred:tested-by "mcp-server/test/kb-reader.test.mjs" .
 
 code:workspace  rdf:type     ktype:Concept ;

@@ -5,6 +5,11 @@
  *   npx tsx scripts/content/cad/run.ts --spec part.json [--out DIR] [--blender]
  *   npx tsx scripts/content/cad/run.ts --check DIR      re-verify a finished part's receipt
  *
+ * --json prints exactly one machine-readable result line instead of the human lines, for a
+ * caller such as the cad_generate MCP tool: `{"ok":true,"outDir","receipt"}` on success,
+ * `{"ok":false,"stage","error"}` on failure — where stage is the stage that failed (spec,
+ * environment, build, blender or publish), so an error names its place in the chain.
+ *
  * build123d is an OPTIONAL local tool, like Blender: it lives in its own virtualenv outside this
  * repository (CAD_PYTHON, default $XDG_DATA_HOME/reckons/venvs/cad/bin/python) and nothing in the
  * app or CI depends on it. Output goes to $XDG_STATE_HOME/reckons/cad/<name>-<hash8>, outside the
@@ -18,7 +23,7 @@ import path from 'path';
 import { blenderBin, checkGlb, exportGlb, render, type Scene } from '../blender-render';
 import { specToBuild123d } from './generate';
 import { checkReceipt, fileRecord, type CadReceipt } from './receipt';
-import { assertValidSpec, specSha256, type PartSpec } from './spec';
+import { assertValidSpec, specSha256, validateSpec, type PartSpec } from './spec';
 
 export function cadPython(): string {
   return process.env.CAD_PYTHON ?? path.join(process.env.XDG_DATA_HOME ?? path.join(homedir(), '.local/share'), 'reckons/venvs/cad/bin/python');
@@ -125,6 +130,16 @@ export function publishPart(receipt: CadReceipt, outDir: string, destRoot: strin
 
 function main() {
   const arg = (k: string) => { const i = process.argv.indexOf(`--${k}`); return i >= 0 ? process.argv[i + 1] : undefined; };
+  const json = process.argv.includes('--json');
+  /** One result line — human, or the single JSON object a caller parses. Names the stage that
+   *  failed, per the --json contract. */
+  const fail = (stage: string, error: string, code = 1): never => {
+    if (json) console.log(JSON.stringify({ ok: false, stage, error }));
+    else console.error(`${stage}: ${error}`);
+    process.exit(code);
+  };
+  const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
   const checkDir = arg('check');
   if (checkDir) {
     const r = JSON.parse(readFileSync(path.join(checkDir, 'cad-receipt.json'), 'utf8')) as CadReceipt;
@@ -134,17 +149,32 @@ function main() {
     process.exit(problems.length ? 1 : 0);
   }
   const specFile = arg('spec');
-  if (!specFile) { console.error('usage: run.ts --spec part.json [--out DIR] [--blender] | --check DIR'); process.exit(2); }
-  const spec = JSON.parse(readFileSync(specFile, 'utf8')) as PartSpec;
-  if (!cadAvailable()) { console.error(`build123d is not available at ${cadPython()} (optional local tool; see kb:cad-creation).`); process.exit(2); }
-  let { receipt, outDir } = buildPart(spec, arg('out'));
-  console.log(`built ${spec.name}: bbox ${JSON.stringify(receipt.bboxMm)} volume ${receipt.volumeMm3.toFixed(1)} mm3 -> ${outDir}`);
+  if (!specFile) { console.error('usage: run.ts --spec part.json [--out DIR] [--blender] [--json] | --check DIR'); process.exit(2); }
+
+  let spec: PartSpec;
+  try { spec = JSON.parse(readFileSync(specFile, 'utf8')) as PartSpec; }
+  catch (e) { fail('spec', `cannot read the part spec JSON: ${errText(e)}`); }
+  const specProblems = validateSpec(spec);
+  if (specProblems.length) fail('spec', specProblems.join('; '));
+  if (!cadAvailable()) fail('environment', `build123d is not available at ${cadPython()} (optional local tool; see kb:cad-creation).`, 2);
+
+  let result: { receipt: CadReceipt; outDir: string };
+  try { result = buildPart(spec, arg('out')); }
+  catch (e) { fail('build', errText(e)); }
+  if (!json) console.log(`built ${spec.name}: bbox ${JSON.stringify(result.receipt.bboxMm)} volume ${result.receipt.volumeMm3.toFixed(1)} mm3 -> ${result.outDir}`);
+
+  let receipt = result.receipt;
   if (process.argv.includes('--blender')) {
-    receipt = showPart(receipt, outDir);
+    try { receipt = showPart(receipt, result.outDir); }
+    catch (e) { fail('blender', errText(e)); }
     const pub = arg('publish');
-    if (pub) console.log(`published to ${publishPart(receipt, outDir, pub)}`);
-    console.log(`shown: ${receipt.blender!.frames.length} frames, glb ${receipt.files.glb!.bytes} bytes, ${receipt.blender!.glb.vertices} vertices`);
+    if (pub) {
+      try { if (!json) console.log(`published to ${publishPart(receipt, result.outDir, pub)}`); }
+      catch (e) { fail('publish', errText(e)); }
+    }
+    if (!json) console.log(`shown: ${receipt.blender!.frames.length} frames, glb ${receipt.files.glb!.bytes} bytes, ${receipt.blender!.glb.vertices} vertices`);
   }
+  if (json) console.log(JSON.stringify({ ok: true, outDir: result.outDir, receipt }));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) main();

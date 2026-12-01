@@ -88,6 +88,8 @@ The KBs are symlinked from `static/*.ttl` files in this repo. When you complete 
 - `kb_job_list` — The local jobs that can be queued (`static/reckons-jobs.ttl` + schedules file): tier, purpose, last run, state. **Check here before running any long job (e2e, benchmark, research, batch analysis) inline.**
 - `kb_job_enqueue(name, args?)` — Queue one defined local job by name (never a command); returns the queue id. Works with no worker running; it waits until `npm run agent:watch` starts one.
 - `kb_job_status(id? | name?)` — queued / running / done / failed, exit code, last 40 log lines, and the full log path
+- `cad_generate(spec, out?, kb?)` — F299.4: build a part-spec entity (`p:part-kind` + `p:param-*`) into STEP/STL/GLB + a receipt via the F299 chain — build123d geometry, Blender render; origin "modelled from parameters"
+- `blender_render(glb, resolution?, azimuth_deg?, elevation_deg?, distance_factor?, out?)` — Render a GLB model headlessly to a verified PNG + `render-receipt.json`; the black-frame guard decides the image is an image; the receipt hashes the input and output
 
 ### Git analysis workflow
 
