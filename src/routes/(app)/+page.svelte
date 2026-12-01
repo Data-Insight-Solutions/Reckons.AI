@@ -70,7 +70,7 @@
   import { icon2dOverrides, setIcon2d, clearIcon2d } from '$lib/stores/icon2d-overrides.svelte';
   import { LEAP_PRED, LEAP_LABEL_PRED, getLeap, leapNodeKeys } from '$lib/rdf/kb-leap';
   import { findDichotomies } from '$lib/rdf/dichotomy';
-  import { findKbByStableId, switchToKb, createKb, registerStableId } from '$lib/storage/kb-registry';
+  import { findKbByStableId, switchToKb, createKb, registerStableId, getCurrentKbId, kbUrl } from '$lib/storage/kb-registry';
 
   // Predicates that are internal KB metadata — never shown as graph edges/nodes
   const GRAPH_EXCLUDED_PREDICATES = new Set([
@@ -270,7 +270,7 @@
     if (!typeDef?.schemaPredicates?.length) return null;
     const fields: { label: string; value: string }[] = [];
     for (const predIri of typeDef.schemaPredicates) {
-      const st = confirmedStatements().find(
+      const st = [...confirmedStatements()].sort((a, b) => b.updatedAt - a.updatedAt).find(
         s => s.s.kind === 'iri' && s.s.value === iri && s.p.value === predIri && s.o.kind === 'literal'
       );
       if (st) fields.push({ label: predIri.split('/').pop() ?? predIri, value: st.o.value });
@@ -319,6 +319,13 @@
 
   // ── Schema metadata fields (for selected entity) ──────────────────────────
   let showSchemaFields = $state(false);
+  let schemaSaves = $state(0), schemaSaveMessage = $state('');
+  async function saveSchemaField(entityIri: string, predicateIri: string, value: string) {
+    schemaSaves++; schemaSaveMessage = '';
+    try { await setSchemaField(entityIri, predicateIri, value); schemaSaveMessage = 'Saved'; }
+    catch (error) { schemaSaveMessage = `Could not save: ${error instanceof Error ? error.message : String(error)}`; }
+    finally { schemaSaves--; }
+  }
 
   const schemaFieldValues = $derived.by(() => {
     if (!selected || !nodeDetails?.typeDef?.schemaPredicates?.length) return new Map<string, string>();
@@ -337,16 +344,23 @@
   });
 
   async function setSchemaField(entityIri: string, predicateIri: string, value: string) {
-    const { v4: uuidv4 } = await import('uuid');
-    const existing = statements().find(
+    const existing = [...confirmedStatements()].sort((a, b) => b.updatedAt - a.updatedAt).find(
       s => s.s.kind === 'iri' && s.s.value === entityIri
         && s.p.value === predicateIri
         && s.o.kind === 'literal'
         && s.status !== 'rejected' && s.status !== 'superseded'
     );
-    if (existing) await setStatus(existing.id, 'rejected');
     const trimmed = value.trim();
+    if (existing) {
+      if (existing.o.value === trimmed) return;
+      // One write keeps live consumers from observing a missing required field between
+      // rejection and replacement. Pending proposals remain separate from authored edits.
+      if (trimmed) await updateStatement(existing.id, { o: { ...existing.o, value: trimmed }, status: 'refined' });
+      else await setStatus(existing.id, 'rejected');
+      return;
+    }
     if (!trimmed) return;
+    const { v4: uuidv4 } = await import('uuid');
     const now = Date.now();
     await addStatements([{
       id: uuidv4(),
@@ -365,7 +379,7 @@
   function predicateInputType(predicateIri: string): string {
     const slug = (predicateIri.split('/').pop() ?? predicateIri).toLowerCase();
     if (slug.includes('date') || slug.endsWith('-at') || slug.includes('born') || slug.includes('founded')) return 'date';
-    if (slug.includes('count') || slug.includes('-number') || slug.includes('age') || slug.includes('member')) return 'number';
+    if (slug.includes('count') || slug.includes('-number') || slug.split('-').includes('age') || slug.includes('member')) return 'number';
     if (slug.includes('email')) return 'email';
     return 'text';
   }
@@ -2436,6 +2450,9 @@
 {/if}
 
 {#snippet graphTools()}
+  {#if confirmedStatements().some(s => s.p.value === 'urn:reckons:leap' && s.o.value === '/interact')}
+    <div class="overlay-group"><a class="chip" href={kbUrl(getCurrentKbId(), '/interact')}>Enter interactive view</a></div>
+  {/if}
   <!-- FORCE -->
   <div class="overlay-group">
     <!-- "layout", not "view" (Matt, 2026-09-24: "I think view would be more of the Statements vs
@@ -3498,7 +3515,8 @@
               📁 choose .glb
               <input type="file" accept=".glb,.gltf" style="display:none"
                 onchange={async (e) => {
-                  const file = (e.currentTarget as HTMLInputElement).files?.[0];
+                  const input = e.currentTarget as HTMLInputElement;
+                  const file = input.files?.[0];
                   if (!file) return;
                   const dataUrl = await new Promise<string>((res) => {
                     const r = new FileReader();
@@ -3507,7 +3525,7 @@
                   });
                   icon3dDraft = dataUrl;
                   await saveEntityIcon3d();
-                  (e.currentTarget as HTMLInputElement).value = '';
+                  input.value = '';
                 }} />
             </label>
             <span class="icon3d-or mono">or</span>
@@ -3611,7 +3629,7 @@
           class="np-schema-toggle mono"
           onclick={() => (showSchemaFields = !showSchemaFields)}
         >
-          metadata {showSchemaFields ? '▲' : '▼'}
+          {info.typeDef.iri.startsWith('urn:kbase:type/Game') ? 'Game attributes' : 'metadata'} {showSchemaFields ? '▲' : '▼'}
           {#if schemaFieldValues.size > 0}
             <span class="schema-filled-badge">{schemaFieldValues.size}</span>
           {/if}
@@ -3631,11 +3649,12 @@
                   type={inputType}
                   value={currentVal}
                   placeholder="—"
-                  onblur={(e) => setSchemaField(entityIri, predIri, (e.target as HTMLInputElement).value)}
+                  onblur={(e) => saveSchemaField(entityIri, predIri, (e.target as HTMLInputElement).value)}
                   onkeydown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
                 />
               </div>
             {/each}
+            <p class="schema-save-status" role="status">{schemaSaves ? 'Saving…' : schemaSaveMessage}</p>
           </div>
         {/if}
       </div>
