@@ -165,8 +165,13 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npx svelte-kit sync
-      - name: Queue, RAM guard and GPU gate unit tests
-        run: npx vitest run scripts/agent/__tests__/platform-process.test.ts scripts/agent/__tests__/session-ram.test.ts scripts/agent/__tests__/session-gpu-platform.test.ts
+      - name: Queue, lock, RAM guard and GPU gate unit tests
+        run: npx vitest run scripts/agent/__tests__/platform-process.test.ts scripts/agent/__tests__/state-file-lock.test.ts scripts/agent/__tests__/session-ram.test.ts scripts/agent/__tests__/session-gpu-platform.test.ts
+      - name: MCP job tools and pending file (the same lock, from the MCP package)
+        working-directory: mcp-server
+        run: |
+          npm ci --ignore-scripts
+          npx vitest run src/__tests__/local-jobs.test.ts src/__tests__/pending-file.test.ts
       - name: Queue smoke (the worker runs two jobs, a job tree stops, memory is read)
         run: npx tsx scripts/agent/queue-smoke.ts
 
