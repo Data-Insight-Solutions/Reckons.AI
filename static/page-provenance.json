@@ -1,5 +1,5 @@
 {
-  "built": 216,
+  "built": 217,
   "pages": [
     {
       "path": "architecture/claude-md-minimal",
@@ -503,7 +503,7 @@
       "factHash": "55f776935b6b145b",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "0085e4258865a7a3"
+      "pageHash": "1831b246a2e0cae4"
     },
     {
       "path": "features/agent-setup",
@@ -521,7 +521,7 @@
       "factHash": "6f6558b79e598689",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "4e981e7d16d6dd15"
+      "pageHash": "8621c53b58b078a2"
     },
     {
       "path": "features/compare",
@@ -737,7 +737,7 @@
       "factHash": "1b7e729ec7434ee5",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "5a1f6d22624d7244"
+      "pageHash": "d89908d371a58e11"
     },
     {
       "path": "features/open-from-github",
@@ -827,7 +827,7 @@
       "factHash": "590d782e12de88d8",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "40f8fc0f6ab87b66"
+      "pageHash": "05788fb8cac09f29"
     },
     {
       "path": "features/review-row-lanes",
@@ -836,7 +836,7 @@
       "factHash": "af285a97577ad8fb",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "5cae50c03255810f"
+      "pageHash": "71fb8ad6f758a9e2"
     },
     {
       "path": "features/review-system",
@@ -863,7 +863,7 @@
       "factHash": "33d530c7b9161261",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "6725ac3cd2e508a4"
+      "pageHash": "df5270bee8c082d5"
     },
     {
       "path": "features/scan-real-objects",
@@ -929,6 +929,15 @@
       "pageHash": "a0c40c5e1c921bfe"
     },
     {
+      "path": "features/spell-canvas",
+      "entity": "urn:reckons:feature/SpellCanvas",
+      "graph": "docs-features.ttl",
+      "factHash": "9728462aec9a2edd",
+      "factCount": 4,
+      "floor": "evidence",
+      "pageHash": "5e95952723ef8f8e"
+    },
+    {
       "path": "features/splats",
       "entity": "urn:reckons:feature/Splats",
       "graph": "docs-features.ttl",
@@ -962,7 +971,7 @@
       "factHash": "5979162acdaddff2",
       "factCount": 4,
       "floor": "evidence",
-      "pageHash": "86e34707bed60e98"
+      "pageHash": "6f61b3b122d5f8f7"
     },
     {
       "path": "features/story-variety",
@@ -980,7 +989,7 @@
       "factHash": "cbb1c67122d6a9f6",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "3f1c5f2fa2e1944c"
+      "pageHash": "8f5174a1061a2ba6"
     },
     {
       "path": "features/threejs-examples",
@@ -989,7 +998,7 @@
       "factHash": "4f7c66244d33d12f",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "ac48f553f207ec71"
+      "pageHash": "c0997d7f80e6aebe"
     },
     {
       "path": "features/triple-check",
@@ -998,7 +1007,7 @@
       "factHash": "be3ef735790510fb",
       "factCount": 6,
       "floor": "evidence",
-      "pageHash": "58e5040261582b1e"
+      "pageHash": "8920ddeef4e96643"
     },
     {
       "path": "features/triple-check-local-search",
@@ -1007,7 +1016,7 @@
       "factHash": "05a704b1b2b1dbb9",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "41317ed637233b79"
+      "pageHash": "6fa85ef436985e07"
     },
     {
       "path": "features/ttl-export",
@@ -1016,7 +1025,7 @@
       "factHash": "6c90aecf25a1fd5a",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "d790966be3e76892"
+      "pageHash": "274d8b3a0b680a69"
     },
     {
       "path": "features/your-room",
@@ -1025,7 +1034,7 @@
       "factHash": "6c58358b0db864a8",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "66512f60a898efa1"
+      "pageHash": "fc0c2f5894a35cc2"
     },
     {
       "path": "guide/getting-started",
@@ -1268,7 +1277,7 @@
       "factHash": "009c37c94770182f",
       "factCount": 5,
       "floor": "evidence",
-      "pageHash": "ec9e33f78c2c081f"
+      "pageHash": "3b552ed90c798cf1"
     },
     {
       "path": "project/where-it-is-going",
