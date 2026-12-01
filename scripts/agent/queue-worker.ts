@@ -54,6 +54,7 @@ import { jobResultPath, resultsDir, takeJobResult, addJobs, chainBlocked, chainS
 import { readCircuitCache } from './job-state.js';
 import { readGpuVerdict } from './session-gpu.js';
 import { chooseRoute, fetchModelSizes, fetchResidentModels, readRoutingTable, recordRouteAttempt, type RouteChoice } from './model-routing.js';
+import { stopTree, treeSpawnOptions } from './lib/platform-process.js';
 import { loadRamLimits, ramStartVerdict, ramWatchVerdict, readOllamaResidency, readRamSample, unloadOllamaModels, type RamLimits } from './session-ram.js';
 import { backlogHolds, DEFAULT_HOLD_UNREVIEWED, doneSuccesses, dueAll, heldSchedules, loadRecurring, mergeSuccesses, selectDue } from './session-schedule.js';
 import { loadDeviceConfig } from './device-config.js';
@@ -82,7 +83,8 @@ const gitHead = (cwd: string): string => {
 
 /** The running job's process group (its pid), so a stop or the worker's own exit reaches every process of the job. */
 let activeGroup: number | undefined;
-const killGroup = (pid: number, sig: NodeJS.Signals): void => { try { process.kill(-pid, sig); } catch { /* already gone */ } };
+// F318.1: a process group on Linux and macOS, taskkill /T on Windows (always forceful there).
+const killGroup = (pid: number, sig: NodeJS.Signals): void => stopTree(pid, sig === 'SIGKILL');
 
 /** How often the RAM guard samples a running job. A spill fills about 0.45 GB/s (session-ram.ts). */
 const RAM_WATCH_MS = 3000;
@@ -113,7 +115,7 @@ function runJob(job: QueueJob, limits: RamLimits, model?: string): Promise<RunRe
       cwd: job.cwd, stdio: 'inherit', env: { ...process.env, OLLAMA_BASE_URL: needsOllama(job) ? OLLAMA : '', ...(model ? { RECKONS_LOCAL_MODEL: model } : {}), RECKONS_JOB_RESULT: jobResultPath(job.id),
         // Pin the job to its physical GPU (gen-bench.ts's pin pattern; job-watch passes env through to the
         // real command, so both CUDA and the ggml/Vulkan path see it).
-        ...(job.gpuIndex !== undefined ? { CUDA_VISIBLE_DEVICES: String(job.gpuIndex), GGML_VK_VISIBLE_DEVICES: String(job.gpuIndex) } : {}) }, detached: true,
+        ...(job.gpuIndex !== undefined ? { CUDA_VISIBLE_DEVICES: String(job.gpuIndex), GGML_VK_VISIBLE_DEVICES: String(job.gpuIndex) } : {}) }, ...treeSpawnOptions(),
     });
     activeGroup = child.pid;
     let guard: string | undefined;
@@ -181,7 +183,7 @@ async function main(): Promise<void> {
   const bye = () => {
     stop = true;
     // The job runs in its own process group (runJob), so a Ctrl-C to the worker no longer reaches it; stop it here.
-    if (activeGroup !== undefined) killGroup(activeGroup, 'SIGTERM');
+    if (activeGroup !== undefined) killGroup(activeGroup, 'SIGTERM'); // forceful on Windows (stopTree)
     if (genTimer) clearInterval(genTimer);
     generation?.close();
     try { writeWorker({ state: 'empty' }); } catch { /* best effort */ }

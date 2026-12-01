@@ -123,14 +123,16 @@ const smi = (args: string[]): Promise<string | null> =>
  * Jobs still run one at a time. Everywhere else a missing nvidia-smi still fails closed. Pure.
  */
 export function missingTelemetryVerdict(platform: NodeJS.Platform): GpuVerdict {
-  return platform === 'darwin' ? { ok: true } : gpuVerdict(null, null);
+  // macOS never has nvidia-smi; on Windows it is absent without an NVIDIA driver (AMD, Intel). Both start
+  // one GPU job at a time, limited by the RAM guard (F318.2/F318.3). Linux without it stays closed.
+  return platform === 'darwin' || platform === 'win32' ? { ok: true } : gpuVerdict(null, null);
 }
 
 /** Reads nvidia-smi (execFile, no shell) and decides. `pinIndex` judges only that GPU (see gpuVerdict). Never throws. */
 export async function readGpuVerdict(limits: GpuLimits = loadGpuLimits(), platform: NodeJS.Platform = process.platform, pinIndex?: number): Promise<GpuVerdict> {
   const g = await smi(GPU_QUERY);
   const gpus = g === null ? null : parseGpus(g);
-  if (!gpus) return platform === 'darwin' ? missingTelemetryVerdict(platform) : gpuVerdict(null, null, limits, pinIndex);
+  if (!gpus) return platform === 'darwin' || platform === 'win32' ? missingTelemetryVerdict(platform) : gpuVerdict(null, null, limits, pinIndex);
   const a = await smi(APPS_QUERY);
   return gpuVerdict(gpus, a === null ? null : parseApps(a), limits, pinIndex);
 }

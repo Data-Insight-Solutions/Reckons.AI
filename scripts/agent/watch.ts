@@ -40,6 +40,7 @@ import { mainCheckoutRoot } from '../offline/lib/main-workspace.js';
 import { START_COMMAND, queueSegment, readDone, readQueueView, type QueueView } from './session-queue.js';
 import { doneSuccesses, dueAll, dueLabel, loadRecurring, mergeSuccesses, type Due } from './session-schedule.js';
 import { ago, eventLogPath, foldRuns, parseGinLine, readEvents, type OllamaRequest, type RunView } from './local-activity.js';
+import { stopTree } from './lib/platform-process.js';
 
 const OLLAMA = (process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434').replace(/\/+$/, '');
 
@@ -144,7 +145,7 @@ function cachedRequests(): OllamaRequest[] | null {
   const stale = !cache || Date.now() - statSync(path).mtimeMs > CACHE_MAX_AGE_MS;
   if (stale) {
     try {
-      spawn(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), '--refresh-cache'], { detached: true, stdio: 'ignore' }).unref();
+      spawn(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), '--refresh-cache'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
     } catch {
       /* the next redraw tries again */
     }
@@ -499,7 +500,8 @@ function startWorker(): void {
     });
   };
   spawnOne();
-  const stop = () => { stopping = true; if (worker && worker.exitCode === null) worker.kill('SIGTERM'); };
+  // F318.1: on Windows a signal to the worker cannot run its cleanup, so its whole tree (worker and job) is stopped.
+  const stop = () => { stopping = true; if (worker && worker.exitCode === null) { if (process.platform === 'win32' && worker.pid) stopTree(worker.pid, true); else worker.kill('SIGTERM'); } };
   process.on('exit', stop);
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(sig, () => { stop(); process.exit(0); });
 }

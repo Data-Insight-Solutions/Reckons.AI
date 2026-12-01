@@ -18,6 +18,7 @@ import { measurementsToValues, type RawMeasurements } from './device-capabilitie
 import { buildMeasuredSpaceText } from './device-space-build.js';
 import { deviceMeasuredPath, deviceStableId } from './device-space-paths.js';
 import { writeAtomic } from './queue-to-space.js';
+import { readMemInfo } from './session-ram.js';
 
 const run = (cmd: string, args: string[]): string | undefined => {
   try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 8000 }); } catch { return undefined; }
@@ -64,7 +65,8 @@ function probeTools(): Record<string, boolean> {
 
 async function measure(): Promise<RawMeasurements> {
   const raw: RawMeasurements = { measuredAt: new Date().toISOString(), ramTotalBytes: os.totalmem(), tools: probeTools() };
-  try { raw.ramAvailableBytes = parseMemAvailable((await import('node:fs')).readFileSync('/proc/meminfo', 'utf8')); } catch { /* not Linux */ }
+  try { raw.ramAvailableBytes = parseMemAvailable((await import('node:fs')).readFileSync('/proc/meminfo', 'utf8')); }
+  catch { const m = readMemInfo(); if (m) raw.ramAvailableBytes = Math.round(m.availMiB * 1024 * 1024); } // macOS, Windows (F318.2)
   const gpu = run('nvidia-smi', ['--query-gpu=memory.total', '--format=csv,noheader,nounits']);
   if (gpu !== undefined) raw.gpuMemoryMiB = parseGpuMemory(gpu);
   else if (raw.tools?.['nvidia-smi'] === false) raw.gpuMemoryMiB = []; // no driver tool: the device reports no GPU

@@ -147,6 +147,29 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  queue-platforms:
+    # F318.1/F318.2: the local job queue on each system it claims to support. The unit tests reach the
+    # Windows branches by injecting the platform; this runs them, and the end-to-end smoke, on the real
+    # system. --ignore-scripts skips native model downloads (onnxruntime, tesseract) the queue never uses.
+    name: Local job queue (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx svelte-kit sync
+      - name: Queue, RAM guard and GPU gate unit tests
+        run: npx vitest run scripts/agent/__tests__/platform-process.test.ts scripts/agent/__tests__/session-ram.test.ts scripts/agent/__tests__/session-gpu-platform.test.ts
+      - name: Queue smoke (the worker runs two jobs, a job tree stops, memory is read)
+        run: npx tsx scripts/agent/queue-smoke.ts
+
   visual:
     # 28 visual test files existed, were maintained, and were executed by NOTHING. They are wired
     # in now that the suite is deterministic: three harness faults were fixed first — a selector

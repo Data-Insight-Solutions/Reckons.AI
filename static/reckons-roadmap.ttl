@@ -14844,7 +14844,7 @@ kb:spell-canvas kpred:decided "MATT, 2026-12-01 (chat): 'Would attribution help?
 kb:cross-platform-queue rdf:type ktype:Feature ;
     rdfs:label "F318 — the local job queue and generation on Windows and macOS, not only Linux" ;
     kpred:feature-id "F318" ;
-    kpred:has-status "planned" ; kpred:priority "high" ;
+    kpred:has-status "in-progress" ; kpred:priority "high" ;
     kpred:relates-to kb:shelly-job-queue, kb:local-jobs-mcp, kb:queue-ram-guard, kb:gen-setup-by-os, kb:trust-worker-outlives-session ;
     kpred:decided "MATT, 2026-12-01 (chat): 'I think next priority is the Windows and MacOS support for local job queue and generation features.'" ;
     kpred:decided "MATT, 2026-12-01 (AskUserQuestion): 'Native queue, WSL2 generation' — chosen over WSL2 for everything first and over fully native Windows. The queue worker, scheduler, watcher and MCP job tools run natively on Windows; generation tools stay in WSL2 on Windows for now." ;
@@ -14857,20 +14857,26 @@ kb:cross-platform-queue rdf:type ktype:Feature ;
 
 kb:queue-native-core rdf:type ktype:Phase ;
     rdfs:label "F318.1 — the queue core runs natively on Linux, macOS and Windows" ;
-    kpred:feature-id "F318.1" ; kpred:part-of kb:cross-platform-queue ; kpred:has-status "planned" ; kpred:order 1 ;
+    kpred:feature-id "F318.1" ; kpred:part-of kb:cross-platform-queue ; kpred:has-status "in-progress" ; kpred:order 1 ;
+    kpred:has-file "scripts/agent/lib/platform-process.ts", "scripts/agent/queue-smoke.ts" ;
+    kpred:tested-by "scripts/agent/__tests__/platform-process.test.ts" ;
+    kpred:progress "2026-12-01 (Opus): built. scripts/agent/lib/platform-process.ts resolves npm, npx and tsx shims to node on Windows, stops a job tree with a process group on POSIX and taskkill /T /F on Windows (no console windows), and runs scheduled and task-runner commands without bash on Windows by parsing them: leading NAME=value and ${NAME:-default} are supported, and pipes, &&, redirection, globs and $(...) are refused with the reason. All 123 defined commands parse (83 jobs, 40 schedules), so none is refused today. Wired into queue-worker.ts, job-watch.ts, watch.ts, schedule.ts and runner.ts; Linux and macOS behave as before. scripts/agent/queue-smoke.ts runs the real queue and worker against a temporary state folder: on Linux on 2026-12-01 all four steps passed (two jobs through the worker, a parent and child stopped, a NAME=value command, memory read), and the 48 agent test files (542 tests) pass. A CI job (queue-platforms) runs the unit tests and the smoke on ubuntu, macos and windows runners; its first results are the macOS and Windows evidence, and Matt's Windows laptop is still to run it." ;
     kpred:description "Starting a job resolves Windows command shims (npm, npx, tsx) to Node and their scripts instead of spawning a name Windows cannot run; stopping a job stops its whole process tree on every system (a process group on Linux and macOS, taskkill /T on Windows) without opening console windows; scheduled and task-runner commands run without /bin/bash on Windows, and a command that needs bash syntax is refused there with that reason rather than run wrongly." ;
     kpred:done-test "A CI job on ubuntu-latest, macos-latest and windows-latest runs the queue, job-watch and worker unit tests, and a smoke that starts a real job, stops it and finds no process of its tree left; then the same smoke on Matt's Windows laptop." .
 
 kb:queue-memory-every-os rdf:type ktype:Phase ;
     rdfs:label "F318.2 — the RAM guard measures memory on every system instead of passing when it cannot" ;
-    kpred:feature-id "F318.2" ; kpred:part-of kb:cross-platform-queue ; kpred:has-status "planned" ; kpred:order 2 ;
+    kpred:feature-id "F318.2" ; kpred:part-of kb:cross-platform-queue ; kpred:has-status "in-progress" ; kpred:order 2 ;
+    kpred:tested-by "scripts/agent/__tests__/session-ram.test.ts" ;
+    kpred:progress "2026-12-01 (Opus): built. readMemInfo in scripts/agent/session-ram.ts reads /proc/meminfo on Linux, vm_stat on macOS (free + inactive + speculative pages) and os.freemem() on Windows; measure-device.ts uses it where /proc/meminfo is absent. ramStartVerdict now HOLDS a GPU job when memory cannot be read, naming the platform, where it used to pass. Unit tests cover each parser and the hold; a test reads real memory on whatever runs it, so the CI runners measure all three systems. SPILL still needs Ollama's Linux cgroup and stays blind elsewhere, as its comment says." ;
     kpred:relates-to kb:queue-ram-guard ;
     kpred:description "Available memory from /proc/meminfo on Linux, from vm_stat on macOS (free, inactive and speculative pages, because the plain free count leaves out reclaimable cache) and from the operating system's own figure on Windows. Where no reading is possible the guard holds a model job and says why." ;
     kpred:done-test "Unit tests parse fixture readings for each system; on the three CI runners the guard reports a non-zero available figure; with readings removed, a model job is held with a named reason." .
 
 kb:gpu-gate-without-nvidia rdf:type ktype:Phase ;
     rdfs:label "F318.3 — the GPU gate on machines without NVIDIA: AMD, Intel and Apple" ;
-    kpred:feature-id "F318.3" ; kpred:part-of kb:cross-platform-queue ; kpred:has-status "planned" ; kpred:order 3 ;
+    kpred:feature-id "F318.3" ; kpred:part-of kb:cross-platform-queue ; kpred:has-status "in-progress" ; kpred:order 3 ;
+    kpred:progress "2026-12-01 (Opus): the Windows half is built with F318.1 because the native queue needs it: without nvidia-smi a Windows PC now starts one GPU job at a time behind the RAM guard (missingTelemetryVerdict, session-gpu-platform.test.ts), as a Mac already did. Not built: rocm-smi for AMD on Linux or in WSL2, and showing with the job what the gate could not measure. Not run on the AMD PC." ;
     kpred:description "On Windows, nvidia-smi is used when an NVIDIA driver provides it; without it the gate behaves as on macOS (one GPU job at a time, with the RAM guard of F318.2 as the limit) instead of holding every job forever. An AMD card on Linux or in WSL2 is read with rocm-smi where present. Whatever the gate could not measure is shown with the job." ;
     kpred:done-test "Unit tests for each verdict; a real run on the AMD Windows PC (Matt's brother-in-law) recording what the gate reported." .
 
