@@ -43,6 +43,11 @@ The next CI revision also encountered newly published glob advisory GHSA-qxr8-q8
 Lock-only resolution in an isolated temporary directory updates glob/minimatch and one transitive
 patch. The audit gate passes with the existing dated SvelteKit exceptions (one high remains).
 Shared node_modules is unchanged; fresh-install CI is the validation of the new lockfile.
+On **2026-12-01**, CI at 3679ffdc passed all gates except E2E (267 passed, one failed,
+three flaky, nine skipped). The optional lesson regression reproduced locally: a progress
+snapshot compared the selected lesson with the previous engine signature and rebuilt as practice.
+The signature now tracks authored curriculum definitions instead of the selection cursor.
+The unchanged regression fails before the fix and passes afterward (24.6 seconds). Final CI pending.
 
 Side task: `docs/context-rooting` in `../tripleNotes-context-rooting` develops the requested
 Context Rooting explanation and synthetic résumé demo. Original checkout deputy notes remain

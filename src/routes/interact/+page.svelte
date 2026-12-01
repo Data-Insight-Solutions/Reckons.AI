@@ -129,7 +129,9 @@
           refreshing = (async () => {
             while (!cancelled) {
               const next = latestScenes[sceneName] ?? scene;
-              const signature = JSON.stringify([next, treasures, lesson]);
+              // Selecting a lesson is play state. Only authored definitions invalidate
+              // the engine; saving an earned achievement must not turn a win into practice.
+              const signature = JSON.stringify([next, treasures, curriculum]);
               if (signature === applied) break;
               const edited = !!applied;
               ready = false;
