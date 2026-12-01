@@ -29,6 +29,8 @@
   import OptionDecision from '$lib/components/OptionDecision.svelte';
   import { readStoredProposal } from '$lib/rdf/reckoning-accept';
   import { ACTION_STATUS } from '$lib/rdf/proposal';
+  import { decisionNav, storedDecisions, writtenOptions } from '$lib/rdf/reckoning-written';
+  import { icon2dOverrides } from '$lib/stores/icon2d-overrides.svelte';
   import { parseProposalReply, PROPOSAL_SYSTEM_PROMPT, PROPOSAL_PURPOSE } from '$lib/rdf/reckoning-proposal';
 
   type Step = 'situation' | 'target' | 'confirm' | 'proposal' | 'done' | 'technical';
@@ -45,7 +47,7 @@
   let reckoningId = $state<string | null>(null);
   let search = $state('');
   let saveNote = $state<string | null>(null);
-  let restored = false;
+  let restoredFor: string | null = null;
 
   // F223.12.2: the target is a question to answer, an asset to make, or free text. Kept on the same entity.
   type TargetKind = 'question' | 'asset' | 'text';
@@ -125,8 +127,15 @@
   // Restore from the entity once your facts have loaded (the canvas action and a reload both arrive here).
   $effect(() => {
     const id = $page.url.searchParams.get('r');
-    if (restored || !id || !loaded()) return;
-    restored = true;
+    if (!id && restoredFor !== null) {
+      restoredFor = null;
+      reckoningId = null;
+      written = null;
+      saveNote = null;
+      step = 'situation';
+    }
+    if (!id || restoredFor === id || !loaded()) return;
+    restoredFor = id;
     const found = readReckoning(statements(), id);
     if (!found) { saveNote = 'That Reckoning was not found.'; return; }
     reckoningId = id;
@@ -137,12 +146,31 @@
     targetAssetType = found.target.assetType;
     targetKind = found.target.statementId ? 'question' : found.target.assetType ? 'asset' : 'text';
     if (found.target.statementId || found.target.assetType || found.target.note) step = 'target';
+    // F312: a Reckoning that already holds a proposal (written by a generator or an earlier session) shows it.
+    const options = writtenOptions(statements(), id, icon2dOverrides());
+    if (options.length > 0) {
+      written = { options, blocked: [], warnings: [], rows: 0 };
+      step = 'done';
+    }
     const missing = found.statementIds.length - chosen.length;
     if (missing > 0) saveNote = `${missing} chosen statement${missing === 1 ? ' is' : 's are'} no longer here.`;
   });
   // Accepting an option may queue jobs: find the local runner while this page is open.
   onMount(() => useGenerationJobs());
   let proposal = $state('');
+  /** F312: the decisions of this knowledge base that already hold a proposal, offered before a new Reckoning is started. */
+  const openDecisions = $derived(storedDecisions(statements()));
+  /**
+   * F312: move between decisions in ONE tab (Matt, 2026-11-26: "could not navigate between them. So, I right click
+   * open in new tab all of the different proposals ... my Ubuntu went OOM"). Settled = accepted (active) or completed.
+   */
+  const isSettled = (status: string) => status === ACTION_STATUS.active || status === ACTION_STATUS.completed;
+  const nav = $derived(reckoningId ? decisionNav(openDecisions, reckoningId, isSettled) : null);
+  const openDecision = (id: string | null) => { if (id) goto(`?r=${encodeURIComponent(id)}`); };
+  // Once this decision is settled, the way on is lit: one click to the next undecided decision.
+  const settledHere = $derived(!!(reckoningId && openDecisions.find((x) => x.id === reckoningId && isSettled(x.status))));
+  /** F312: each option's picture (its candidate entity's icon), read live so it appears once its icons have loaded. */
+  const optionImages = $derived(reckoningId ? new Map(writtenOptions(statements(), reckoningId, icon2dOverrides()).map((o) => [o.id, o.image])) : new Map<string, string>());
   /** The proposal's own state, read from its stored rows so it stays right after a reload and after each decision. */
   const proposalLine = $derived.by(() => {
     const stored = reckoningId ? readStoredProposal(statements(), reckoningId) : null;
@@ -152,7 +180,7 @@
     return `${n} options are now in your data as proposals. Nothing is confirmed and no job has been queued.`;
   });
   /** F223.12.3: what the structured proposal wrote into the knowledge base, kept so the card can point at it. */
-  type WrittenOption = { id: string; label: string; rationale: string; recommended: boolean; statements: number; jobs: number; missing: number; cites: string[] };
+  type WrittenOption = { id: string; image?: string; label: string; rationale: string; recommended: boolean; statements: number; jobs: number; missing: number; cites: string[] };
   let written = $state<{ options: WrittenOption[]; blocked: string[]; warnings: string[]; rows: number } | null>(null);
   /** Filled when the structured path was not usable and the prose below is the fallback. */
   let proseReason = $state<string | null>(null);
@@ -499,6 +527,23 @@ Do NOT include <kb-actions> blocks.`;
     {/each}
   </div>
 
+  {#if step === 'situation' && !reckoningId && openDecisions.length > 0}
+    <section class="card" data-testid="open-decisions">
+      <div class="stp-header">
+        <span class="stp-num mono">?</span>
+        <div>
+          <h3>Decisions waiting here</h3>
+          <p class="stp-desc">Each one already holds options. Open one to look at them and accept one.</p>
+        </div>
+      </div>
+      <ul class="pick-list">
+        {#each openDecisions as d (d.id)}
+          <li><a data-testid="open-decision" href={`?r=${encodeURIComponent(d.id)}`}>{d.label}</a> <span class="mono">{d.status.replace(/^.*\//, '')}</span></li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
   {#if step === 'situation' || step === 'target' || step === 'confirm'}
     <section class="card">
       <div class="stp-header">
@@ -665,6 +710,16 @@ Do NOT include <kb-actions> blocks.`;
   {/if}
 
   {#if step === 'done' && written}
+    {#if nav}
+      <nav class="decision-nav" aria-label="Decisions" data-testid="decision-nav">
+        <button class="dn-btn" onclick={() => openDecision(nav.prev)} disabled={!nav.prev} aria-label="Previous decision">← Previous</button>
+        <span class="dn-pos mono" data-testid="decision-position">Decision {nav.index + 1} of {nav.total} · {nav.undecided} undecided</span>
+        <button class="dn-btn" onclick={() => openDecision(nav.next)} disabled={!nav.next} aria-label="Next decision">Next →</button>
+        <button class="dn-btn primary" class:lit={settledHere} onclick={() => openDecision(nav.nextUndecided)} disabled={!nav.nextUndecided} data-testid="next-undecided">Next undecided →</button>
+        <a class="dn-all mono" href="/reckoning">all decisions</a>
+      </nav>
+      {#if settledHere && nav.nextUndecided}<p class="dn-note" role="status">Decided. {nav.undecided} left: <button class="dn-link" onclick={() => openDecision(nav.nextUndecided)}>go to the next one →</button></p>{/if}
+    {/if}
     <section class="card proposal-card" data-testid="proposal-written" transition:fade={{ duration: 200 }}>
       <div class="stp-header">
         <span class="stp-num ok mono">✓</span>
@@ -676,6 +731,7 @@ Do NOT include <kb-actions> blocks.`;
       <div class="proposal-body">
         {#each written.options as o (o.id)}
           <div class="proposal-option" data-testid="proposal-option">
+            {#if optionImages.get(o.id)}<img class="option-image" data-testid="option-image" src={optionImages.get(o.id)} alt={o.label} />{/if}
             <p class="proposal-section">{o.label}{o.recommended ? ' (recommended)' : ''}</p>
             <p class="proposal-text">{o.rationale}</p>
             <p class="proposal-detail mono">{o.statements} proposed statement{o.statements === 1 ? '' : 's'} · {o.jobs} proposed job{o.jobs === 1 ? '' : 's'} · {o.missing} missing input{o.missing === 1 ? '' : 's'}</p>
@@ -841,6 +897,7 @@ Do NOT include <kb-actions> blocks.`;
     align-items: center;
     gap: 0.6rem;
   }
+ .option-image { display: block; width: 8rem; max-width: 100%; height: auto; border: 1px solid var(--border); background: var(--surface); margin-bottom: 0.4rem; }
   .empty-icon { font-size: 2.5rem; }
   .empty-kb p { margin: 0; font-size: 0.9rem; }
   .btn-ingest {
@@ -1049,4 +1106,16 @@ Do NOT include <kb-actions> blocks.`;
     transition: opacity 0.15s;
   }
   .btn-send:disabled { opacity: 0.4; cursor: default; }
+  .decision-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; padding: 0.6rem 0.75rem;
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--rad-md, 10px); position: sticky; top: 0.5rem; z-index: 5; }
+  .dn-pos { flex: 1; text-align: center; font-size: 0.8rem; color: var(--ink-2); min-width: 12rem; }
+  .dn-btn { min-height: 40px; padding: 0.35rem 0.85rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .dn-btn.primary { border-color: var(--accent); color: var(--accent); }
+  .dn-btn:disabled { opacity: 0.4; cursor: default; }
+  .dn-all { font-size: 0.75rem; color: var(--muted); }
+  .dn-note { margin: -0.25rem 0 0.75rem; color: var(--accent); font-size: 0.85rem; }
+  .dn-link { background: none; border: none; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+  .dn-btn.primary.lit { background: var(--accent); color: #fff; box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); animation: dn-pulse 1.6s ease-in-out infinite; }
+  @keyframes dn-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 0%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { .dn-btn.primary.lit { animation: none; } }
 </style>
