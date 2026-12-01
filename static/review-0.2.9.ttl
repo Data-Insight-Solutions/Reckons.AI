@@ -293,7 +293,7 @@ rev:gap-f58-9-19 rdf:type ktype:Concept ;
 
 rev:gap-f299 rdf:type ktype:Concept ;
     rdfs:label "F299 F299 — CAD creation: exact parametric parts from a spec in the graph (build123d, then Blender), in the Generated assets example" ;
-    rdfs:comment "Status in the roadmap: scaffolded. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists scripts/content/cad/__tests__/cad.test.ts)." .
+    rdfs:comment "Status in the roadmap: scaffolded. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists scripts/content/cad/__tests__/cad.test.ts, mcp-server/src/__tests__/content-tools.test.ts)." .
 
 rev:gap-f74-14 rdf:type ktype:Concept ;
     rdfs:label "F74.14 F74.14 — one channel between a local job and a space: the workspace folder, one writer per file" ;

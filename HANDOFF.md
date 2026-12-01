@@ -3,7 +3,35 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
-## 2026-11-30 — CURRENT: 0.3.0 integration and graph-authored game levels
+## 2026-12-01 — CURRENT: the game is on dev; 0.3.0 is planned, not built
+
+**Landed on dev today:** #699 (F314 Spell Canvas + F314.1 levels edited in the space graph), merged
+2026-12-01 17:12 UTC after green CI. Its E2E gate first failed on two game tests and was fixed in the
+tests, not the game: a round lost while the object chooser is open stays hidden and paused, so the
+test waited forever for a balloon that had touched down (choose() is now bounded, and a lost round
+is replayed with Try Again, at most three times, each loss annotated). One unrelated flake in that
+green run: `site-story-full.test.ts:95` (the ring step's jump).
+
+**This branch, `integration/2026-12-01` (worktree `../tripleNotes-int1201`), PR to dev:** F299.4
+cad_generate / blender_render MCP tools; Matt's recorded F298/F311/F313/F299.5 decisions; a dated
+F223.12 line; Matt's 2026-12-01 Context Rooting / Packages / Framing ideas (Framing = F213 plus new
+phase F213.1, the sidecar space; an F317 draft duplicated F213 and was withdrawn before pushing).
+Superseded branches left out on purpose are listed on `kb:release-0-3-0` (progress, 2026-12-01).
+
+**Not mine to touch:** PR #700 (Context Rooting docs) belongs to another session; it was stacked on
+the game branch, so it should now show only its own docs diff.
+
+**The deputy owns the local job queue (Matt, 2026-12-01).** Enqueue and read status only; the queue
+was PAUSED when last listed, which is the deputy's call.
+
+**Open for Matt (also in the graph):** keep or rename the Harry Potter incantations before 0.3.0 is
+public (kb_add_note on spell-canvas, high); release for F213.1; whether F258 is a hard gate for
+0.3.0. **0.3.0 truth (release-burndown, 2026-12-01):** 34 parts, none functional; F285, the headline
+(interactive mode for ANY space), is still planned. The game is a playable example of it, not it.
+Game caveats for release notes: cold offline start fails (no service worker registered); detailed
+room art is not generated (job paused); /interact downloads ~13.5 MB of inlined assets.
+
+## 2026-11-30 — 0.3.0 integration and graph-authored game levels (game part landed in #699)
 
 Active implementation branch: **feat/v030-space-game**, worktree `../tripleNotes-v030`.
 The previous Spell Canvas checkpoint below is historical. Its v5 draft was copied into this
