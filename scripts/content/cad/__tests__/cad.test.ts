@@ -138,8 +138,12 @@ function runJson(args: string[]): { code: number; stdout: string } {
   try {
     return { code: 0, stdout: execFileSync('npx', ['tsx', RUN_TS, ...args], { encoding: 'utf8', timeout: 10 * 60 * 1000, stdio: ['ignore', 'pipe', 'pipe'] }) };
   } catch (e) {
-    const err = e as { code?: string | number; stdout?: string | Buffer };
-    return { code: typeof err.code === 'number' ? err.code : 1, stdout: String(err.stdout ?? '') };
+    // execFileSync puts a non-zero EXIT CODE in `status`; `code` is a spawn error string
+    // (ENOENT ...) or undefined. Reading `code` made every failure look like exit 1, so the
+    // stage-"spec" test passed by coincidence and the stage-"environment" test (exit 2) failed
+    // the first time it ran on a machine without build123d (CI, 2026-12-01).
+    const err = e as { status?: number | null; stdout?: string | Buffer };
+    return { code: typeof err.status === 'number' ? err.status : 1, stdout: String(err.stdout ?? '') };
   }
 }
 const resultLine = (stdout: string) => JSON.parse(stdout.trim().split('\n').pop() ?? 'null') as Record<string, unknown>;
