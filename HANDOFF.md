@@ -3,6 +3,35 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-01 — Context Rooting guide and captioned demonstration
+
+Active branch: **docs/context-rooting**, worktree `../tripleNotes-context-rooting`, targets **dev**.
+Matt requested this as a side task alongside the game delivery. Game integration remains PR #699
+on `feat/v030-space-game`; its latest correction preserves achievements across lesson selection.
+PRs #695 (labels/notifications), #631 (plugin plan) and #692 (option review) are already in dev.
+Matt has explicitly authorized ready merges into dev after green CI. No staging/main promotion.
+
+The new graph concept explains **Add gives an output its roots**: relevant personal evidence,
+goals and constraints, selected for a task. The generated guide includes a 72-second captioned
+explainer using real Add/Review interface stills, a fictional resume example, a full transcript,
+VTT captions, an original tree diagram and a reusable task brief. Draft wording is illustrative;
+no model comparison, automated resume generation, narrated recording or forest theme is claimed.
+Casmo/tree.js is the visual reference. ThreeNative illustrates useful scope and specificity;
+its optional asset adapter remains a separate F307.1 proposal, with licensing unresolved.
+
+The existing validated documentation video renderer now also reads metadata directly from a
+concept entity, and doc images/videos fit mobile widths. Raw prose HTML stays escaped.
+Verification on 2026-12-01: 30 workflow/video/structure tests passed; video duration/playback,
+five linked resources and 390px width passed with zero page errors. Real-data COPY visuals
+on /kb and the guide had zero page errors; /kb retained one app console warning, guide none.
+Copy deleted. CI and merge remain pending. The glob/minimatch lockfile fix matches #699;
+existing dated SvelteKit exceptions remain, including one high advisory.
+
+Capture source: `scripts/docs/context-rooting-demo.ts`; requires a local --base URL and ffmpeg.
+It uses a fresh browser context and fictional input; outputs/receipt stage outside the repository.
+Local server: 5195. Stop editing/building during browser checks. Node 24.18.0 must be on PATH;
+node_modules is shared, so do not install into this worktree. Owner generation queues stay held.
+
 ## 2026-11-24 (night) — START HERE: four deputy jobs in the local queue; overseers and batch d come next
 
 Matt went to bed with the local queue running. Rule (Matt, 2026-11-24): builds are local deputy jobs; a Sonnet overseer

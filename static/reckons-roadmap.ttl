@@ -24,6 +24,27 @@
 
 # -- Core Product ---------------------------------------------------------------
 
+kb:context-rooting rdf:type ktype:Concept ;
+    rdfs:label "Context Rooting" ;
+    kpred:part-of kb:minimal-ontology ;
+    kpred:relates-to kb:add-quick-menu, kb:thesis, kb:theming, kb:reckoning-composition ;
+    kpred:description "Connect an AI-assisted task to the person's relevant sources, held statements, goals and constraints. Add supplies those roots; review checks what was extracted; the chosen situation and target give an output its scope. Rooting connects to existing knowledge; packaging is how a selected portion is shared. A model's general training cannot supply the particular history missing from a personal request." ;
+    kpred:decided "MATT, 2026-11-30: conceptualize Context Rooting within Reckons.AI, explain Add as the way to create better rooted outputs, and produce a clear demo video and supporting documentation. A personal resume is the example. Tree generation is the visual analogy; ThreeNative's focused scope is an example of specificity in development. This is a side task alongside dev delivery." ;
+    kpred:principle "Relevant and checkable context is the first product emphasis; model suitability still matters. This is a design thesis, not a measured universal ranking of inputs versus model quality. More text, more roots or more accepted statements alone do not establish accuracy. Acceptance is a decision, not an independent truth check." ;
+    kpred:principle "Start with the smallest useful source and one intended outcome. Explain the immediate benefit of adding it. Keep missing evidence visible, make corrections reusable and leave unrelated personal context out of the task." ;
+    kpred:reference "https://github.com/Casmo/tree.js", "https://github.com/ThreeNativeHQ/threenative-engine" ;
+    kpred:has-part kb:context-rooting-explainer .
+
+kb:context-rooting-explainer rdf:type ktype:Phase ;
+    rdfs:label "Context Rooting explanation and demonstration" ;
+    kpred:part-of kb:context-rooting ; kpred:has-status "functional" ;
+    kpred:description "TTL-first guide, Add-menu cross-link, a fictional resume example and a captioned demonstration. Show what each root contributes and where the output's claims came from. Actual interface captures are distinguished from illustrative drafts; no fabricated model comparison, private resume or new navigation tab." ;
+    kpred:has-file "static/docs-features.ttl", "scripts/docs/context-rooting-demo.ts", "scripts/docs-pages.ts", "scripts/lib/docs-video.ts", "src/routes/docs/[...slug]/+page.svelte" ;
+    kpred:planned "A concept explainer may declare the existing video/captions/poster predicates directly on its documentation entity. Reuse the existing validated local-video renderer; prose remains escaped. Fit documentation images and videos to the page width on mobile. Do not manufacture a test workflow for an illustrated concept video." ;
+    kpred:progress "2026-11-30: guide, Add documentation cross-link, tree diagram, fictional work-history input and small task brief are written. A 72-second captioned explainer was rendered from actual Add/Review stills and labelled illustrative drafts, with VTT captions and a transcript. Capture assertions and encoded duration pass with zero page errors. The first capture included a loading screen; readiness and transition checks fixed that before publication. Final page validation and CI are pending." ;
+    kpred:progress "2026-12-01 local verification: the 72-second MP4 plays on the generated documentation page, all five linked support resources respond, 390px layout has no horizontal overflow, and browser page errors are zero. Existing workflow/video/structure tests: 30 passed. Real browser-data COPY checks of /kb and the guide have zero page errors; /kb retains one app console warning, the guide has none; scratch copy deleted. Prose raw HTML is escaped, so the guide now uses existing video metadata predicates through the validated renderer. Media fits the document width. CI and dev delivery remain pending at this checkpoint." ;
+    kpred:remaining "The forest theme and an animated tree inside the product remain separate planned work. The explainer is not a narrated recording or a comparative model benchmark; it demonstrates document selection and manual entry, not automated resume generation." .
+
 kb:readme-space-guide rdf:type ktype:Phase ;
     rdfs:label "README — an honest introduction connected to documentation spaces" ;
     kpred:has-status "functional" ;
@@ -14597,3 +14618,5 @@ kb:option-review-space kpred:progress "2026-11-30: reconciled with current dev f
 
 kb:option-review-space kpred:progress "2026-11-30 CI failure: 14 browser checks still assumed the whole review list was the initial panel. They now explicitly choose Show the full review list before checking whole-queue lanes, source groups and accessibility; their assertions are retained. The dedicated follow-panel test checks the new default separately. Type/unit/build, visual and graph gates passed; the browser gate is being rerun." .
 kb:plugin-library kpred:progress "2026-11-30: integrated Matt's 2026-11-13 answer from the separate planning branch, retained the later Ollama-plugin plan and the move to 0.3.0. This reconciles the plan; it does not implement the plugin library." .
+
+kb:reproducible-delivery kpred:progress "2026-11-30 dev preparation: newly published GHSA-qxr8-q827-836c blocked the audit for locked glob 14.0.3. Raised the existing override floors to glob 14.0.6 and minimatch 11.0.5. Lock-only resolution in a temporary directory changed exactly three packages: glob 14.0.7, minimatch 11.0.10 and nonrecursive-glob-match 1.1.0. The locked dependency audit gate now passes; fresh-install CI is pending. Shared local node_modules was not changed. Existing SvelteKit exceptions, including one high advisory, retain their owner-approved dates and stated limits." .

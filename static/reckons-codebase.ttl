@@ -707,7 +707,7 @@ code:docs-site  rdf:type     ktype:Concept ;
                 kpred:has-file "src/routes/docs/_content/docs.ts" ;
                 kpred:has-file "src/routes/docs/[...slug]/+page.svelte" ;
                 kpred:has-file "src/routes/docs/[...slug]/+page.ts" ;
-                kpred:has-file "scripts/docs-pages.ts" ;
+                kpred:has-file "scripts/docs-pages.ts", "scripts/docs/context-rooting-demo.ts" ;
                 kpred:has-file "scripts/md-align.ts" ;
                 kpred:has-file "static/admin/index.html" ;
                 kpred:has-file "static/admin/config.yml" ;

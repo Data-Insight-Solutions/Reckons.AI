@@ -544,12 +544,12 @@ kterm:access-link a skos:Concept ; skos:inScheme <urn:kbase:vocabulary/terminolo
 # commit as a cleanup; raise one only with a reason in the commit message.
 <urn:kbase:vocabulary/terminology>
     kpred:term-ratchet "graph/prose/3278" ;
-    kpred:term-ratchet "source/prose/1521" ;
-    kpred:term-ratchet "space/prose/644" ;
+    kpred:term-ratchet "source/prose/1531" ;
+    kpred:term-ratchet "space/prose/645" ;
     kpred:term-ratchet "node/prose/1250" ;
     kpred:term-ratchet "export/prose/252" ;
     kpred:term-ratchet "share/prose/143" ;
-    kpred:term-ratchet "set/prose/719" ;
+    kpred:term-ratchet "set/prose/720" ;
     kpred:enforced-by "scripts/offline/term-usage.ts --check, measured 2026-10-07 over src/ and content/; re-measured on dev the same evening when this check merged, after the Source View, coverage and release PRs landed (graph +27, node +73, export +18): a ratchet starts from the code it lands on. Raised again for #327 (graph +9, node +16): docs pages that QUOTE the words while explaining the terminology work, the tool and runtime names graph lint and Node, and the page title Where a node's facts came from, which uses the word the screen itself shows. #386 lowered graph to 4633 (54 fewer: /kb now says space) and raised share by 2: 'share package' is kterm:share-package's own label, the user word that replaced 'graph package'. The v0.2.5 release raised all four (graph +15, node +6, export +5, share +3) with its own public pages: the release notes, the field report, and the terminology-maintenance docs page, which names the four words because it explains them." .
 
 <urn:kbase:vocabulary/terminology> kpred:measured "2026-10-21 (later) THE PROSE SCANNER STOPPED COUNTING MODULE PATHS AND REGEX LITERALS. An import specifier (from '../ingest/statement-evidence') names a file and cannot be reworded, and a regex with a quote or backtick inside left the scanner in a never-closing string for the rest of a file (sim.test.ts). Baselines lowered to the corrected count, no wording changed: statement 974 to 961, graph 3301 to 3260, source 1481 to 1429, node 1236 to 1234, set 732 to 714, space 491 to 475, export 253 to 245, share 143 to 141." .
@@ -605,3 +605,5 @@ kterm:access-link a skos:Concept ; skos:inScheme <urn:kbase:vocabulary/terminolo
 
 <urn:kbase:vocabulary/terminology> kpred:term-ratchet-retired "statement" ;
     kpred:decided "MATT, 2026-11-17 (AskUserQuestion), choosing 'Retire statement from the check' over raising its baseline and over keeping 'facts' in the Reckoning and Compare screens: 'statement' is the product's user word for what a person holds, reviews and reckons with (his review of the Reckoning script: 'statements not just facts'; of Compare: 'extract statements'), so new uses of it are no longer guarded. Its last baseline was statement/prose/1017. The other ambiguous words keep their ratchets." .
+
+<urn:kbase:vocabulary/terminology> kpred:measured "2026-12-01 Context Rooting guide: source +10, space +1, set +1 in the generated explanation and Add cross-link. These name actual Add choices and the evidence a resume claim rests on. The counts preserve the existing menu labels and the requested source-grounding explanation; no existing meaning or UI term was renamed." .

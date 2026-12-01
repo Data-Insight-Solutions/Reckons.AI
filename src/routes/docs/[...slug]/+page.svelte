@@ -35,6 +35,12 @@
     letter-spacing: 0.05em;
     margin: 0 0 0.5rem;
   }
+  .doc-prose :global(video),
+  .doc-prose :global(img) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
   .doc-prose :global(h1) {
     font-size: clamp(1.9rem, 5vw, 2.6rem);
     margin-bottom: 1rem;
