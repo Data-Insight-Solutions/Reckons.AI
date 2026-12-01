@@ -50,6 +50,8 @@ function isOptInRuntimeAsset(url: string): boolean {
     'HumeClient',
     'EVIWebAudioPlayer',
     'onnxruntime-web',
+    'spell-canvas-runtime', // Rapier game loads/caches only after entering /interact.
+    'spell-canvas-assets', // Its embedded models and sky follow the same opt-in boundary.
   ].some((marker) => source.includes(marker));
 }
 

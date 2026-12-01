@@ -409,3 +409,15 @@ graph:reckons-shapes a void:Dataset ;
     dcterms:title "SHACL shapes" ;
     dcterms:type role:reference ;
     dcterms:source "static/shapes/reckons-shapes.ttl" .
+
+graph:starter-spell-room a void:Dataset ; dcterms:title "Spell Canvas: spell-room" ;
+    dcterms:type role:starter ; dcterms:source "static/starter-spell-room.ttl" .
+
+graph:starter-spellbook a void:Dataset ; dcterms:title "Spell Canvas: spellbook" ;
+    dcterms:type role:starter ; dcterms:source "static/starter-spellbook.ttl" .
+
+graph:starter-spell-workshop a void:Dataset ; dcterms:title "Spell Canvas: spell-workshop" ;
+    dcterms:type role:starter ; dcterms:source "static/starter-spell-workshop.ttl" .
+
+graph:starter-spell-grove a void:Dataset ; dcterms:title "Spell Canvas: spell-grove" ;
+    dcterms:type role:starter ; dcterms:source "static/starter-spell-grove.ttl" .

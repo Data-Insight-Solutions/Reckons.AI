@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-labelledby="title desc">
+  <title id="title">Context Rooting</title>
+  <desc id="desc">Sources, experience, goals and constraints connect as roots to a chosen situation. Branches lead to a supported draft and visible unanswered questions.</desc>
+  <rect width="1200" height="640" rx="24" fill="#102e2a"/>
+  <path d="M60 380H1140" stroke="#8ea398" stroke-width="2" stroke-dasharray="6 9"/>
+  <g fill="none" stroke="#a9c6a0" stroke-linecap="round">
+    <path d="M600 390C590 455 280 430 190 535M600 390C610 460 490 480 460 535M600 390C610 470 725 475 740 535M600 390C610 455 925 440 1010 535" stroke-width="8"/>
+    <path d="M295 481L255 530M340 467L355 530M495 495L530 545M704 480L663 535M900 479L860 530M949 503L960 545" stroke-width="3"/>
+    <path d="M600 390L600 240C600 190 410 180 360 115M600 240C600 180 790 170 840 115" stroke-width="16"/>
+    <path d="M490 195L480 140M700 193L720 128" stroke-width="6"/>
+  </g>
+  <g font-family="system-ui, sans-serif" text-anchor="middle">
+    <g fill="#d5e4ce"><ellipse cx="360" cy="108" rx="155" ry="53"/><ellipse cx="840" cy="108" rx="170" ry="53"/></g>
+    <g fill="#153d34" font-size="25" font-weight="600"><text x="360" y="117">Supported draft</text><text x="840" y="117">Open questions</text></g>
+    <rect x="435" y="267" width="330" height="70" rx="16" fill="#d8b981"/>
+    <text x="600" y="296" fill="#302919" font-size="21" font-weight="600">Your situation + target</text>
+    <text x="600" y="321" fill="#302919" font-size="17">Choose what matters to this task</text>
+    <g fill="#f3f1e7" font-size="25" font-weight="600"><text x="190" y="583">Sources</text><text x="460" y="583">Experience</text><text x="740" y="583">Goals</text><text x="1010" y="583">Constraints</text></g>
+    <text x="600" y="622" fill="#b1c8be" font-size="17">Add connects the roots. Review checks the claims. Reckoning gives them a purpose.</text>
+    <text x="1080" y="368" fill="#b1c8be" font-size="16">Context you select</text>
+  </g>
+</svg>
