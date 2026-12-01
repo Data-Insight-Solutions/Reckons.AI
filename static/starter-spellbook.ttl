@@ -368,8 +368,7 @@ kb:spell-achievement-grove-secret rdf:type ktype:GameAchievement ; rdfs:label "A
 kb:spell-achievement-secret-passage rdf:type ktype:GameAchievement ; rdfs:label "The other side of the door" ; kpred:achievement-id "secret-passage" ; kpred:title "The other side of the door" ; kpred:xp 25 ; kpred:manual-bonus 0 ; kpred:hidden true ; kpred:description "A hidden discovery earned by unlocking its chest or crossing an enchanted doorway." .
 kb:spell-achievement-moonwatcher rdf:type ktype:GameAchievement ; rdfs:label "Moonwatcher" ;
     kpred:achievement-id "moonwatcher" ; kpred:title "Moonwatcher" ; kpred:xp 25 ; kpred:manual-bonus 0 ; kpred:hidden true ;
-    kpred:description "Original game encounter: cast Lumos toward the Moon Study's open window to illuminate a werewolf beneath the willow under a full moon. The spell provides wandlight; it does not summon, transform or control the creature or moon. Available from level 1, awards experience once." ;
-    kpred:reference <https://www.harrypotter.com/fact-file/spells/the-wand-lighting-charm>, <https://www.harrypotter.com/fact-file/creatures/werewolf> .
+    kpred:description "Original game encounter: cast Lumos toward the Moon Study's open window to illuminate a werewolf beneath the willow under a full moon. The spell provides wandlight; it does not summon, transform or control the creature or moon. Available from level 1, awards experience once." .
 kb:spell-wingardium-leviosa kpred:unlock-level 1 .
 kb:spell-accio kpred:unlock-level 2 .
 kb:spell-locomotoria kpred:unlock-level 6 .
