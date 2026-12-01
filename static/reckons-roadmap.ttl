@@ -14839,3 +14839,58 @@ kb:spell-canvas kpred:decided "MATT, 2026-12-01 (chat, on keeping the Harry Pott
     kpred:constraint "THE RISK IS ASSOCIATION, NOT ONE WORD. Infringement turns on likely confusion or implied endorsement, not on whether a registration names the exact class, and a spellbook of 25 recognisable incantations, 14 marked canonical, reads as Harry Potter. Warner Bros. has made a game change its name (2015) and sent festivals letters over using names from the series (2018). Before v0.3.0 is public, a trademark attorney's opinion is the real check; this record only says that no registration found so far covers game software." ;
     kpred:proposed "OPUS, 2026-12-01 (proposal, not legal advice): if the recognisable spells stay, the usual ways to keep the association weak. No Harry Potter, Hogwarts or author name in the app, its docs or its marketing: a grep on 2026-12-01 found none in the game's code, pages, docs page or room spaces, BUT static/starter-spellbook.ttl cites two harrypotter.com fact-file pages as kpred:reference, which anyone opening that space can see. No spell name as a product, page or feature name. No user-facing claim that a spell is 'from the books' (kpred:canonical stays internal). A plain no-affiliation notice in the game. No merchandise." .
 kb:spell-canvas kpred:decided "MATT, 2026-12-01 (chat): 'Would attribution help? If not, then removal of cited sources directly connecting is fine.' Opus's answer (general practice, not legal advice): attribution would not lower the risk, because naming the source asserts the very association that is the risk, and attribution is not permission. So the two harrypotter.com kpred:reference links on kb:spell-achievement-moonwatcher were removed from static/starter-spellbook.ttl the same day, which was the only cited source anywhere in the repository; the proposal above that mentions them predates the removal. Left as they are, being neither cited sources nor asked about: the spell names (Matt's preference, pending an attorney), the spellbook's 'Traditional incantation' label, and the Moonwatcher encounter (a werewolf beneath a willow at full moon)." .
+
+## 2026-12-01 — Matt: Windows and macOS support for the local job queue and generation is the next priority.
+kb:cross-platform-queue rdf:type ktype:Feature ;
+    rdfs:label "F318 — the local job queue and generation on Windows and macOS, not only Linux" ;
+    kpred:feature-id "F318" ;
+    kpred:has-status "planned" ; kpred:priority "high" ;
+    kpred:relates-to kb:shelly-job-queue, kb:local-jobs-mcp, kb:queue-ram-guard, kb:gen-setup-by-os, kb:trust-worker-outlives-session ;
+    kpred:decided "MATT, 2026-12-01 (chat): 'I think next priority is the Windows and MacOS support for local job queue and generation features.'" ;
+    kpred:decided "MATT, 2026-12-01 (AskUserQuestion): 'Native queue, WSL2 generation' — chosen over WSL2 for everything first and over fully native Windows. The queue worker, scheduler, watcher and MCP job tools run natively on Windows; generation tools stay in WSL2 on Windows for now." ;
+    kpred:decided "MATT, 2026-12-01 (AskUserQuestion, on test machines): 'My brother in law has a AMD GPU on windows. I have a windows laptop, old macs.'" ;
+    kpred:measured "2026-12-01 (Opus, read of the code on dev e01539e3, not a run): the queue files and MCP job tools (scripts/agent/queue.ts, mcp-server/src/local-jobs.ts) have no platform assumption; state lives under $XDG_STATE_HOME or ~/.local/state on every system. LINUX-ONLY: the worker spawns argv[0] directly, so 'npm' and 'npx' (.cmd shims on Windows) cannot start; jobs are stopped with POSIX process-group kills (process.kill(-pid)) and detached groups (queue-worker.ts, watch.ts); scheduled and task-runner commands run with shell '/bin/bash' (schedule.ts, runner.ts); the RAM guard reads /proc/meminfo and, with none, its START and FLOOR checks PASS, so on macOS and Windows it fails open (session-ram.ts, measure-device.ts); the GPU gate fails closed without nvidia-smi except on macOS (session-gpu.ts); gen-setup.sh accepts Linux x86-64 and Apple Silicon only; the deputy and MCP launchers are bash scripts (local-claude.sh, mcp-server.sh)." ;
+    kpred:description "Make the local job queue a native program on Linux, macOS and Windows, and make generation reachable from each: natively on Linux and Apple Silicon, through WSL2 on Windows (Matt, 2026-12-01). The queue's state, job definitions and MCP tools stay one shape everywhere. Claims about a system are made only after a run on it: GitHub's macOS and Windows runners for the queue, and real machines for generation, recorded per phase." ;
+    kpred:principle "NO SILENT FAIL-OPEN. A guard that cannot read its measure on a system says so and holds or limits work there; it never passes because the file it expected is missing. The RAM guard passing on every Mac and PC today is the first thing this feature fixes." ;
+    kpred:open-question "FOR MATT: which release? Not set when this was planned (v0.3.0 had 34 parts, none functional, on 2026-12-01)." ;
+    kpred:has-part kb:queue-native-core, kb:queue-memory-every-os, kb:gpu-gate-without-nvidia, kb:generation-via-wsl2, kb:queue-on-real-macs, kb:launchers-without-bash .
+
+kb:queue-native-core rdf:type ktype:Phase ;
+    rdfs:label "F318.1 — the queue core runs natively on Linux, macOS and Windows" ;
+    kpred:feature-id "F318.1" ; kpred:part-of kb:cross-platform-queue ; kpred:has-status "planned" ; kpred:order 1 ;
+    kpred:description "Starting a job resolves Windows command shims (npm, npx, tsx) to Node and their scripts instead of spawning a name Windows cannot run; stopping a job stops its whole process tree on every system (a process group on Linux and macOS, taskkill /T on Windows) without opening console windows; scheduled and task-runner commands run without /bin/bash on Windows, and a command that needs bash syntax is refused there with that reason rather than run wrongly." ;
+    kpred:done-test "A CI job on ubuntu-latest, macos-latest and windows-latest runs the queue, job-watch and worker unit tests, and a smoke that starts a real job, stops it and finds no process of its tree left; then the same smoke on Matt's Windows laptop." .
+
+kb:queue-memory-every-os rdf:type ktype:Phase ;
+    rdfs:label "F318.2 — the RAM guard measures memory on every system instead of passing when it cannot" ;
+    kpred:feature-id "F318.2" ; kpred:part-of kb:cross-platform-queue ; kpred:has-status "planned" ; kpred:order 2 ;
+    kpred:relates-to kb:queue-ram-guard ;
+    kpred:description "Available memory from /proc/meminfo on Linux, from vm_stat on macOS (free, inactive and speculative pages, because the plain free count leaves out reclaimable cache) and from the operating system's own figure on Windows. Where no reading is possible the guard holds a model job and says why." ;
+    kpred:done-test "Unit tests parse fixture readings for each system; on the three CI runners the guard reports a non-zero available figure; with readings removed, a model job is held with a named reason." .
+
+kb:gpu-gate-without-nvidia rdf:type ktype:Phase ;
+    rdfs:label "F318.3 — the GPU gate on machines without NVIDIA: AMD, Intel and Apple" ;
+    kpred:feature-id "F318.3" ; kpred:part-of kb:cross-platform-queue ; kpred:has-status "planned" ; kpred:order 3 ;
+    kpred:description "On Windows, nvidia-smi is used when an NVIDIA driver provides it; without it the gate behaves as on macOS (one GPU job at a time, with the RAM guard of F318.2 as the limit) instead of holding every job forever. An AMD card on Linux or in WSL2 is read with rocm-smi where present. Whatever the gate could not measure is shown with the job." ;
+    kpred:done-test "Unit tests for each verdict; a real run on the AMD Windows PC (Matt's brother-in-law) recording what the gate reported." .
+
+kb:generation-via-wsl2 rdf:type ktype:Phase ;
+    rdfs:label "F318.4 — generation on Windows through WSL2, queued from the native queue" ;
+    kpred:feature-id "F318.4" ; kpred:part-of kb:cross-platform-queue ; kpred:has-status "planned" ; kpred:order 4 ;
+    kpred:relates-to kb:gen-setup-by-os ;
+    kpred:description "The setup page gains a Windows section: install WSL2 and Ubuntu, then the existing Linux setup inside it. A generation job queued on Windows runs inside WSL2 and its asset returns to the same space. GPU acceleration in WSL2: NVIDIA through CUDA; AMD only on the Radeon models AMD lists for ROCm on WSL, otherwise the CPU, which the page says plainly." ;
+    kpred:proposed "OPUS, 2026-12-01 (proposal, not decided): ONE queue. The native Windows worker hands a generation job to WSL2 (wsl.exe with the job's argv) rather than a second worker inside WSL2 keeping its own state folder, so status, holds and the MCP tools see every job in one place." ;
+    kpred:done-test "On Matt's Windows laptop, a picture queued from the app is made inside WSL2 (the CPU is acceptable) and appears in the space; on the AMD PC, the first run is recorded with the card model and whether WSL2 used it." .
+
+kb:queue-on-real-macs rdf:type ktype:Phase ;
+    rdfs:label "F318.5 — the queue and generation on real Macs" ;
+    kpred:feature-id "F318.5" ; kpred:part-of kb:cross-platform-queue ; kpred:has-status "planned" ; kpred:order 5 ;
+    kpred:relates-to kb:gen-setup-by-os ;
+    kpred:description "Matt's older Macs are likely Intel: they can verify the native queue, and gen-setup.sh refuses generation there with its reason (Apple Silicon only). Metal generation (F58.9.17) still needs an Apple Silicon Mac; until one runs it, that path stays marked untested." ;
+    kpred:done-test "On one of Matt's Macs: chip, memory and macOS version recorded, the worker smoke from F318.1 passes, and gen-setup.sh's verdict is recorded." .
+
+kb:launchers-without-bash rdf:type ktype:Phase ;
+    rdfs:label "F318.6 — the deputy and the MCP launcher without bash" ;
+    kpred:feature-id "F318.6" ; kpred:part-of kb:cross-platform-queue ; kpred:has-status "planned" ; kpred:order 6 ;
+    kpred:description "scripts/agent/local-claude.sh and scripts/mcp-server.sh become Node entry points, so a Windows machine can run the local deputy and the Reckons MCP server without Git Bash or WSL. Last, because the queue and generation come first (Matt, 2026-12-01)." ;
+    kpred:done-test "On the Windows CI runner, the MCP server starts from its Node launcher and answers kb_stats; the deputy launcher starts and exits cleanly with --help." .
