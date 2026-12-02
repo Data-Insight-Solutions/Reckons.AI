@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -93,6 +93,16 @@ describe('cropPly keeps the region it was asked for', () => {
         expect(c[i + 1]).toBeGreaterThanOrEqual(0.2 - 1e-4); expect(c[i + 1]).toBeLessThanOrEqual(1.8 + 1e-4);
         expect(c[i + 2]).toBeGreaterThanOrEqual(-1 - 1e-4); expect(c[i + 2]).toBeLessThanOrEqual(1 + 1e-4);
       }
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it('says so, instead of writing an empty file, when the box does not overlap the splat (real converter, synthetic points)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'crop-empty-'));
+    try {
+      const ply = join(dir, 'in.ply');
+      writeFileSync(ply, slabPly(500));
+      expect(() => cropPly(ply, join(dir, 'out.ply'), { min: [50, 50, 50], max: [60, 60, 60] })).toThrow(/crop box kept no Gaussians/);
+      expect(existsSync(join(dir, 'out.ply'))).toBe(false);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });

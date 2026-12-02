@@ -43,11 +43,12 @@ import { basename, join, resolve } from 'node:path';
 import sharp from 'sharp';
 import { assertLinkIris, attachFinishedScan, attachSplat, jobResult, parseLinkFrom, requireSpace, resolveWorkspace, type AttachResult, type Links } from './scan-attach.js';
 import { checkSplat } from './asset-checks.js';
+import { readPriorState } from './scan-state.js';
 import { compressSplat, cropPly, reducePly, verifyCompressed, type CompressFormat } from './splat-compress.js';
 import { plyCentres } from '../../src/lib/3d/splat-check.js';
 import { robustExtent } from '../../src/lib/3d/robust-extent.js';
 import {
-  chooseFps, detectInput, folderContentHash, isCuratedFrames, judgeRegistration, MIN_CURATED_IMAGES, parseOdometry, pathLength, selectSharpest,
+  chooseFps, detectInput, folderContentHash, isCuratedFrames, judgeCropKept, judgeRegistration, MIN_CURATED_IMAGES, parseOdometry, pathLength, selectSharpest, TRAIN_STATE_FILE,
   validateReceipt, type FramesRecord, type ScanReceipt,
 } from './scan-room-lib.js';
 
@@ -122,7 +123,8 @@ export async function scanRoom(argv: string[]): Promise<ScanReceipt> {
   const work = join(out, 'work');
   // --resume: keep the trained splat (splat.uncropped.ply) and its receipt, and redo only crop, reduce and compress
   // with new settings. It exists because training is half an hour and the later stages take seconds.
-  const prior = argv.includes('--resume') ? JSON.parse(readFileSync(join(out, 'receipt.json'), 'utf8')) as ScanReceipt : null;
+  const prior = argv.includes('--resume') ? readPriorState(out) : null;
+  if (argv.includes('--resume') && !prior) throw new Error(`--resume needs receipt.json or ${TRAIN_STATE_FILE} in the out dir`);
   if (prior) {
     if (!existsSync(join(out, 'splat.uncropped.ply'))) throw new Error('--resume needs splat.uncropped.ply in the out dir');
     if (prior.crop && await sha256File(join(out, 'splat.uncropped.ply')) !== prior.crop.uncropped.sha256) throw new Error('--resume: splat.uncropped.ply does not match the receipt');
@@ -211,6 +213,13 @@ export async function scanRoom(argv: string[]): Promise<ScanReceipt> {
       { ...process.env, LD_LIBRARY_PATH: `${VK_LIB}:${process.env.LD_LIBRARY_PATH ?? ''}` });
   });
   if (!existsSync(ply)) throw new StageError('train', `Brush exited 0 but wrote no ${ply} (it wrote: ${readdirSync(out).join(', ')})`);
+  // Kept so that a failure in crop, reduce or compress does not lose the half hour of training (--resume reads it).
+  writeFileSync(join(out, TRAIN_STATE_FILE), JSON.stringify({
+    input: { kind: input.kind, name: basename(inputPath), sha256: inputHash, bytes: curated ? curated.reduce((n, c) => n + c.bytes, 0) : statSync((input as { video: string }).video).size },
+    frames: input.kind === 'images' ? { source: 'curated', supplied: kept, kept, registered, folderSha256: inputHash } : { extracted, kept, registered, fps },
+    tools: { ffmpeg: run('frames', 'ffmpeg', ['-version']).split('\n')[0], pycolmap, brush: run('train', BRUSH, ['--version']).trim() },
+    stagesS, checks: { registration, splat: checkSplat(ply) }, notes,
+  }, null, 2));
   }
 
   // ── crop: drop floaters far outside the room, so they neither inflate the extent nor the compressed file
@@ -231,6 +240,8 @@ export async function scanRoom(argv: string[]): Promise<ScanReceipt> {
     const after = checkSplat(ply);
     if (!after.pass) throw new StageError('crop', `cropped splat failed its check: ${after.problems.join('; ')}`);
     const before = Number(raw.measured.count), kept = Number(after.measured.count);
+    const share = judgeCropKept(before, kept);
+    if (!share.pass) throw new StageError('crop', share.problems.join('; '));
     crop = {
       box: { min: re.box.min.map((v) => Number(v.toFixed(4))), max: re.box.max.map((v) => Number(v.toFixed(4))) },
       before, after: kept, removed: before - kept, rawExtent: Number(raw.measured.rawExtent), extent: Number(after.measured.rawExtent),

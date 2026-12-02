@@ -109,6 +109,24 @@ export function judgeRegistration(registered: number, total: number, minFraction
   return { pass: problems.length === 0, problems, notes: [], measured: { registered, total, fraction: Number(fraction.toFixed(3)) } };
 }
 
+export const MIN_CROP_KEPT_FRACTION = 0.5;
+
+/**
+ * The crop drops floaters, which are a few percent of a splat. A crop that keeps under half, or nothing, has cut off the
+ * subject (2026-11-12: a mirrored box once kept the wrong region) and must not be shipped as a splat with the subject missing.
+ */
+export function judgeCropKept(before: number, after: number, minFraction = MIN_CROP_KEPT_FRACTION): Check {
+  const problems: string[] = [];
+  const fraction = before > 0 ? after / before : 0;
+  if (!(after > 0)) problems.push(`the crop kept no Gaussians of ${before}`);
+  else if (fraction < minFraction) problems.push(`the crop kept ${after} of ${before} Gaussians (${(fraction * 100).toFixed(1)}%), under the ${(minFraction * 100).toFixed(0)}% a floater crop should keep; the box has probably cut off the subject`);
+  return { pass: problems.length === 0, problems, notes: [], measured: { before, after, fraction: Number(fraction.toFixed(3)) } };
+}
+
+/** What --resume needs from an earlier run. Written right after training, so a failure in crop or compress does not lose the run. */
+export type PriorState = Pick<ScanReceipt, 'input' | 'frames' | 'tools' | 'stagesS' | 'checks' | 'notes'> & { crop?: ScanReceipt['crop'] };
+export const TRAIN_STATE_FILE = 'train-state.json';
+
 /**
  * One hash for a folder of images: sha256 over `name NUL file-sha256 LF` lines in name order, so it changes when
  * a frame is added, removed, renamed or edited, and not with timestamps or the folder's own path.

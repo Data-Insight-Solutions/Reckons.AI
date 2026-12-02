@@ -97,7 +97,13 @@ export function cropPly(src: string, out: string, box: { min: number[]; max: num
   const args = [src, '--filter-box', [...t.min, ...t.max].map((v) => v.toPrecision(9)).join(',')];
   // Also drop Gaussians bigger than maxScale on any axis (linear scale, file units): they are the streaks, not the surfaces.
   if (maxScale) for (const k of [0, 1, 2]) args.push('--filter-value', `scale_${k},lt,${maxScale.toPrecision(6)}`);
-  transform([...args, out]);
+  try { transform([...args, out]); } catch (e) {
+    const text = `${(e as Error).message}\n${String((e as { stdout?: unknown }).stdout ?? '')}${String((e as { stderr?: unknown }).stderr ?? '')}`;
+    if (/No Gaussians to write/i.test(text)) {
+      throw new Error(`the crop box kept no Gaussians: box x ${box.min[0]}..${box.max[0]}, y ${box.min[1]}..${box.max[1]}, z ${box.min[2]}..${box.max[2]} (file coordinates) does not overlap the splat; refusing to write an empty result`);
+    }
+    throw e;
+  }
 }
 
 /** Decode a compressed splat back to PLY bytes with the same tool, for the check. */
