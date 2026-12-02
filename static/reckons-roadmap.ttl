@@ -14910,3 +14910,14 @@ kb:queue-native-core kpred:measured "2026-12-01 (CI run 46741066826, queue-platf
 
 kb:queue-memory-every-os kpred:measured "2026-12-01 (CI run 46741066826): the done-test is met. The parser tests pass on all three systems, the RAM guard read a non-zero available figure on each runner (Linux, macOS arm64 7707 MiB, Windows x64 13040 MiB), and the hold-when-unreadable test passes. Status moved to functional on this evidence; a person's Mac or PC has not run it yet (F318.1, F318.5)." .
 
+## 2026-12-01 — Matt: the game is an example space on the landing and About pages.
+kb:spell-canvas-example rdf:type ktype:Phase ;
+    rdfs:label "F314.2 — Spell Canvas offered as an example on the landing page and the About page" ;
+    kpred:feature-id "F314.2" ; kpred:part-of kb:spell-canvas ;
+    kpred:has-status "functional" ;
+    kpred:tested-by "src/lib/storage/__tests__/example-kbs.test.ts", "tests/e2e/spell-canvas-example.test.ts" ;
+    kpred:progress "2026-12-01 (Opus): built. One entry in src/lib/storage/example-kbs.ts with an optional href; the About page opens it as a route (card reads 'play'), and the landing page shows a card from the same entry. Checked locally that day: the unit test (listed, opens /interact, counts equal the four game files: 130 entities, 1520 facts, and the files match the ones spaces.ts imports), svelte-check with 0 errors, the three browser checks (About card, /about?example=spell-canvas, landing card) passing on desktop Chrome, and a visual check of /about on a copy of real data with 0 page errors." ;
+    kpred:relates-to kb:spell-space-binding ;
+    kpred:decided "MATT, 2026-12-01 (chat): 'We need to set the game as an example space on landing and about pages.'" ;
+    kpred:description "One shared example entry (src/lib/storage/example-kbs.ts) that both pages read, so the landing page does not keep a second copy of its text. Unlike the other examples it opens a ROUTE, /interact, instead of importing a file: the game finds its four spaces by stable id and keeps them in step with its bundled definitions (src/lib/game/spells/spaces.ts), so importing a copy would make a space the game never reads, and edits to it would not reach the game, which is the point of F314.1. Its counts are the four spaces together. /about?example=spell-canvas opens the game too." ;
+    kpred:done-test "Unit: the entry is listed, opens /interact, and its entity and fact counts equal the four game files together. Browser: the About card and the landing card each open /interact with the game ready to enter." .
