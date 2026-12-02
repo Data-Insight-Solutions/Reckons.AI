@@ -54,7 +54,10 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: BASE,
-    trace: 'retain-on-failure',
+    // NO TRACE. A real run with the PDF pair hands the Mistral key to the page through
+    // page.evaluate, and a trace records every evaluate argument: one failed run would leave
+    // the key in a file on disk. The printed receipt line is the record of a run.
+    trace: 'off',
     screenshot: 'only-on-failure',
   },
   projects: [
