@@ -512,6 +512,12 @@ export const CAD_PARAM_PREDICATES = [
   'part-kind', 'origin-label', 'volume-mm3', 'spec-sha256',
   'param-width-mm', 'param-height-mm', 'param-depth-mm', 'param-thickness-mm', 'param-hole-diameter-mm',
   'param-hole-count', 'param-fillet-mm', 'param-wall-mm', 'param-corner-radius-mm', 'param-lip-height-mm',
+  // F299.5 ring (kb:cad-ring): the shank, face plate, stones and side-panel inscription dimensions.
+  'param-inner-diameter-mm', 'param-band-thickness-mm', 'param-band-width-mm',
+  'param-face-width-mm', 'param-face-height-mm', 'param-face-depth-mm', 'param-face-embed-mm',
+  'param-center-stone-width-mm', 'param-center-stone-height-mm', 'param-center-stone-length-mm',
+  'param-stone-embed-mm', 'param-border-stone-size-mm', 'param-border-stone-length-mm', 'param-border-stone-gap-mm',
+  'param-engrave-depth-mm', 'param-engrave-font-size-mm',
 ].map((n) => `urn:kbase:predicate/${n}`);
 
 /** F166.1.2: what a Job entity records about itself. Attributes in the detail panel, never value

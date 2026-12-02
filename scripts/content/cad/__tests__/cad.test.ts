@@ -25,6 +25,19 @@ const enclosure = (over: Record<string, number> = {}): PartSpec => ({
   name: 'test-box',
   params: { width_mm: 80, depth_mm: 50, height_mm: 30, wall_mm: 2, corner_radius_mm: 5, lip_height_mm: 3, ...over },
 });
+/** The ring Matt's scan measured (F299.5): US 9 shank, a ~23.8 mm square face, a marquise red
+ *  centre stone, a clear-stone border, "CONFERENCE CHAMPION" on one side panel. */
+const ring = (over: Record<string, number> = {}): PartSpec => ({
+  kind: 'ring',
+  name: 'test-ring',
+  params: {
+    inner_diameter_mm: 18.9, band_thickness_mm: 2.0, band_width_mm: 4.0,
+    face_width_mm: 23.8, face_height_mm: 23.8, face_depth_mm: 3.0, face_embed_mm: 0.5,
+    center_stone_width_mm: 7.0, center_stone_height_mm: 4.0, center_stone_length_mm: 4.0,
+    stone_embed_mm: 0.3, border_stone_size_mm: 2.0, border_stone_length_mm: 1.5, border_stone_gap_mm: 1.0,
+    engrave_depth_mm: 0.4, engrave_font_size_mm: 1.2, ...over,
+  },
+});
 
 describe('part spec validation', () => {
   it('accepts a complete bracket and a complete enclosure', () => {
@@ -54,6 +67,25 @@ describe('part spec validation', () => {
     expect(validateSpec({ kind: 'gear', name: 'g', params: {} }).join()).toContain('unknown part kind');
     expect(validateSpec({ ...bracket(), params: { ...bracket().params, extra: 1 } }).join()).toContain('unknown parameter extra');
   });
+  it('accepts a complete ring (F299.5)', () => {
+    expect(validateSpec(ring())).toEqual([]);
+  });
+  it('refuses a ring whose inscription does not fit the side panel', () => {
+    expect(validateSpec(ring({ face_height_mm: 12 })).join()).toContain('the side panel it is engraved on');
+    expect(validateSpec(ring({ face_depth_mm: 0.5 })).join()).toContain('the side panel is deep');
+  });
+  it('refuses a ring whose stones, embed or face do not fit', () => {
+    expect(validateSpec(ring({ center_stone_width_mm: 30 })).join()).toContain('wider than the face');
+    expect(validateSpec(ring({ border_stone_gap_mm: 10 })).join()).toContain('border stones do not fit');
+    expect(validateSpec(ring({ center_stone_length_mm: 0.6 })).join()).toContain('does not protrude');
+    expect(validateSpec(ring({ face_embed_mm: 3 })).join()).toContain('embeds as deep as the band');
+  });
+  it('promises the ring box the scan measured: 23.8 x 29.1 x 23.8 mm', () => {
+    const bb = expectedBbox(ring());
+    expect(bb.x).toBeCloseTo(23.8, 6);
+    expect(bb.y).toBeCloseTo(29.1, 6);
+    expect(bb.z).toBeCloseTo(23.8, 6);
+  });
   it('hashes the same spec the same way whatever the key order', () => {
     const a = bracket();
     const b: PartSpec = { ...a, params: Object.fromEntries(Object.entries(a.params).reverse()) };
@@ -79,6 +111,13 @@ describe('build123d script generation', () => {
   });
   it('refuses to generate from an invalid spec', () => {
     expect(() => specToBuild123d(bracket({ hole_count: -1 }))).toThrow(/invalid part spec/);
+  });
+  it('is deterministic for the ring, engraves CONFERENCE CHAMPION on the side panel, never the face', () => {
+    const s = specToBuild123d(ring());
+    expect(s).toBe(specToBuild123d(ring()));
+    expect(s).toContain('CONFERENCE CHAMPION');
+    expect(s).toContain('rotate(Axis.Y, -90)');
+    expect(s).not.toContain('rotate(Axis.X, -90)');
   });
 });
 
@@ -205,4 +244,13 @@ describe.skipIf(!cadAvailable())('build123d integration (needs the optional venv
     expect(receipt.bboxMm.y).toBeCloseTo(50, 1);
     expect(receipt.volumeMm3).toBeGreaterThan(0);
   }, 120_000);
+  it('builds the ring whose measured box matches the spec within 0.1 mm', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'cad-int-'));
+    const { receipt } = buildPart(ring(), dir);
+    expect(receipt.bboxMm.x).toBeCloseTo(23.8, 1);
+    expect(receipt.bboxMm.y).toBeCloseTo(29.1, 1);
+    expect(receipt.bboxMm.z).toBeCloseTo(23.8, 1);
+    expect(checkReceipt(receipt, dir)).toEqual([]);
+    expect(readFileSync(path.join(dir, 'part.step'), 'utf8')).toContain('ISO-10303');
+  }, 180_000);
 });

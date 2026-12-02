@@ -37,6 +37,26 @@ kb:test-l-bracket-spec a ktype:Concept ;
   p:param-hole-count 2 ;
   p:param-fillet-mm 6 .
 
+kb:ring-spec a ktype:Concept ;
+  rdfs:label "Championship ring" ;
+  p:part-kind "ring" ;
+  p:param-inner-diameter-mm 18.9 ;
+  p:param-band-thickness-mm 2.0 ;
+  p:param-band-width-mm 4.0 ;
+  p:param-face-width-mm 23.8 ;
+  p:param-face-height-mm 23.8 ;
+  p:param-face-depth-mm 3.0 ;
+  p:param-face-embed-mm 0.5 ;
+  p:param-center-stone-width-mm 7.0 ;
+  p:param-center-stone-height-mm 4.0 ;
+  p:param-center-stone-length-mm 4.0 ;
+  p:param-stone-embed-mm 0.3 ;
+  p:param-border-stone-size-mm 2.0 ;
+  p:param-border-stone-length-mm 1.5 ;
+  p:param-border-stone-gap-mm 1.0 ;
+  p:param-engrave-depth-mm 0.4 ;
+  p:param-engrave-font-size-mm 1.2 .
+
 kb:incomplete-spec p:part-kind "bracket" ; p:param-width-mm 60 .
 
 kb:bad-param p:part-kind "bracket" ; p:param-width-mm "abc" .
@@ -62,6 +82,19 @@ describe('specFromTriples (F299 part-spec format)', () => {
       width_mm: 60, height_mm: 40, depth_mm: 35, thickness_mm: 4,
       hole_diameter_mm: 5, hole_count: 2, fillet_mm: 6,
     });
+  });
+
+  it('parses all sixteen ring parameters, dashes to underscores (F299.5)', () => {
+    const s = specFromTriples('urn:kbase:concept/ring-spec', kb.triplesAbout('urn:kbase:concept/ring-spec'));
+    expect(s.kind).toBe('ring');
+    expect(s.name).toBe('ring-spec');
+    expect(Object.keys(s.params).sort()).toEqual([
+      'band_thickness_mm', 'band_width_mm', 'border_stone_gap_mm', 'border_stone_length_mm', 'border_stone_size_mm',
+      'center_stone_height_mm', 'center_stone_length_mm', 'center_stone_width_mm', 'engrave_depth_mm', 'engrave_font_size_mm',
+      'face_depth_mm', 'face_embed_mm', 'face_height_mm', 'face_width_mm', 'inner_diameter_mm', 'stone_embed_mm',
+    ]);
+    expect(s.params.inner_diameter_mm).toBe(18.9);
+    expect(s.params.center_stone_width_mm).toBe(7.0);
   });
 
   it('rejects a kind the chain cannot build, naming the entity', () => {
