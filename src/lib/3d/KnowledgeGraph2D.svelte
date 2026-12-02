@@ -44,6 +44,7 @@
     timelineTimeSource = 'event' as 'event' | 'ingested',
     nodeOrder = [] as string[],
     pinnedPositions = new Map<string, { x: number; y: number }>(),
+    interactiveKeys = null as Set<string> | null,
     ghostGraph = null as GhostGraph | null,
     ghostAnchorKey = null as string | null,
     flyToGhost = false,
@@ -141,6 +142,12 @@
     pinnedPositions?: Map<string, { x: number; y: number }>;
     /** F285.0: a marker was dragged and dropped in the free layout. The caller decides whether to keep it. */
     onnodepin?: (key: string, x: number, y: number) => void;
+    /**
+     * F285.1: interactive mode. When given, the edges are not drawn and only these markers are
+     * drawn, labelled and clickable. The others stay in the simulation, so turning the mode on or
+     * off changes what is shown, never where anything is.
+     */
+    interactiveKeys?: Set<string> | null;
   }>();
 
   const isHistoryMode = $derived(historyTimestamp !== null);
@@ -1294,8 +1301,9 @@
       }
     }
 
-    // Edges
+    // Edges (none in interactive mode, F285.1)
     for (const e of edges) {
+      if (interactiveKeys) break;
       const isSel = selected && (e.a.key === selected || e.b.key === selected);
       const isHov = hoveredKey && (e.a.key === hoveredKey || e.b.key === hoveredKey);
       // Specific-triple highlight (e.g. a review card's exact statement) — brighter than plain selection
@@ -1484,6 +1492,7 @@
     // Nodes
     const tm = nodeTypeMap;
     for (const n of nodes) {
+      if (interactiveKeys && !interactiveKeys.has(n.key)) continue; // F285.1
       const r        = nodeWorldRadius(n);
       const isSel    = n.key === selected;
       const isHov    = n.key === hoveredKey;
@@ -1784,8 +1793,11 @@
           const ly = s.y - lblH - 5;
           const isSel = n.key === selected;
           const isHov = n.key === hoveredKey;
+          // F285.1: interactive mode labels only what it shows, and every one of those stays
+          // visible, because the label carries the marker's preview.
+          if (interactiveKeys && !interactiveKeys.has(n.key)) continue;
           // Always show selected/hovered labels
-          if (isSel || isHov || labelPriorityKeys?.has(n.key)) {
+          if (isSel || isHov || labelPriorityKeys?.has(n.key) || interactiveKeys) {
             placed.push({ x: lx, y: ly, w: lblW, h: lblH });
             labelData.push({ key: n.key, label: n.label, x: s.x, y: s.y, opacity: 1.0 });
             continue;
@@ -1871,6 +1883,7 @@
     const wx = (clientX - rect.left - rect.width  / 2 - camX) / camScale;
     const wy = (clientY - rect.top  - rect.height / 2 - camY) / camScale;
     for (const n of [...nodes].reverse()) {
+      if (interactiveKeys && !interactiveKeys.has(n.key)) continue; // F285.1: hidden is not clickable
       // Visual nodes may be sub-pixel in an all-tree overview; interaction remains a 44px target.
       const r = Math.max(nodeWorldRadius(n) * 2.2, 22 / camScale);
       if ((n.x - wx)**2 + (n.y - wy)**2 <= r*r) return n;

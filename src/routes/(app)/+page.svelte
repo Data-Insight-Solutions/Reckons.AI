@@ -415,6 +415,8 @@
   let showSourcesPanel = $state(false);
   let hubLimit = $state(5);
   let layout = $state<GraphLayout>('force');
+  /** F285.1: interactive mode, a single on/off switch over the free layout (Matt, 2026-11-07). */
+  let interactive = $state(false);
   /** F306.2: the two provenances the compare layout draws, from ?layout=compare&a=<id>&b=<id> or the pickers. */
   let compareA = $state<string | null>(null);
   let compareB = $state<string | null>(null);
@@ -462,6 +464,7 @@
     if (['sources', 'provenance'].includes(params.get('perspective') ?? '')) switchPerspective('sources');
     const l = params.get('layout');
     if (l && ['force','focus','source','type','hub','timeline','order','hierarchy','compare'].includes(l)) layout = l as typeof layout;
+    if (params.has('interactive')) interactive = params.get('interactive') === '1';
     if (l === 'compare') { compareA = params.get('a'); compareB = params.get('b'); }
     // shelly=learn|chat|explore opens Shelly on that tab (Matt, 2026-11-25: "auto open Shelly"); an open panel is left
     // where the reader has it.
@@ -595,6 +598,8 @@
     else params.delete('perspective');
     if (layout !== 'force') params.set('layout', layout);
     else params.delete('layout');
+    if (interactiveOn) params.set('interactive', '1');
+    else params.delete('interactive');
     // The compare layout's two provenances travel in the URL (F306.2), and only while it is on.
     if (layout === 'compare' && compareA && compareB) { params.set('a', compareA); params.set('b', compareB); }
     else { params.delete('a'); params.delete('b'); }
@@ -756,6 +761,13 @@
     ? { model: compareModel, colors: resolveCompareColors(settings().compareColors), titleA: sourceTitle(compareA), titleB: sourceTitle(compareB) } : null);
   /** The layout the renderers draw: 'compare' only once there is something to draw, otherwise the free layout. */
   const drawnLayout = $derived(layout === 'compare' && !compareView ? 'force' : layout);
+  /**
+   * F285.1: interactive mode is a view of the free layout, in the 2D view, over the facts (not the
+   * provenance view). It enters from the free layout and stays in it: toggling it changes what is
+   * shown, never where anything is.
+   */
+  const interactiveAvailable = $derived(drawnLayout === 'force' && perspective === 'statements' && (use2D || !webglAvailable));
+  const interactiveOn = $derived(interactive && interactiveAvailable);
   const compareLegendRows = $derived(compareView ? compareLegend(compareView.model, { a: compareView.titleA, b: compareView.titleB }, compareView.colors) : []);
   // Chip + popover, matching the previews control. Matt, 2026-08-28: "I like the previews dropdown
   // styling much better than the new ones on graph view." A bare <select> inherits the browser's
@@ -1572,6 +1584,16 @@
     for (const iri of glbModelMap.keys()) add(iri);
     for (const iri of videoMap.keys()) add(iri);
     return keys.size > 0 ? keys : null;
+  });
+  /**
+   * F285.1: what interactive mode keeps — every entity with a preview (image, GIF, video or 3D
+   * model). F285.2 adds entities that declare an action. Null when the mode is off.
+   */
+  const interactableKeys = $derived.by(() => {
+    if (!interactiveOn) return null;
+    const keys = new Set<string>();
+    for (const m of [previewUrlMap, gifOverrides(), glbModelMap, videoMap]) for (const iri of m.keys()) keys.add('i:' + iri);
+    return keys;
   });
   /**
    * Should this node paint a preview because "preview all" is on? Shares one rule with
@@ -2423,6 +2445,7 @@
     get nodeOrder() { return nodeOrder; },
     onreorder: (order) => { nodeOrder = order; },
     get pinnedPositions() { return pinnedPositions; },
+    get interactiveKeys() { return interactableKeys; },
     onnodepin: (key, x, y) => { void pinNode(key, x, y); },
     get highlighted() { return graphHighlighted; },
     get dimMode() { return perspective === 'statements' && dimMode; },
@@ -2516,6 +2539,18 @@
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
+
+      {#if interactiveAvailable}
+        <!-- F285.1: one on/off switch (Matt, 2026-11-07: "a single toggle off/on for now"). -->
+        <button class="chip" class:active={interactiveOn} aria-pressed={interactiveOn} data-testid="interactive-toggle"
+          title={interactiveOn ? 'Back to the full view: connections and every entity' : 'Interactive: hide the connections and show only what has a preview, as previews'}
+          onclick={() => (interactive = !interactive)}>
+          <span class="lbl mono">interactive</span>
+        </button>
+        {#if interactiveOn && interactableKeys?.size === 0}
+          <span class="muted mono interactive-empty" data-testid="interactive-empty">nothing here has a preview yet</span>
+        {/if}
+      {/if}
 
       {#if perspective === 'statements'}
       <Popover.Root bind:open={showDetailMenu}>
@@ -3023,7 +3058,7 @@
     <!-- Under an active filter, "preview all" means all the nodes the filter kept — not all nodes
          in the graph. Filters here DIM rather than remove, so without the dimMode clause every
          preview stayed at full brightness and the filter looked broken. -->
-    {#if (previewsShownFor(n.key) || n.key === selected || highlightedSet.has(n.key)) && n.key !== expandedAssetKey}
+    {#if (previewsShownFor(n.key) || interactableKeys?.has(n.key) || n.key === selected || highlightedSet.has(n.key)) && n.key !== expandedAssetKey}
       {@const a = nodeAssetFor(iriFromNodeKey(n.key))}
       {#if a}
         {@const thumbPx = nodePreviewSize * (n.key === selected ? SELECTED_NODE_SCALE : 1)}
