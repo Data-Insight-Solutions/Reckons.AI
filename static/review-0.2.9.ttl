@@ -325,7 +325,7 @@ rev:gap-f306-1 rdf:type ktype:Concept ;
 
 rev:gap-f306-2 rdf:type ktype:Concept ;
     rdfs:label "F306.2 F306.2 — the comparison layout: a venn diagram on the main graph canvas — A-lobe blue, B-lobe red, shared purple at the centre" ;
-    rdfs:comment "Status in the roadmap: scaffolded. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists src/lib/rdf/__tests__/compare-venn.test.ts, tests/e2e/compare-venn.test.ts)." .
+    rdfs:comment "Status in the roadmap: functional. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists src/lib/rdf/__tests__/compare-venn.test.ts, tests/e2e/compare-venn.test.ts)." .
 
 rev:gap-f310 rdf:type ktype:Concept ;
     rdfs:label "F310 F310 — open a .ttl file from a public GitHub repository as its own space, from a link" ;

@@ -265,10 +265,28 @@ export function compareLegend(model: CompareModel, titles: { a: string; b: strin
 /** What a renderer needs: the model plus the colours and lobe titles to draw it with. */
 export interface CompareView { model: CompareModel; colors: CompareColors; titleA: string; titleB: string }
 
-/** Row below the diagram for entities that belong to neither side (drawn quietly, not in a lobe). */
+/**
+ * Rows below the diagram for entities that belong to neither side (drawn quietly, not in a lobe).
+ * One row was capped at 34 units wide, so real data (about a hundred such entities beside a
+ * two-document comparison, seen 2026-12-02) put them a third of a unit apart and the simulation
+ * piled them into a blob. They now wrap: 1.6 apart in rows of at least 20, and never more than
+ * OUTSIDE.MAX_ROWS rows, so very many of them widen the rows rather than dwarfing the diagram.
+ */
+export const OUTSIDE = { GAP: 1.6, ROW: 1.8, MIN_PER_ROW: 20, MAX_ROWS: 6, TOP: VENN.RADIUS + 7, WIDTH: 40 } as const;
+
+function outsideGrid(count: number) {
+  const perRow = Math.max(OUTSIDE.MIN_PER_ROW, Math.ceil(count / OUTSIDE.MAX_ROWS));
+  const gap = Math.min(OUTSIDE.GAP, OUTSIDE.WIDTH / Math.max(1, perRow - 1));
+  return { perRow, gap, rows: Math.max(1, Math.ceil(count / perRow)) };
+}
+
 export function outsideAnchor(index: number, count: number): VennPoint {
-  const width = Math.min(34, Math.max(4, count * 1.6));
-  return { x: count <= 1 ? 0 : -width / 2 + (width * index) / (count - 1), y: VENN.RADIUS + 7 };
+  const { perRow, gap } = outsideGrid(count);
+  const row = Math.floor(index / perRow);
+  const inRow = Math.min(perRow, count - row * perRow);
+  const col = index - row * perRow;
+  const x = inRow <= 1 ? 0 : -((inRow - 1) * gap) / 2 + col * gap;
+  return { x, y: OUTSIDE.TOP + row * OUTSIDE.ROW };
 }
 
 /**
@@ -283,6 +301,7 @@ export function compareAnchorsFor(model: CompareModel, allKeys: readonly string[
   const w = VENN.OFFSET + VENN.RADIUS, h = VENN.RADIUS;
   out.set('cmp:frame-l', { x: -w, y: 0 }); out.set('cmp:frame-r', { x: w, y: 0 });
   out.set('cmp:frame-t', { x: 0, y: -h - 3 }); // room for the lobe titles above
-  out.set('cmp:frame-b', { x: 0, y: outside.length ? VENN.RADIUS + 9 : h });
+  const lastRow = OUTSIDE.TOP + (outsideGrid(outside.length).rows - 1) * OUTSIDE.ROW;
+  out.set('cmp:frame-b', { x: 0, y: outside.length ? lastRow + 2 : h });
   return out;
 }
