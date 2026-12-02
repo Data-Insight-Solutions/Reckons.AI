@@ -3,7 +3,29 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
-## 2026-12-02 — CURRENT: F285 merged (#711); F217.1 signed packages built (#716)
+## 2026-12-02 — CURRENT: F285 merged (#711); F217.1 built (#716); tar fix (#717); F306.2 functional (#718)
+
+**WAITING ON GITHUB, 17:16 UTC:** githubstatus.com reports a MAJOR Actions outage ("Incident with
+Webhooks and Actions"). No workflow has run since 16:01 UTC, so #717 and #718 have no CI yet (Cloudflare
+Pages, which is separate, built #717 green). If runs never appear after recovery, close and reopen the PR
+to re-fire `pull_request`. MERGE ORDER, one at a time, each only on green CI with base verified as dev:
+1. **#717** `fix/tar-8-advisories` (worktree `../tripleNotes-tar8`). Fourteen node-tar advisories published
+   2026-12-02 01:10-01:45 UTC closed the dependency audit on dev and every PR. The override goes from
+   7.5.21 to ^8.0.5. onnxruntime-node's install script was run against tar 8 and exits 0; audit-gate passes
+   locally.
+2. **#716**: merge origin/dev (with #717) into it first. Its last CI failed ONLY on that audit and on a
+   macOS job that never got a runner (`runner_name` empty, cancelled at 15 min).
+3. **#718** `fix/f306-2-venn-3d` (worktree `../tripleNotes-f306`): merge origin/dev into it too. Its roadmap
+   lines sit after the kb:split-canvas entity and the F306 parent, not at the file's end, so it should not
+   conflict with #716.
+
+**F306.2 (#718), found by the real-data visual check the done-test asked for:** the 3D venn drew upside
+down (screen-y anchors fed into three.js y-up), and statements from neither document were loud in 3D
+and labelled in 2D, so the panel's "stay quiet below" was false. Fixed, verified in 3D and 2D on a
+copy of real data, and F306.2 is now functional. Still weak (stated on kb:split-canvas): the
+copied data had no shared statement; in 2D the entities around one hub in a lobe overlap. `visual:local`
+gained `--before=<js>` (runs before the screenshot, e.g. to click "2D").
+
 
 **v0.3.0 burndown (release-burndown, 2026-12-02):** F285 functional
 (on dev, #711), F217.1 functional (this branch, `feat/f217-1-signed-manifest`, worktree `../tripleNotes-f217`),
