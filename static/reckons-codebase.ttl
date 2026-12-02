@@ -1282,3 +1282,10 @@ code:ingest-lib kpred:has-file "src/lib/ingest/two-source.ts" ;
     kpred:tested-by "src/lib/ingest/__tests__/two-source.test.ts" .
 code:components kpred:has-file "src/lib/components/TwoSourceCompare.svelte" .
 code:test-e2e kpred:has-file "tests/e2e/two-source-ingest.test.ts" .
+
+# F139.2 detail-level refinement (kb:entity-detail-levels): the agent-tier job.
+code:detail-levels-job rdf:type ktype:Concept ;
+    rdfs:label "Detail-level proposal job (F139.2)" ;
+    skos:definition "detail-levels.ts reads a workspace file with the app's own importer, computes each entity's derived level with the app's own entityDetailLevels, and selects the two classes whose derived level a rule cannot settle: judgment resting purely on unclassified-predicate defaults, and subjects of reviewed supports links (a decision is never a candidate — it has no rung above it and is never lowered). A local panel proposes the rung each candidate truly belongs on; unanimous (or majority with --accept=majority) verdicts whose level differs from the derived one become kpred:detail-level suggestions in the app's review queue. --hub re-parents a broader-hub's children by the reviewed claims they support: exactly one claim is a proposal, zero or many is a question. A clean file's statements are treated as confirmed to match the app's example import; annotated files keep their recovered statuses. Proposals only — the person reviewing accepts or rejects each." ;
+    kpred:has-file "scripts/offline/detail-levels.ts" ;
+    kpred:tested-by "scripts/offline/__tests__/detail-levels.test.ts" .

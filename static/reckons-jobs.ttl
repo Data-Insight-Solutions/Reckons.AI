@@ -222,6 +222,18 @@ job:dependency-health rdf:type          ktype:OfflineJob ;
     kpred:job-blocking  "false" ;
     hnav:order          62 .
 
+job:detail-levels rdf:type          ktype:OfflineJob ;
+    rdfs:label          "detail-levels" ;
+    skos:prefLabel      "detail-levels" ;
+    skos:definition     "F139.2 agent tier: a local panel proposes a kpred:detail-level for the entities whose derived level rests on an unclassified-predicate default or that support a reviewed claim; a --hub mode re-parents a broader-hub's children by the claims they support, exactly-one-claim as proposals and zero-or-many as questions. Proposals only, into the app's review queue; decisions are never candidates (a decision is never lowered). DISABLED by default: needs OLLAMA_BASE_URL and its yield should be measured per workspace before it runs unattended (F74.3)" ;
+    kpred:job-tier      "agent" ;
+    kpred:job-kind      "classification-judgment" ;
+    kpred:emits         "claim" ;
+    kpred:command       "OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://localhost:11434} npx tsx scripts/offline/detail-levels.ts --file=<workspace.ttl> --kb=<workspace-name>" ;
+    kpred:job-enabled   "false" ;
+    kpred:job-blocking  "false" ;
+    hnav:order          78 .
+
 job:describe-entities rdf:type          ktype:OfflineJob ;
     rdfs:label          "describe-entities" ;
     skos:prefLabel      "describe-entities" ;
@@ -1098,7 +1110,7 @@ route:agentic-deputy-1 rdf:type ktype:ModelRoute ;
 jobset:agent rdf:type      skos:Collection ;
     skos:prefLabel      "agent tier" ;
     skos:definition     "A local model inside a scripted harness — ground, prompt, validate, emit-proposal. Output is a PROPOSAL a human gates, never a write, because being wrong here has to be cheap." ;
-    skos:member         job:aggregate-decisions, job:describe-entities, job:distill-decisions, job:docs-expand, job:docs-review, job:extraction-score, job:gen-model-bench, job:layer-classify, job:space-visual-gate, job:terminology-sweep, job:ux-impression, job:visual-diff, job:visual-streams .
+    skos:member         job:aggregate-decisions, job:describe-entities, job:detail-levels, job:distill-decisions, job:docs-expand, job:docs-review, job:extraction-score, job:gen-model-bench, job:layer-classify, job:space-visual-gate, job:terminology-sweep, job:ux-impression, job:visual-diff, job:visual-streams .
 
 jobset:script rdf:type      skos:Collection ;
     skos:prefLabel      "script tier" ;
@@ -1107,5 +1119,5 @@ jobset:script rdf:type      skos:Collection ;
 
 jobset:all rdf:type          skos:Collection ;
     skos:prefLabel      "Offline jobs" ;
-    skos:definition     "Every job the offline sweep can run — 77 of them, 64 needing no model at all." ;
+    skos:definition     "Every job the offline sweep can run — 78 of them, 64 needing no model at all." ;
     skos:member         jobset:agent, jobset:script .
