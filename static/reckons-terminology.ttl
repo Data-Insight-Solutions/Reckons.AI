@@ -545,7 +545,7 @@ kterm:access-link a skos:Concept ; skos:inScheme <urn:kbase:vocabulary/terminolo
 <urn:kbase:vocabulary/terminology>
     kpred:term-ratchet "graph/prose/3284" ;
     kpred:term-ratchet "source/prose/1521" ;
-    kpred:term-ratchet "space/prose/689" ;
+    kpred:term-ratchet "space/prose/692" ;
     kpred:term-ratchet "node/prose/1252" ;
     kpred:term-ratchet "export/prose/252" ;
     kpred:term-ratchet "share/prose/143" ;

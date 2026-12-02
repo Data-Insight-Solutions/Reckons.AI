@@ -1,12 +1,22 @@
-// Examples offered on /about. An entry with unlisted: true opens by link (/about?example=<id>) but is
-// not rendered in the list (F292.3: the ring, which a website links to). Unlisted is not private.
+// Examples offered on /about (and, by id, on the landing page). An entry with unlisted: true opens by
+// link (/about?example=<id>) but is not rendered in the list (F292.3: the ring, which a website links
+// to). Unlisted is not private.
 export interface ExampleKb {
   id: string; icon: string; title: string; label?: string; body: string; file: string; space?: string;
   unlisted?: boolean; entities: number; triples: number;
+  /** Open this route instead of importing `file`. For an example that creates and maintains its own
+   *  databases (F314.2: the game), an imported copy would be one the game never reads. */
+  href?: string;
 }
+
+/** The four bundled Turtle files the game loads (see its loader under src/lib/game/spells). */
+export const SPELL_CANVAS_FILES = ['/starter-spellbook.ttl', '/starter-spell-room.ttl', '/starter-spell-workshop.ttl', '/starter-spell-grove.ttl'] as const;
 
 export const EXAMPLE_KBS: ExampleKb[] = [
   { id: 'data-insight-solutions', icon: '◆', title: 'Data Insight Solutions', label: 'Built with Reckons.AI', body: 'A real website published by Data Insight Solutions LLC: the person and company behind it, its services, credentials and posts as connected nodes, a scanned ring, and a link to the live site.', file: '/starter-data-insight-solutions.ttl', space: 'Data Insight Solutions', entities: 73, triples: 572 },
+  // F314.2: /interact creates the game's four linked databases and keeps them in step itself, so this
+  // opens the game rather than importing a copy. Counts cover all four files (SPELL_CANVAS_FILES).
+  { id: 'spell-canvas', icon: '✶', title: 'Spell Canvas', label: 'Interactive', body: 'A small spell game whose rooms, objects, spells and lessons are four linked spaces. Play it, then choose Edit space to change a room and watch the game follow.', file: SPELL_CANVAS_FILES[0], href: '/interact', entities: 130, triples: 1520 },
   { id: 'triple-check', icon: '✓', title: 'Triple Check walkthrough', body: 'Four documents disagree about a fictional home battery, and an owners\' forum space comes with them. A guided story shows how Triple Check brings what it finds into Review.', file: '/starter-triple-check.ttl', space: 'Triple Check walkthrough', entities: 3, triples: 14 },
   {
     id: 'quickstart',
