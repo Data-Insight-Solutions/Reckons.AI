@@ -36,6 +36,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed --project=desktop-chrome",
     "test:e2e:smoke": "npm run build:test && npx tsx scripts/visual-smoke-gate.ts",
+    "timing:compare-two": "playwright test --config=playwright.timing.config.ts",
     "test:crawl": "npx tsx scripts/offline/button-crawl.ts",
     "dev:test": "VITE_PREFERRED_BACKEND=mock VITE_INGEST_BACKEND=mock VITE_CHAT_BACKEND=mock vite dev --port ${E2E_PORT:-5174} --strictPort",
     "build:test": "VITE_PREFERRED_BACKEND=mock VITE_INGEST_BACKEND=mock VITE_CHAT_BACKEND=mock vite build",
