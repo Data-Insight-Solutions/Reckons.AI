@@ -3,7 +3,7 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
-## 2026-12-02 — CURRENT: F285 merged (#711); F217.1 built (#716); tar fix (#717); F306.2 functional (#718)
+## 2026-12-02 — CURRENT: #711, #717, #716 and #718 merged to dev; F306.1 timing harness in #719
 
 **GitHub Actions outage, 2026-12-02 ~16:01-19:25 UTC:** the outage DROPPED #717's pull_request events,
 so its CI never ran; closing and reopening the PR re-fired it (19:25 UTC). After recovery the macOS
@@ -11,25 +11,27 @@ so its CI never ran; closing and reopening the PR re-fired it (19:25 UTC). After
 runner and passed. If a PR shows a macOS job cancelled with an empty `runner_name`, rerun it with
 `gh run rerun <run> --failed` before reading it as a result.
 
-MERGE ORDER, one at a time, each only on green CI with base verified as dev:
-1. **#717** `fix/tar-8-advisories`: MERGED 2026-12-02 20:35 UTC (db5c05ad). The override goes from tar
-   7.5.21 to ^8.0.5 for the fourteen node-tar advisories published that morning; the audit passes on
-   all three projects, onnxruntime-node's install script exits 0 under tar 8, every CI job is green.
-2. **#716** (this branch): origin/dev with #717 is merged into it; its earlier failures were only that
-   audit and the runnerless macOS job.
-3. **#718** `fix/f306-2-venn-3d` (worktree `../tripleNotes-f306`): merge origin/dev into it too. Its roadmap
-   lines sit after the kb:split-canvas entity and the F306 parent, not at the file's end, so it should not
-   conflict with #716.
+MERGED to dev on 2026-12-02, each on green CI with its base verified as dev:
+- **#717** (20:35 UTC, db5c05ad): tar override 7.5.21 → ^8.0.5 for the fourteen node-tar advisories
+  published that morning; the audit passes on all three projects and onnxruntime-node's install script
+  exits 0 under tar 8.
+- **#716** (21:22 UTC, 48c3735f): F217.1 signed share packages.
+- **#718** (21:34 UTC, e12d36a7): F306.2 venn fixes. Its CI ran before #716 landed; the #716 + #718
+  tree was checked locally first (svelte-check 0 errors in 4636 files, blocking 9/9, graph-lint 0
+  errors, 321 unit tests).
 
-**F306.1 timing harness (branch `feat/f306-1-timing`, worktree `../tripleNotes-f306-1-timing`, pushed,
-no PR yet):** built by the local deputy from the brief in `~/.local/state/reckons/briefs/`, reviewed by
-a Sonnet overseer (who linked the six new files in the codebase graph so codebase-coverage held at its
-baseline). `npm run timing:compare-two` drives the 'compare two' entry with Ollama reader settings
-against two synthetic pages and two synthetic PDFs and writes a private receipt (mode 0600) under
-`~/.local/state/reckons/timing/`. Mock mode passes (verdict `partial`: the PDF pair is not run in mock
-mode). Playwright trace is OFF on purpose: a retained trace would record the Mistral key a PDF run hands
-the page. The REAL run is queued as job `timing-f306-1-real`; with no MISTRAL_API_KEY in the job's
-environment it times the page pair only, so F306.1 cannot reach functional from that run alone.
+**OPEN: #719 `feat/f306-1-timing`** (worktree `../tripleNotes-f306-1-timing`). The local deputy built
+the F306.1 timing harness from a brief in `~/.local/state/reckons/briefs/`; a Sonnet overseer ran its
+done-tests and linked the six new files in the codebase graph. `npm run timing:compare-two` drives the
+'compare two' entry with Ollama reader settings against two synthetic pages and two synthetic PDFs and
+writes a private receipt (mode 0600) under `~/.local/state/reckons/timing/`. Playwright trace is OFF
+on purpose: a retained trace would record the Mistral key a PDF run hands the page.
+FIRST REAL READING (queue job `timing-f306-1-real`, 2026-12-02 20:28 UTC, `mistral-small3.2:24b`, the
+app's automatic choice): page A added 27.0 s after start (cold model load included), page B 35.1 s
+(8 s of its own), 4 facts each, far inside the proposed 5-minute bound. WEAK: the notes are a few
+sentences each. NOT MEASURED: the PDF pair, because a PDF is read only through Mistral OCR and the
+job had no MISTRAL_API_KEY. F306.1 stays scaffolded until that pair is timed; whether to spend a
+Mistral call on it, or wait for local pdf.js reading (F221 phase 1, proposed, not built), is Matt's.
 
 **F306.2 (#718), found by the real-data visual check the done-test asked for:** the 3D venn drew upside
 down (screen-y anchors fed into three.js y-up), and statements from neither document were loud in 3D
@@ -40,7 +42,7 @@ gained `--before=<js>` (runs before the screenshot, e.g. to click "2D").
 
 
 **v0.3.0 burndown (release-burndown, 2026-12-02):** F285 functional
-(on dev, #711), F217.1 functional (this branch, `feat/f217-1-signed-manifest`, worktree `../tripleNotes-f217`),
+(on dev, #711), F217.1 functional (on dev, #716),
 F306 in-progress, F314 scaffolded, F217.2 planned. PR #712 (another session's plan branch, CI green,
 NOT merged) carries Matt's 2026-12-01 answers that move F217.3/F217.4 out of v0.3.0 and choose the
 key backup + handover that F217.1 now implements.
@@ -58,8 +60,7 @@ reads as slow-runner timing, not an F285 regression. The rerun of the same commi
 the key is app-wide (`kbase-app` v3, `src/lib/publish/signing-key.ts`); Settings → signing key does the
 passphrase backup, restore and handover. Verified 2026-12-02: 31 unit tests, e2e `signed-share` 2/2
 (desktop-chrome), svelte-check 0, all blocking script checks, real-data copy visual 0 page errors.
-Combined with F285 locally: no conflicts, svelte-check 0, ratchets and graph-lint clean; dev (with #711)
-is merged into this branch, so #716's CI runs on the combined tree.
+Combined with F285 locally before merge: no conflicts, svelte-check 0, ratchets and graph-lint clean.
 
 **Known, not mine, said here so nobody re-derives it:** `settings-profile-secrets.test.ts` (exportKBFull
 case) times out locally when `src/lib/publish src/lib/storage src/lib/rdf` run together, on the F285 tree
