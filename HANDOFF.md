@@ -5,19 +5,31 @@ the graph holds what was decided.
 
 ## 2026-12-02 — CURRENT: F285 merged (#711); F217.1 built (#716); tar fix (#717); F306.2 functional (#718)
 
-**WAITING ON GITHUB, 17:16 UTC:** githubstatus.com reports a MAJOR Actions outage ("Incident with
-Webhooks and Actions"). No workflow has run since 16:01 UTC, so #717 and #718 have no CI yet (Cloudflare
-Pages, which is separate, built #717 green). If runs never appear after recovery, close and reopen the PR
-to re-fire `pull_request`. MERGE ORDER, one at a time, each only on green CI with base verified as dev:
-1. **#717** `fix/tar-8-advisories` (worktree `../tripleNotes-tar8`). Fourteen node-tar advisories published
-   2026-12-02 01:10-01:45 UTC closed the dependency audit on dev and every PR. The override goes from
-   7.5.21 to ^8.0.5. onnxruntime-node's install script was run against tar 8 and exits 0; audit-gate passes
-   locally.
-2. **#716**: merge origin/dev (with #717) into it first. Its last CI failed ONLY on that audit and on a
-   macOS job that never got a runner (`runner_name` empty, cancelled at 15 min).
+**GitHub Actions outage, 2026-12-02 ~16:01-19:25 UTC:** the outage DROPPED #717's pull_request events,
+so its CI never ran; closing and reopening the PR re-fired it (19:25 UTC). After recovery the macOS
+`Local job queue` job sat with no runner until its 15-minute cancel; rerunning only that job got a
+runner and passed. If a PR shows a macOS job cancelled with an empty `runner_name`, rerun it with
+`gh run rerun <run> --failed` before reading it as a result.
+
+MERGE ORDER, one at a time, each only on green CI with base verified as dev:
+1. **#717** `fix/tar-8-advisories`: MERGED 2026-12-02 20:35 UTC (db5c05ad). The override goes from tar
+   7.5.21 to ^8.0.5 for the fourteen node-tar advisories published that morning; the audit passes on
+   all three projects, onnxruntime-node's install script exits 0 under tar 8, every CI job is green.
+2. **#716** (this branch): origin/dev with #717 is merged into it; its earlier failures were only that
+   audit and the runnerless macOS job.
 3. **#718** `fix/f306-2-venn-3d` (worktree `../tripleNotes-f306`): merge origin/dev into it too. Its roadmap
    lines sit after the kb:split-canvas entity and the F306 parent, not at the file's end, so it should not
    conflict with #716.
+
+**F306.1 timing harness (branch `feat/f306-1-timing`, worktree `../tripleNotes-f306-1-timing`, pushed,
+no PR yet):** built by the local deputy from the brief in `~/.local/state/reckons/briefs/`, reviewed by
+a Sonnet overseer (who linked the six new files in the codebase graph so codebase-coverage held at its
+baseline). `npm run timing:compare-two` drives the 'compare two' entry with Ollama reader settings
+against two synthetic pages and two synthetic PDFs and writes a private receipt (mode 0600) under
+`~/.local/state/reckons/timing/`. Mock mode passes (verdict `partial`: the PDF pair is not run in mock
+mode). Playwright trace is OFF on purpose: a retained trace would record the Mistral key a PDF run hands
+the page. The REAL run is queued as job `timing-f306-1-real`; with no MISTRAL_API_KEY in the job's
+environment it times the page pair only, so F306.1 cannot reach functional from that run alone.
 
 **F306.2 (#718), found by the real-data visual check the done-test asked for:** the 3D venn drew upside
 down (screen-y anchors fed into three.js y-up), and statements from neither document were loud in 3D
