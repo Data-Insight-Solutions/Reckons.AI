@@ -56,6 +56,8 @@
     setStatus
   } from '$lib/stores/kb.svelte';
   import { termKey, iriFromNodeKey, looksLikeTermKey, type Statement, type Source } from '$lib/rdf/types';
+  import { positionsFrom, positionWrites } from '$lib/rdf/node-positions';
+  import { declaredInteractions, interactionFor } from '$lib/rdf/interactions';
   import { SKOS_ALT_LABEL, buildAliasStatements, entityAnswersTo } from '$lib/rdf/merge-aliases';
   import MergeReview from '$lib/components/MergeReview.svelte';
   import { allTypes, typeMap } from '$lib/stores/entity-types.svelte';
@@ -414,6 +416,8 @@
   let showSourcesPanel = $state(false);
   let hubLimit = $state(5);
   let layout = $state<GraphLayout>('force');
+  /** F285.1: interactive mode, a single on/off switch over the free layout (Matt, 2026-11-07). */
+  let interactive = $state(false);
   /** F306.2: the two provenances the compare layout draws, from ?layout=compare&a=<id>&b=<id> or the pickers. */
   let compareA = $state<string | null>(null);
   let compareB = $state<string | null>(null);
@@ -461,6 +465,7 @@
     if (['sources', 'provenance'].includes(params.get('perspective') ?? '')) switchPerspective('sources');
     const l = params.get('layout');
     if (l && ['force','focus','source','type','hub','timeline','order','hierarchy','compare'].includes(l)) layout = l as typeof layout;
+    if (params.has('interactive')) interactive = params.get('interactive') === '1';
     if (l === 'compare') { compareA = params.get('a'); compareB = params.get('b'); }
     // shelly=learn|chat|explore opens Shelly on that tab (Matt, 2026-11-25: "auto open Shelly"); an open panel is left
     // where the reader has it.
@@ -594,6 +599,8 @@
     else params.delete('perspective');
     if (layout !== 'force') params.set('layout', layout);
     else params.delete('layout');
+    if (interactiveOn) params.set('interactive', '1');
+    else params.delete('interactive');
     // The compare layout's two provenances travel in the URL (F306.2), and only while it is on.
     if (layout === 'compare' && compareA && compareB) { params.set('a', compareA); params.set('b', compareB); }
     else { params.delete('a'); params.delete('b'); }
@@ -755,6 +762,13 @@
     ? { model: compareModel, colors: resolveCompareColors(settings().compareColors), titleA: sourceTitle(compareA), titleB: sourceTitle(compareB) } : null);
   /** The layout the renderers draw: 'compare' only once there is something to draw, otherwise the free layout. */
   const drawnLayout = $derived(layout === 'compare' && !compareView ? 'force' : layout);
+  /**
+   * F285.1: interactive mode is a view of the free layout, in the 2D view, over the facts (not the
+   * provenance view). It enters from the free layout and stays in it: toggling it changes what is
+   * shown, never where anything is.
+   */
+  const interactiveAvailable = $derived(drawnLayout === 'force' && perspective === 'statements' && (use2D || !webglAvailable));
+  const interactiveOn = $derived(interactive && interactiveAvailable);
   const compareLegendRows = $derived(compareView ? compareLegend(compareView.model, { a: compareView.titleA, b: compareView.titleB }, compareView.colors) : []);
   // Chip + popover, matching the previews control. Matt, 2026-08-28: "I like the previews dropdown
   // styling much better than the new ones on graph view." A bare <select> inherits the browser's
@@ -1572,6 +1586,43 @@
     for (const iri of videoMap.keys()) add(iri);
     return keys.size > 0 ? keys : null;
   });
+  /** F285.2: the action each entity declares for a click in interactive mode (open or leap). */
+  const declaredActions = $derived(declaredInteractions(statements()));
+  /**
+   * F285.1: what interactive mode keeps — every entity with a preview (image, GIF, video or 3D
+   * model), and (F285.2) every entity that declares an action. Null when the mode is off.
+   */
+  const interactableKeys = $derived.by(() => {
+    if (!interactiveOn) return null;
+    const keys = new Set<string>();
+    for (const m of [previewUrlMap, gifOverrides(), glbModelMap, videoMap, declaredActions]) for (const iri of m.keys()) keys.add('i:' + iri);
+    return keys;
+  });
+  /**
+   * F285.2: a click in interactive mode runs the entity's action. Leap goes where the entity links
+   * (another knowledge base, a page, a website); open shows the preview large, or the entity's panel when
+   * it has no preview. Both are read-only (Matt, 2026-12-01: "Open and leap").
+   */
+  async function runInteraction(key: string) {
+    const iri = iriFromNodeKey(key);
+    const leap = key.startsWith('i:') ? getLeap(statements(), key) : null;
+    const action = interactionFor(iri ? declaredActions.get(iri) : undefined, !!leap);
+    if (action === 'leap') {
+      multiSelected = new Set(); navHistory = []; selected = key;
+      await jumpToLeap();
+      return;
+    }
+    if (nodeAssetFor(iri)) openNodeFromThumb(key);
+    else handleGraphSelect(key);
+  }
+  /** F285.2: what a click on this entity will do, for its button's label. */
+  function interactionLabel(key: string, label: string): string {
+    const iri = iriFromNodeKey(key);
+    const leap = key.startsWith('i:') ? getLeap(statements(), key) : null;
+    return interactionFor(iri ? declaredActions.get(iri) : undefined, !!leap) === 'leap'
+      ? `Leap from ${label} to ${leap?.label ?? leap?.target ?? 'its link'}`
+      : `Open ${label}`;
+  }
   /**
    * Should this node paint a preview because "preview all" is on? Shares one rule with
    * previewNodeKeys so the RENDERING and the LAYOUT cannot disagree — if they did, the simulation
@@ -2047,6 +2098,30 @@
     editingLabel = true;
   }
 
+  // F285.0: where a person placed entities in the free layout, read from the loaded facts.
+  const pinnedPositions = $derived.by(() => {
+    const out = new Map<string, { x: number; y: number }>();
+    for (const [iri, p] of positionsFrom(statements())) out.set(termKey({ kind: 'iri', value: iri }), p);
+    return out;
+  });
+
+  /**
+   * F285.0: a marker dropped in the free layout is kept where it was put, as hnav:x and hnav:y on
+   * the entity. Dragging is the deliberate act, so the facts are confirmed and manual, like a
+   * label edit. A literal is not a thing with a place, so only entities are kept.
+   */
+  async function pinNode(key: string, x: number, y: number) {
+    const iri = iriFromNodeKey(key);
+    if (!iri) return;
+    const all = statements();
+    const { updates, adds } = positionWrites(iri, x, y, all);
+    for (const u of updates) {
+      const cur = all.find((st) => st.id === u.id);
+      if (cur) await updateStatement(u.id, { o: { ...cur.o, value: u.value } });
+    }
+    if (adds.length) await addStatements(adds);
+  }
+
   async function saveLabel() {
     if (!selected || !labelDraft.trim()) { editingLabel = false; return; }
     const entityIri = iriFromNodeKey(selected);
@@ -2389,7 +2464,8 @@
     get viewportInsets() { return assetGutters; },
     get showSourceNodes() { return perspective === 'statements' && detailLevel === 'all'; },
     get targetKey() { return hoverTarget; },
-    onselect: handleGraphSelect,
+    // F285.2: in interactive mode a plain click runs the entity's action; Ctrl/Cmd-click still multi-selects.
+    onselect: (k, ctrl) => { if (interactiveOn && k && !ctrl) void runInteraction(k); else handleGraphSelect(k, ctrl); },
     onhover: (k) => (hoverTarget = k),
     onlabelsmove: setNodeLabels,
     onmarkersmove: (m) => { markerLabels = perspective === 'sources' ? [] : m; },
@@ -2397,6 +2473,9 @@
     ontimelinepan: (c) => { timelineCenter = c; },
     get nodeOrder() { return nodeOrder; },
     onreorder: (order) => { nodeOrder = order; },
+    get pinnedPositions() { return pinnedPositions; },
+    get interactiveKeys() { return interactableKeys; },
+    onnodepin: (key, x, y) => { void pinNode(key, x, y); },
     get highlighted() { return graphHighlighted; },
     get dimMode() { return perspective === 'statements' && dimMode; },
     get litStatementIds() { return litStatementIds; },
@@ -2489,6 +2568,18 @@
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
+
+      {#if interactiveAvailable}
+        <!-- F285.1: one on/off switch (Matt, 2026-11-07: "a single toggle off/on for now"). -->
+        <button class="chip" class:active={interactiveOn} aria-pressed={interactiveOn} data-testid="interactive-toggle"
+          title={interactiveOn ? 'Back to the full view: connections and every entity' : 'Interactive: hide the connections and show only what has a preview, as previews'}
+          onclick={() => (interactive = !interactive)}>
+          <span class="lbl mono">interactive</span>
+        </button>
+        {#if interactiveOn && interactableKeys?.size === 0}
+          <span class="muted mono interactive-empty" data-testid="interactive-empty">nothing here has a preview yet</span>
+        {/if}
+      {/if}
 
       {#if perspective === 'statements'}
       <Popover.Root bind:open={showDetailMenu}>
@@ -2996,7 +3087,7 @@
     <!-- Under an active filter, "preview all" means all the nodes the filter kept — not all nodes
          in the graph. Filters here DIM rather than remove, so without the dimMode clause every
          preview stayed at full brightness and the filter looked broken. -->
-    {#if (previewsShownFor(n.key) || n.key === selected || highlightedSet.has(n.key)) && n.key !== expandedAssetKey}
+    {#if (previewsShownFor(n.key) || interactableKeys?.has(n.key) || n.key === selected || highlightedSet.has(n.key)) && n.key !== expandedAssetKey}
       {@const a = nodeAssetFor(iriFromNodeKey(n.key))}
       {#if a}
         {@const thumbPx = nodePreviewSize * (n.key === selected ? SELECTED_NODE_SCALE : 1)}
@@ -3006,9 +3097,10 @@
           class="node-preview-thumb"
           class:glb-badge={a.kind === 'glb' || a.kind === 'splat' || a.kind === 'three'}
           style={dims}
-          aria-label={`Open asset for ${n.label}`}
+          aria-label={interactiveOn ? interactionLabel(n.key, n.label) : `Open asset for ${n.label}`}
+          title={interactiveOn ? interactionLabel(n.key, n.label) : undefined}
           data-testid={`asset-open-${(iriFromNodeKey(n.key) ?? n.key).split(/[/#:]/).pop()}`}
-          onclick={(e) => { e.stopPropagation(); openNodeFromThumb(n.key); }}
+          onclick={(e) => { e.stopPropagation(); if (interactiveOn) void runInteraction(n.key); else openNodeFromThumb(n.key); }}
         >
           {#if a.kind === 'image'}
             <img src={a.url} alt="" loading="lazy" />
