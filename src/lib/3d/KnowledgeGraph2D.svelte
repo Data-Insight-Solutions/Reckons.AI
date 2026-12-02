@@ -1493,11 +1493,13 @@
     const tm = nodeTypeMap;
     for (const n of nodes) {
       if (interactiveKeys && !interactiveKeys.has(n.key)) continue; // F285.1
-      const r        = nodeWorldRadius(n);
+      const outsideCompare = layout === 'compare' && !!compare && !n.key.startsWith('src:') && !compare.model.entityCategory.has(n.key);
+      // F306.2: ghosts drawn at full size stacked into a bright mass under the diagram on real data
+      // (about a hundred of them, 2026-12-02); smaller, they read as the scenery they are.
+      const r        = nodeWorldRadius(n) * (outsideCompare ? 0.45 : 1);
       const isSel    = n.key === selected;
       const isHov    = n.key === hoveredKey;
       const isHL     = highlightSet.has(n.key);
-      const outsideCompare = layout === 'compare' && !!compare && !n.key.startsWith('src:') && !compare.model.entityCategory.has(n.key);
       const isDimmed = (dimMode && !isHL && !isSel) || outsideCompare;
       const typeDef  = tm.get(n.key);
       const overrideColor = nodeColorMap.get(n.key);
@@ -1796,6 +1798,14 @@
           // F285.1: interactive mode labels only what it shows, and every one of those stays
           // visible, because the label carries the marker's preview.
           if (interactiveKeys && !interactiveKeys.has(n.key)) continue;
+          // F306.2: an entity from neither side of a comparison is drawn as a ghost; its label stays
+          // hidden too, or a hundred other names on real data crowd the diagram (seen 2026-12-02).
+          // Hovering or selecting it still names it.
+          const outsideCompare = layout === 'compare' && !!compare && !n.key.startsWith('src:') && !compare.model.entityCategory.has(n.key);
+          if (outsideCompare && !isSel && !isHov) {
+            labelData.push({ key: n.key, label: n.label, x: s.x, y: s.y, opacity: 0 });
+            continue;
+          }
           // Always show selected/hovered labels
           if (isSel || isHov || labelPriorityKeys?.has(n.key) || interactiveKeys) {
             placed.push({ x: lx, y: ly, w: lblW, h: lblH });
