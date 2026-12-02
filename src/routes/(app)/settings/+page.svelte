@@ -1,5 +1,6 @@
 <script lang="ts">
   import SettingsHeader from '$lib/components/SettingsHeader.svelte';
+  import SigningKeyCard from '$lib/components/SigningKeyCard.svelte';
   import { settings, updateSettings } from '$lib/stores/settings.svelte';
   import { resolveCompareColors, DEFAULT_COMPARE_COLORS } from '$lib/rdf/compare-venn';
   import { copyText } from '$lib/utils/clipboard';
@@ -771,6 +772,7 @@
     <a href="#s-identity">identity</a>
     <a href="#s-extension">extension</a>
     <a href="#s-backup">backup</a>
+    <a href="#s-signing">signing key</a>
     <a href="#s-workspace">workspace</a>
   </nav>
   {/snippet}
@@ -1603,6 +1605,8 @@
     </div>
   </div>
 </section>
+
+<SigningKeyCard />
 
 <!-- ── Workspace ──────────────────────────────────────────────────────────── -->
 <section id="s-workspace" class="card">

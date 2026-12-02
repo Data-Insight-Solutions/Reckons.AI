@@ -10,6 +10,9 @@
  *   <entity_iri>  <urn:kbase:meta/gifPreview>  "media/filename.gif" .
  *   <entity_iri>  <urn:kbase:meta/glbModel>    "models/filename.glb" .
  *
+ *   manifest.ttl             — (F217.1, when signed) every other file's SHA-256, signed with Ed25519
+ *                              by the person's key; see src/lib/publish/package-manifest.ts
+ *
  * On import the zip is extracted, GIFs/GLBs are stored via setGif()/setGlb(),
  * then the TTL is fed through the normal ingest pipeline.
  */
@@ -33,6 +36,23 @@ export async function buildGifPackage(
   gifRows: Array<{ id: string; blob: Blob; filename: string }>,
   glbRows?: Array<{ id: string; url: string }>
 ): Promise<Uint8Array> {
+  return zipPackage(await buildPackageFiles(statements, gifRows, glbRows));
+}
+
+/** Zip a package's files. Level 0 = store only (media is already compressed). */
+export function zipPackage(files: Record<string, Uint8Array>): Uint8Array {
+  return zipSync(files, { level: 0 });
+}
+
+/**
+ * The package's files before zipping, path → bytes. Separate from the zip so the files can be
+ * signed first (F217.1: a manifest.ttl listing each file's SHA-256 is added beside them).
+ */
+export async function buildPackageFiles(
+  statements: Statement[],
+  gifRows: Array<{ id: string; blob: Blob; filename: string }>,
+  glbRows?: Array<{ id: string; url: string }>
+): Promise<Record<string, Uint8Array>> {
   // Base TTL from confirmed statements
   let ttl = toTurtle(statements);
 
@@ -70,7 +90,7 @@ export async function buildGifPackage(
   }
 
   files['kb-snapshot.ttl'] = strToU8(ttl);
-  return zipSync(files, { level: 0 }); // level 0 = store only (media is already compressed)
+  return files;
 }
 
 /**
@@ -83,6 +103,8 @@ export function extractGifPackage(zipBytes: Uint8Array): {
   ttl: string;
   gifs: Map<string, Blob>; // relative path (e.g. "media/foo.gif") → Blob
   glbs: Map<string, Blob>; // relative path (e.g. "models/foo.glb") → Blob
+  /** Every file in the zip, path → bytes, for checking a signed package's manifest (F217.1). */
+  files: Record<string, Uint8Array>;
 } {
   const extracted = unzipSync(zipBytes);
 
@@ -103,7 +125,7 @@ export function extractGifPackage(zipBytes: Uint8Array): {
     }
   }
 
-  return { ttl, gifs, glbs };
+  return { ttl, gifs, glbs, files: extracted };
 }
 
 /**
