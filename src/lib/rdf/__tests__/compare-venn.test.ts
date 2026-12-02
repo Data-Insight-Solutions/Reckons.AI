@@ -8,7 +8,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildCompareModel, computeCompare, findSharedPairs, compareAnchors, compareLegend, vennAnchor,
-  resolveCompareColors, DEFAULT_COMPARE_COLORS, VENN,
+  resolveCompareColors, DEFAULT_COMPARE_COLORS, VENN, OUTSIDE, outsideAnchor, compareAnchorsFor,
 } from '../compare-venn';
 import { termKey, type Statement } from '../types';
 
@@ -150,6 +150,25 @@ describe('venn geometry and legend', () => {
       const p = vennAnchor('shared', i, 40);
       expect(Math.hypot(p.x + VENN.OFFSET, p.y)).toBeLessThan(VENN.RADIUS);
       expect(Math.hypot(p.x - VENN.OFFSET, p.y)).toBeLessThan(VENN.RADIUS);
+    }
+  });
+
+  it('entities from neither side wrap into spaced rows below both circles, and the frame holds them', () => {
+    // About a hundred, as real data beside a two-document comparison had (2026-12-02).
+    for (const count of [1, 7, 100, 700]) {
+      const pts = Array.from({ length: count }, (_, i) => outsideAnchor(i, count));
+      const rows = new Map<number, number[]>();
+      for (const p of pts) rows.set(p.y, [...(rows.get(p.y) ?? []), p.x]);
+      expect(rows.size).toBeLessThanOrEqual(OUTSIDE.MAX_ROWS);
+      for (const [y, xs] of rows) {
+        expect(y).toBeGreaterThan(VENN.RADIUS); // below the circles in screen coordinates
+        xs.sort((p, q) => p - q);
+        for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1]).toBeGreaterThan(count <= 120 ? 1.5 : 0.3);
+        expect(Math.abs(xs[0] + xs[xs.length - 1])).toBeLessThan(1e-9); // each row centred
+      }
+      const keys = Array.from({ length: count }, (_, i) => `e${String(i).padStart(4, '0')}`);
+      const frameB = compareAnchorsFor(buildCompareModel([], 'A', 'B', []), keys).get('cmp:frame-b')!;
+      expect(frameB.y).toBeGreaterThan(Math.max(...pts.map((p) => p.y)));
     }
   });
 
