@@ -13,10 +13,10 @@ const NS = 'urn:interactive-fixture/';
 // A 1x1 PNG: enough for the app to treat the entity as having a preview, without a network fetch.
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
-async function seed(page: Page, withPreviews: boolean) {
+async function seed(page: Page, withPreviews: boolean, doorLeaps = false) {
   await page.goto('/');
   await page.locator('nav').waitFor();
-  await page.evaluate(async ({ ns, png, withPreviews }) => {
+  await page.evaluate(async ({ ns, png, withPreviews, doorLeaps }) => {
     const runtimeImport = (path: string) => import(/* @vite-ignore */ path);
     const { db } = await runtimeImport('/src/lib/storage/db.ts') as typeof import('../../src/lib/storage/db');
     const { iri, lit } = await runtimeImport('/src/lib/rdf/types.ts') as typeof import('../../src/lib/rdf/types');
@@ -28,13 +28,18 @@ async function seed(page: Page, withPreviews: boolean) {
       ...(i > 0 ? [{ s: iri(ns + names[0]), p: iri('urn:kbase:predicate/contains'), o: iri(ns + n) }] : []),
     ]);
     if (withPreviews) for (const n of ['lamp', 'rug']) rows.push({ s: iri(ns + n), p: iri('urn:kbase:predicate/photo'), o: lit(png) });
+    // F285.2: the door has no picture, but it declares a leap to a page in the app.
+    if (doorLeaps) {
+      rows.push({ s: iri(ns + 'door'), p: iri('urn:kbase:predicate/interaction'), o: lit('leap') });
+      rows.push({ s: iri(ns + 'door'), p: iri('urn:reckons:leap'), o: lit('/about') });
+    }
     await db.statements.bulkPut(rows.map((r, i) => ({
       id: `int-${i}`, sourceId: 'int-src', ...r, g: iri('urn:kbase:source/int-src'),
       confidence: 0.9, status: 'confirmed' as const, createdAt: at, updatedAt: at,
     })));
     const { updateSettings } = await runtimeImport('/src/lib/stores/settings.svelte.ts') as typeof import('../../src/lib/stores/settings.svelte');
     await updateSettings({ prefer2D: true });
-  }, { ns: NS, png: PNG, withPreviews });
+  }, { ns: NS, png: PNG, withPreviews, doorLeaps });
   await page.reload();
   await settled(page);
 }
@@ -98,4 +103,32 @@ test('the switch is offered only in the free layout', async ({ page }) => {
   await page.goto('/?layout=hub');
   await settled(page);
   await expect(page.getByTestId('interactive-toggle')).toHaveCount(0);
+});
+
+test('a click runs what the entity declares: the lamp opens, the door leaps (F285.2)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await seed(page, true, true);
+  await page.getByTestId('interactive-toggle').click();
+  // The door has no preview but declares an action, so the mode keeps it.
+  await expect.poll(() => labelKeys(page)).toEqual(['door', 'lamp', 'rug']);
+
+  // No declared action: a click opens the preview large.
+  const lampThumb = page.getByTestId('asset-open-lamp');
+  await expect(lampThumb).toHaveAttribute('aria-label', 'Open lamp');
+  await lampThumb.click();
+  await expect(page.getByTestId('asset-large')).toBeVisible();
+
+  // Declared leap: a click on the door goes where it links.
+  const door = await screenAt(page, 'door');
+  await page.mouse.click(door.x, door.y);
+  await expect(page).toHaveURL(/\/about\b/);
+});
+
+test('outside interactive mode a click still only selects', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await seed(page, true, true);
+  const door = await screenAt(page, 'door');
+  await page.mouse.click(door.x, door.y);
+  await expect(page.locator(`[data-node-key="i:${NS}door"] .selected-node`)).toHaveCount(1);
+  await expect(page).not.toHaveURL(/\/about\b/);
 });

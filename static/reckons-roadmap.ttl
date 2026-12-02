@@ -12392,7 +12392,7 @@ kb:landscaping-plan-space rdf:type ktype:Phase ;
 kb:interactive-space rdf:type ktype:Feature ;
     rdfs:label "Interactive space — a mode where the graph's edges go away, node previews show, and only previewable or interactable nodes remain; the graph becomes a place you move in and act on" ;
     kpred:feature-id   "F285" ;
-    kpred:has-status   "in-progress" ;
+    kpred:has-status   "functional" ;
     kpred:priority     "high" ;
     kpred:part-of      kb:meta-graph-view ;
     kpred:relates-to   kb:guided-asset-refine ;
@@ -12424,7 +12424,7 @@ kb:interactive-mode-toggle rdf:type ktype:Phase ;
 kb:interactive-actions rdf:type ktype:Phase ;
     rdfs:label "F285.2 — the interactable-action surface: what a click does, and how an action's result records a proposal" ;
     kpred:part-of      kb:interactive-space ;
-    kpred:has-status   "planned" ;
+    kpred:has-status   "functional" ;
     kpred:depends-on   kb:interactive-mode-toggle ;
     kpred:constraint   "ACTIONS RECORD PROPOSALS, NEVER SILENT WRITES. Whatever a click does, a result that would change a fact goes through the existing review path (a pending statement a person confirms); a pure view action (open the preview, run a read-only simulation) changes nothing, and the mode never mutates the graph on its own." ;
     kpred:description  "Each node type declares the interactable actions it offers in interactive mode (open, click, place, and so on). Matt expects many distinct types of interactivity to be added over time, so this is an open surface, not a closed list: adding a type is an extension of a node type, not a new feature. Selecting one action runs it in the app; a placement or an edit that would change a fact surfaces as a proposal, and a read-only action stays read-only." .
@@ -14935,3 +14935,11 @@ kb:interactive-mode-toggle kpred:has-file "src/routes/(app)/+page.svelte", "src/
     kpred:decided "OPUS, 2026-12-01, answering the open question above for now (revisit with Matt): a node with several previews shows the one the app already ranks first (GIF over photo over icon), the same rule as everywhere else, so the mode adds no second rule." ;
     kpred:remaining "Each marker still draws beneath its thumbnail, because the marker is the handle a person drags to place it; replacing the marker with the picture needs dragging on the picture first. Thumbnails can overlap until a person drags them apart. Entities that declare an action, the other half of what the mode keeps, arrive with F285.2. The 3D view has no interactive mode." .
 kb:interactive-space kpred:progress "2026-12-01 (Opus): F285.1, the toggle, is functional on the same branch as F285.0. F285.2, what a click does, is next." .
+
+## 2026-12-01 — F285.2 open and leap; F285 functional at 2D fidelity for v0.3.0.
+kb:interactive-actions kpred:decided "MATT, 2026-12-01 (AskUserQuestion, 'Open and leap', the recommended option): the first actions are two read-only ones. Open shows the preview large; leap goes where the entity links (another space, a page or a website), like Spell Canvas doors. An entity with no declared action opens. Neither changes a fact." ;
+    kpred:has-file "src/lib/rdf/interactions.ts", "src/routes/(app)/+page.svelte" ;
+    kpred:tested-by "src/lib/rdf/__tests__/interactions.test.ts", "tests/e2e/interactive-mode.test.ts" ;
+    kpred:progress "2026-12-01 (Opus): status planned -> functional. An entity declares its action with one fact, kpred:interaction 'open' or 'leap' (src/lib/rdf/interactions.ts); an unknown value is ignored, so a typo opens rather than doing something unexpected, and with two declarations the later wins. Interactive mode now keeps entities that declare an action as well as those with a preview. A plain click on a marker or its thumbnail runs the action: leap uses the existing leap (urn:reckons:leap) and falls back to open when there is nowhere to go; open expands the preview, or opens the entity's panel when it has none. Ctrl/Cmd-click still builds a multi-selection, and outside interactive mode a click still only selects. Each thumbnail says what a click will do ('Open lamp', 'Leap from door to ...'). Tests: 6 unit (interactions.test.ts) and 2 new browser cases on desktop Chrome (the lamp opens, the door leaps to /about; outside the mode the door only selects)." ;
+    kpred:remaining "Declared per entity, not yet per type (the description says 'each node type'): an entity type that declares an action for all its members is not built. No action that writes exists yet; when one is added it must record a proposal through review (the constraint above)." .
+kb:interactive-space kpred:progress "2026-12-01 (Opus): status in-progress -> functional, at 2D fidelity. All three of its v0.3.0 parts are functional: F285.0 free layout, F285.1 the toggle, F285.2 open and leap. F285.3, the 3D walkable world, is planned and was moved to a later 0.3.x by Matt the same day; it is part of this feature, so functional here means the 2D mode, not the scanned world." .

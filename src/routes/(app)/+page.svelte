@@ -57,6 +57,7 @@
   } from '$lib/stores/kb.svelte';
   import { termKey, iriFromNodeKey, looksLikeTermKey, type Statement, type Source } from '$lib/rdf/types';
   import { positionsFrom, positionWrites } from '$lib/rdf/node-positions';
+  import { declaredInteractions, interactionFor } from '$lib/rdf/interactions';
   import { SKOS_ALT_LABEL, buildAliasStatements, entityAnswersTo } from '$lib/rdf/merge-aliases';
   import MergeReview from '$lib/components/MergeReview.svelte';
   import { allTypes, typeMap } from '$lib/stores/entity-types.svelte';
@@ -1585,16 +1586,43 @@
     for (const iri of videoMap.keys()) add(iri);
     return keys.size > 0 ? keys : null;
   });
+  /** F285.2: the action each entity declares for a click in interactive mode (open or leap). */
+  const declaredActions = $derived(declaredInteractions(statements()));
   /**
    * F285.1: what interactive mode keeps — every entity with a preview (image, GIF, video or 3D
-   * model). F285.2 adds entities that declare an action. Null when the mode is off.
+   * model), and (F285.2) every entity that declares an action. Null when the mode is off.
    */
   const interactableKeys = $derived.by(() => {
     if (!interactiveOn) return null;
     const keys = new Set<string>();
-    for (const m of [previewUrlMap, gifOverrides(), glbModelMap, videoMap]) for (const iri of m.keys()) keys.add('i:' + iri);
+    for (const m of [previewUrlMap, gifOverrides(), glbModelMap, videoMap, declaredActions]) for (const iri of m.keys()) keys.add('i:' + iri);
     return keys;
   });
+  /**
+   * F285.2: a click in interactive mode runs the entity's action. Leap goes where the entity links
+   * (another knowledge base, a page, a website); open shows the preview large, or the entity's panel when
+   * it has no preview. Both are read-only (Matt, 2026-12-01: "Open and leap").
+   */
+  async function runInteraction(key: string) {
+    const iri = iriFromNodeKey(key);
+    const leap = key.startsWith('i:') ? getLeap(statements(), key) : null;
+    const action = interactionFor(iri ? declaredActions.get(iri) : undefined, !!leap);
+    if (action === 'leap') {
+      multiSelected = new Set(); navHistory = []; selected = key;
+      await jumpToLeap();
+      return;
+    }
+    if (nodeAssetFor(iri)) openNodeFromThumb(key);
+    else handleGraphSelect(key);
+  }
+  /** F285.2: what a click on this entity will do, for its button's label. */
+  function interactionLabel(key: string, label: string): string {
+    const iri = iriFromNodeKey(key);
+    const leap = key.startsWith('i:') ? getLeap(statements(), key) : null;
+    return interactionFor(iri ? declaredActions.get(iri) : undefined, !!leap) === 'leap'
+      ? `Leap from ${label} to ${leap?.label ?? leap?.target ?? 'its link'}`
+      : `Open ${label}`;
+  }
   /**
    * Should this node paint a preview because "preview all" is on? Shares one rule with
    * previewNodeKeys so the RENDERING and the LAYOUT cannot disagree — if they did, the simulation
@@ -2436,7 +2464,8 @@
     get viewportInsets() { return assetGutters; },
     get showSourceNodes() { return perspective === 'statements' && detailLevel === 'all'; },
     get targetKey() { return hoverTarget; },
-    onselect: handleGraphSelect,
+    // F285.2: in interactive mode a plain click runs the entity's action; Ctrl/Cmd-click still multi-selects.
+    onselect: (k, ctrl) => { if (interactiveOn && k && !ctrl) void runInteraction(k); else handleGraphSelect(k, ctrl); },
     onhover: (k) => (hoverTarget = k),
     onlabelsmove: setNodeLabels,
     onmarkersmove: (m) => { markerLabels = perspective === 'sources' ? [] : m; },
@@ -3068,9 +3097,10 @@
           class="node-preview-thumb"
           class:glb-badge={a.kind === 'glb' || a.kind === 'splat' || a.kind === 'three'}
           style={dims}
-          aria-label={`Open asset for ${n.label}`}
+          aria-label={interactiveOn ? interactionLabel(n.key, n.label) : `Open asset for ${n.label}`}
+          title={interactiveOn ? interactionLabel(n.key, n.label) : undefined}
           data-testid={`asset-open-${(iriFromNodeKey(n.key) ?? n.key).split(/[/#:]/).pop()}`}
-          onclick={(e) => { e.stopPropagation(); openNodeFromThumb(n.key); }}
+          onclick={(e) => { e.stopPropagation(); if (interactiveOn) void runInteraction(n.key); else openNodeFromThumb(n.key); }}
         >
           {#if a.kind === 'image'}
             <img src={a.url} alt="" loading="lazy" />
