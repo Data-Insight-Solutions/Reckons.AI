@@ -9582,9 +9582,7 @@ kb:release-0-3-0 rdf:type ktype:Release ;
     kpred:has-status "in-progress" ;
     kpred:description "Preparation for the interactive-spaces release, the headline and core chosen by Matt on 2026-11-07. Spell Canvas is a concrete example application whose supported behavior follows editable spaces; the general F285 interactive mode remains planned. Sharing components F217.1-F217.4 remain agent-proposed supporting scope from 2026-10-21. No release date or promotion is implied." ;
     kpred:has-part kb:signed-share-manifest ;
-    kpred:has-part kb:registry-listing-policy ;
-    kpred:has-part kb:registry-root ;
-    kpred:has-part kb:registry-in-app .
+    kpred:has-part kb:registry-listing-policy .
 
 # ── F217 future: backend, store, marketplace (Matt, 2026-10-21 — future enhancements, not current work) ──
 
@@ -14941,3 +14939,63 @@ kb:int-truenas kpred:proposed "OPUS, 2026-12-01 (proposal, not decided), on Matt
 kb:release-0-3-0 kpred:decided "MATT, 2026-12-01 (AskUserQuestion, 'Core + sharing', the recommended option): v0.3.0 keeps the interactive space F285 (free layout F285.0, the on/off toggle F285.1, click-to-act F285.2), Spell Canvas F314, two-source compare F306, and the four sharing parts F217.1-F217.4, matching his 2026-11-07 story 'share a space you can move in on'. The 3D walkable world F285.3 and the 27 other parts move to a later 0.3.x; which version was not chosen. This answers the 2026-11-18 open question of whether the parts carried from v0.2.9 stay." ;
     kpred:progress "2026-12-01 (Opus): has-part edited to match. Moved out, statuses unchanged and no work cancelled: kb:guided-asset-refine F284, kb:procedure-over-prose F273, kb:local-dev-integration F276, kb:taxonomy-coverage, kb:proposal-outcome-assets F223.5, kb:reckon-an-asset F223.6, kb:reckoning-outcome-review F223.8, kb:open-in-app F283, kb:review-run-sets F89.4.4, kb:review-sample-gate F89.4.5, kb:gen-video-quality F58.9.18, kb:local-host-mode F243, kb:lan-https F244, kb:time-series-planning F258, kb:enclosure-monitoring F259, kb:meta-graph-view F218, kb:one-graph-canvas F92, kb:set-layout F256, kb:integration-plugin-sdk F61, kb:analyze-job-sets F255, kb:research-watch F246, kb:graph-density-legibility F108.4, kb:test-workflow-stories F34.3, kb:downstream-site-sveltia F274.4.4, kb:downstream-site-deploy F274.4.5, kb:plugin-library F296, kb:settings-unified-integrations F69.1. They are not yet attached to any release; v0.3.1 is already scoped to collaborative space building and was not widened." .
 kb:interactive-3d-world kpred:decided "MATT, 2026-12-01: out of v0.3.0, to a later 0.3.x (recorded on kb:release-0-3-0). The 2D free-layout interactive mode ships first." .
+
+## 2026-12-01 — Matt's answers on signed sharing (F217) and the v0.3.0 registry scope.
+kb:release-0-3-0 kpred:decided "MATT, 2026-12-01 (AskUserQuestion, 'Manifest + policy controls', the recommended option): v0.3.0 ships signed sharing (F217.1) and the registry's controls with their tests (F217.2): review, suspend, takedown, refused keys and the audit log. The listing policy text is not claimed done before legal review. Serving reckons.space (F217.3) and browsing it in the app (F217.4) move to a later 0.3.x; has-part edited to match." .
+kb:signed-share-manifest kpred:decided "MATT, 2026-12-01 (AskUserQuestion, 'Backup file + handover', the recommended option), answering the key-loss question above: Settings offers saving the signing key as a passphrase-protected file. To move to a new key, the old key signs a handover naming the new one, so earlier shares still verify. A key lost with no backup means a new key, and the old shares say 'signed by an earlier key'." ;
+    kpred:decided "MATT, 2026-12-01, on the manifest's format, asked as a question rather than picked from the options: 'why not hash / sign within a .ttl, whats special about a manifest.json?'" ;
+    kpred:proposed "OPUS, 2026-12-01 (proposal, answering that question; not yet confirmed by Matt): nothing is special about JSON, so the manifest is Turtle. A manifest.ttl in the package states the publisher's public key, the time and a SHA-256 for every file in the publication (spaces, images, GLB, video: the binary files are the reason a separate list is needed at all, since they cannot carry a signature inside them). The signature is one more fact in the same file, computed with Ed25519 in the browser over the manifest's other facts written one per line and sorted (the manifest uses no blank nodes, so that fixed form needs no canonicalization library), and left out of what it signs. Each data file is hashed byte for byte, so a space reformatted after signing shows as altered: the strict reading of 'exactly which bytes'." .
+
+## 2026-12-01 — Hosting direction for low-cost published sites (Matt bought a multi-year Hostinger plan).
+kb:downstream-site-deploy kpred:decided "MATT, 2026-12-01 (chat): 'I now have an unlimited website hostinger subscription for a few years.' Asked how to use it, whether as small independent file sharing sites or as a way to sell a Reckons.AI hosted service; then: 'low cost very easy setup websites would be ideal. I'm not sure the benefit of Hostinger over say CLoudflare, but I was thinking there is the server PHP / Node.js I believe on the Hostinger side might be an upside.'" ;
+    kpred:measured "2026-12-01 (Opus, from Hostinger's own support and legal pages, not from the account): the web plan (Unlimited, which replaced Business in July 2026) shares 3 GB of memory and 2 cores across every site, runs at most five Node.js apps that stop when idle and time out after 120 s, offers MySQL but not PostgreSQL (VPS only), and its hosting agreement forbids using the service as a file repository or as storage for material downloaded through other sites. Payload CMS stores in MongoDB, PostgreSQL or SQLite (D1 on Cloudflare), not MySQL, and has an official Cloudflare template (D1 and R2, paid Workers plan)." ;
+    kpred:proposed "OPUS, 2026-12-01 (proposal, not decided): published spaces go to Cloudflare Pages by default (free, already wired, preview links). An opt-in 'publish to my own hosting' target (SFTP or Git deploy) serves people who want WordPress or mailboxes on their domain beside the site; Hostinger is the first test bed. Payload runs only where the registry, store or marketplace needs accounts and payments, on Cloudflare or the Hostinger VPS, never on the shared web plan. Open file sharing for the public is out: the hosting terms forbid it, and it would make Matt the host of other people's files, which the 2026-10-21 registry decision turned down." .
+
+## 2026-12-01 — F319: Reckons.AI as the person's web and shop manager (after v0.3.0).
+kb:web-shop-manager rdf:type ktype:Feature ;
+    rdfs:label "F319 — web and shop manager: a curated space of platform options, template spaces and reckoning processes, with shop catalogs and shop events coming in" ;
+    kpred:feature-id "F319" ;
+    kpred:has-status "planned" ;
+    kpred:priority "medium" ;
+    kpred:part-of kb:plugin-library ;
+    kpred:relates-to kb:graph-proposals, kb:currents, kb:downstream-site-deploy, kb:registry-backend, kb:tenet-evidence, kb:tenet-freedom, kb:n8n-currents-monitor ;
+    kpred:decided "MATT, 2026-12-01 (chat): 'Lets actually do a variety of common e-commerce integrations, including Wordpress plugins like WPEasy, and Woocommerce.'" ;
+    kpred:decided "MATT, 2026-12-01 (AskUserQuestion), on what the integrations do: 'Shop events as live updates', 'Shop catalog into a space', and: 'I think Reckons.AI becomes a web manager for the user. I would rarely if ever need to manage or create web pages for users, if I curate the design tools and processes for users through Reckons.AI'." ;
+    kpred:decided "MATT, 2026-12-01 (AskUserQuestion), on platforms: WooCommerce, WP EasyCart, Shopify, Stripe / Square direct, and 'PayloadCMS on Cloudflare pages also. I don't expect users to know what platform, it would be more like a curated space to sort through the options for users. This may be the first salesy bit of Reckons.AI so we can't be pushy or require middle man. The template spaces and reckoning processes users can follow, would be valuable, and if there is WordPress recommended to the end user, I could be the most convenient reseller.'" ;
+    kpred:decided "MATT, 2026-12-01 (AskUserQuestion, 'After 0.3.0', the recommended option): planned now, built in a later 0.3.x; v0.3.0 keeps the scope cut the same day." ;
+    kpred:description "A person who needs a website or a shop opens a curated space of the options instead of having to know the platforms: WordPress with WooCommerce, WordPress with WP EasyCart, Shopify, payment links straight from Stripe or Square, a Payload site on Cloudflare, and a static site on Cloudflare Pages. Each option carries sourced facts (what it costs, what fees it takes, what the person has to look after, how they leave it), and a reckoning template walks from their situation to a choice. Once they run a shop, its catalog (products, categories, prices) can come into a space read-only, and its events (orders, stock changes, reviews) can arrive as live updates. Design tools and processes are curated as template spaces the person follows, so Matt rarely builds pages for anyone himself." ;
+    kpred:principle "NOT PUSHY, AND NO REQUIRED MIDDLEMAN. Every option can be taken directly with the provider; the reseller path is one convenience among them, never a gate. Matt, 2026-12-01: 'we can't be pushy or require middle man.'" ;
+    kpred:principle "OUR OWN THESIS APPLIES TO US FIRST (kb:tenet-evidence: an unverifiable claim, made by the party it benefits, is not evidence). Where Data Insight Solutions earns (as a reseller or through a referral), the options space says so on that option, and every comparison fact carries its source, so a reader can check the recommendation without trusting the party that benefits from it." ;
+    kpred:constraint "Integrations are opt-in and per person under settings, with the person's own shop keys, and never a hard dependency of the core app (AGENTS.md integration boundaries). Catalog import is read-only; nothing writes to a shop." ;
+    kpred:has-part kb:shop-options-space, kb:shop-catalog-import, kb:shop-live-events, kb:web-template-processes, kb:wordpress-reseller-path .
+
+kb:shop-options-space rdf:type ktype:Phase ;
+    rdfs:label "F319.1 — the options space: web and shop platforms compared with sourced facts, and a reckoning template to choose one" ;
+    kpred:feature-id "F319.1" ; kpred:part-of kb:web-shop-manager ; kpred:has-status "planned" ; kpred:order 1 ;
+    kpred:description "A starter space with one entity per option (WooCommerce, WP EasyCart, Shopify, Stripe or Square payment links, Payload on Cloudflare, static on Cloudflare Pages) and the hosting each needs, each fact citing the provider's own page with the date it was checked; plus a reckoning template from 'what I sell and how much I want to look after' to a proposal." ;
+    kpred:done-test "Every comparison fact has a source and a checked date; an option where Data Insight Solutions earns says so on that option; a person can reach each provider's own sign-up directly from its entity; the reckoning template produces a proposal from a synthetic situation." .
+
+kb:shop-catalog-import rdf:type ktype:Phase ;
+    rdfs:label "F319.2 — a shop's catalog into a space, read-only, with the person's own key" ;
+    kpred:feature-id "F319.2" ; kpred:part-of kb:web-shop-manager ; kpred:has-status "planned" ; kpred:order 2 ;
+    kpred:description "Products, categories, variants and prices read from the WooCommerce REST API, WP EasyCart, the Shopify Admin API, and Stripe or Square catalogs, written as pending facts with the shop as their source, under src/lib/integrations/<company>/. One mapping per platform onto shared product vocabulary, so two shops compare in the same terms." ;
+    kpred:open-question "Does WP EasyCart expose a REST API for its catalog, or does it need a small companion WordPress plugin? Not checked." ;
+    kpred:done-test "A synthetic catalog per platform (recorded fixture responses, no live shop) imports into the same product vocabulary; a second import of an unchanged catalog proposes nothing new; nothing is ever written back to a shop." .
+
+kb:shop-live-events rdf:type ktype:Phase ;
+    rdfs:label "F319.3 — shop events as live updates: orders, stock and reviews arriving through webhooks" ;
+    kpred:feature-id "F319.3" ; kpred:part-of kb:web-shop-manager ; kpred:has-status "planned" ; kpred:order 3 ;
+    kpred:relates-to kb:ios-note-capture ;
+    kpred:description "A shop's webhooks (WooCommerce, Shopify, Stripe, Square) reach the person's own n8n, which buffers each event and lets the app pull it into Currents as a pending observation, the same pull-never-push path voice capture uses (F178)." ;
+    kpred:done-test "Synthetic webhook bodies for each platform become pending observations through the n8n buffer and the pull; a repeated delivery does not duplicate; a webhook with a bad signature is refused." .
+
+kb:web-template-processes rdf:type ktype:Phase ;
+    rdfs:label "F319.4 — template spaces and processes: curated design tools and steps a person follows to set up and run their site" ;
+    kpred:feature-id "F319.4" ; kpred:part-of kb:web-shop-manager ; kpred:has-status "planned" ; kpred:order 4 ;
+    kpred:description "Guided template spaces for the common jobs (start a shop, add a product, change the look, move platforms), each a walkthrough with the decisions it asks for, so a person manages their own site instead of asking someone to build pages for them." .
+
+kb:wordpress-reseller-path rdf:type ktype:Phase ;
+    rdfs:label "F319.5 — the reseller path: when WordPress is the recommendation, Data Insight Solutions as the convenient option beside the direct one" ;
+    kpred:feature-id "F319.5" ; kpred:part-of kb:web-shop-manager ; kpred:has-status "planned" ; kpred:order 5 ;
+    kpred:constraint "Shown beside the direct sign-up, never instead of it, and labelled as the option where Data Insight Solutions earns (the tenet-evidence principle above)." ;
+    kpred:open-question "FOR MATT: which arrangement: hosting client sites on his own Hostinger plan (check its terms allow paying clients), Hostinger's Agency hosting or partner program, or the cPanel reseller agreement? Hostinger offers no clean white-label resale on its regular plans (checked 2026-12-01)." .
