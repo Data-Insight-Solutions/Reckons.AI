@@ -3,6 +3,44 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-02 — CURRENT: F217.1 signed packages built; F285 waits on its E2E rerun
+
+**v0.3.0 burndown (release-burndown, 2026-12-02, on dev + these two branches):** F285 functional
+(PR #711), F217.1 functional (this branch, `feat/f217-1-signed-manifest`, worktree `../tripleNotes-f217`),
+F306 in-progress, F314 scaffolded, F217.2 planned. PR #712 (another session's plan branch, CI green,
+NOT merged) carries Matt's 2026-12-01 answers that move F217.3/F217.4 out of v0.3.0 and choose the
+key backup + handover that F217.1 now implements.
+
+**PR #711 (F285.0-.2):** everything green except E2E, which failed only on
+`generated-assets-story.test.ts:156` (all three tries; the "Check again" button kept detaching).
+The same spec passed 7/7 locally on the same commit, and the commit before F285.2 passed CI, so it
+reads as slow-runner timing, not an F285 regression. The failed job was rerun 2026-12-02 14:51 UTC.
+Merge #711 when the rerun is green; if it fails the same way again, look at GenerationStory's
+`{#if error}` re-rendering under a slow poll, not at F285.
+
+**F217.1, what is built** (full list on `kb:signed-share-manifest` progress, 2026-12-02): the /kb export is
+"signed package (.zip)"; `manifest.ttl` is Turtle (`src/lib/publish/package-manifest.ts`); import via
++ add → graph shows intact / altered / not checkable / unsigned and keeps it on `Source.shareSignature`;
+the key is app-wide (`kbase-app` v3, `src/lib/publish/signing-key.ts`); Settings → signing key does the
+passphrase backup, restore and handover. Verified 2026-12-02: 31 unit tests, e2e `signed-share` 2/2
+(desktop-chrome), svelte-check 0, all blocking script checks, real-data copy visual 0 page errors.
+Combined with F285 locally: no conflicts, svelte-check 0, ratchets and graph-lint clean.
+
+**Known, not mine, said here so nobody re-derives it:** `settings-profile-secrets.test.ts` (exportKBFull
+case) times out locally when `src/lib/publish src/lib/storage src/lib/rdf` run together, on the F285 tree
+with or without F217.1; it passes alone and in CI. `naming-ratchet` and `graph-lint --pending` fail on
+base dev too (both non-blocking).
+
+**Next for v0.3.0, and the question it needs:** F217.2 (registry controls: review, suspend, takedown,
+refused keys, audit log, with synthetic tests). Nothing hosts a registry yet (F217.3 moved out), so
+where the controls run is Matt's call. Proposal: a pure library plus scripts over a registry-state
+Turtle file, audit entries signed with the F217.1 key machinery, so a later static index (F217.3) or a
+Payload backend reads the same decisions. The written listing policy needs legal review before it is
+claimed done (F217.2 constraint).
+
+The main checkout (`/home/matt/Github/tripleNotes`, on local `dev`, 135 commits behind origin) still has
+the deputy's uncommitted HANDOFF.md and schedules.ttl edits from 2026-11-30; left untouched.
+
 ## 2026-12-01 — CURRENT: the game is on dev; 0.3.0 is planned, not built
 
 **Landed on dev today:** #699 (F314 Spell Canvas + F314.1 levels edited in the space graph), merged
