@@ -56,6 +56,7 @@
     setStatus
   } from '$lib/stores/kb.svelte';
   import { termKey, iriFromNodeKey, looksLikeTermKey, type Statement, type Source } from '$lib/rdf/types';
+  import { positionsFrom, positionWrites } from '$lib/rdf/node-positions';
   import { SKOS_ALT_LABEL, buildAliasStatements, entityAnswersTo } from '$lib/rdf/merge-aliases';
   import MergeReview from '$lib/components/MergeReview.svelte';
   import { allTypes, typeMap } from '$lib/stores/entity-types.svelte';
@@ -2047,6 +2048,30 @@
     editingLabel = true;
   }
 
+  // F285.0: where a person placed entities in the free layout, read from the loaded facts.
+  const pinnedPositions = $derived.by(() => {
+    const out = new Map<string, { x: number; y: number }>();
+    for (const [iri, p] of positionsFrom(statements())) out.set(termKey({ kind: 'iri', value: iri }), p);
+    return out;
+  });
+
+  /**
+   * F285.0: a marker dropped in the free layout is kept where it was put, as hnav:x and hnav:y on
+   * the entity. Dragging is the deliberate act, so the facts are confirmed and manual, like a
+   * label edit. A literal is not a thing with a place, so only entities are kept.
+   */
+  async function pinNode(key: string, x: number, y: number) {
+    const iri = iriFromNodeKey(key);
+    if (!iri) return;
+    const all = statements();
+    const { updates, adds } = positionWrites(iri, x, y, all);
+    for (const u of updates) {
+      const cur = all.find((st) => st.id === u.id);
+      if (cur) await updateStatement(u.id, { o: { ...cur.o, value: u.value } });
+    }
+    if (adds.length) await addStatements(adds);
+  }
+
   async function saveLabel() {
     if (!selected || !labelDraft.trim()) { editingLabel = false; return; }
     const entityIri = iriFromNodeKey(selected);
@@ -2397,6 +2422,8 @@
     ontimelinepan: (c) => { timelineCenter = c; },
     get nodeOrder() { return nodeOrder; },
     onreorder: (order) => { nodeOrder = order; },
+    get pinnedPositions() { return pinnedPositions; },
+    onnodepin: (key, x, y) => { void pinNode(key, x, y); },
     get highlighted() { return graphHighlighted; },
     get dimMode() { return perspective === 'statements' && dimMode; },
     get litStatementIds() { return litStatementIds; },

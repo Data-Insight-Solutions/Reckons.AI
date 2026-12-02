@@ -12392,7 +12392,7 @@ kb:landscaping-plan-space rdf:type ktype:Phase ;
 kb:interactive-space rdf:type ktype:Feature ;
     rdfs:label "Interactive space — a mode where the graph's edges go away, node previews show, and only previewable or interactable nodes remain; the graph becomes a place you move in and act on" ;
     kpred:feature-id   "F285" ;
-    kpred:has-status   "planned" ;
+    kpred:has-status   "in-progress" ;
     kpred:priority     "high" ;
     kpred:part-of      kb:meta-graph-view ;
     kpred:relates-to   kb:guided-asset-refine ;
@@ -12792,7 +12792,7 @@ kb:free-layout-positions rdf:type ktype:Phase ;
     rdfs:label "F285.0 — free layout: a person places the nodes, and the positions are kept" ;
     kpred:feature-id   "F285.0" ;
     kpred:part-of      kb:interactive-space ;
-    kpred:has-status   "planned" ;
+    kpred:has-status   "functional" ;
     kpred:priority     "high" ;
     kpred:relates-to   kb:game-development ;
     kpred:description  "The layout interactive mode is entered from. A person drags nodes to where they belong and each position is stored on its node as hnav:x and hnav:y: kept in export, hidden from the list of facts, like hnav:order. Dragging in free layout IS the deliberate act that pins a position; an automatic layout (force, tree) never writes one. The storage half exists, unmerged, on branch feat/free-layout-positions (a positions module with tests, 121 lines, cut from a dev that is now far behind, so it needs a rebase). NOT BUILT: the layout mode that reads and writes the positions." ;
@@ -14921,3 +14921,9 @@ kb:spell-canvas-example rdf:type ktype:Phase ;
     kpred:decided "MATT, 2026-12-01 (chat): 'We need to set the game as an example space on landing and about pages.'" ;
     kpred:description "One shared example entry (src/lib/storage/example-kbs.ts) that both pages read, so the landing page does not keep a second copy of its text. Unlike the other examples it opens a ROUTE, /interact, instead of importing a file: the game finds its four spaces by stable id and keeps them in step with its bundled definitions (src/lib/game/spells/spaces.ts), so importing a copy would make a space the game never reads, and edits to it would not reach the game, which is the point of F314.1. Its counts are the four spaces together. /about?example=spell-canvas opens the game too." ;
     kpred:done-test "Unit: the entry is listed, opens /interact, and its entity and fact counts equal the four game files together. Browser: the About card and the landing card each open /interact with the game ready to enter." .
+
+## 2026-12-01 — F285.0 free layout built (v0.3.0 headline, first part).
+kb:free-layout-positions kpred:has-file "src/lib/rdf/node-positions.ts", "src/lib/3d/KnowledgeGraph2D.svelte" ;
+    kpred:tested-by "src/lib/rdf/__tests__/node-positions.test.ts", "tests/e2e/free-layout.test.ts" ;
+    kpred:progress "2026-12-01 (Opus): status planned -> functional, built in the 2D view. The storage module from feat/free-layout-positions (2026-09-30) came onto dev unchanged. In the force layout (the one the app calls free-form), dragging a marker holds it at the cursor and dropping it writes hnav:x and hnav:y on the entity, confirmed and manual like a label edit; later drags update the same two facts. A placed marker is held exactly in place while its neighbours keep moving around it; every other layout ignores placements. A press without movement still selects, a right-drag still moves the view, and a drag that never ends in a release is undone. Done-test met: a Turtle round trip keeps the positions (unit), and on desktop Chrome two placed markers keep their direction after a reload, hold still, and switching to the hub layout and back writes nothing (tests/e2e/free-layout.test.ts, 2 passed). NOT done: the 3D view does not place markers; only entities are kept, so a dragged literal stays put for the session only." .
+kb:interactive-space kpred:progress "2026-12-01 (Opus): status planned -> in-progress. F285.0 free layout is functional; F285.1, the toggle, is next." .

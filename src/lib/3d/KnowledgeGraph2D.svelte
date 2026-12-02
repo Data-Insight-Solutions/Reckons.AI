@@ -43,6 +43,7 @@
     timelineCenter = null,
     timelineTimeSource = 'event' as 'event' | 'ingested',
     nodeOrder = [] as string[],
+    pinnedPositions = new Map<string, { x: number; y: number }>(),
     ghostGraph = null as GhostGraph | null,
     ghostAnchorKey = null as string | null,
     flyToGhost = false,
@@ -61,7 +62,8 @@
     onlabelsmove = () => {},
     onsettledchange = (_settled: boolean) => {},
     ontimelinepan = () => {},
-    onreorder = (_order: string[]) => {}
+    onreorder = (_order: string[]) => {},
+    onnodepin = (_key: string, _x: number, _y: number) => {}
   } = $props<{
     statements?: Statement[];
     /**
@@ -132,6 +134,13 @@
     onsettledchange?: (settled: boolean) => void;
     ontimelinepan?: (center: number) => void;
     onreorder?: (order: string[]) => void;
+    /**
+     * F285.0: where a person placed markers in the free (force) layout, by marker key, in world units.
+     * The force layout holds a placed marker exactly there; every other layout ignores it.
+     */
+    pinnedPositions?: Map<string, { x: number; y: number }>;
+    /** F285.0: a marker was dragged and dropped in the free layout. The caller decides whether to keep it. */
+    onnodepin?: (key: string, x: number, y: number) => void;
   }>();
 
   const isHistoryMode = $derived(historyTimestamp !== null);
@@ -1720,6 +1729,10 @@
         const hierarchyAnchor = activeAnchors.get(n.key);
         if (hierarchyAnchor) { n.y = hierarchyAnchor.y; n.vy = 0; }
       }
+      // F285.0: a placed marker stays where the person put it; its neighbours still move around it.
+      // A marker being dragged is held at the cursor the same way (its pin moves with the pointer).
+      const pin = pinFor(n.key);
+      if (pin) { n.x = pin.x; n.y = pin.y; n.vx = 0; n.vy = 0; }
       nodePositionCache.set(n.key, { x: n.x, y: n.y });
     }
 
@@ -1829,6 +1842,25 @@
   let dragStart = { x: 0, y: 0, cx: 0, cy: 0 };
   let dragStartHit: Node | null = null; // node under pointer at drag start — suppresses pan
   let orderDragNode: Node | null = null; // node being dragged in order layout
+  /** F285.0: the marker being placed by a drag in the free (force) layout. */
+  let freeDragNode: Node | null = null;
+  /**
+   * F285.0: a drop is held here until the caller's pinnedPositions carries it, so the marker does
+   * not spring back for the moment between the drop and the write landing. A pin the caller has
+   * caught up with is dropped from this map; the caller's copy is the one that persists.
+   */
+  const localPins = new Map<string, { x: number; y: number }>();
+  $effect(() => {
+    for (const [k, p] of pinnedPositions as Map<string, { x: number; y: number }>) {
+      const l = localPins.get(k);
+      if (l && Math.abs(l.x - p.x) < 0.11 && Math.abs(l.y - p.y) < 0.11) localPins.delete(k);
+    }
+  });
+  /** F285.0: the place a person put this marker, in the free layout only. */
+  function pinFor(key: string): { x: number; y: number } | undefined {
+    if (layout !== 'force') return undefined;
+    return localPins.get(key) ?? (pinnedPositions as Map<string, { x: number; y: number }>).get(key);
+  }
 
   function hitTest(clientX: number, clientY: number): Node | null {
     const el = canvasEl;
@@ -1913,6 +1945,18 @@
         const wy = (e.clientY - _rect.top - _rect.height / 2 - camY) / camScale;
         orderDragNode.x = wx;
         orderDragNode.y = wy;
+      } else if (layout === 'force' && dragButton === 0 && dragStartHit && !isHistoryMode && Math.hypot(dx, dy) > 6) {
+        // F285.0: in the free layout, dragging a marker places it. A press without movement
+        // still selects; a right-drag still moves the view (the branch below).
+        isDragging = true;
+        freeDragNode = dragStartHit;
+        const at = {
+          x: (e.clientX - _rect.left - _rect.width / 2 - camX) / camScale,
+          y: (e.clientY - _rect.top - _rect.height / 2 - camY) / camScale,
+        };
+        localPins.set(freeDragNode.key, at);
+        freeDragNode.x = at.x; freeDragNode.y = at.y; freeDragNode.vx = 0; freeDragNode.vy = 0;
+        reheat(0.3); // the neighbours settle around the new place
       } else if ((dragButton === 2 || !dragStartHit) && Math.hypot(dx, dy) > 10) {
         // dragButton === 2 bypasses the "did not start on a node" condition: a right-drag is a
         // camera gesture whatever is under the cursor. Left-drag keeps the old rule, so pressing
@@ -1957,6 +2001,12 @@
       }
       orderDragNode = null;
     }
+    // F285.0: dropping a dragged marker in the free layout places it there.
+    if (freeDragNode && layout === 'force') {
+      const placed = localPins.get(freeDragNode.key);
+      if (placed) onnodepin(freeDragNode.key, placed.x, placed.y);
+      freeDragNode = null;
+    }
     // Use the node captured at pointerdown (dragStartHit) for selection — the node may
     // have moved by 1-2 physics frames between press and release, so a fresh hit test
     // at the release position can miss it.
@@ -1987,6 +2037,10 @@
     dragStartHit  = null;
     dragButton    = 0;
     orderDragNode = null;
+    // A free-layout drag that ends here and not in onPointerUp was cancelled: nothing was kept,
+    // so the marker goes back to where it was placed before (or back to the simulation).
+    if (freeDragNode) { localPins.delete(freeDragNode.key); reheat(0.3); }
+    freeDragNode  = null;
     timelineDragging = false;
     if (pointerId !== undefined) {
       try { canvasEl?.releasePointerCapture(pointerId); } catch { /* already released */ }
