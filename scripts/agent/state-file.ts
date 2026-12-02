@@ -6,6 +6,7 @@ import {
   openSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -24,7 +25,50 @@ export function activeFileLockPath(lockPath: string): string {
   return `${lockPath}${FILE_LOCK_ACTIVE_SUFFIX}`;
 }
 
-/** Hold a kernel flock for one short synchronous state transaction.
+/**
+ * F318.1 — macOS and Windows have no `flock` command (it ships with Linux's util-linux), so there the
+ * lock is a DIRECTORY created exclusively beside the `.lock` file (`<lock>.excl`): mkdir is atomic on
+ * every system, and exactly one creator succeeds. A holder that crashed leaves it behind, so one older
+ * than PORTABLE_LOCK_STALE_MS (transactions take milliseconds) is renamed aside and taken over; the
+ * rename means only one waiter can take it. Linux keeps flock, so processes already running across an
+ * upgrade still exclude each other. mcp-server/src/file-lock.ts implements the same protocol, because
+ * that package cannot import this one; the two must agree on the suffix and the staleness rule.
+ * RECKONS_PORTABLE_LOCK=1 forces this path on Linux, for tests only: a forced process and an unforced
+ * one on the same Linux machine do not exclude each other.
+ */
+export const PORTABLE_LOCK_SUFFIX = '.excl';
+export const PORTABLE_LOCK_STALE_MS = 30_000;
+
+export function usePortableLock(platform: NodeJS.Platform = process.platform, env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.RECKONS_PORTABLE_LOCK === '1' || platform !== 'linux';
+}
+
+const sleepSync = (ms: number): void => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
+
+/** Take the portable lock, waiting up to `timeoutSeconds`. Returns the release. Throws on timeout. */
+export function acquirePortableLock(lockPath: string, timeoutSeconds: number, now: () => number = Date.now): () => void {
+  const dir = `${lockPath}${PORTABLE_LOCK_SUFFIX}`;
+  const deadline = now() + timeoutSeconds * 1000;
+  for (let wait = 5; ; wait = Math.min(wait * 2, 100)) {
+    try {
+      mkdirSync(dir);
+      return () => { try { rmSync(dir, { recursive: true, force: true }); } catch { /* removed as stale */ } };
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+    }
+    let age: number;
+    try { age = now() - statSync(dir).mtimeMs; } catch { continue; } // released between mkdir and stat
+    if (age > PORTABLE_LOCK_STALE_MS) {
+      const aside = `${dir}.stale-${process.pid}-${randomUUID()}`;
+      try { renameSync(dir, aside); rmSync(aside, { recursive: true, force: true }); } catch { /* another waiter took it */ }
+      continue;
+    }
+    if (now() >= deadline) throw new Error(`could not acquire ${lockPath}: another process held it for over ${timeoutSeconds}s`);
+    sleepSync(wait);
+  }
+}
+
+/** Hold a kernel flock for one short synchronous state transaction (a portable lock off Linux, above).
  *
  * The flock child locks inherited fd 3. Linux associates the lock with the shared open-file
  * description, so it remains held by the parent until `closeSync(fd)`. Process death releases it
@@ -35,14 +79,18 @@ export function withFileLock<T>(lockPath: string, action: () => T, timeoutSecond
   const fd = openSync(lockPath, 'a', 0o600);
   const activePath = activeFileLockPath(lockPath);
   let activeMarkerWritten = false;
+  let release: (() => void) | undefined;
   try {
-    const locked = spawnSync('flock', ['-x', '-w', String(timeoutSeconds), '3'], {
-      stdio: ['ignore', 'ignore', 'pipe', fd],
-      encoding: 'utf8',
-    });
-    if (locked.error) throw new Error(`could not start flock: ${locked.error.message}`);
-    if (locked.status !== 0) {
-      throw new Error(`could not acquire ${lockPath}: ${(locked.stderr ?? '').trim() || `flock exited ${locked.status}`}`);
+    if (usePortableLock()) release = acquirePortableLock(lockPath, timeoutSeconds);
+    else {
+      const locked = spawnSync('flock', ['-x', '-w', String(timeoutSeconds), '3'], {
+        stdio: ['ignore', 'ignore', 'pipe', fd],
+        encoding: 'utf8',
+      });
+      if (locked.error) throw new Error(`could not start flock: ${locked.error.message}`);
+      if (locked.status !== 0) {
+        throw new Error(`could not acquire ${lockPath}: ${(locked.stderr ?? '').trim() || `flock exited ${locked.status}`}`);
+      }
     }
 
     const acquiredAt = Date.now();
@@ -62,6 +110,7 @@ export function withFileLock<T>(lockPath: string, action: () => T, timeoutSecond
     if (activeMarkerWritten) {
       try { rmSync(activePath, { force: true }); } catch { /* expires shortly */ }
     }
+    release?.();
     closeSync(fd);
   }
 }

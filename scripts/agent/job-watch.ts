@@ -35,6 +35,7 @@ import {
   failureStreak, jobIri, runsTtlPath, setCircuitCache, slug, stateDir, updateCurrent, type HistRun,
 } from './job-state.js';
 import { DEFAULT_REASONING_MODEL, OllamaHttpError, assertOk, localOptions, retryTransient } from '../offline/lib/local-model.js';
+import { resolveCommand } from './lib/platform-process.js';
 
 export { stateDir, runsTtlPath };
 
@@ -290,7 +291,9 @@ function run(argv: string[], logPath: string, env: NodeJS.ProcessEnv = process.e
   return new Promise((resolve) => {
     const out = createWriteStream(logPath);
     const t0 = Date.now();
-    const child = spawn(argv[0], argv.slice(1), { stdio: ['ignore', 'pipe', 'pipe'], env });
+    // F318.1: on Windows npm/npx/tsx are .cmd shims Node cannot spawn directly; resolveCommand maps them to node.
+    const { file, args } = resolveCommand(argv, { cwd: process.cwd() });
+    const child = spawn(file, args, { stdio: ['ignore', 'pipe', 'pipe'], env, windowsHide: true });
     activeChild = child;
     child.stdout.pipe(out, { end: false });
     child.stderr.pipe(out, { end: false });

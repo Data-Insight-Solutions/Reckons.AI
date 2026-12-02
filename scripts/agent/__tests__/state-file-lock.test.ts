@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { PORTABLE_LOCK_STALE_MS, PORTABLE_LOCK_SUFFIX, acquirePortableLock, usePortableLock, withFileLock } from '../state-file.js';
+
+// F318.1 — macOS and Windows have no flock command; the queue's lock there is an exclusively created
+// directory. These run on every CI system (queue-platforms), so on macOS and Windows they test the
+// lock the queue actually uses.
+
+const fresh = () => mkdtempSync(path.join(tmpdir(), 'reckons-lock-'));
+
+describe('the portable lock', () => {
+  it('is used off Linux, and on Linux only when forced', () => {
+    expect(usePortableLock('linux', {})).toBe(false);
+    expect(usePortableLock('linux', { RECKONS_PORTABLE_LOCK: '1' })).toBe(true);
+    expect(usePortableLock('darwin', {})).toBe(true);
+    expect(usePortableLock('win32', {})).toBe(true);
+  });
+  it('admits one holder; a second waits and times out; release lets the next in', () => {
+    const lock = path.join(fresh(), 'queue.lock');
+    const release = acquirePortableLock(lock, 1);
+    expect(existsSync(lock + PORTABLE_LOCK_SUFFIX)).toBe(true);
+    expect(() => acquirePortableLock(lock, 0.2)).toThrow(/could not acquire/);
+    release();
+    expect(existsSync(lock + PORTABLE_LOCK_SUFFIX)).toBe(false);
+    acquirePortableLock(lock, 1)();
+  });
+  it('takes over a lock its crashed holder left behind, once it is older than the stale limit', () => {
+    const lock = path.join(fresh(), 'queue.lock');
+    mkdirSync(lock + PORTABLE_LOCK_SUFFIX);
+    const old = (Date.now() - PORTABLE_LOCK_STALE_MS - 5000) / 1000;
+    utimesSync(lock + PORTABLE_LOCK_SUFFIX, old, old);
+    const release = acquirePortableLock(lock, 1);
+    release();
+  });
+  it('keeps the same suffix and staleness rule as the MCP server copy, which must interoperate with it', () => {
+    const mcp = readFileSync('mcp-server/src/file-lock.ts', 'utf8');
+    expect(mcp).toContain(`PORTABLE_LOCK_SUFFIX = '${PORTABLE_LOCK_SUFFIX}'`);
+    expect(mcp).toContain(`PORTABLE_LOCK_STALE_MS = ${PORTABLE_LOCK_STALE_MS.toLocaleString('en-US').replace(/,/g, '_')}`);
+  });
+  it('excludes real processes from each other: four writers, 25 increments each, no lost update', async () => {
+    const dir = fresh();
+    const counter = path.join(dir, 'counter.txt');
+    writeFileSync(counter, '0');
+    const child = path.join(dir, 'writer.mts');
+    const stateFile = pathToFileURL(path.resolve('scripts/agent/state-file.ts')).href;
+    writeFileSync(child, `
+      import { readFileSync, writeFileSync } from 'node:fs';
+      const { withFileLock } = await import(${JSON.stringify(stateFile)});
+      for (let i = 0; i < 25; i++) withFileLock(${JSON.stringify(counter + '.lock')}, () => {
+        const n = Number(readFileSync(${JSON.stringify(counter)}, 'utf8'));
+        writeFileSync(${JSON.stringify(counter)}, String(n + 1));
+      }, 30);
+    `);
+    const tsx = path.resolve('node_modules', 'tsx', 'dist', 'cli.mjs');
+    const codes = await Promise.all([0, 1, 2, 3].map(() => new Promise<number | null>((resolve) => {
+      const p = spawn(process.execPath, [tsx, child], { env: { ...process.env, RECKONS_PORTABLE_LOCK: '1' }, stdio: 'ignore', windowsHide: true });
+      p.on('exit', resolve);
+    })));
+    expect(codes).toEqual([0, 0, 0, 0]);
+    expect(readFileSync(counter, 'utf8')).toBe('100');
+  }, 120_000);
+});
