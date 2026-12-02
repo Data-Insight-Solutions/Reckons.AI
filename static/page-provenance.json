@@ -113,10 +113,10 @@
       "path": "architecture/mobile-voice-capture",
       "entity": "urn:reckons:arch/MobileVoiceCapture",
       "graph": "docs-architecture.ttl",
-      "factHash": "da4d24ae8341358e",
-      "factCount": 2,
+      "factHash": "c23c5d039d4e603e",
+      "factCount": 5,
       "floor": "evidence",
-      "pageHash": "43d90dc54abe6576"
+      "pageHash": "2afcdb133c981628"
     },
     {
       "path": "architecture/pending-jsonl-queue",
