@@ -18,6 +18,21 @@ export type NamedNode = { kind: 'iri'; value: IRI };
 export type BlankNode = { kind: 'bnode'; value: string };
 export type Term = NamedNode | Literal | BlankNode;
 
+/** F217.1: the result of checking a package's signed manifest (src/lib/publish/package-manifest.ts). */
+export type ShareSignature = {
+  state: 'intact' | 'altered' | 'unverifiable' | 'unsigned';
+  /** Full fingerprint of the key that signed it. */
+  fingerprint?: string;
+  signedAt?: string;
+  /** One sentence per thing that differs from what was signed. */
+  problems?: string[];
+  /** Earlier keys that handed over to this one, newest first; each checked. */
+  earlierKeys?: { fingerprint: string; verified: boolean }[];
+  /** Whether the key is this device's own, or one it used before. */
+  relation?: 'mine' | 'my-earlier' | null;
+  files: number;
+};
+
 export type Source = {
   /** Stable id of the source document/URL/note in IndexedDB */
   id: string;
@@ -55,6 +70,12 @@ export type Source = {
   repoHeadSha?: string;
   /** Number of files ingested from the repo */
   repoFileCount?: number;
+  /**
+   * F217.1: what the imported package said about itself when it was imported:
+   * signed and intact, signed but altered, signed but not checkable here, or unsigned. Evidence
+   * only; it never stopped the import. A signature proves a key, not a person.
+   */
+  shareSignature?: ShareSignature;
   /** Merge and prune recommendations stored as actions, NOT as graph statements */
   analysisActions?: {
     merges: Array<{

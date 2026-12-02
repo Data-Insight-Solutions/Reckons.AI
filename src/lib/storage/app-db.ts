@@ -22,6 +22,7 @@
 import Dexie, { type Table } from 'dexie';
 import type { WorkspaceRow } from './db';
 import type { NotesPolicy, NoteTransfer } from '../rdf/personal-notes';
+import type { SigningKeyRow } from '../publish/signing-key';
 
 /** Fixed, deliberately not derived from the active graph. That derivation was the bug. */
 const APP_DB_NAME = 'kbase-app';
@@ -33,12 +34,17 @@ export class AppDB extends Dexie {
   workspace!: Table<WorkspaceRow, string>;
   notesPolicy!: Table<NotesPolicy, string>;
   noteTransfers!: Table<NoteTransfer, string>;
+  /** F217.1: the person's signing keys. One key signs every package the person makes, so it is app-wide. */
+  signingKeys!: Table<SigningKeyRow, string>;
 
   constructor(name = APP_DB_NAME) {
     super(name);
     this.version(1).stores({ workspace: 'id' });
     this.version(2).stores({
       workspace: 'id', notesPolicy: 'id', noteTransfers: 'id, inboxId, state',
+    });
+    this.version(3).stores({
+      workspace: 'id', notesPolicy: 'id', noteTransfers: 'id, inboxId, state', signingKeys: 'id, state',
     });
   }
 }

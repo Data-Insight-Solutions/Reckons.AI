@@ -6,7 +6,7 @@
   import { sources, statements } from '$lib/stores/kb.svelte';
   import TwoSourceCompare from '$lib/components/TwoSourceCompare.svelte';
   import { commitPrecomputedIngest } from '$lib/ingest/precomputed';
-  import type { Source } from '$lib/rdf/types';
+  import type { Source, ShareSignature } from '$lib/rdf/types';
   import { settings, updateSettings } from '$lib/stores/settings.svelte';
   import { requestManualLLM } from '$lib/stores/manual-llm.svelte';
   import { parseTriplesJSON, triplesToStatements } from '$lib/integrations/llm/extractor';
@@ -26,6 +26,8 @@
   import { importTurtleFull } from '$lib/rdf/import-ttl';
   import { v4 as uuid } from 'uuid';
   import { extractGifPackage, parseGifPreviewTriples, parseGlbModelTriples } from '$lib/storage/gif-package';
+  import { checkPackage, signatureHeadline } from '$lib/publish/signing-key';
+  import { shortFingerprint } from '$lib/publish/package-manifest';
   import { setGif } from '$lib/stores/gif-overrides.svelte';
   import { setGlb } from '$lib/stores/glb-overrides.svelte';
   import { KBaseDB, DEFAULT_SETTINGS } from '$lib/storage/db';
@@ -374,6 +376,8 @@
   let kbFile = $state<File | null>(null);
   let kbPreview = $state<{ stmts: number; isAnnotated: boolean; quarantined?: number } | null>(null);
   let kbParsing = $state(false);
+  /** F217.1: what the chosen file says about who made it and whether it is the bytes they signed. */
+  let kbSignature = $state<ShareSignature | null>(null);
 
   // GIF/GLB blobs extracted from a .zip import — applied on importKb()
   let pendingGifImports = $state<Map<string, { blob: Blob; filename: string }>>(new Map());
@@ -384,6 +388,7 @@
     if (!file) return;
     kbFile = file;
     kbPreview = null;
+    kbSignature = null;
     kbParsing = true;
     error = null;
     pendingGifImports = new Map();
@@ -393,8 +398,11 @@
 
       if (file.name.endsWith('.zip') || file.type === 'application/zip') {
         const zipBytes = new Uint8Array(await file.arrayBuffer());
-        const { ttl, gifs, glbs } = extractGifPackage(zipBytes);
+        const { ttl, gifs, glbs, files } = extractGifPackage(zipBytes);
         ttlText = ttl;
+        // F217.1: check the signed manifest before anything is imported. Evidence, not a gate:
+        // an unsigned or altered package still imports, and the result is shown and kept with the import.
+        kbSignature = await checkPackage(files);
 
         // Parse gifPreview triples to build IRI → gif mapping
         const previews = parseGifPreviewTriples(ttl);
@@ -423,6 +431,7 @@
         pendingGlbImports = pendingGlbs;
       } else {
         ttlText = await file.text();
+        kbSignature = { state: 'unsigned', files: 1 };
       }
 
       const { statements: rawStmts, cleanImportCount, quarantined } = await importTurtleFull(ttlText);
@@ -463,6 +472,7 @@
         trustLevel: 'review' as const,
         trustScore: 0.5,
         ingestedAt: now,
+        ...(kbSignature ? { shareSignature: $state.snapshot(kbSignature) } : {}),
       };
 
       // Only import active statements; re-ID them to avoid primary-key conflicts
@@ -621,6 +631,7 @@
         kind: 'document',
         trustLevel: 'trusted',
         ingestedAt: now,
+        ...(kbSignature ? { shareSignature: $state.snapshot(kbSignature) } : {}),
       });
 
       const stmts = rawStmts
@@ -1490,6 +1501,23 @@
           <span class="kb-badge mono">{pendingGlbImports.size} glb{pendingGlbImports.size !== 1 ? 's' : ''}</span>
         {/if}
       </div>
+      {#if kbSignature}
+        <div class="kb-signature" data-state={kbSignature.state} data-testid="package-signature" role="status">
+          <span class="mono">{kbSignature.state === 'intact' ? '✓' : kbSignature.state === 'altered' ? '⚠' : '·'} {signatureHeadline(kbSignature)}</span>
+          {#if kbSignature.earlierKeys?.length}
+            <span class="sig-detail">handed over from {kbSignature.earlierKeys.map((k) => `key ${shortFingerprint(k.fingerprint)}${k.verified ? '' : ' (does not verify)'}`).join(', then ')}</span>
+          {/if}
+          {#if kbSignature.problems?.length}
+            <ul class="sig-problems">
+              {#each kbSignature.problems.slice(0, 6) as p}<li>{p}</li>{/each}
+              {#if kbSignature.problems.length > 6}<li>and {kbSignature.problems.length - 6} more</li>{/if}
+            </ul>
+          {/if}
+          {#if kbSignature.state !== 'unsigned'}
+            <span class="sig-detail">a signature shows which key made the package, not who holds that key. it still imports either way, as facts for you to review.</span>
+          {/if}
+        </div>
+      {/if}
     {/if}
     {#if error}<p class="err" role="alert" tabindex="-1" data-ingest-error>{error}</p>{/if}
     <div class="row" style="margin-top: 0.75rem; gap: 0.5rem;">
@@ -1806,6 +1834,14 @@
     border-radius: var(--rad-sm);
   }
   .kb-count { font-size: 0.85rem; color: var(--fg); }
+  .kb-signature {
+    display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem; padding: 0.45rem 0.6rem;
+    border: 1px solid var(--line); border-radius: 6px; font-size: 0.8rem; color: var(--fg);
+  }
+  .kb-signature[data-state='intact'] { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+  .kb-signature[data-state='altered'] { border-color: color-mix(in srgb, var(--danger) 70%, var(--line)); }
+  .kb-signature .sig-detail { color: var(--muted); font-size: 0.75rem; }
+  .sig-problems { margin: 0.1rem 0 0 1.1rem; padding: 0; font-size: 0.75rem; }
   .kb-badge {
     font-size: 0.65rem;
     padding: 0.1rem 0.4rem;
