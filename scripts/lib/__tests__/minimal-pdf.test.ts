@@ -64,4 +64,17 @@ describe('minimalPdf', () => {
     expect(s).toContain('%PDF-1.4');
     expect(s).toContain('%%EOF');
   });
+  it('blankPages keeps the page and its byte length but shows no character on it', () => {
+    const longText = Array.from({ length: 120 }, (_, i) => `Line ${i}: a sentence in the notes.`).join(' ');
+    const plain = Buffer.from(minimalPdf('T', longText)).toString('latin1');
+    const blanked = Buffer.from(minimalPdf('T', longText, { blankPages: [2] })).toString('latin1');
+    // Same length, so every xref offset in the blanked file is still exact.
+    expect(blanked.length).toBe(plain.length);
+    expect(blanked.slice(blanked.indexOf('xref\n'))).toBe(plain.slice(plain.indexOf('xref\n')));
+    const content = (s: string, id: number) => s.slice(s.indexOf(`\n${id} 0 obj\n`), s.indexOf('endobj', s.indexOf(`\n${id} 0 obj\n`)));
+    expect(content(blanked, 5)).toBe(content(plain, 5)); // page 1 untouched
+    const page2 = content(blanked, 7);
+    expect(page2).toMatch(/\( +\) Tj/);
+    expect([...page2.matchAll(/\(([^)]*)\) Tj/g)].every((m) => m[1].trim() === '')).toBe(true);
+  });
 });

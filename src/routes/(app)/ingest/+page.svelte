@@ -107,6 +107,8 @@
   let wasmStatus = $state('');
   let wasmPct = $state<number | null>(null);
   let error = $state<string | null>(null);
+  /** F221.1: pages of the last PDF that had no text layer and were not read. Null when none. */
+  let pdfNotice = $state<string | null>(null);
 
   // An error can be rendered far below the phone viewport after a long form.
   // Bring the active message into view and focus it once its branch exists.
@@ -264,8 +266,9 @@
     if (!file) return;
     docName = file.name;
     error = null;
+    pdfNotice = null;
 
-    const isPdf = file.type === 'application/pdf';
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     const isImage = file.type.startsWith('image/');
     const mistralKey = settings().mistralApiKey;
 
@@ -281,27 +284,36 @@
       }
     }
 
-    if (isPdf || isImage) {
+    if (isPdf) {
+      // F221.1: the PDF's own text layer is read on this device first; Mistral OCR is used only
+      // for pages with no text layer, and only when a key is saved (src/lib/ingest/pdf-text.ts).
+      busy = true;
+      try {
+        const { readPdfText, appPdfReaders, unreadPagesNotice } = await import('$lib/ingest/pdf-text');
+        const read = await readPdfText(file, appPdfReaders(mistralKey), (p) => { phase = p; });
+        docText = read.text;
+        pdfNotice = unreadPagesNotice(read);
+      } catch (err) {
+        error = `PDF reading failed: ${err instanceof Error ? err.message : String(err)}`;
+      }
+      busy = false;
+      phase = '';
+      if (error) return;
+    } else if (isImage) {
       busy = true;
       // Prefer Mistral (higher quality) when a key is set; fall back to LOCAL
-      // OCR for images when it fails or when no key is configured — so image
-      // text extraction always works offline, no key required.
+      // OCR when it fails or when no key is configured, so image text
+      // extraction always works offline, no key required.
       if (mistralKey) {
         phase = 'parsing with mistral ocr…';
         try {
           const { parsePdfWithMistralOCR } = await import('$lib/integrations/parsers/mistral-ocr');
           docText = await parsePdfWithMistralOCR(file, mistralKey);
-        } catch (err) {
-          if (isImage) {
-            await ocrLocally(file); // Mistral failed (e.g. offline/CSP) — read it locally.
-          } else {
-            error = `PDF OCR failed: ${err instanceof Error ? err.message : String(err)}`;
-          }
+        } catch {
+          await ocrLocally(file); // Mistral failed (e.g. offline/CSP) — read it locally.
         }
-      } else if (isImage) {
-        await ocrLocally(file);
       } else {
-        error = 'PDF text extraction needs a Mistral API key (Settings → Integrations). Images work offline.';
+        await ocrLocally(file);
       }
       busy = false;
       phase = '';
@@ -1191,11 +1203,14 @@
       <span class="lbl mono">upload file</span>
       <input type="file" accept=".txt,.md,.markdown,.json,.csv,.pdf,text/*,image/*,application/pdf" onchange={onFile} />
       {#if !settings().mistralApiKey}
-        <p class="hint">Images are read <strong>locally (offline OCR)</strong> — no key needed. PDFs need a Mistral API key — set it in <a href="/settings/integrations">Settings → Integrations</a>.</p>
+        <p class="hint">PDFs and images are read <strong>on this device</strong>, with no key. A scanned PDF (pictures of pages, no text in them) needs a Mistral API key: add it in <a href="/settings/integrations">Settings → Integrations</a>.</p>
       {/if}
     </label>
     {#if docText}
-      <p class="hint mono">{docText.length.toLocaleString()} chars loaded from {docName}</p>
+      <p class="hint mono" data-testid="doc-loaded">{docText.length.toLocaleString()} chars loaded from {docName}</p>
+    {/if}
+    {#if pdfNotice}
+      <p class="hint" data-testid="pdf-unread-notice">{pdfNotice}</p>
     {/if}
   {:else if mode === 'vault'}
     <p class="hint" style="margin-bottom:0.5rem">Drop a folder of <code>.md</code> / <code>.txt</code> files — each file becomes its own sourced batch of facts. Wikilinks are extracted as entity hints.</p>
