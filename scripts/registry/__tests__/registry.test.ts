@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { zipSync } from 'fflate';
 import { signPackage, type SigningKey } from '../../../src/lib/publish/package-manifest';
 import { backupText, ensureSigningKey, type KeyStore, type SigningKeyRow } from '../../../src/lib/publish/signing-key';
-import { registryFromTurtle } from '../../../src/lib/publish/registry-records';
+import { registryFromTurtle, registryToTurtle } from '../../../src/lib/publish/registry-records';
 import { runRegistry, type Io } from '../registry';
 
 /**
@@ -37,10 +37,10 @@ function memIo(files: Map<string, string | Uint8Array>, lines: string[], asked: 
 let owner: Person, reviewer: Person, publisher: Person;
 beforeAll(async () => { [owner, reviewer, publisher] = await Promise.all([person(), person(), person()]); });
 
-async function setup(snapshot = '<urn:x:orchard> <urn:x:grows> "pears" .\n', by: SigningKey = publisher.key) {
+async function setup(snapshot = '<urn:x:orchard> <urn:x:grows> "pears" .\n', by: SigningKey = publisher.key, extra: Record<string, Uint8Array> = {}) {
   const files = new Map<string, string | Uint8Array>([
     ['owner.json', owner.backup], ['reviewer.json', reviewer.backup], ['publisher.json', publisher.backup],
-    ['pkg.zip', zipSync(await signPackage({ 'kb-snapshot.ttl': enc(snapshot) }, by))],
+    ['pkg.zip', zipSync(await signPackage({ 'kb-snapshot.ttl': enc(snapshot), ...extra }, by))],
   ]);
   const lines: string[] = [];
   const asked: string[] = [];
@@ -97,7 +97,7 @@ describe('registry tool', () => {
     expect(t.lines).toContain('not signed: this package was made with the reviewer\'s own key; a second person must review it');
   });
 
-  it('suspends and reinstates through the action command, and status follows', async () => {
+  it('suspends through the action command, and only the owner reinstates', async () => {
     const t = await setup();
     await t.run('init', '--owner-backup=owner.json');
     await t.run('appoint', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=A. Reviewer');
@@ -105,7 +105,11 @@ describe('registry tool', () => {
     await t.run('action', '--backup=owner.json', '--package=pkg.zip', '--action=suspend', '--reason=a report came in');
     expect(await t.run('status', '--package=pkg.zip', `--owner-key=${owner.key.publicKey}`)).toBe(1);
     expect(t.lines).toContain('suspended: a report came in');
+    // Only the owner reinstates: a reviewer's reinstatement is recorded but does not count.
     await t.run('action', '--backup=reviewer.json', '--package=pkg.zip', '--action=reinstate', '--reason=report checked');
+    expect(await t.run('status', '--package=pkg.zip', `--owner-key=${owner.key.publicKey}`)).toBe(1);
+    expect(t.lines).toContain('discounted entry 4: no-standing');
+    await t.run('action', '--backup=owner.json', '--package=pkg.zip', '--action=reinstate', '--reason=report checked');
     expect(await t.run('status', '--package=pkg.zip', `--owner-key=${owner.key.publicKey}`)).toBe(0);
   });
 
@@ -123,5 +127,42 @@ describe('registry tool', () => {
     t.files.set('reg.ttl', (t.files.get('reg.ttl') as string).replace('A. Reviewer', 'Someone Else'));
     expect(await t.run('verify')).toBe(1);
     await expect(t.run('revoke', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--reason=x')).rejects.toThrow('not whole');
+  });
+
+  it('gates prose in any file that reads as text, an .svg included, and names what it could not read (review finding 7)', async () => {
+    const sample = 'An erotic story about two consenting adults on a rainy afternoon.';
+    const t = await setup(undefined, publisher.key, {
+      'icon.svg': enc(`<svg xmlns="http://www.w3.org/2000/svg"><text>${sample}</text></svg>`),
+      'model.bin': new Uint8Array([0xff, 0xfe, 0x00, 0x80]),
+    });
+    await t.run('init', '--owner-backup=owner.json');
+    await t.run('appoint', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=A. Reviewer');
+    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--policy-version=d')).toBe(2);
+    expect(t.lines.find((l) => l.startsWith('publish gate:'))).toBe('publish gate: decline (0 refused, 1 declined) over 3 text file(s); 1 file(s) not text, not read by the gate: model.bin');
+  });
+
+  it('only the registry owner\'s key appoints or revokes (review finding 8)', async () => {
+    const t = await setup();
+    await t.run('init', '--owner-backup=owner.json');
+    await expect(t.run('appoint', '--owner-backup=reviewer.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=Self Appointed')).rejects.toThrow('only the registry owner');
+    expect(registryFromTurtle(t.files.get('reg.ttl') as string).entries).toHaveLength(0);
+  });
+
+  it('a pinned head catches a log whose newest entries were cut off', async () => {
+    const t = await setup();
+    await t.run('init', '--owner-backup=owner.json');
+    await t.run('appoint', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=A. Reviewer');
+    await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--policy-version=d');
+    await t.run('action', '--backup=owner.json', '--package=pkg.zip', '--action=takedown', '--reason=a valid report');
+    t.lines.length = 0;
+    expect(await t.run('head')).toBe(0);
+    const pinned = t.lines[0];
+    expect(pinned).toMatch(/^3:sha256:[0-9a-f]{64}$/);
+    const reg = registryFromTurtle(t.files.get('reg.ttl') as string);
+    t.files.set('reg.ttl', await registryToTurtle({ ...reg, entries: reg.entries.slice(0, 2) })); // the takedown cut off
+    expect(await t.run('verify')).toBe(0); // the file alone cannot tell
+    expect(await t.run('verify', `--head=${pinned}`)).toBe(1);
+    expect(await t.run('status', '--package=pkg.zip', `--owner-key=${owner.key.publicKey}`, `--head=${pinned}`)).toBe(1);
+    expect(t.lines.some((l) => l.includes('truncated at entry 3'))).toBe(true);
   });
 });

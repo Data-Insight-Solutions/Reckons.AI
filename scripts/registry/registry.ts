@@ -10,8 +10,9 @@
  *   review      --reviewer-backup=… --package=<zip> --verdict=listed|refused --reason="…" --policy-version="…"
  *   action      --backup=… --package=<zip> --action=suspend|reinstate|takedown --reason="…"
  *   refuse-key  --backup=… --publisher-key=… --reason="…"
- *   status      --package=<zip> --owner-key=<the TRUSTED owner public key>
- *   verify                                                         check the log is whole
+ *   status      --package=<zip> --owner-key=<the TRUSTED owner public key> [--registry-id=…] [--head=<seq>:<hash>]
+ *   head                                                           print the head to pin elsewhere
+ *   verify      [--head=<seq>:<hash>]                              check the log is whole
  *
  * Keys come from the passphrase-protected backup files Settings → signing key saves (F217.1). The
  * passphrase is read from REGISTRY_PASSPHRASE or asked for without echo; it is never printed, and
@@ -23,17 +24,23 @@
  * an explanation is a gate anyone can talk their way past. The reviewer can still record 'refused'.
  * The gate is a first pass, never the review: a package it allows still needs a person.
  *
- * The tool also refuses to sign a co-signature when the reviewer's key made the package (Matt: "two
- * seperate people"); listingStatus would discount it anyway, and failing early says so plainly.
+ * The tool also refuses to sign a co-signature when the reviewer's key made the package (Matt: two
+ * separate people), and refuses to appoint or revoke with a key that does not own the registry;
+ * listingStatus would discount both anyway, and failing early says so plainly.
+ *
+ * PIN THE HEAD. A registry file cannot show on its own that its newest entries were cut off. After
+ * each change, `head` prints the position and hash to keep somewhere else (a note, a commit, a
+ * published page); `status` and `verify` take it back with --head and then detect a cut-off end.
  */
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { unzipSync } from 'fflate';
 import { gatePublish } from '../../src/lib/publish/publish-gate';
 import { keyFingerprint, packageDigest, shortFingerprint, verifyPackage } from '../../src/lib/publish/package-manifest';
 import { openBackup } from '../../src/lib/publish/signing-key';
 import {
-  append, emptyRegistry, listingStatus, registryFromTurtle, registryToTurtle, signRecord, verifyLog,
-  type Registry, type RecordBody,
+  append, emptyRegistry, headOf, listingStatus, registryFromTurtle, registryToTurtle, signRecord, verifyLog,
+  type PinnedHead, type Registry, type RecordBody,
 } from '../../src/lib/publish/registry-records';
 
 export type Io = {
@@ -45,8 +52,26 @@ export type Io = {
   log(line: string): void;
 };
 
-/** The text files the gate reads; everything else in a package (images, models) is not prose. */
-const TEXT = /\.(ttl|md|markdown|txt|json|html?|csv|nt|jsonld)$/i;
+/**
+ * The files the gate reads: EVERY file that decodes as UTF-8, whatever its name, so prose cannot hide
+ * in an .svg, .xml or .yaml. A file that does not decode (an image, a model) is not read; the count of
+ * those goes into the automatic-checks line, so the reviewer sees what the gate did not look at.
+ */
+function textFiles(files: Record<string, Uint8Array>): { texts: Record<string, string>; unread: string[] } {
+  const texts: Record<string, string> = {};
+  const unread: string[] = [];
+  for (const [path, bytes] of Object.entries(files)) {
+    try { texts[path] = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { unread.push(path); }
+  }
+  return { texts, unread };
+}
+
+function parseHead(v: string | undefined): PinnedHead | undefined {
+  if (v === undefined) return undefined;
+  const m = /^(\d+):(sha256:[0-9a-f]{64})$/.exec(v);
+  if (!m) throw new Error('--head is <seq>:sha256:<64 hex>, as the head command prints it');
+  return { seq: Number(m[1]), hash: m[2] };
+}
 
 function parseArgs(argv: string[]): { command: string; opts: Map<string, string[]> } {
   const [command = '', ...rest] = argv;
@@ -71,27 +96,38 @@ export async function runRegistry(argv: string[], io: Io, now: () => Date = () =
   const save = async (reg: Registry) => io.writeText(regPath, await registryToTurtle(reg));
   const key = async (opt: string) => (await openBackup(io.readText(one(opt)), await io.passphrase(one(opt)))).key;
   const pkg = (): Record<string, Uint8Array> => unzipSync(io.readBytes(one('package')));
-  const sign = async (opt: string, body: RecordBody) => {
+  const loadWhole = async (): Promise<Registry> => {
     const reg = load();
     if ((await verifyLog(reg)).length > 0) throw new Error('the registry log is not whole; nothing is appended to a damaged log');
-    const record = await signRecord(await key(opt), body, now());
-    const next = await append(reg, record);
+    return reg;
+  };
+  const appendSigned = async (reg: Registry, signer: Awaited<ReturnType<typeof key>>, body: RecordBody) => {
+    const next = await append(reg, await signRecord(signer, reg, body, now()));
     await save(next);
-    io.log(`appended entry ${next.entries.length}: ${body.kind}`);
+    const h = headOf(next);
+    io.log(`appended entry ${h.seq}: ${body.kind}${'verdict' in body ? `, ${body.verdict}` : ''}`);
+    io.log(`head ${h.seq}:${h.hash} (keep it somewhere else to detect a cut-off log later)`);
     return 0;
+  };
+  const sign = async (opt: string, body: RecordBody, ownerOnly = false) => {
+    const reg = await loadWhole();
+    const signer = await key(opt);
+    if (ownerOnly && signer.publicKey !== reg.ownerKey) throw new Error('only the registry owner\'s key appoints or revokes; this backup holds another key');
+    return appendSigned(reg, signer, body);
   };
 
   switch (command) {
     case 'init': {
       const owner = await key('owner-backup');
-      await save(emptyRegistry(owner.publicKey));
-      io.log(`registry started; owner key ${shortFingerprint(await keyFingerprint(owner.publicKey))}`);
+      const reg = emptyRegistry(owner.publicKey);
+      await save(reg);
+      io.log(`registry ${reg.id} started; owner key ${shortFingerprint(await keyFingerprint(owner.publicKey))}`);
       return 0;
     }
     case 'appoint':
-      return sign('owner-backup', { kind: 'appointment', reviewerKey: one('reviewer-key'), reviewerName: one('name'), alsoPublishesWith: opts.get('also') ?? [] });
+      return sign('owner-backup', { kind: 'appointment', reviewerKey: one('reviewer-key'), reviewerName: one('name'), alsoPublishesWith: opts.get('also') ?? [] }, true);
     case 'revoke':
-      return sign('owner-backup', { kind: 'revocation', reviewerKey: one('reviewer-key'), reason: one('reason') });
+      return sign('owner-backup', { kind: 'revocation', reviewerKey: one('reviewer-key'), reason: one('reason') }, true);
     case 'refuse-key':
       return sign('backup', { kind: 'key-refusal', publisherKey: one('publisher-key'), reason: one('reason') });
     case 'action': {
@@ -107,10 +143,10 @@ export async function runRegistry(argv: string[], io: Io, now: () => Date = () =
       const files = pkg();
       const v = await verifyPackage(files);
       if (v.state !== 'intact') throw new Error(`the package is ${v.state}; only an intact signed package can be reviewed`);
-      const texts: Record<string, string> = {};
-      for (const [path, bytes] of Object.entries(files)) if (TEXT.test(path)) texts[path] = new TextDecoder().decode(bytes);
+      const { texts, unread } = textFiles(files);
       const gate = gatePublish([], texts);
-      const autoChecks = `publish gate: ${gate.verdict} (${gate.refusals.length} refused, ${gate.declines.length} declined) over ${Object.keys(texts).length} text file(s)`;
+      const autoChecks = `publish gate: ${gate.verdict} (${gate.refusals.length} refused, ${gate.declines.length} declined) over ${Object.keys(texts).length} text file(s)` +
+        (unread.length ? `; ${unread.length} file(s) not text, not read by the gate: ${unread.join(', ')}` : '');
       io.log(autoChecks);
       if (verdict === 'listed' && gate.verdict !== 'allow') {
         io.log(`not signed: the automatic gate ${gate.verdict === 'refuse' ? 'refuses' : 'declines'} this package. ${gate.message}`);
@@ -122,19 +158,15 @@ export async function runRegistry(argv: string[], io: Io, now: () => Date = () =
         io.log('not signed: this package was made with the reviewer\'s own key; a second person must review it');
         return 2;
       }
-      const reg = load();
-      if ((await verifyLog(reg)).length > 0) throw new Error('the registry log is not whole; nothing is appended to a damaged log');
-      const body: RecordBody = {
+      return appendSigned(await loadWhole(), reviewer, {
         kind: 'review', packageDigest: (await packageDigest(files))!, publisherKey: v.publicKey!, verdict,
         reason: one('reason'), policyVersion: one('policy-version'), autoChecks,
-      };
-      const next = await append(reg, await signRecord(reviewer, body, now()));
-      await save(next);
-      io.log(`appended entry ${next.entries.length}: review, ${verdict}`);
-      return 0;
+      });
     }
     case 'status': {
-      const s = await listingStatus(load(), pkg(), one('owner-key'));
+      const s = await listingStatus(load(), pkg(), {
+        ownerKey: one('owner-key'), registryId: opts.get('registry-id')?.[0], head: parseHead(opts.get('head')?.[0]),
+      });
       io.log(`state: ${s.state}`);
       if (s.invalidBecause) io.log(`because ${s.invalidBecause}`);
       if (s.review) io.log(`review: ${s.review.verdict} by ${s.review.reviewerName} (key ${shortFingerprint(s.review.reviewerFingerprint)}), policy ${s.review.policyVersion}: ${s.review.reason}`);
@@ -142,14 +174,19 @@ export async function runRegistry(argv: string[], io: Io, now: () => Date = () =
       for (const d of s.discounted) io.log(`discounted entry ${d.seq}: ${d.kind}`);
       return s.state === 'listed' ? 0 : 1;
     }
+    case 'head': {
+      const h = headOf(load());
+      io.log(`${h.seq}:${h.hash}`);
+      return 0;
+    }
     case 'verify': {
-      const problems = await verifyLog(load());
+      const problems = await verifyLog(load(), parseHead(opts.get('head')?.[0]));
       for (const p of problems) io.log(`entry ${p.seq}: ${p.kind}`);
       io.log(problems.length ? `${problems.length} problem(s): the log is not whole` : 'the log is whole');
       return problems.length ? 1 : 0;
     }
     default:
-      throw new Error('commands: init, appoint, revoke, review, action, refuse-key, status, verify');
+      throw new Error('commands: init, appoint, revoke, review, action, refuse-key, status, head, verify');
   }
 }
 
@@ -178,7 +215,13 @@ async function askPassphrase(forWhat: string): Promise<string> {
 const nodeIo: Io = {
   readText: (p) => readFileSync(p, 'utf8'),
   readBytes: (p) => new Uint8Array(readFileSync(p)),
-  writeText: (p, text) => { writeFileSync(`${p}.tmp`, text); renameSync(`${p}.tmp`, p); },
+  // A fresh, unguessable temporary name, created exclusively ('wx'), so a planted file or link at a
+  // predictable name cannot be written through.
+  writeText: (p, text) => {
+    const tmp = `${p}.${randomBytes(8).toString('hex')}.tmp`;
+    writeFileSync(tmp, text, { flag: 'wx' });
+    renameSync(tmp, p);
+  },
   passphrase: askPassphrase,
   log: (line) => console.log(line),
 };
