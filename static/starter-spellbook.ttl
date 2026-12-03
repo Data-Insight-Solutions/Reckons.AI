@@ -322,7 +322,7 @@ story:spell-game-step-3 rdf:type story:Step ; story:partOf story:spell-game-stor
 story:spell-game-story rdf:type story:Story ; rdfs:label "A little magic: the game story" ; story:description "Lift, catch, transform: three chapters in three separate spaces." ; story:autoplay "false" ; story:pace "12" .
 
 # Achievement curriculum. One award per lesson; manual mastery adds a small one-time bonus.
-kb:spell-progression rdf:type ktype:Concept ; rdfs:label "Spell progression" ; kpred:xp-per-level 100 ; kpred:description "Easy is the default. Very easy is optional. Experience is awarded once per achievement, with a separate manual-casting mastery bonus. Level five grants Alohomora." .
+kb:spell-progression rdf:type ktype:Concept ; rdfs:label "Spell progression" ; kpred:xp-per-level 100 ; kpred:description "Easy is the default. Very easy is optional. Experience is awarded once per achievement, with a separate manual-casting mastery bonus. Level three grants Alohomora, and every spell is open by level four." .
 
 kb:spell-lesson-first-freeze rdf:type ktype:GameLesson ; rdfs:label "The quietest spell" ; kpred:lesson-id "first-freeze" ; kpred:title "The quietest spell" ;
     kpred:difficulty "very-easy" ; kpred:lesson-scene "room" ; kpred:lesson-objective "keepy-uppy" ;
@@ -334,7 +334,7 @@ kb:spell-achievement-first-freeze rdf:type ktype:GameAchievement ; rdfs:label "T
 kb:spell-lesson-first-lift rdf:type ktype:GameLesson ; rdfs:label "A little lift" ; kpred:lesson-id "first-lift" ; kpred:title "A little lift" ;
     kpred:difficulty "easy" ; kpred:lesson-scene "room" ; kpred:lesson-objective "keepy-uppy" ;
     kpred:required-effect "levitate" ; kpred:ready-spell "wingardium-leviosa" ; kpred:allowed-effects "levitate light release unlock" ; kpred:requires-achievement "" ;
-    kpred:awards "first-lift" ; kpred:seconds 20 ; kpred:object-count 5 ; kpred:cast-budget 8 ; kpred:description "Lift each balloon with Wingardium Leviosa and keep them off the floor for 20 seconds. Completing Easy unlocks medium Ascendio practice. Then tackle the Workshop. Dragging or changing physics makes a practice round." .
+    kpred:awards "first-lift" ; kpred:seconds 20 ; kpred:object-count 5 ; kpred:cast-budget 8 ; kpred:description "Lift each balloon with Wingardium Leviosa and keep them off the floor for 20 seconds. Completing Easy reaches level three, which unlocks Alohomora for the labelled doors and each room's chest, and opens medium Ascendio practice. Then tackle the Workshop. Dragging or changing physics makes a practice round." .
 kb:spell-achievement-first-lift rdf:type ktype:GameAchievement ; rdfs:label "A little lift" ; kpred:achievement-id "first-lift" ; kpred:title "A little lift" ;
     kpred:xp 200 ; kpred:manual-bonus 25 ; kpred:hidden false ; kpred:description "Earned by completing A little lift with the lesson spells. Casting modes are recorded independently." .
 
@@ -348,7 +348,7 @@ kb:spell-achievement-rising-practice rdf:type ktype:GameAchievement ; rdfs:label
 kb:spell-lesson-workshop-trial rdf:type ktype:GameLesson ; rdfs:label "A difficult delivery" ; kpred:lesson-id "workshop-trial" ; kpred:title "A difficult delivery" ;
     kpred:difficulty "medium" ; kpred:lesson-scene "workshop" ; kpred:lesson-objective "box-drop" ;
     kpred:required-effect "bombard" ; kpred:ready-spell "bombarda" ; kpred:allowed-effects "bombard blast levitate light release unlock" ; kpred:requires-achievement "rising-practice" ;
-    kpred:awards "workshop-trial" ; kpred:seconds 20 ; kpred:object-count 1 ; kpred:cast-budget 6 ; kpred:description "Break a falling box with Bombarda. Five missed deliveries ends the trial. Completing this lesson reaches level five and unlocks Alohomora: return to the Study to open its chest." .
+    kpred:awards "workshop-trial" ; kpred:seconds 20 ; kpred:object-count 1 ; kpred:cast-budget 6 ; kpred:description "Break a falling box with Bombarda. Five missed deliveries ends the trial. Completing this lesson opens the Grove trial." .
 kb:spell-achievement-workshop-trial rdf:type ktype:GameAchievement ; rdfs:label "A difficult delivery" ; kpred:achievement-id "workshop-trial" ; kpred:title "A difficult delivery" ;
     kpred:xp 100 ; kpred:manual-bonus 25 ; kpred:hidden false ; kpred:description "Earned by completing A difficult delivery with the lesson spells. Casting modes are recorded independently." .
 
@@ -370,29 +370,29 @@ kb:spell-achievement-moonwatcher rdf:type ktype:GameAchievement ; rdfs:label "Mo
     kpred:achievement-id "moonwatcher" ; kpred:title "Moonwatcher" ; kpred:xp 25 ; kpred:manual-bonus 0 ; kpred:hidden true ;
     kpred:description "Original game encounter: cast Lumos toward the Moon Study's open window to illuminate a werewolf beneath the willow under a full moon. The spell provides wandlight; it does not summon, transform or control the creature or moon. Available from level 1, awards experience once." .
 kb:spell-wingardium-leviosa kpred:unlock-level 1 .
-kb:spell-accio kpred:unlock-level 2 .
-kb:spell-locomotoria kpred:unlock-level 6 .
-kb:spell-expelliarmus kpred:unlock-level 4 .
-kb:spell-repello kpred:unlock-level 6 .
-kb:spell-stupefy kpred:unlock-level 4 .
-kb:spell-alohomora kpred:unlock-level 5 .
-kb:spell-finite-incantatem kpred:unlock-level 6 .
-kb:spell-protego kpred:unlock-level 2 .
-kb:spell-expecto-patronum kpred:unlock-level 6 .
-kb:spell-nox kpred:unlock-level 6 .
+kb:spell-accio kpred:unlock-level 1 .
+kb:spell-locomotoria kpred:unlock-level 4 .
+kb:spell-expelliarmus kpred:unlock-level 2 .
+kb:spell-repello kpred:unlock-level 4 .
+kb:spell-stupefy kpred:unlock-level 2 .
+kb:spell-alohomora kpred:unlock-level 3 .
+kb:spell-finite-incantatem kpred:unlock-level 4 .
+kb:spell-protego kpred:unlock-level 1 .
+kb:spell-expecto-patronum kpred:unlock-level 4 .
+kb:spell-nox kpred:unlock-level 4 .
 kb:spell-lumos kpred:unlock-level 1 .
 kb:spell-petrificus-totalus kpred:unlock-level 1 .
 kb:spell-obliviate kpred:unlock-level 1 .
-kb:spell-lapifors kpred:unlock-level 5 .
-kb:spell-avifors kpred:unlock-level 5 .
-kb:spell-stella kpred:unlock-level 6 .
-kb:spell-bubulus kpred:unlock-level 5 .
+kb:spell-lapifors kpred:unlock-level 3 .
+kb:spell-avifors kpred:unlock-level 3 .
+kb:spell-stella kpred:unlock-level 4 .
+kb:spell-bubulus kpred:unlock-level 3 .
 kb:spell-liberacorpus kpred:unlock-level 1 .
-kb:spell-ascendio kpred:unlock-level 3 .
-kb:spell-bombarda kpred:unlock-level 4 .
-kb:spell-descendo kpred:unlock-level 3 .
-kb:spell-inflatus kpred:unlock-level 3 .
-kb:spell-alarte-ascendare kpred:unlock-level 2 .
+kb:spell-ascendio kpred:unlock-level 2 .
+kb:spell-bombarda kpred:unlock-level 2 .
+kb:spell-descendo kpred:unlock-level 2 .
+kb:spell-inflatus kpred:unlock-level 2 .
+kb:spell-alarte-ascendare kpred:unlock-level 1 .
 
 kb:spell-material-brick-color rdf:type ktype:Concept ; rdfs:label "Castle Brick 02 Red / color" ;
     kpred:description "Bundled 2048px color map, JPEG converted to WebP quality 92; no resizing. Poly Haven CC0." ;
