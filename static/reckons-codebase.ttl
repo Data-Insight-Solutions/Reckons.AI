@@ -572,7 +572,7 @@ code:indico  rdf:type     ktype:Concept ;
 
 code:parsers  rdf:type     ktype:Concept ;
               rdfs:label   "Content Parsers" ;
-              skos:definition "Firecrawl web scraping and Mistral OCR document parsing." ;
+              skos:definition "Firecrawl web scraping, Mistral OCR document parsing, and the on-device readers: pdf.js for a PDF's own text (F221.1) and tesseract.js for images." ;
               skos:broader code:integrations ;
               kpred:has-file "src/lib/integrations/parsers/firecrawl.ts" ;
               kpred:has-file "src/lib/integrations/parsers/mistral-ocr.ts" .
@@ -1344,3 +1344,10 @@ code:spell-canvas kpred:tested-by "tests/e2e/spell-space-binding.test.ts" ;
 code:spell-canvas kpred:has-file "tests/e2e/spell-space-binding.test.ts" ; kpred:description "Portable custom EntityType records in the starter graphs expose supported game fields through the existing graph node panel. Attribute saves report persistence and update an accepted value atomically; model uploads retain their input element across asynchronous reads. Edit space now opens the graph rather than a separate level editor." .
 # Notification tray: closing one notice keeps the others showing (2026-11-26).
 code:test-e2e kpred:has-file "tests/e2e/notification-close-one.test.ts" .
+
+# Local PDF text (F221.1).
+code:parsers kpred:has-file "src/lib/integrations/parsers/local-pdf.ts", "src/lib/integrations/parsers/local-ocr.ts" ;
+    kpred:tested-by "src/lib/integrations/parsers/__tests__/local-pdf.test.ts" .
+code:ingest-lib kpred:has-file "src/lib/ingest/pdf-text.ts" ;
+    kpred:tested-by "src/lib/ingest/__tests__/pdf-text.test.ts" .
+code:test-e2e kpred:has-file "tests/e2e/local-pdf.test.ts" .

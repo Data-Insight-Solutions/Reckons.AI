@@ -1,5 +1,5 @@
 {
-  "built": 217,
+  "built": 218,
   "pages": [
     {
       "path": "architecture/claude-md-minimal",
@@ -1097,7 +1097,7 @@
       "factHash": "6aeb3dcf6dcdbb15",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "cddda2d03eda3c02"
+      "pageHash": "eb6f03cc877f9534"
     },
     {
       "path": "integrations-tech/mcp-server",
@@ -1170,6 +1170,15 @@
       "factCount": 1,
       "floor": "evidence",
       "pageHash": "2541925a50e65a91"
+    },
+    {
+      "path": "integrations-tech/pdf-import",
+      "entity": "urn:reckons:integration/PDFImport",
+      "graph": "docs-integrations-tech.ttl",
+      "factHash": "f93d17f2afe02f54",
+      "factCount": 1,
+      "floor": "evidence",
+      "pageHash": "76278e41b030d3a2"
     },
     {
       "path": "learn/how-it-works",

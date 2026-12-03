@@ -14,9 +14,9 @@ import { clearStorage, waitForApp } from '../e2e/helpers';
  *    exactly like tests/e2e/two-source-ingest.test.ts does), through the
  *    configured reader — the mock reader in mock mode, the real reader in a
  *    real run;
- *  - pair 2: two synthetic PDFs built with scripts/lib/minimal-pdf.ts. Skipped
- *    (recorded as not-run with a reason) in mock mode, and in a real run
- *    without MISTRAL_API_KEY.
+ *  - pair 2: two synthetic PDFs built with scripts/lib/minimal-pdf.ts, read on
+ *    the device by pdf.js (F221.1) in every mode. No Mistral key is used: these
+ *    PDFs carry their own text, so OCR is never reached.
  *
  * The wall clock per document and the verdict against the bound are written
  * to a private receipt (mode 0o600) in the local state folder. A time OVER
@@ -147,15 +147,6 @@ async function assertNoForeignModelLoaded() {
   }
 }
 
-/** Hand the key to the app's settings the same way the page does — never through the console. */
-async function giveMistralKey(page: Page, key: string) {
-  await page.evaluate(async (k) => {
-    const runtimeImport = (p: string) => import(/* @vite-ignore */ p);
-    const { updateSettings } = await runtimeImport('/src/lib/stores/settings.svelte.ts');
-    await updateSettings({ mistralApiKey: k });
-  }, key);
-}
-
 test.beforeEach(async ({ page }) => {
   await clearStorage(page);
   await waitForApp(page);
@@ -166,7 +157,6 @@ test('compare two: two pages, then two PDFs — each document timed against the 
   const appCommit = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim();
   const backend = MOCK ? 'mock' : 'ollama';
   const model = process.env.TIMING_MODEL ?? 'automatic (the app chooses)';
-  const mistralKey = process.env.MISTRAL_API_KEY;
   const docs: DocTiming[] = [];
   const pageErrors: string[] = [];
   page.on('pageerror', (err) => pageErrors.push(String(err)));
@@ -177,10 +167,6 @@ test('compare two: two pages, then two PDFs — each document timed against the 
   await page.goto('/ingest');
   await page.getByTestId('tab-compare').click();
   await expect(page.getByTestId('two-source')).toBeVisible();
-
-  const notRun = (side: 'a' | 'b', label: string, reason: string): DocTiming => ({
-    side, kind: 'pdf', label, wallMs: null, pageReported: 'not run', statements: 0, outcome: 'not-run', reason,
-  });
 
   // ── Pair 1: the two synthetic web pages ─────────────────────────────────
   await page.getByTestId('cmp-name').fill('Orchard pages (timing)');
@@ -206,14 +192,7 @@ test('compare two: two pages, then two PDFs — each document timed against the 
   }
 
   // ── Pair 2: the two synthetic PDFs ───────────────────────────────────────
-  if (MOCK) {
-    docs.push(notRun('a', `${demo.seed.title}.pdf`, 'mock mode does not read PDFs'));
-    docs.push(notRun('b', `${demo.change.title}.pdf`, 'mock mode does not read PDFs'));
-  } else if (!mistralKey) {
-    docs.push(notRun('a', `${demo.seed.title}.pdf`, 'needs a Mistral key: set MISTRAL_API_KEY for this run'));
-    docs.push(notRun('b', `${demo.change.title}.pdf`, 'needs a Mistral key: set MISTRAL_API_KEY for this run'));
-  } else {
-    await giveMistralKey(page, mistralKey);
+  {
     await page.getByTestId('cmp-name').fill('Orchard pdfs (timing)');
     await page.getByTestId('cmp-file-a').setInputFiles({
       name: `${demo.seed.title.toLowerCase().replace(/\s+/g, '-')}.pdf`,
@@ -238,7 +217,7 @@ test('compare two: two pages, then two PDFs — each document timed against the 
       { side: 'a', kind: 'pdf', label: `${demo.seed.title}.pdf`, wallMs: tracked2.a.wallMs, pageReported: finalA2, statements: stmtsA2, outcome: tracked2.a.outcome ?? 'failed' },
       { side: 'b', kind: 'pdf', label: `${demo.change.title}.pdf`, wallMs: tracked2.b.wallMs, pageReported: finalB2, statements: stmtsB2, outcome: tracked2.b.outcome ?? 'failed' },
     );
-    for (const n of await loadedModelNames()) if (!seenModels.includes(n)) seenModels.push(n);
+    if (!MOCK) for (const n of await loadedModelNames()) if (!seenModels.includes(n)) seenModels.push(n);
   }
 
   // ── The receipt and the one line ────────────────────────────────────────
