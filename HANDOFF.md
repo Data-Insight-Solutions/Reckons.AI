@@ -3,7 +3,45 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
-## 2026-12-02 — CURRENT: #711, #717, #716 and #718 merged to dev; F306.1 timing harness in #719
+## 2026-12-02 (night) — CURRENT: integration PR for F221.1 + F217.2 + F320 plan; Ollama needs a restart
+
+**THIS PR (integration/2026-12-02) carries three branches, checked together locally:** `plan/f320-rule-conflicts`
+(#721), `feat/f221-1-local-pdf` (#722) and `feat/f217-2-cosign` (no PR of its own). When it merges, GitHub marks
+#721 and #722 merged too. #719 and #720 are already on dev.
+
+**MATT, FIRST THING (needs root): Ollama lost CUDA at 2026-12-03 01:44 UTC** (`ggml_cuda_init: failed to
+initialize CUDA`), so it loaded a model into RAM, the RAM guard stopped the job and PAUSED the queue. Both
+GPUs are idle and visible. Fix: `sudo systemctl restart ollama`, check `journalctl -u ollama -n 80 | grep -i
+cuda` shows no init error (if it does: `sudo rmmod nvidia_uvm && sudo modprobe nvidia_uvm`, restart again),
+then `npx tsx scripts/agent/queue.ts resume`. Waiting behind the pause: the F221.1/F306.1 timing run
+(`timing-f221-1-local-pdf`, worktree `../tripleNotes-localpdf`) and the star review.
+
+**Decided tonight (all recorded in the roadmap with Matt's words):**
+- F221.1 local PDF reading pulled into v0.3.0 ("yes install local PDF tools") after Mistral OCR refused with
+  HTTP 402 (no API budget on the key in `.env`). Built: pdf.js reads a PDF's own text on the device; Mistral
+  only for scanned pages. Visual check on a copy of real data passed. STILL `scaffolded`: its real-model
+  timing waits on Ollama, and that same run settles F306.1's PDF side.
+- F320 (rules from the confirmed knowledge, EYE JS) planned, then moved to v0.3.1 by Matt. A count over the
+  26 private folders found NO stated ontology (0 domain/range/disjoint/functional), 415 single-valued
+  predicates: the first phase proposes rules from patterns.
+- F217.2: a trusted human (Matt or a person he pays) co-signs each registry listing; it gates only the
+  Reckons.AI registry; reviewer and publisher are two separate people. BUILT as a library
+  (`src/lib/publish/registry-records.ts`) and a tool (`scripts/registry/registry.ts`). An independent
+  Sonnet security review found 8 holes the same night, all fixed and tested (the serious one: a deleted log
+  entry could be re-chained undetected). Still NOT done: the written listing policy (legal review first),
+  showing a listing's status in the app, serving the registry (F217.3, out of v0.3.0).
+- The Home Assistant VM-or-Docker question (answered 2026-12-01, asked again ~5 times) is closed in the
+  review queue and its stale open-question triple removed (#720). Lesson saved: check kpred:decided before
+  relaying any queue question.
+
+**Matt is testing on the iPad** (dev.reckons-ai.pages.dev: Spell Canvas `/interact`, signed packages on
+`/kb`, interactive space; local PDF on the #722 preview). He reports tomorrow; Spell Canvas's device test
+is the open F314 done-test item.
+
+**Still Matt's, unchanged:** F314 trademark question and device tests; PR #712 (another session's; moves
+F217.3/.4 out of v0.3.0).
+
+## 2026-12-02 — #711, #717, #716 and #718 merged to dev; F306.1 timing harness in #719
 
 **GitHub Actions outage, 2026-12-02 ~16:01-19:25 UTC:** the outage DROPPED #717's pull_request events,
 so its CI never ran; closing and reopening the PR re-fired it (19:25 UTC). After recovery the macOS
