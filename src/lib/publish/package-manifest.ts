@@ -138,7 +138,7 @@ export function canonicalLine(q: Quad): string {
 }
 
 /** The bytes a signature covers: a domain line, then the facts' lines, sorted and de-duplicated. */
-function signedBytes(domain: string, quads: Quad[]): Uint8Array {
+export function signedBytes(domain: string, quads: Quad[]): Uint8Array {
   const lines = [...new Set(quads.map(canonicalLine))].sort();
   return new TextEncoder().encode(`${domain}\n${lines.join('\n')}\n`);
 }
@@ -174,6 +174,16 @@ async function verifySig(publicKey: string, signature: string, bytes: Uint8Array
   } catch {
     return false;
   }
+}
+
+/** Sign bytes with a held key (the F217.2 registry records sign with this, under their own domains). */
+export function signBytes(key: SigningKey, bytes: Uint8Array): Promise<string> {
+  return sign(key.privateKey, bytes);
+}
+
+/** Verify a signature over bytes; false for any malformed key or signature, never a throw. */
+export function verifyBytes(publicKey: string, signature: string, bytes: Uint8Array): Promise<boolean> {
+  return verifySig(publicKey, signature, bytes);
 }
 
 // ── Handovers ─────────────────────────────────────────────────────────────────────────────────
@@ -393,6 +403,26 @@ export async function verifyPackage(files: Record<string, Uint8Array>): Promise<
 
   const state = problems.length > 0 ? 'altered' : canCheck ? 'intact' : 'unverifiable';
   return { state, publicKey, fingerprint, signedAt, files: data.length, problems, earlierKeys };
+}
+
+/**
+ * The package's DIGEST (F217.2): the SHA-256 of exactly the bytes its publisher signed, the manifest's
+ * canonical lines without the signature. Those lines carry every file's SHA-256, so the digest pins
+ * every byte of the package, and it survives re-indenting manifest.ttl just as the signature does.
+ * A reviewer's co-signature covers this digest. Null when the package is unsigned or unreadable;
+ * callers check verifyPackage first, because a digest says nothing about whether the files match.
+ */
+export async function packageDigest(files: Record<string, Uint8Array>): Promise<string | null> {
+  const bytes = files[MANIFEST_PATH];
+  if (!bytes) return null;
+  try {
+    const quads = parseManifest(bytes);
+    const m = quads.find((q) => q.predicate.value === RDF_TYPE && q.object.value === T.manifest)?.subject.value;
+    if (!m) return null;
+    return await sha256Hex(signedBytes(MANIFEST_DOMAIN, quads.filter((q) => !(q.subject.value === m && q.predicate.value === P.signature))));
+  } catch {
+    return null;
+  }
 }
 
 /** One sentence for each problem, for the place the import is reviewed. */
