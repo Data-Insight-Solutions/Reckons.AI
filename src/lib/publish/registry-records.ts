@@ -214,8 +214,15 @@ export type ListingStatus = {
 /**
  * Whether a package is listed in this registry, and why. Never throws on bad input; it reports it.
  * `files` are the package's files as extracted from its zip.
+ *
+ * `trustedOwnerKey` COMES FROM OUTSIDE THE FILE: the app's configuration or the person checking. A
+ * registry file names its own owner, and a file is only bytes; trusting that name would let anyone
+ * write a registry that appoints themselves. A file whose owner is not the trusted key is invalid.
  */
-export async function listingStatus(reg: Registry, files: Record<string, Uint8Array>): Promise<ListingStatus> {
+export async function listingStatus(reg: Registry, files: Record<string, Uint8Array>, trustedOwnerKey: string): Promise<ListingStatus> {
+  if (reg.ownerKey !== trustedOwnerKey) {
+    return { state: 'invalid', digest: null, discounted: [], invalidBecause: 'the registry names a different owner key than the one trusted' };
+  }
   const logProblems = await verifyLog(reg);
   if (logProblems.length > 0) {
     return { state: 'invalid', digest: null, discounted: [], invalidBecause: `the registry log is not whole (${logProblems.map((p) => `${p.kind} at entry ${p.seq}`).join(', ')})` };

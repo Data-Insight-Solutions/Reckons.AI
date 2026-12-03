@@ -169,11 +169,13 @@ export async function backupText(passphrase: string, store?: KeyStore, iteration
 }
 
 /**
- * Restore a key from its backup file. It becomes this device's current key; a different key that
- * was current steps down to earlier (no handover: a restore is not an endorsement). A wrong
+ * Open a backup file WITHOUT storing anything: the key, its private half as JWK, and its handovers.
+ * F217.2's registry tool signs with a key opened this way and keeps it only in memory. A wrong
  * passphrase and a damaged file give the same message, because AES-GCM cannot tell them apart.
  */
-export async function restoreFromBackup(text: string, passphrase: string, store?: KeyStore): Promise<SigningKeyRow> {
+export async function openBackup(text: string, passphrase: string): Promise<{
+  key: SigningKey; jwk: JsonWebKey; handovers: Handover[]; createdAt: string;
+}> {
   let file: BackupFile;
   try {
     file = JSON.parse(text);
@@ -197,6 +199,16 @@ export async function restoreFromBackup(text: string, passphrase: string, store?
   }
   const key = await importSigningKey(jwk);
   if (key.publicKey !== file.publicKey) throw new Error('the key inside the file does not match the key it names');
+  return { key, jwk, handovers: file.handovers ?? [], createdAt: file.createdAt };
+}
+
+/**
+ * Restore a key from its backup file. It becomes this device's current key; a different key that
+ * was current steps down to earlier (no handover: a restore is not an endorsement).
+ */
+export async function restoreFromBackup(text: string, passphrase: string, store?: KeyStore): Promise<SigningKeyRow> {
+  const { key, jwk, handovers, createdAt } = await openBackup(text, passphrase);
+  const file = { handovers, createdAt };
 
   const s = store ?? (await defaultStore());
   const rows = await s.toArray();

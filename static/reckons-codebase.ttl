@@ -433,6 +433,8 @@ code:publish  rdf:type     ktype:Concept ;
               kpred:has-file "src/lib/publish/signing-key.ts" ;
               kpred:has-file "src/lib/publish/registry-records.ts" ;
               kpred:tested-by "src/lib/publish/__tests__/registry-records.test.ts" ;
+              kpred:has-file "scripts/registry/registry.ts" ;
+              kpred:tested-by "scripts/registry/__tests__/registry.test.ts" ;
               kpred:has-file "src/lib/components/SigningKeyCard.svelte" ;
               kpred:tested-by "src/lib/publish/__tests__/package-manifest.test.ts" ;
               kpred:tested-by "src/lib/publish/__tests__/signing-key.test.ts" ;
