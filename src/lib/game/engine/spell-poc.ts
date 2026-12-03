@@ -5,7 +5,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MODEL_DATA, SKY_DATA, bundledBytes } from '../spells/bundled-assets';
 import oceanImage from '../../../../static/generated/lighthouse-island/image.webp?inline';
-import { OBJECTS, OBJECT_MODELS, isUnlockTarget, type Effect, type ObjectKind, type Spell, type EnvironmentObject } from '../spells/registry';
+import { OBJECTS, OBJECT_MODELS, isFixture, isUnlockTarget, unlockLevelOf, type Effect, type ObjectKind, type Spell, type EnvironmentObject } from '../spells/registry';
 import { startObjective, stepObjective, type ObjectiveEvent, type ObjectiveKind, type ObjectiveState, type RemovalCause } from '../spells/objectives';
 import { DEFAULT_SETTINGS, type SpellSettings } from '../spells/settings';
 import { SCENES, type SceneSpec } from '../spells/scenes';
@@ -390,7 +390,8 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
 
   function spawn(kind: ObjectKind, position: THREE.Vector3, role: BodyObject['role'] = OBJECTS[kind].role, address?: EnvironmentObject): BodyObject {
     const id = address?.id ?? `object-${++sequence}`, spec = OBJECTS[kind];
-    const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(position.x, position.y, position.z).setLinearDamping(0.6).setCcdEnabled(true));
+    const desc = isFixture(kind) ? RAPIER.RigidBodyDesc.fixed() : RAPIER.RigidBodyDesc.dynamic().setLinearDamping(0.6).setCcdEnabled(true);
+    const body = world.createRigidBody(desc.setTranslation(position.x, position.y, position.z));
     body.setEnabledRotations(false, false, false, true);
     const descriptor = kind === 'door' ? RAPIER.ColliderDesc.cuboid(0.48, 1.2, 0.08) : kind === 'box' ? RAPIER.ColliderDesc.cuboid(spec.radius, spec.radius, spec.radius) : RAPIER.ColliderDesc.ball(spec.radius);
     const collider = world.createCollider(descriptor.setMass(spec.mass).setRestitution(0.2).setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), body);
@@ -405,7 +406,7 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
       const ctx = canvas.getContext('2d')!; ctx.fillStyle = '#101b2a'; ctx.fillRect(0, 0, 512, 128);
       ctx.strokeStyle = '#c5b785'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, 508, 124);
       ctx.fillStyle = '#f9e5b6'; ctx.textAlign = 'center'; ctx.font = '28px sans-serif'; ctx.fillText(address.label, 256, 52, 490);
-      ctx.font = '22px sans-serif'; ctx.fillText('Alohomora · level 5', 256, 92, 490);
+      ctx.font = '22px sans-serif'; ctx.fillText(`Alohomora · level ${unlockLevelOf('alohomora')}`, 256, 92, 490);
       const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; labelTextures.push(map);
       mesh(visual, new THREE.PlaneGeometry(1.7, 0.43), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }), vec(0, 1.65, 0.12));
     }
@@ -493,6 +494,8 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     if (selected === value.id) selected = null;
   }
   function freeze(value: BodyObject, frozen: boolean) {
+    // A fixture stays fixed: un-freezing it would hand it to the bounds clamp, which pulls it into the room.
+    if (isFixture(value.kind)) { value.frozen = true; value.levitated = false; return; }
     if (frozen && value.materialized && (protectedObject(value) || time < (powerUntil['freeze-guard'] ?? 0))) return;
     value.frozen = frozen; value.levitated = false; value.body.setLinvel(vec(), true);
     value.body.setBodyType(frozen ? RAPIER.RigidBodyType.Fixed : RAPIER.RigidBodyType.Dynamic, true);
@@ -502,6 +505,7 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     value.materialized = true; value.mesh.visible = true; value.collider.setEnabled(true);
   }
   function push(value: BodyObject, direction: THREE.Vector3, strength: number) {
+    if (isFixture(value.kind)) return;
     materialize(value);
     freeze(value, false); value.body.applyImpulse(direction.multiplyScalar(strength * value.body.mass()), true);
   }
@@ -538,7 +542,7 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   // Mechanics are effect functions; new games supply a different table against these same body operations.
   const effects: Record<Effect, (target?: BodyObject) => boolean> = {
     levitate(target) {
-      if (!target) return false;
+      if (!target || isFixture(target.kind)) return false;
       const held = target.levitated; freeze(target, false); target.levitated = !held;
       target.buoyancy = 1.16; target.anchor.copy(target.mesh.position); target.anchor.y = Math.max(3.2, target.anchor.y);
       return true;
@@ -607,10 +611,10 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
     light() { glowUntil = time + 6; burst(vec3(0, 4, 0), '#fff0ab'); return true; },
     'freeze-all'() { for (const obj of objects.values()) { materialize(obj); freeze(obj, true); } return true; },
     reset() { reset(objective.kind); return true; },
-    'transfigure:rabbit'(target) { if (!target) return false; conjure(target, 'rabbit'); return true; },
-    'transfigure:bird'(target) { if (!target) return false; conjure(target, 'bird'); return true; },
-    'transfigure:star'(target) { if (!target) return false; conjure(target, 'star'); return true; },
-    'transfigure:bubble'(target) { if (!target) return false; conjure(target, 'bubble'); return true; },
+    'transfigure:rabbit'(target) { if (!target || isFixture(target.kind)) return false; conjure(target, 'rabbit'); return true; },
+    'transfigure:bird'(target) { if (!target || isFixture(target.kind)) return false; conjure(target, 'bird'); return true; },
+    'transfigure:star'(target) { if (!target || isFixture(target.kind)) return false; conjure(target, 'star'); return true; },
+    'transfigure:bubble'(target) { if (!target || isFixture(target.kind)) return false; conjure(target, 'bubble'); return true; },
   };
   function vec3(x: number, y: number, z: number) { return new THREE.Vector3(x, y, z); }
   function cast(spell: Spell): boolean {
@@ -704,7 +708,8 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
         looking = { pointer: event.pointerId, x: event.clientX, y: event.clientY, angle: lookTarget, observation: true };
         renderer.domElement.setPointerCapture(event.pointerId);
       }
-      if (target) {
+      // A fixture can be chosen as a spell's target (Alohomora opens a door) but never dragged.
+      if (target && !isFixture(target.kind)) {
         const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -target.mesh.position.z);
         const hitPoint = raycaster.ray.intersectPlane(plane, new THREE.Vector3()) ?? target.mesh.position;
         drag = { id: target.id, pointer: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false,

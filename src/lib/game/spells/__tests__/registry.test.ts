@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EFFECTS, ENVIRONMENT_OBJECTS, OBJECTS, SPELLBOOK_FACTS, SPELLS, matchSpoken, readEnvironment, readSpells, supportedSpells } from '../registry';
+import { EFFECTS, ENVIRONMENT_OBJECTS, OBJECTS, SPELLBOOK_FACTS, SPELLS, isFixture, isUnlockTarget, matchSpoken, readEnvironment, readSpells, supportedSpells, unlockLevelOf } from '../registry';
 import { PREDICATE } from '../settings';
 
 describe('the spellbook registry', () => {
@@ -53,5 +53,20 @@ describe('the spellbook registry', () => {
     ['Ascendio', 'ascend'], ['Alarte Ascendare', 'nudge'], ['Bombarda', 'bombard'], ['Descendo', 'lower'], ['Inflatus', 'inflate'],
   ])('maps the corrected incantation %s to %s', (name, effect) => {
     expect(matchSpoken(name)?.effect).toBe(effect);
+  });
+});
+
+describe('fixtures and unlock levels (Matt, 2026-12-03 iPad test)', () => {
+  it('treats every door, and nothing else, as a fixture that stays put', () => {
+    expect(isFixture('door')).toBe(true);
+    expect((Object.keys(OBJECTS) as Array<keyof typeof OBJECTS>).filter(k => isFixture(k))).toEqual(['door']);
+    // A fixture is still a target: Alohomora opens a door in place.
+    expect(isUnlockTarget('door')).toBe(true);
+    expect(ENVIRONMENT_OBJECTS.some(o => o.kind === 'door')).toBe(true);
+  });
+  it('reads the level on screen from the spellbook, and every spell is open by level four', () => {
+    expect(unlockLevelOf('alohomora')).toBe(3);
+    expect(unlockLevelOf('not-a-spell')).toBe(1);
+    expect(Math.max(...SPELLS.map(s => s.unlockLevel))).toBe(4);
   });
 });

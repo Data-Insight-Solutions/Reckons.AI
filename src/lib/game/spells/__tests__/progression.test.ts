@@ -8,24 +8,27 @@ import { SCENES, readScene, sceneEditFacts } from '../scenes';
 import { turtleFacts } from '../registry';
 import room from '../../../../../static/starter-spell-room.ttl?raw';
 
-it('starts with optional Petrificus and easy Wingardium, then reaches level five without the optional lesson', () => {
+it('starts with optional Petrificus and easy Wingardium; one easy lesson opens Alohomora and two open every spell', () => {
+  // Matt, 2026-12-03, after the iPad test: "it s a bit difficult to get to level 5. Maybe more spells unlock faster / lower levels."
   let progress: Progress = {};
   const unlocked = (id: string) => spellUnlocked(SPELLS.find(s => s.id === id)!, progress);
   expect(unlocked('petrificus-totalus')).toBe(true); expect(unlocked('wingardium-leviosa')).toBe(true);
+  expect(unlocked('accio')).toBe(true);
   expect(unlocked('ascendio')).toBe(false); expect(unlocked('alohomora')).toBe(false);
   const lesson = (id: string) => CURRICULUM.lessons.find(l => l.id === id)!;
   expect(canPlay(lesson('rising-practice'), progress)).toBe(false);
   progress = award(progress, 'first-lift', 'tap');
+  expect(playerLevel(progress)).toMatchObject({ level: 3, xp: 200 });
   expect(canPlay(lesson('rising-practice'), progress)).toBe(true); expect(unlocked('ascendio')).toBe(true);
+  expect(unlocked('alohomora')).toBe(true); expect(unlocked('lapifors')).toBe(true);
+  expect(SPELLS.every(spell => spellUnlocked(spell, progress))).toBe(false);
   expect(canPlay(lesson('workshop-trial'), progress)).toBe(false);
   progress = award(progress, 'rising-practice', 'tap');
-  expect(unlocked('bombarda')).toBe(true); expect(unlocked('alohomora')).toBe(false);
+  expect(playerLevel(progress)).toMatchObject({ level: 4, xp: 300 });
+  expect(SPELLS.every(spell => spellUnlocked(spell, progress))).toBe(true);
   expect(canPlay(lesson('workshop-trial'), progress)).toBe(true);
   progress = award(progress, 'workshop-trial', 'tap');
-  expect(playerLevel(progress)).toMatchObject({ level: 5, xp: 400 }); expect(unlocked('alohomora')).toBe(true);
   expect(canPlay(lesson('grove-trial'), progress)).toBe(true);
-  progress = award(progress, 'grove-trial', 'tap');
-  expect(SPELLS.every(spell => spellUnlocked(spell, progress))).toBe(true);
 });
 it('does not farm XP through replay or count assisted wins as manual mastery', () => {
   let progress: Progress = {};

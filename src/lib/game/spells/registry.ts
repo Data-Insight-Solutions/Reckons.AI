@@ -92,6 +92,14 @@ export const OBJECTS = {
 } as const;
 export type ObjectKind = keyof typeof OBJECTS;
 export const isUnlockTarget = (kind?: ObjectKind | 'window' | null) => kind === 'door' || kind === 'chest';
+/**
+ * A fixture is part of the room, not a thing in it: no drag, push, lift, release or transfiguration
+ * moves it, and it is a fixed body from the moment it appears. Doors only, for now.
+ * Matt, 2026-12-03, after testing on an iPad: "the doors are move-able and should not be".
+ */
+export const isFixture = (kind?: ObjectKind | 'window' | null) => kind === 'door';
+/** The level at which a spell unlocks, read from the spellbook so the words on screen follow its data. */
+export const unlockLevelOf = (id: string, spells: readonly Spell[] = SPELLS) => spells.find(s => s.id === id)?.unlockLevel ?? 1;
 
 export interface EnvironmentObject {
   id: string; iri: string; kind: ObjectKind; position: [number, number, number]; model?: string; scale: number;

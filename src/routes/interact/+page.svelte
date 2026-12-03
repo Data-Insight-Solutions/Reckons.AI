@@ -2,7 +2,7 @@
   import '$lib/styles/global.css';
   import { onMount } from 'svelte';
   import SpellGlyph from '$lib/game/spells/SpellGlyph.svelte';
-  import { SPELLS, matchSpoken, supportedSpells, isUnlockTarget, type Spell } from '$lib/game/spells/registry';
+  import { SPELLS, matchSpoken, supportedSpells, isUnlockTarget, unlockLevelOf, type Spell } from '$lib/game/spells/registry';
   import { DEFAULT_SETTINGS, SETTING_RULES, exportSettings, importSettings, loadSettings, owlSettingsCommand, saveSettings, validateSettings, type SpellSettings, type SettingsKey } from '$lib/game/spells/settings';
   import { startOwl } from '$lib/game/spells/owl';
   import { SCENES, type SceneName, type SceneSpec } from '$lib/game/spells/scenes';
@@ -421,13 +421,13 @@
         {#if settings.owl}<form class="owl-chat" onsubmit={sendCommand}><label for="owl-command">Owl</label><input id="owl-command" bind:value={command} placeholder="set balloons to 8, or type a spell" autocomplete="off" maxlength="100" disabled={saving} /><button type="submit" disabled={saving}>Send</button></form>{/if}
         <nav class="space-links" aria-label="Game spaces"><button onclick={() => goScene('room')}>Return to Study</button><button onclick={() => openPanel('lessons')}>Choose a destination</button></nav>
       {:else if panel === 'lessons'}
-        <p>Level {rank.level} · {rank.xp} experience · {rank.next} to the next level. Alohomora unlocks at level 5. Each achievement grants experience once; manual mastery adds a one-time bonus.</p>
+        <p>Level {rank.level} · {rank.xp} experience · {rank.next} to the next level. Alohomora unlocks at level {unlockLevelOf('alohomora')}. Each achievement grants experience once; manual mastery adds a one-time bonus.</p>
         <div class="lesson-list">{#each curriculum.lessons as item (item.id)}
           <article class:current={lessonId === item.id}><div><small>{item.difficulty} · {SCENES[item.scene].title}{item.difficulty === 'very-easy' ? ' · Optional, already unlocked' : ''}</small><h3>{item.title}</h3>
             <p>{item.story}</p><small>{progress[item.achievement]?.length ? `Earned: ${progress[item.achievement].join(' + ')}` : canPlay(item, progress) ? 'Ready to play' : `Complete ${curriculum.achievements.find(a => a.id === item.prerequisite)?.title} first`}</small></div>
             <button onclick={() => chooseLesson(item)} disabled={!canPlay(item, progress)}>{hasAchievement(progress, item.achievement) ? 'Replay' : 'Play'} {item.title}</button>
           </article>{/each}</div>
-        <h3>Discoveries</h3><p>Something stirs beneath the Study’s willow. Aim Lumos through the moonlit window. After level 5, try Alohomora on the labelled doors and each room’s chest.</p>
+        <h3>Discoveries</h3><p>Something stirs beneath the Study’s willow. Aim Lumos through the moonlit window. From level {unlockLevelOf('alohomora')}, try Alohomora on the labelled doors and each room’s chest.</p>
         <ul>{#each curriculum.achievements.filter(a => a.hidden) as achievement}<li>{hasAchievement(progress, achievement.id) ? achievement.title : 'Undiscovered'}</li>{/each}</ul>
         <button onclick={() => goScene('room')}>Return to Moon Study</button>
       {:else if panel === 'book'}
@@ -454,7 +454,7 @@
         <div class="actions"><button onclick={() => visit('book')}>Open spellbook graph</button>{#if spaces}<a href={spaces.editorUrl('book')} target="_blank" rel="noopener">Edit spellbook in another tab</a>{/if}</div>
       {:else}
         <p>Select an object with a tap, drag, or keyboard.</p>
-        <div class="target-list">{#each view?.objects ?? [] as object, index (object.id)}<button data-object-id={object.id} data-materialized={object.materialized} data-opened={object.opened} onclick={() => selectTarget(object.id)} aria-label={`Select ${object.kind} ${index + 1}`}>{object.label ?? object.kind}{object.kind === 'window' ? object.opened ? ' · discovered' : ' · outside' : object.opened ? ' · open' : !object.materialized ? ' · in the background' : ` ${index + 1}`}</button>{/each}</div>
+        <div class="target-list">{#each view?.objects ?? [] as object, index (object.id)}<button data-object-id={object.id} data-materialized={object.materialized} data-opened={object.opened} data-position={`${object.position.x.toFixed(2)} ${object.position.y.toFixed(2)} ${object.position.z.toFixed(2)}`} onclick={() => selectTarget(object.id)} aria-label={`Select ${object.kind} ${index + 1}`}>{object.label ?? object.kind}{object.kind === 'window' ? object.opened ? ' · discovered' : ' · outside' : object.opened ? ' · open' : !object.materialized ? ' · in the background' : ` ${index + 1}`}</button>{/each}</div>
       {/if}
       <p class="panel-notice" role="status">{definitionWarning || notice}</p>
     </div>

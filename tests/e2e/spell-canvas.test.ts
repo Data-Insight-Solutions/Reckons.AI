@@ -142,7 +142,7 @@ test('default easy entry, locked spells, settings import/export and saved tap pr
   await page.goto('/spells?source=legacy'); await expect(page).toHaveURL(/\/interact\?source=legacy$/);
   await expect(page.locator('.ready-spell')).toContainText('Wingardium Leviosa');
   await menu(page); await expect(page.locator('.chips button')).toHaveCount(24); await expect(page.locator('.chips svg')).toHaveCount(24);
-  await expect(page.locator('.chips').getByRole('button', { name: 'Alohomora Level 5' })).toBeDisabled();
+  await expect(page.locator('.chips').getByRole('button', { name: 'Alohomora Level 3' })).toBeDisabled();
   await page.getByRole('button', { name: 'Lock spell', exact: true }).click(); await expect(page.getByLabel('Ready spell', { exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Spell locked', exact: true }).click();
   await page.getByRole('button', { name: /^Auto-cast on/ }).click();
@@ -159,7 +159,7 @@ test('default easy entry, locked spells, settings import/export and saved tap pr
   await page.reload(); await menu(page); await expect(page.getByRole('button', { name: /^Auto-cast off/ })).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('earned progression persists, unlocks level five, opens a real chest and a labelled route', async ({ page }) => {
+test('earned progression persists, reaches level five, opens a real chest and a labelled route', async ({ page }) => {
   // Room for up to three rounds of the timed Ascendio lesson below, at software-GPU speed.
   test.setTimeout(420_000);
   await page.goto('/interact'); await enter(page); await liftAll(page);
@@ -199,6 +199,23 @@ test('earned progression persists, unlocks level five, opens a real chest and a 
   for (let i = 0; i < 3; i++) await targetCast(page, 'balloon', 'Lapifors');
   await expect(page.locator('.round-info')).toContainText('Level 6'); await menu(page);
   await expect(page.locator('.chips button:enabled')).toHaveCount(24);
+});
+
+test('a door stays where it stands when a spell lifts it (Matt, 2026-12-03 iPad test)', async ({ page }) => {
+  await page.goto('/interact'); await enter(page);
+  // The object list renders only while the chooser is open (it pauses the round), so open it to read.
+  const doors = page.locator('.target-list [data-object-id$="door"]');
+  const where = async () => {
+    await page.locator('.target-button').press('Enter'); await expect(doors.first()).toBeAttached();
+    const at = await doors.evaluateAll(list => list.map(b => b.getAttribute('data-position')));
+    await page.getByRole('button', { name: 'Close panel', exact: true }).press('Enter');
+    return at;
+  };
+  const before = await where(); expect(before.length).toBeGreaterThan(0);
+  // Before the fix, Wingardium Leviosa un-froze the door, and the bounds clamp pulled it into the room.
+  await targetCast(page, 'door', 'Wingardium Leviosa');
+  await page.waitForTimeout(1_500);
+  expect(await where()).toEqual(before);
 });
 
 test('very easy is optional and does not advance the skill ladder', async ({ page }) => {
