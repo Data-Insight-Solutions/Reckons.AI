@@ -63,7 +63,12 @@ function contentStream(rows: Row[]): string {
   return parts.join('\n') + '\n';
 }
 
-export function minimalPdf(title: string, text: string): Uint8Array {
+/**
+ * `blankPages` (1-based) draws those pages' rows as blanks of the same length: the page keeps its
+ * text operators but shows no visible character, which is how a scanned page (pictures, no text
+ * layer) looks to a text reader such as pdf.js (F221.1 tests).
+ */
+export function minimalPdf(title: string, text: string, opts: { blankPages?: readonly number[] } = {}): Uint8Array {
   const body = wrap(toAscii(text));
   // The title is drawn as the first row in a slightly larger size, on the first page only.
   const rows: Row[] = [];
@@ -87,7 +92,8 @@ export function minimalPdf(title: string, text: string): Uint8Array {
   obj(2, `<< /Type /Pages /Kids [${kids}] /Count ${pageCount} >>`);
   obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
   pages.forEach((pageRows, i) => {
-    const stream = contentStream(pageRows);
+    const blank = opts.blankPages?.includes(i + 1);
+    const stream = contentStream(blank ? pageRows.map((r) => ({ ...r, text: ' '.repeat(r.text.length) })) : pageRows);
     const streamLen = Buffer.byteLength(stream, 'latin1');
     obj(4 + i * 2,
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + i * 2} 0 R >>`);

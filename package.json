@@ -269,6 +269,7 @@
     "kokoro-js": "^1.2.1",
     "marked": "^18.1.2",
     "n3": "^2.13.12",
+    "pdfjs-dist": "^6.5.438",
     "qrcode": "^1.5.4",
     "sanitize-html": "^2.18.0",
     "tesseract.js": "^7.0.0",
