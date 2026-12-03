@@ -3,18 +3,33 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
-## 2026-12-02 (night) — CURRENT: integration PR for F221.1 + F217.2 + F320 plan; Ollama needs a restart
+## 2026-12-02 (night) — CURRENT: F221.1 + F217.2 + F320 plan on dev; v0.3.1 proposal in #724; Ollama needs a restart
 
-**THIS PR (integration/2026-12-02) carries three branches, checked together locally:** `plan/f320-rule-conflicts`
-(#721), `feat/f221-1-local-pdf` (#722) and `feat/f217-2-cosign` (no PR of its own). When it merges, GitHub marks
-#721 and #722 merged too. #719 and #720 are already on dev.
+**On dev (#723, merged 2026-12-03 ~03:45 UTC, all 19 checks green):** `plan/f320-rule-conflicts` (#721),
+`feat/f221-1-local-pdf` (#722) and `feat/f217-2-cosign`, checked together. #719 and #720 were already on dev.
+
+**#724 (this entry's PR) is graph only:** a `kpred:proposed` order for v0.3.1's ingest and review work, for Matt
+to cut. Rechecked against the code before it merged. Two of my draft's facts were wrong and are now corrected
+in it: F146's scorer already exists, and the F122 gate is read by the evidence panels. Two items name their
+unmet dependencies.
+
+**Queued for the deputy, behind the pause:** `build-f146-cohyponym-stage` (worktree `../tripleNotes-cohyponym`,
+branch `feat/f146-cohyponym-stage`, not pushed). It wires `proposeCoHyponyms` into ingest's group stage. Each
+group lands as `parent skos:narrower member`, so it reviews as one decision, and the tree learns to read
+narrower. The brief and done-tests are in the job's argv (`queue.ts list`). A Sonnet overseer reviews the branch
+before it goes anywhere. Two pending rows went to `reckons-workspace/knowledge.pending.jsonl`:
+- F146 phase 1 shows `scaffolded` although both halves are built (proposed: functional);
+- kb:merge-synonyms claims narrower already drives the tree. It does not yet, and becomes true when that build
+  lands.
 
 **MATT, FIRST THING (needs root): Ollama lost CUDA at 2026-12-03 01:44 UTC** (`ggml_cuda_init: failed to
 initialize CUDA`), so it loaded a model into RAM, the RAM guard stopped the job and PAUSED the queue. Both
 GPUs are idle and visible. Fix: `sudo systemctl restart ollama`, check `journalctl -u ollama -n 80 | grep -i
 cuda` shows no init error (if it does: `sudo rmmod nvidia_uvm && sudo modprobe nvidia_uvm`, restart again),
 then `npx tsx scripts/agent/queue.ts resume`. Waiting behind the pause: the F221.1/F306.1 timing run
-(`timing-f221-1-local-pdf`, worktree `../tripleNotes-localpdf`) and the star review.
+(`timing-f221-1-local-pdf`, worktree `../tripleNotes-localpdf`; keep that worktree until it has run), the
+co-hyponym build above, and the star review. Checked 2026-12-03 03:50 UTC: still not restarted (`nvidia-smi`
+sees both cards; Ollama has been up since the 08:22 CST boot, before the failure).
 
 **Decided tonight (all recorded in the roadmap with Matt's words):**
 - F221.1 local PDF reading pulled into v0.3.0 ("yes install local PDF tools") after Mistral OCR refused with
