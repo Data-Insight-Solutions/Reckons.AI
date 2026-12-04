@@ -98,6 +98,7 @@
   import { standingOf } from '$lib/rdf/statement-standing';
   import { passesStandingFilters, statementNodeKeys, focusOption, type OptionFocus } from '$lib/rdf/standing-filter';
   import { getSettings, saveSettings } from '$lib/storage/db';
+  import { entityDescription, hoverDetail } from '$lib/rdf/entity-description';
   import { previewModeFrom, legacyFlagsFor, PREVIEW_MODES, PREVIEW_MODE_LABELS, PREVIEW_MODE_HINTS } from '$lib/storage/preview-mode';
   import { shouldSuggest2D, dismissPerfSuggestion, resetPerfMonitor, currentFps } from '$lib/stores/perf-monitor.svelte';
   import { pushNotification, dismissNotification, notificationStackHeight, setNotificationsSuppressed } from '$lib/stores/notifications.svelte';
@@ -238,8 +239,12 @@
     gifPointerY = e.clientY;
   }
 
-  /** Hover content tooltip — shows full text for literal nodes and skos:definition for IRI nodes. */
-  const SKOS_DEFINITION = 'http://www.w3.org/2004/02/skos/core#definition';
+  /**
+   * Hover content tooltip — full text for a literal; for an entity, its description (F322).
+   * Matt, 2026-12-03 (his words on kb:entity-hover-description): with no visual preview, the description is the hover detail.
+   * So an entity with a preview image shows the image (below), and one without shows its description, read from
+   * skos:definition, kpred:description, rdfs:comment or schema.org/description (entity-description.ts).
+   */
   const hoverContent = $derived.by(() => {
     const key = hoverTarget;
     if (!key) return null;
@@ -249,15 +254,10 @@
       if (val.length <= 48) return null; // already fully visible in label
       return val.length > 300 ? val.slice(0, 297) + '...' : val;
     }
-    // IRI nodes: look for skos:definition
     const iri = iriFromNodeKey(key);
     if (!iri) return null;
-    const defStmt = confirmedStatements().find(
-      s => s.s.kind === 'iri' && s.s.value === iri && s.p.value === SKOS_DEFINITION && s.o.kind === 'literal'
-    );
-    if (!defStmt) return null;
-    const def = defStmt.o.value;
-    return def.length > 300 ? def.slice(0, 297) + '...' : def;
+    const detail = hoverDetail({ hasVisualPreview: previewUrlFor(iri) != null, description: entityDescription(confirmedStatements(), iri) });
+    return detail?.kind === 'description' ? detail.text : null;
   });
 
   /** Metadata fields for the currently hovered entity (for hover overlay). */
@@ -302,21 +302,15 @@
     }, 350);
   });
 
-  /** Definition text for the selected entity (shown in node panel — essential on touch devices). */
+  /** Description of the selected entity (shown in the node panel; essential on touch devices, which have no hover). */
   const selectedContent = $derived.by(() => {
     if (!selected) return null;
     if (selected.startsWith('l:')) {
       const val = selected.slice(2);
       return val.length <= 48 ? null : (val.length > 500 ? val.slice(0, 497) + '...' : val);
     }
-    const iri = iriFromNodeKey(selected);
-    if (!iri) return null;
-    const defStmt = confirmedStatements().find(
-      s => s.s.kind === 'iri' && s.s.value === iri && s.p.value === SKOS_DEFINITION && s.o.kind === 'literal'
-    );
-    if (!defStmt) return null;
-    const def = defStmt.o.value;
-    return def.length > 500 ? def.slice(0, 497) + '...' : def;
+    // The same resolver as the hover (F322): on a touch device, tapping is the only way to reach the description.
+    return entityDescription(confirmedStatements(), iriFromNodeKey(selected), 500);
   });
 
   // ── Schema metadata fields (for selected entity) ──────────────────────────
@@ -3144,7 +3138,7 @@
 {/each}
 {/if}
 
-<!-- Hover content tooltip — shows full text for literal nodes, skos:definition for IRI nodes -->
+<!-- Hover content tooltip — full text for literal nodes; an entity's description when it has no preview image (F322) -->
 {#if hoverContent && !gifActiveKey}
   <div
     class="hover-content-tooltip"
@@ -3172,6 +3166,10 @@
       {/if}
       {#if activeMeta}
         <div class="hover-meta-card">
+          {#if !gifSrc && hoverContent}
+            <!-- F322: the type card replaces the tooltip after the hover delay, so the description rides inside it -->
+            <p class="hover-meta-desc">{hoverContent}</p>
+          {/if}
           <span class="hover-meta-type mono">{activeMeta.typeDef.icon2d ?? ''} {activeMeta.typeDef.label}</span>
           {#each activeMeta.fields as f}
             <div class="hover-meta-row">
@@ -5290,6 +5288,7 @@
     flex-direction: column;
     gap: 0.25rem;
   }
+  .hover-meta-desc { margin: 0 0 6px; font-size: 0.8rem; line-height: 1.4; color: var(--text, inherit); max-width: 32ch; }
   .hover-meta-type {
     font-size: 0.62rem;
     text-transform: uppercase;
