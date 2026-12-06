@@ -129,8 +129,20 @@ That fork is the first thing to check after the Opus side runs.
 - **Preparation for tomorrow's Opus:** (1) after the Dec 8 2am CT reset, from this branch run
   `npm run bench:orchestrator:vs`, then check the t2 fork above; (2) three kb_add_note proposals await triage in the
   mcp-workspace pending store (async-radio-channel, async-orchestration, game-development); (3) the 0.3.0 burndown line;
-  (4) unpushed sibling branches remain where they were: agent/local-kanban-table-layouts (F309, worktree),
+  (4) unpushed sibling branches remain where they were: agent/local-kanban-table-layouts (F324 after renumbering, worktree),
   feat/spell-canvas-draft (separate checkout). The deputy did not push, merge, or open a PR — nothing here is on origin.
+## 2026-12-06 (deputy, local qwen4-160k) — branch `agent/local-kanban-table-layouts`: F324 planned in the graph (numbered F309 on its branch; renumbered at integration 2026-12-08, origin/dev already has F309 = one view state)
+
+**Trigger:** Matt, in chat: "We need kanban style layout for the space, like table, or other classic layout styles." Per
+CLAUDE.md rule 3 the plan went into `static/reckons-roadmap.ttl` BEFORE any code: new entity `kb:kanban-table-views`
+(F324, status `planned`, depends-on `kb:layout-readiness`). Nothing is built; the entity says so in its own description.
+
+**What the entity records:** kanban (columns from one predicate's values), table (rows=things, columns=predicates), and the
+five product-shape open questions that are Matt's calls before any build (what forms the columns, table column selection,
+whether dragging a card writes the fact or is view state, where the views live, mobile reflow). F324 was checked free against
+every `static/*.ttl` on dev as of 2026-12-06; if a parallel branch claims it, renumber.
+
+**Unverified:** graph-lint was run on the edited file (see the commit); no app code reads F324 yet, by design.
 
 ## 2026-12-06 (deputy, local qwen4-160k) — branch `agent/local-qwen4-sweep`: the qwen3.8→qwen4 live-reference sweep
 

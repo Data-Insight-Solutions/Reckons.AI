@@ -13252,6 +13252,20 @@ kb:ingest-structure-stage rdf:type ktype:Phase ;
     kpred:description  "A 'structure' stage after the group stage. By RULE first: a date stated beside a thing in the source text becomes a pending temporal fact citing its passage; a heading that contains other headings becomes a pending part-of. A model is used only where the rule finds nothing and the readiness count is still low, and its proposals pass the same review. Creating a thing by hand offers the same two fields, date and belongs-to, and leaves them empty when unknown: an open question, not a guess." ;
     kpred:done-test    "On the synthetic notes corpus: the rule stage proposes the dates and parents listed in the fixture's expectations and nothing else; every proposal cites its passage; none is confirmed automatically. Readiness for time and tree is measured before and after on the corpus and recorded here." .
 
+kb:kanban-table-views rdf:type ktype:Feature ;
+    rdfs:label "F324 — classic row/column layout styles for spaces: kanban, table, list" ;
+    kpred:feature-id   "F324" ;
+    kpred:has-status   "planned" ;
+    kpred:priority     "medium" ;
+    kpred:relates-to   kb:layouts-work-by-default ;
+    kpred:relates-to   kb:arrange-layout-builder ;
+    kpred:relates-to   kb:one-graph-canvas ;
+    kpred:relates-to   kb:view-state ;
+    kpred:depends-on   kb:layout-readiness ;
+    kpred:decided      "MATT, 2026-12-06 (chat with local deputy qwen4-160k): 'We need kanban style layout for the space, like table, or other classic layout styles.' Numbered F309 by the deputy on a stale local dev; renumbered F324 at integration (2026-12-08) because origin/dev already had F309 (kb:view-state), with F319 and F322 reserved by open PRs." ;
+    kpred:description  "NOT BUILT as of 2026-12-06 — this entity is the plan, not a claim. The nine computed layouts (force, focus, source, type, hub, timeline, order, hierarchy, map) all place nodes on a canvas; none of them is a row/column view. This feature adds classic table-shaped views over the SAME facts, not a new store: KANBAN (cards grouped into columns by one predicate's value — e.g. the review statuses pending/confirmed/rejected, or kpred:has-status), TABLE (rows are things, columns are predicates, cell is the value), and possibly LIST. Readiness should follow F287.1's pattern: layoutReadiness currently counts time/tree/arrange; kanban readiness is 'how many things carry the grouping predicate' and table readiness is 'which predicates are populated'. OPEN QUESTIONS, Matt's calls before any build: (1) what forms the kanban columns — a per-space fixed choice, a user-picked grouping predicate, or review status by default; (2) table columns — every predicate (wide) or a chosen subset; (3) does dragging a card between columns write the underlying fact (the review flow already transitions statuses) or is it view-only state; (4) where the views live — the existing layout picker or a per-space view toggle; (5) F36 mobile reflow: a table at 390px is a different problem than at 1280px." ;
+    kpred:done-test    "Unit on synthetic fixtures: grouping 10 facts by kpred:has-status yields the expected columns with counts matching the graph; the table view renders exactly the facts the graph holds (no invented cells); layoutReadiness reports the kanban/table counts in the layout picker. One e2e at desktop width. Measured, not asserted: which of the five open questions above was decided, recorded here in the same commit as any code." .
+
 kb:release-0-3-1 rdf:type ktype:Release ;
     rdfs:label "v0.3.1" ;
     kpred:version "0.3.1" ;
