@@ -7,7 +7,7 @@
 # same AGENTS.md, same hooks, same reckons MCP, same tools. Interactive by default; any extra
 # arguments go to `claude` (so `-- -p "…"` runs headless).
 #
-#   npm run local:claude                          talk to the deputy (qwen3.8, 160k context)
+#   npm run local:claude                          talk to the deputy (qwen4, 160k context)
 #   npm run local:claude -- --model=qwen3-coder   a different base model
 #   npm run local:claude -- -p "…"                one headless task
 #   npm run local:claude -- --repo=../my-site      work in ANOTHER git repository (F274.1): Claude Code

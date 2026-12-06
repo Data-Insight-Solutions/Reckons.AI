@@ -3,6 +3,47 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-06 (deputy, local qwen4-160k) — branch `agent/local-qwen4-sweep`: the qwen3.8→qwen4 live-reference sweep
+
+**Trigger:** Matt removed every qwen3.8 variant by hand (`ollama rm qwen3.8-128k qwen3.8-160k qwen3.8:latest`) and installed
+qwen4, then `npm run local:claude` failed on the script's hardcoded qwen3.8 fallback; he hand-edited the dev working tree
+(those edits, together with `reckons-workspace/schedules.ttl` and `scripts/agent/local-claude.sh`, were committed on dev as
+8d19074b before this branch merged, so CI sees them).
+
+**What this branch does (all proposals; nothing pushed):** follows the 2026-11-13 precedent — every LIVE qwen3.8 reference
+now names qwen4/qwen4-160k: `local-claude.sh` deputy default (line 74), `DEFAULT_REASONING_MODEL` in
+`scripts/offline/lib/local-model.ts` (six jobs import it), `draft-terms.ts`, `run-orchestrator-bench.ts` and
+`run-capacity-bench.ts` defaults (three of the latter's four bench names were dead models), `bench-review.ts` code hints
+and order, usage strings in five scripts, `model-routing.test.ts` (SIZES 37 GB, qwen3.8 added to the gone-list, resident test),
+AGENTS.md rule 5 + installed-set paragraph, four ModelRoute rows in `reckons-jobs.ttl`, and a dated ledger row in
+`reckons-roadmap.ttl`. Historical bench numbers and calibration rows keep qwen3.8/qwen3.6 and are marked historical.
+
+**Evidence grades are honest, not flattering:** the swapped route rows say `guess`, replacing `measured` — the 2026-09-30
+calibration and the 2026-10-28 overseer rates (qwen3.8, 26/30) measured DIFFERENT models. Nothing has been scored on qwen4.
+The deputy benchmark (vs mistral-small3.2:24b, 5 repeats) has STILL not run; it is now qwen4-vs-mistral.
+
+**F74.6 VRAM gate — DECIDED by Matt 2026-12-06 and BUILT here:** he asked "yeah probably need to account for vram, and never
+load deputy into only system ram?" The finding was: qwen4 is 37 GB on a host with 31 GiB of system RAM, so the system-RAM path
+of the size gate can never pass a routed job naming qwen4 from cold. The gate now also passes when free VRAM (nvidia-smi
+memory.free, summed over GPUs) covers model size + the 2 GiB floor (`parseFreeVramMiB`/`fetchFreeVramMiB` in
+`scripts/agent/model-routing.ts`, wired through `chooseRoute` and the queue worker's `routeJob`). Because a model bigger than
+system RAM can enter ONLY via the VRAM path, the 2026-11-04 OOM class (whole model staged in system RAM) is structurally
+refused: short VRAM means the job waits, never a system-RAM-only fallback. Said out loud: free VRAM is summed across the two
+cards (the gate assumes Ollama splits correctly), VRAM is read per start decision and not watched mid-job, and unknown VRAM
+(no nvidia-smi) keeps the old behaviour. UNVERIFIED: no live end-to-end cold start of qwen4 through the queue was observed.
+
+**Matt's question answered from the record (2026-12-06):** "didn't we find 120k did better on tests?" — no such test exists in
+this repo. The "120" in the records is gpt-oss:120b, a 120-BILLION-PARAMETER model run at num_ctx 131072 (its native maximum)
+in the 2026-10-28 overseer bench; the 2026-10-23 anecdote compared qwen3.6-128k vs qwen3-coder-128k on one task (different
+models, same window). `local-claude.sh` refuses CTX below 124928, so a 120k deputy would not start anyway. The 160k default
+comes from the CONTEXT IS THE TRAP constraint; qwen4's native context is 1,048,576. If Matt remembers a measurement that is
+not in the graph, it should be recorded as a dated row, not kept as memory.
+
+**Unverified / not done here:** qwen4 has not been run through the panel fixture, the classification calibration, or any bench;
+`npm run offline:all -- --tier=script` was not run end-to-end on the combined tree. *(Resolved at the merge: dev's dirty
+working-tree files — the 2026-11-30 HANDOFF entries, `schedules.ttl`, `local-claude.sh` — were committed as 8d19074b before
+this branch merged, and both HANDOFF lineages now sit in dev's HANDOFF.md, newest first.)*
+
 ## 2026-11-30 (local deputy, qwen3.8-160k) — HANDOFF to Codex; Opus returns 2026-11-31
 
 **Who reads this / what happens when.** Opus is exhausted for today; **Codex takes over the working

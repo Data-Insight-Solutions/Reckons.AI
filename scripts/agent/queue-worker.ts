@@ -53,7 +53,7 @@ import { mainCheckoutRoot } from '../offline/lib/main-workspace.js';
 import { jobResultPath, resultsDir, takeJobResult, addJobs, chainBlocked, chainStallReason, isGpuJob, isPaused, jobWatchTier, setPaused, mutateQueue, needsOllama, newJob, orderQueue, pickNext, readDone, readQueue, readWorker, workerStep, writeWorker, type DoneJob, type QueueJob, type WorkerState } from './session-queue.js';
 import { readCircuitCache } from './job-state.js';
 import { readGpuVerdict } from './session-gpu.js';
-import { chooseRoute, fetchModelSizes, fetchResidentModels, readRoutingTable, recordRouteAttempt, type RouteChoice } from './model-routing.js';
+import { chooseRoute, fetchFreeVramMiB, fetchModelSizes, fetchResidentModels, readRoutingTable, recordRouteAttempt, type RouteChoice } from './model-routing.js';
 import { loadRamLimits, ramStartVerdict, ramWatchVerdict, readOllamaResidency, readRamSample, unloadOllamaModels, type RamLimits } from './session-ram.js';
 import { backlogHolds, DEFAULT_HOLD_UNREVIEWED, doneSuccesses, dueAll, heldSchedules, loadRecurring, mergeSuccesses, selectDue } from './session-schedule.js';
 import { loadDeviceConfig } from './device-config.js';
@@ -93,12 +93,12 @@ type RunResult = { code: number; guard?: string };
  * Runs one job through job-watch and watches system RAM while it runs (F74.11). A RAM guard verdict
  * stops the whole job: SIGTERM to its process group, SIGKILL 5 s later if anything is left.
  */
-/** Resolve a job's model from its kind (or its explicit override) against live Ollama sizes and RAM. */
+/** Resolve a job's model from its kind (or its explicit override) against live Ollama sizes, RAM and free VRAM (Matt, 2026-12-06: VRAM counts in the start gate). */
 async function routeJob(job: QueueJob, availMiB: number | null, floorMiB: number): Promise<RouteChoice> {
   let table;
   try { table = readRoutingTable(); } catch (e) { return { ok: false, code: 'unknown-kind', reason: `routing table unreadable: ${(e as Error).message}`, skipped: [] }; }
-  const [sizes, resident] = await Promise.all([fetchModelSizes(OLLAMA), fetchResidentModels(OLLAMA)]);
-  return chooseRoute({ kind: job.kind, override: job.model, table, sizes, availMiB, floorMiB, resident });
+  const [sizes, resident, vramFreeMiB] = await Promise.all([fetchModelSizes(OLLAMA), fetchResidentModels(OLLAMA), fetchFreeVramMiB()]);
+  return chooseRoute({ kind: job.kind, override: job.model, table, sizes, availMiB, floorMiB, resident, vramFreeMiB });
 }
 
 function runJob(job: QueueJob, limits: RamLimits, model?: string): Promise<RunResult> {

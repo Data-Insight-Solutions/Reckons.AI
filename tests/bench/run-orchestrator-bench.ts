@@ -18,9 +18,9 @@
  *
  * Usage:
  *   npx tsx tests/bench/run-orchestrator-bench.ts
- *   npx tsx tests/bench/run-orchestrator-bench.ts --models qwen3.8,qwen3:32b,mistral-small3.2:24b
+ *   npx tsx tests/bench/run-orchestrator-bench.ts --models qwen4,qwen3-coder,mistral-small3.2:24b
  *   npx tsx tests/bench/run-orchestrator-bench.ts --save
- *   npx tsx tests/bench/run-orchestrator-bench.ts --models qwen3.8 --tasks t2-write-schedule-ttl --save
+ *   npx tsx tests/bench/run-orchestrator-bench.ts --models qwen4 --tasks t2-write-schedule-ttl --save
  */
 
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -40,7 +40,7 @@ const NUM_CTX = parseInt(getArg('--ctx', '16384'), 10);
 const TEMPERATURE = parseFloat(getArg('--temp', '0') as string);
 const TASK_FILTER = getArg('--tasks', '').split(',').map((s) => s.trim()).filter(Boolean);
 const TASKS = TASK_FILTER.length ? ORCHESTRATION_TASKS.filter((t) => TASK_FILTER.includes(t.id)) : ORCHESTRATION_TASKS;
-const DEFAULT_MODELS = ['qwen3.6-160k', 'qwen3.8', 'qwen3:32b', 'mistral-small3.2:24b'];
+const DEFAULT_MODELS = ['qwen4', 'qwen3-coder', 'mistral-small3.2:24b'];
 const MODELS = getArg('--models', DEFAULT_MODELS.join(',')).split(',').map((s) => s.trim()).filter(Boolean);
 
 // ── Ollama chat (single-shot, no tools) ──────────────────────────────────────────
