@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, mkdtempSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DEFAULT_FLOOR_MIB, chooseRoute, climbingKinds, fetchModelSizes, modelStartVerdict, normalizeModel, parseRoutingTable, readRouteLedger, recordRouteAttempt } from '../model-routing.js';
+import { DEFAULT_FLOOR_MIB, chooseRoute, climbingKinds, fetchModelSizes, modelStartVerdict, normalizeModel, parseFreeVramMiB, parseRoutingTable, readRouteLedger, recordRouteAttempt } from '../model-routing.js';
 import { parseJobs } from '../../lib/jobs-graph-read.js';
 import { newJob, parseQueue } from '../session-queue.js';
 
@@ -60,6 +60,26 @@ describe('modelStartVerdict (the per-model gate)', () => {
     expect(modelStartVerdict(500, 17 * GB, DEFAULT_FLOOR_MIB, true).ok).toBe(true);
     expect(modelStartVerdict(null, 17 * GB).ok).toBe(true);
   });
+  it('free VRAM counts: the 37 GB deputy enters only through it (Matt, 2026-12-06)', () => {
+    const need = modelStartVerdict(500, 37.0 * GB).needMiB; // system-RAM path can never pass for qwen4 on a 31 GiB host
+    expect(modelStartVerdict(500, 37.0 * GB, DEFAULT_FLOOR_MIB, false, need).ok).toBe(true);
+    const v = modelStartVerdict(500, 37.0 * GB, DEFAULT_FLOOR_MIB, false, need - 1);
+    expect(v.ok).toBe(false);
+    expect(!v.ok && v.reason).toMatch(/free VRAM .* < /);
+    // unknown VRAM keeps the old behaviour exactly
+    expect(modelStartVerdict(need, 37.0 * GB, DEFAULT_FLOOR_MIB, false, null).ok).toBe(true);
+    expect(modelStartVerdict(500, 37.0 * GB, DEFAULT_FLOOR_MIB, false, null).ok).toBe(false);
+  });
+});
+
+describe('parseFreeVramMiB / fetchFreeVramMiB', () => {
+  it('sums the per-GPU free rows; empty or malformed is null (fail closed, like parseGpus)', () => {
+    expect(parseFreeVramMiB('9836\n10342\n')).toBe(20178);
+    expect(parseFreeVramMiB('24576')).toBe(24576);
+    expect(parseFreeVramMiB('')).toBeNull();
+    expect(parseFreeVramMiB('[N/A]\n100')).toBeNull();
+    expect(parseFreeVramMiB('-5')).toBeNull();
+  });
 });
 
 describe('chooseRoute', () => {
@@ -101,6 +121,14 @@ describe('chooseRoute', () => {
   });
   it('a resident big model needs no room', () => {
     expect(chooseRoute({ ...base, kind: 'classification-judgment', availMiB: 300, resident: new Set(['qwen4:latest']) })).toMatchObject({ ok: true, model: 'qwen4:latest' });
+  });
+  it('the deputy cold-starts on free VRAM when system RAM cannot hold it; short VRAM falls down the rungs, then waits (Matt, 2026-12-06)', () => {
+    const need = (gb: number) => Math.ceil(gb * GB / 1048576) + DEFAULT_FLOOR_MIB; // size + floor
+    expect(chooseRoute({ ...base, kind: 'classification-judgment', availMiB: 500, vramFreeMiB: need(37.0) })).toMatchObject({ ok: true, model: 'qwen4:latest', rung: 1 });
+    // one MiB short of the deputy: rung 1 waits, and the job lands on the next rung that fits (gemma3, 17.4 GB)
+    expect(chooseRoute({ ...base, kind: 'classification-judgment', availMiB: 500, vramFreeMiB: need(37.0) - 1 })).toMatchObject({ ok: true, model: 'gemma3:27b', rung: 2 });
+    // less VRAM than any candidate needs, and no system RAM: the job waits
+    expect(chooseRoute({ ...base, kind: 'classification-judgment', availMiB: 500, vramFreeMiB: need(15.2) - 1 })).toMatchObject({ ok: false, code: 'wait' });
   });
 });
 

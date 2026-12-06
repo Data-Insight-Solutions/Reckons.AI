@@ -22,10 +22,15 @@ AGENTS.md rule 5 + installed-set paragraph, four ModelRoute rows in `reckons-job
 calibration and the 2026-10-28 overseer rates (qwen3.8, 26/30) measured DIFFERENT models. Nothing has been scored on qwen4.
 The deputy benchmark (vs mistral-small3.2:24b, 5 repeats) has STILL not run; it is now qwen4-vs-mistral.
 
-**Finding Matt should decide on (F74.6):** qwen4 is 37 GB on a host with 31 GiB of system RAM, so the size-based start gate
-(model size + 2 GiB floor) can NEVER pass a routed job naming qwen4 from cold; such jobs start only while qwen4 is resident.
-Ollama serves it from two 24 GB GPUs, which the gate does not count. Whether the gate should read VRAM is Opus/Matt's call —
-no gate semantics were changed on this branch. Recorded in AGENTS.md, `reckons-jobs.ttl` comments and the ledger row.
+**F74.6 VRAM gate — DECIDED by Matt 2026-12-06 and BUILT here:** he asked "yeah probably need to account for vram, and never
+load deputy into only system ram?" The finding was: qwen4 is 37 GB on a host with 31 GiB of system RAM, so the system-RAM path
+of the size gate can never pass a routed job naming qwen4 from cold. The gate now also passes when free VRAM (nvidia-smi
+memory.free, summed over GPUs) covers model size + the 2 GiB floor (`parseFreeVramMiB`/`fetchFreeVramMiB` in
+`scripts/agent/model-routing.ts`, wired through `chooseRoute` and the queue worker's `routeJob`). Because a model bigger than
+system RAM can enter ONLY via the VRAM path, the 2026-11-04 OOM class (whole model staged in system RAM) is structurally
+refused: short VRAM means the job waits, never a system-RAM-only fallback. Said out loud: free VRAM is summed across the two
+cards (the gate assumes Ollama splits correctly), VRAM is read per start decision and not watched mid-job, and unknown VRAM
+(no nvidia-smi) keeps the old behaviour. UNVERIFIED: no live end-to-end cold start of qwen4 through the queue was observed.
 
 **Matt's question answered from the record (2026-12-06):** "didn't we find 120k did better on tests?" — no such test exists in
 this repo. The "120" in the records is gpt-oss:120b, a 120-BILLION-PARAMETER model run at num_ctx 131072 (its native maximum)

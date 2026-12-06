@@ -215,10 +215,11 @@ deputy until the deputy benchmark decides), `qwen3-coder` for code, `mistral-sma
 prose, `qwen2.5vl:7b` visual, `nuextract` extraction, `nomic-embed-text` embeddings. `qwen3.6` and `qwen3.8` are
 NOT installed. Pick by job kind, not by name: the table is data in `static/reckons-jobs.ttl` (`ktype:ModelRoute`)
 and `scripts/agent/model-routing.ts` applies it with a per-model RAM gate. No small general model remains (the
-smallest is 15.2 GB). **Gate consequence, measured 2026-12-06:** qwen4 at 37 GB exceeds this host's 31 GiB of
-system RAM, so the size-based gate can never pass a routed job naming qwen4 by size — such a job starts only when
-the model is already resident. Whether the gate should count GPU VRAM (Ollama serves qwen4 from two 24 GB cards)
-is an open F74.6 question for Opus/Matt, not changed on this branch.
+smallest is 15.2 GB). **Gate consequence, measured 2026-12-06, decided the same day (Matt):** qwen4 at 37 GB
+exceeds this host's 31 GiB of system RAM, so the size-based gate can never pass a routed job naming qwen4 on the
+system-RAM path — the gate now counts free VRAM (nvidia-smi, summed over GPUs) as well, so the deputy enters
+only through GPU memory and can never become a system-RAM-only load (the 2026-11-04 OOM class). Short VRAM
+means the job waits; it never falls back.
 
 ### Reusable local security checks (F172.1)
 

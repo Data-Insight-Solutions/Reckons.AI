@@ -14,9 +14,20 @@
  * (KV cache for a long context adds to it), so the floor is the only margin; and a job with no kind or model still
  * meets the flat gate, because nothing says which model it will call.
  *
- * Pure functions here; the worker (queue-worker.ts) supplies the live sizes and RAM.
+ * VRAM COUNTS TOO (Matt, 2026-12-06): "yeah probably need to account for vram, and never load deputy into
+ * only system ram?" The gate now also passes when free VRAM (nvidia-smi memory.free, summed over GPUs) covers
+ * size + floor. This is what makes the deputy startable at all: qwen4 is 37 GB on a 31 GiB-RAM host, so its
+ * system-RAM path can never pass — VRAM (2x24 GB) is its only lawful room. And because a model bigger than
+ * system RAM can ONLY enter via the VRAM path, the gate structurally refuses the 2026-11-04 failure mode
+ * (Ollama loading the whole model into system RAM without CUDA): if it does not fit in free VRAM it WAITS,
+ * it never falls back to system-RAM-only. WEAKNESS said out loud: free VRAM is read per-GPU and summed, so a
+ * model split across two cards passes on their combined free space even though each card alone could not hold
+ * it — that split is exactly what Ollama does, but the gate does not verify the split, it assumes it.
+ *
+ * Pure functions here; the worker (queue-worker.ts) supplies the live sizes, RAM and VRAM.
  */
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { Parser } from 'n3';
 import { queueDir } from './session-queue.js';
@@ -94,20 +105,51 @@ export async function fetchResidentModels(base: string, fetchFn: typeof fetch = 
   } catch { return new Set(); }
 }
 
+/** Sum of `nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits` rows, in MiB. Empty or any non-finite row -> null (fail closed, like parseGpus). Pure. */
+export function parseFreeVramMiB(csv: string): number | null {
+  const rows = csv.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (rows.length === 0) return null;
+  let sum = 0;
+  for (const r of rows) {
+    const n = Number(r);
+    if (!Number.isFinite(n) || n < 0) return null;
+    sum += n;
+  }
+  return sum;
+}
+
+/** Free VRAM in MiB across all GPUs, or null when nvidia-smi is missing/fails/off (non-NVIDIA host). Never throws. */
+export function fetchFreeVramMiB(): Promise<number | null> {
+  return new Promise((resolve) => {
+    execFile('nvidia-smi', ['--query-gpu=memory.free', '--format=csv,noheader,nounits'], { timeout: 5000, encoding: 'utf8' }, (err, out) => {
+      resolve(err || typeof out !== 'string' ? null : parseFreeVramMiB(out));
+    });
+  });
+}
+
 export const DEFAULT_FLOOR_MIB = 2048;
 const gib = (mib: number): string => `${(mib / 1024).toFixed(1)} GiB`;
 
 export type ModelGate = { ok: true; needMiB: number } | { ok: false; needMiB: number; reason: string };
 
-/** THE PER-MODEL START GATE: available RAM must cover the model's size plus the floor, unless the model is already resident. Unknown RAM passes (non-Linux). Pure. */
-export function modelStartVerdict(availMiB: number | null, sizeBytes: number, floorMiB = DEFAULT_FLOOR_MIB, resident = false): ModelGate {
+/**
+ * THE PER-MODEL START GATE: available RAM must cover the model's size plus the floor, unless the model is
+ * already resident — or free VRAM covers size + floor (Matt, 2026-12-06: VRAM counts; a model too big for
+ * system RAM enters only through the VRAM path, so it can never become a system-RAM-only load). Unknown RAM
+ * passes (non-Linux); unknown VRAM (null) just leaves the old behaviour. Pure.
+ */
+export function modelStartVerdict(availMiB: number | null, sizeBytes: number, floorMiB = DEFAULT_FLOOR_MIB, resident = false, vramFreeMiB: number | null = null): ModelGate {
   const needMiB = Math.ceil(sizeBytes / MIB) + floorMiB;
-  if (resident || availMiB === null || availMiB >= needMiB) return { ok: true, needMiB };
-  return { ok: false, needMiB, reason: `system RAM available ${gib(availMiB)} < ${gib(needMiB)} (model ${gib(Math.ceil(sizeBytes / MIB))} + floor ${gib(floorMiB)})` };
+  if (resident) return { ok: true, needMiB };
+  if (vramFreeMiB !== null && vramFreeMiB >= needMiB) return { ok: true, needMiB };
+  if (availMiB === null) return { ok: true, needMiB };
+  if (availMiB >= needMiB) return { ok: true, needMiB };
+  const vram = vramFreeMiB === null ? 'VRAM unknown' : `free VRAM ${gib(vramFreeMiB)} < ${gib(needMiB)}`;
+  return { ok: false, needMiB, reason: `system RAM available ${gib(availMiB)} < ${gib(needMiB)} (model ${gib(Math.ceil(sizeBytes / MIB))} + floor ${gib(floorMiB)}); ${vram}` };
 }
 
 export type RouteInput = {
-  kind?: string; override?: string; table: RoutingTable; sizes: Map<string, number> | null; availMiB: number | null; floorMiB?: number; resident?: Set<string>;
+  kind?: string; override?: string; table: RoutingTable; sizes: Map<string, number> | null; availMiB: number | null; floorMiB?: number; resident?: Set<string>; vramFreeMiB?: number | null;
 };
 export type RouteChoice =
   | { ok: true; model: string; rung: number; grade: EvidenceGrade | 'override'; needMiB: number; skipped: string[] }
@@ -135,7 +177,7 @@ export function chooseRoute(i: RouteInput): RouteChoice {
   for (const c of cands) {
     const size = i.sizes.get(normalizeModel(c.model));
     if (size === undefined) { skipped.push(`${c.model}: not installed`); continue; }
-    const g = modelStartVerdict(i.availMiB, size, floor, i.resident?.has(normalizeModel(c.model)) ?? false);
+    const g = modelStartVerdict(i.availMiB, size, floor, i.resident?.has(normalizeModel(c.model)) ?? false, i.vramFreeMiB ?? null);
     if (g.ok) return { ok: true, model: c.model, rung: c.rung, grade: c.grade, needMiB: g.needMiB, skipped };
     skipped.push(`${c.model}: ${g.reason}`);
     installedButFull ??= g.reason;
