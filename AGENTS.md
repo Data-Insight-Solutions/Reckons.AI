@@ -27,7 +27,7 @@ If you are an agent and you are reading this, these rules apply to you.
 4. **Say what is not true.** Report failures as loudly as successes, and date any claim that can
    go stale ("3042 tests passed" is true for about a day). See "Honest status" below.
 5. **Route maintenance to the local deputy when subscription is exhausted or credits are metered.**
-   The deputy (qwen3.8-160k via `npm run claude:local`) handles: maintenance, benchmarking, test
+   The deputy (qwen4-160k via `npm run local:claude`) handles: maintenance, benchmarking, test
    triage, TTL writing, stale-statement detection, batch analysis, and anything that produces a
    *proposal* waiting for human review. Opus **triages** the deputy's pending queue; it does not
    redo what the deputy already did. The routing ladder (F74.3) is the default path — script → local
@@ -209,11 +209,16 @@ graph-wipe path, now guarded and tested), while two other findings on the same f
 deliberate design and were rejected.
 
 Local models installed here (2026-11-13, after Matt uninstalled command-r:35b, devstral-small-2, phi4:14b,
-lfm2.5 and llama3.2:3b): `qwen3.8` (+ the `qwen3.8-160k` alias, the deputy until the deputy benchmark decides),
-`qwen3-coder` for code, `mistral-small3.2:24b` general, `gemma3:27b` prose, `qwen2.5vl:7b` visual, `nuextract`
-extraction, `nomic-embed-text` embeddings. `qwen3.6` is NOT installed. Pick by job kind, not by name: the table is
-data in `static/reckons-jobs.ttl` (`ktype:ModelRoute`) and `scripts/agent/model-routing.ts` applies it with a
-per-model RAM gate. No small general model remains (the smallest is 15.2 GB).
+lfm2.5 and llama3.2:3b; **2026-12-06, after Matt uninstalled every qwen3.8 variant and installed qwen4**):
+`qwen4` (56.4B Q4_K_M, 37 GB, native context 1,048,576, vision+tools+thinking; + the `qwen4-160k` alias, the
+deputy until the deputy benchmark decides), `qwen3-coder` for code, `mistral-small3.2:24b` general, `gemma3:27b`
+prose, `qwen2.5vl:7b` visual, `nuextract` extraction, `nomic-embed-text` embeddings. `qwen3.6` and `qwen3.8` are
+NOT installed. Pick by job kind, not by name: the table is data in `static/reckons-jobs.ttl` (`ktype:ModelRoute`)
+and `scripts/agent/model-routing.ts` applies it with a per-model RAM gate. No small general model remains (the
+smallest is 15.2 GB). **Gate consequence, measured 2026-12-06:** qwen4 at 37 GB exceeds this host's 31 GiB of
+system RAM, so the size-based gate can never pass a routed job naming qwen4 by size — such a job starts only when
+the model is already resident. Whether the gate should count GPU VRAM (Ollama serves qwen4 from two 24 GB cards)
+is an open F74.6 question for Opus/Matt, not changed on this branch.
 
 ### Reusable local security checks (F172.1)
 

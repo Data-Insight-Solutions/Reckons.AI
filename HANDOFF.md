@@ -3,6 +3,42 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-06 (deputy, local qwen4-160k) — branch `agent/local-qwen4-sweep`: the qwen3.8→qwen4 live-reference sweep
+
+**Trigger:** Matt removed every qwen3.8 variant by hand (`ollama rm qwen3.8-128k qwen3.8-160k qwen3.8:latest`) and installed
+qwen4, then `npm run local:claude` failed on the script's hardcoded qwen3.8 fallback; he hand-edited the dev working tree
+(which is still UNCOMMITTED there, together with `reckons-workspace/schedules.ttl` and `scripts/agent/local-claude.sh` —
+those uncommitted dev edits must be committed before any merge, or CI never sees this work).
+
+**What this branch does (all proposals; nothing pushed):** follows the 2026-11-13 precedent — every LIVE qwen3.8 reference
+now names qwen4/qwen4-160k: `local-claude.sh` deputy default (line 74), `DEFAULT_REASONING_MODEL` in
+`scripts/offline/lib/local-model.ts` (six jobs import it), `draft-terms.ts`, `run-orchestrator-bench.ts` and
+`run-capacity-bench.ts` defaults (three of the latter's four bench names were dead models), `bench-review.ts` code hints
+and order, usage strings in five scripts, `model-routing.test.ts` (SIZES 37 GB, qwen3.8 added to the gone-list, resident test),
+AGENTS.md rule 5 + installed-set paragraph, four ModelRoute rows in `reckons-jobs.ttl`, and a dated ledger row in
+`reckons-roadmap.ttl`. Historical bench numbers and calibration rows keep qwen3.8/qwen3.6 and are marked historical.
+
+**Evidence grades are honest, not flattering:** the swapped route rows say `guess`, replacing `measured` — the 2026-09-30
+calibration and the 2026-10-28 overseer rates (qwen3.8, 26/30) measured DIFFERENT models. Nothing has been scored on qwen4.
+The deputy benchmark (vs mistral-small3.2:24b, 5 repeats) has STILL not run; it is now qwen4-vs-mistral.
+
+**Finding Matt should decide on (F74.6):** qwen4 is 37 GB on a host with 31 GiB of system RAM, so the size-based start gate
+(model size + 2 GiB floor) can NEVER pass a routed job naming qwen4 from cold; such jobs start only while qwen4 is resident.
+Ollama serves it from two 24 GB GPUs, which the gate does not count. Whether the gate should read VRAM is Opus/Matt's call —
+no gate semantics were changed on this branch. Recorded in AGENTS.md, `reckons-jobs.ttl` comments and the ledger row.
+
+**Matt's question answered from the record (2026-12-06):** "didn't we find 120k did better on tests?" — no such test exists in
+this repo. The "120" in the records is gpt-oss:120b, a 120-BILLION-PARAMETER model run at num_ctx 131072 (its native maximum)
+in the 2026-10-28 overseer bench; the 2026-10-23 anecdote compared qwen3.6-128k vs qwen3-coder-128k on one task (different
+models, same window). `local-claude.sh` refuses CTX below 124928, so a 120k deputy would not start anyway. The 160k default
+comes from the CONTEXT IS THE TRAP constraint; qwen4's native context is 1,048,576. If Matt remembers a measurement that is
+not in the graph, it should be recorded as a dated row, not kept as memory.
+
+**Unverified / not done here:** qwen4 has not been run through the panel fixture, the classification calibration, or any bench;
+`npm run offline:all -- --tier=script` was not run end-to-end on the combined tree; dev's uncommitted working-tree edits are
+untouched. The 2026-11-30 handoff entry the main checkout carries is not in this branch's committed HANDOFF (it ends at
+2026-11-24) — whoever commits dev's working tree should reconcile the two.
+
 ## 2026-11-24 (evening) — START HERE: batch c (compare on the canvas, detail levels) is a PR; the showcase is building
 
 **Batch c, `integration/2026-11-24c`:** F306.2 the venn compare layout on the main canvas, F306.1 compare two documents from

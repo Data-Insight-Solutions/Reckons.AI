@@ -7,10 +7,11 @@ import { parseJobs } from '../../lib/jobs-graph-read.js';
 import { newJob, parseQueue } from '../session-queue.js';
 
 const GB = 1e9;
-// Fake Ollama sizes (bytes), the 2026-11-13 install AFTER the cleanup (no small general model).
+// Fake Ollama sizes (bytes), the 2026-12-06 install after Matt's qwen3.8→qwen4 swap (no small
+// general model, and qwen4 at 37 GB exceeds this host's 31 GiB of system RAM).
 const SIZES = new Map<string, number>([
   ['qwen3-coder:latest', 18.6 * GB], ['mistral-small3.2:24b', 15.2 * GB], ['gemma3:27b', 17.4 * GB],
-  ['nuextract:latest', 2.2 * GB], ['qwen3.8:latest', 17.7 * GB], ['qwen2.5vl:7b', 6.0 * GB],
+  ['nuextract:latest', 2.2 * GB], ['qwen4:latest', 37.0 * GB], ['qwen2.5vl:7b', 6.0 * GB],
 ]);
 const ttl = readFileSync(path.join(__dirname, '../../../static/reckons-jobs.ttl'), 'utf8');
 const table = parseRoutingTable(ttl);
@@ -32,9 +33,9 @@ describe('the routing table in the jobs graph', () => {
     expect(c[0]).toMatchObject({ model: 'gemma3:27b', grade: 'measured' });
     expect(c.find((x) => x.model === 'nuextract:latest')?.grade).toBe('guess');
   });
-  it('no routed candidate is a model that was uninstalled on 2026-11-13', () => {
+  it('no routed candidate is a model that was uninstalled (2026-11-13 and 2026-12-06)', () => {
     const names = [...table.values()].flatMap((k) => k.candidates.map((c) => c.model));
-    for (const gone of ['devstral', 'phi4', 'lfm2', 'llama3.2', 'command-r', 'qwen3.6']) expect(names.some((n) => n.startsWith(gone))).toBe(false);
+    for (const gone of ['devstral', 'phi4', 'lfm2', 'llama3.2', 'command-r', 'qwen3.6', 'qwen3.8']) expect(names.some((n) => n.startsWith(gone))).toBe(false);
   });
   it('the jobs reader still parses the same graph', () => { expect(parseJobs(ttl).length).toBeGreaterThan(50); });
   it('rejects a route with an unknown kind or no grade', () => {
@@ -99,7 +100,7 @@ describe('chooseRoute', () => {
     expect(chooseRoute({ ...base, kind: 'visual', availMiB: 9251 })).toMatchObject({ ok: true, model: 'qwen2.5vl:7b' });
   });
   it('a resident big model needs no room', () => {
-    expect(chooseRoute({ ...base, kind: 'classification-judgment', availMiB: 300, resident: new Set(['qwen3.8:latest']) })).toMatchObject({ ok: true, model: 'qwen3.8:latest' });
+    expect(chooseRoute({ ...base, kind: 'classification-judgment', availMiB: 300, resident: new Set(['qwen4:latest']) })).toMatchObject({ ok: true, model: 'qwen4:latest' });
   });
 });
 

@@ -911,9 +911,10 @@ job:visual-streams rdf:type          ktype:OfflineJob ;
 ## A job declares kpred:job-kind (a schedule or an offline job); scripts/agent/model-routing.ts picks the first
 ## candidate that is installed AND fits the RAM gate (model size + floor). kpred:job-model is an explicit override.
 ## Order = hnav:order. kpred:evidence-grade: measured (a bench or calibration cited in the evidence) or guess (to be measured).
-## INSTALLED SET after Matt's 2026-11-13 cleanup: qwen3.8 (+160k alias), qwen3-coder, mistral-small3.2:24b, gemma3:27b, qwen2.5vl:7b, nuextract, nomic-embed-text.
+## INSTALLED SET after Matt's 2026-11-13 cleanup and his 2026-12-06 qwen3.8→qwen4 swap (all qwen3.8 variants removed by hand): qwen4 (+160k alias), qwen3-coder, mistral-small3.2:24b, gemma3:27b, qwen2.5vl:7b, nuextract, nomic-embed-text.
 ## NO SMALL GENERAL MODEL REMAINS: the smallest general model is mistral-small3.2 at 15.2 GB, so "small first" applies only to vision (6 GB), extraction (nuextract, 2.2 GB, unmeasured) and embeddings.
 ## WEAKNESS: only the extraction, visual and code rows rest on a head-to-head bench; the rest are "in use" or guesses.
+## RAM-GATE CONSEQUENCE (measured 2026-12-06): qwen4 is 37 GB on a host with 31 GiB of system RAM, so the size-based gate (model size + 2 GiB floor) can NEVER pass a routed job naming qwen4 from cold. Such a job starts only when qwen4 is already resident — Ollama serves it from two 24 GB GPUs, which the gate does not count. Whether the gate should read VRAM is an open F74.6 question for Opus/Matt; no gate semantics were changed on this branch.
 ## ---------------------------------------------------------------------------
 
 kind:code-draft rdf:type ktype:JobKind ;
@@ -949,11 +950,11 @@ route:prose-draft-1 rdf:type ktype:ModelRoute ;
     hnav:order 1 .
 
 route:prose-draft-2 rdf:type ktype:ModelRoute ;
-    rdfs:label "prose-draft 2: qwen3.8:latest" ;
+    rdfs:label "prose-draft 2: qwen4:latest" ;
     kpred:route-kind kind:prose-draft ;
-    kpred:model "qwen3.8:latest" ;
-    kpred:evidence-grade "measured" ;
-    kpred:evidence "17.7 GB. The harness default (DEFAULT_REASONING_MODEL) that describe-entities and the docs jobs already run on; no head-to-head prose bench exists, so the grade means \"in use and gated by a human\", not \"best\"." ;
+    kpred:model "qwen4:latest" ;
+    kpred:evidence-grade "guess" ;
+    kpred:evidence "37 GB (56.4B Q4_K_M). Replaced qwen3.8 here on 2026-12-06 (Matt removed every qwen3.8 variant by hand); qwen4 is the harness default (DEFAULT_REASONING_MODEL) describe-entities and the docs jobs now run on, but it has NO bench on this fixture — grade is a guess, not \"in use\". Gate consequence: a 37 GB rung never passes the size gate on a 31 GiB host from cold; it starts only when resident." ;
     hnav:order 2 .
 
 route:prose-draft-3 rdf:type ktype:ModelRoute ;
@@ -999,11 +1000,11 @@ kind:classification-judgment rdf:type ktype:JobKind ;
     kpred:route-local "true" .
 
 route:classification-judgment-1 rdf:type ktype:ModelRoute ;
-    rdfs:label "classification-judgment 1: qwen3.8:latest" ;
+    rdfs:label "classification-judgment 1: qwen4:latest" ;
     kpred:route-kind kind:classification-judgment ;
-    kpred:model "qwen3.8:latest" ;
-    kpred:evidence-grade "measured" ;
-    kpred:evidence "17.7 GB. The local-panel default model (3 votes); the 2026-09-30 calibration measured its predecessor qwen3.6 at 13/13 unanimous-right on 30 hand-labelled sites (scripts/agent/local-panel.ts header). qwen3.8 has not been re-scored on that fixture, and qwen3.6 is no longer installed." ;
+    kpred:model "qwen4:latest" ;
+    kpred:evidence-grade "guess" ;
+    kpred:evidence "37 GB. Replaced qwen3.8 here on 2026-12-06 (removed by Matt); qwen4 is the local-panel default (DEFAULT_REASONING_MODEL, 3 votes) but has NOT been scored on the 2026-09-30 calibration fixture (30 hand-labelled sites) that measured qwen3.6 at 13/13 — neither qwen3.6 nor qwen3.8 is installed any more. Grade was downgraded measured→guess because the measurement named a different model. Gate consequence: starts from cold never on a 31 GiB host; resident only." ;
     hnav:order 1 .
 
 route:classification-judgment-2 rdf:type ktype:ModelRoute ;
@@ -1019,7 +1020,7 @@ route:classification-judgment-3 rdf:type ktype:ModelRoute ;
     kpred:route-kind kind:classification-judgment ;
     kpred:model "mistral-small3.2:24b" ;
     kpred:evidence-grade "guess" ;
-    kpred:evidence "15.2 GB. Different model family from qwen3.8, so its errors are less correlated; usable as a panel member. WEAKNESS: no small general model remains (llama3.2:3b, phi4:14b and lfm2.5 were uninstalled 2026-11-13), so no coarse-label rung under 15 GB exists to measure." ;
+    kpred:evidence "15.2 GB. Different model family from qwen4, so its errors are less correlated; usable as a panel member. WEAKNESS: no small general model remains (llama3.2:3b, phi4:14b and lfm2.5 were uninstalled 2026-11-13), so no coarse-label rung under 15 GB exists to measure." ;
     hnav:order 3 .
 
 kind:verification rdf:type ktype:JobKind ;
@@ -1054,11 +1055,11 @@ kind:summarize rdf:type ktype:JobKind ;
     kpred:route-local "true" .
 
 route:summarize-1 rdf:type ktype:ModelRoute ;
-    rdfs:label "summarize 1: qwen3.8:latest" ;
+    rdfs:label "summarize 1: qwen4:latest" ;
     kpred:route-kind kind:summarize ;
-    kpred:model "qwen3.8:latest" ;
-    kpred:evidence-grade "measured" ;
-    kpred:evidence "17.7 GB. Default for kb_local_summarize; in use, never benchmarked against a smaller model." ;
+    kpred:model "qwen4:latest" ;
+    kpred:evidence-grade "guess" ;
+    kpred:evidence "37 GB. Default for kb_local_summarize since 2026-12-06 (replaced qwen3.8, removed by Matt); in use, never benchmarked against a smaller model. Gate consequence: starts from cold never on a 31 GiB host; resident only." ;
     hnav:order 1 .
 
 route:summarize-2 rdf:type ktype:ModelRoute ;
@@ -1088,11 +1089,11 @@ kind:agentic-deputy rdf:type ktype:JobKind ;
     kpred:route-local "true" .
 
 route:agentic-deputy-1 rdf:type ktype:ModelRoute ;
-    rdfs:label "agentic-deputy 1: qwen3.8-160k:latest" ;
+    rdfs:label "agentic-deputy 1: qwen4-160k:latest" ;
     kpred:route-kind kind:agentic-deputy ;
-    kpred:model "qwen3.8-160k:latest" ;
-    kpred:evidence-grade "measured" ;
-    kpred:evidence "17.7 GB, 160k context. The deputy model (npm run claude:local, AGENTS.md rule 5) until the deputy benchmark (qwen3.8 vs mistral-small3.2:24b, overseer bench, 5 repeats) decides; no smaller installed model has a long enough context window." ;
+    kpred:model "qwen4-160k:latest" ;
+    kpred:evidence-grade "guess" ;
+    kpred:evidence "37 GB, 160k context (qwen4 native maximum is 1,048,576; --ctx raises the alias). The deputy model (npm run local:claude, AGENTS.md rule 5) since 2026-12-06, replacing qwen3.8-160k, which Matt removed BEFORE its digest was recorded — rollback is `ollama pull qwen3.8` and the tag may resolve to a newer build. The deputy benchmark (vs mistral-small3.2:24b, overseer bench, 5 repeats) has still not run; it is now qwen4-vs-mistral. Grade downgraded measured→guess: the 2026-11-13 measurement named qwen3.8. Gate consequence: the alias is resident while the deputy runs, so routed agentic-deputy jobs pass the gate only during that window; cold-started routed jobs naming qwen4 wait forever on a 31 GiB host." ;
     hnav:order 1 .
 
 jobset:agent rdf:type      skos:Collection ;
