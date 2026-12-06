@@ -7382,7 +7382,7 @@ kb:game-asset-pipeline rdf:type ktype:Phase ;
                rdfs:label   "Phase 3 — generation hung off the canon" ;
                kpred:part-of      kb:game-development ;
                hnav:order   3 ;
-               kpred:has-status   "speculative" ;
+               kpred:has-status   "planned" ;
                kpred:description  "Generation prompted BY THE GRAPH rather than by a person retyping the brief: an asset request carries its faction's palette, its material rules and its budget because those are facts about the entity it belongs to. Runs as ordinary F87 tasks so the queue, the tiering and the outcomes are the ones that already exist. Backends are whatever the user has connected — Meshy for text-to-3D today, headless Blender over MCP when F90 lands, a GPU sidecar for image and video if F74.1 ever gets one." ;
                kpred:principle    "OPT-IN, PER-USER, AND NEVER A HARD DEPENDENCY (Integration Boundaries). A studio with its own pipeline must be able to use phases 1 and 2 and generate nothing here at all. If the approval surface only works when we also generate, we have built the lock-in this product exists to refuse." ;
                kpred:depends-on   kb:content-orchestration ;
@@ -14633,19 +14633,19 @@ kb:spell-canvas rdf:type ktype:Feature ;
 kb:soccer-diorama rdf:type ktype:Feature ;
     rdfs:label "F315 — Soccer diorama: aim, charge and kick playful objects into a goal" ;
     kpred:feature-id "F315" ;
-    kpred:has-status "speculative" ;
+    kpred:has-status "planned" ;
     kpred:priority "medium" ;
     kpred:depends-on kb:spell-canvas ;
-    kpred:description "A future game on the Spell Canvas architecture: a static image becomes a diorama space, raycast selection aims, the charge slot controls kick power, and the object registry can conjure a ball or a rubber duck. A new objective machine measures goals. No soccer game is built by the spell draft." ;
+    kpred:description "Planned 3D soccer shootout using the existing optional Three.js runtime family: aim, set power and shoot at a goal with a moving keeper. The first playable draft will have a five-shot round, a visible trajectory and score, keyboard and touch controls, and restart. The pitch, ball, keeper and goal are spatial geometry. Game rules and asset briefs belong to an editable example space. No soccer game is built at this planning checkpoint." ;
     kpred:decided "MATT, 2026-11-27: 'Soccer goal, static image turned into a diarama style screen for the game.' 'We need to be able to generate random objects like rubber duckies to kick into the goal.'" .
 
 kb:fox-exploration rdf:type ktype:Feature ;
-    rdfs:label "F316 — Fox exploration: linked diorama spaces and hidden clues" ;
+    rdfs:label "F316 — Fox adventure: a 2D forest, linked paths and hidden clues" ;
     kpred:feature-id "F316" ;
-    kpred:has-status "speculative" ;
+    kpred:has-status "planned" ;
     kpred:priority "medium" ;
     kpred:depends-on kb:spell-canvas ;
-    kpred:description "A future game comprising linked scene spaces, with leap-style navigation. A fox chooses paths and discovers objects occluded by scenery, such as a scarf behind a bush. Object registry and objective machines extend the same renderer and physics seam. No exploration game is built by the spell draft." ;
+    kpred:description "Planned 2D adventure with a fox exploring linked forest clearings and finding clues, including a scarf hidden by a bush. The first playable draft will use a small top-down map, keyboard and touch movement, three discoveries and a return-home ending. Game definitions and asset briefs belong to an editable example space. The 2026-12-05 2D direction supersedes the earlier 3D fox proposal. No fox game is built at this planning checkpoint." ;
     kpred:decided "MATT, 2026-11-27: 'The 3d space would need to allow for a fox, to choose different paths, see different scenes, and find clues, within the 3d scene.'" .
 
 kb:spell-canvas
@@ -15079,3 +15079,23 @@ kb:homelab-docs-site rdf:type ktype:Feature ;
     kpred:description  "Most of the machine already exists and was proven end-to-end on 2026-12-08: the F76 generator (scripts/publish-site.ts) turns a graph TTL into a self-contained static site, and its page contract lives in src/lib/rdf/page.ts — a page is an entity typed ktype:WebPage with page:status published|unlisted, read via buildSitePages (page:slug/section/template/status/nav/excerpt/body/date, skos:broader + hnav:order for the tree). The F27 Sveltia wiring (static/admin/config.yml) and its governing principle apply unchanged: the graph is the source of truth for generated pages; Sveltia captures refinements BACK INTO the graph, never hand-edits generated output. Delivery already has a standard-lifecycle answer running on 12chi-core: tailscale serve, tailnet-only. What F309 must add: (a) a deterministic page-marking script (script tier per F74.3 — zero tokens, runs in CI) that marks entities in a private KB as pages with section/slug/order, so page metadata is derived, never hand-authored and never drifting; (b) the PRIVATE publish class defined as a thing: output directory outside every git checkout, serve bound to the tailnet interface only (never 0.0.0.0), device identifiers (MACs, SSIDs, IPs, inventories) never entering a git-tracked file — F172.1 discipline applied to a generated site; (c) delivery lifecycle: a systemd user unit or a tailscale serve path replacing the bare python http.server that dies at reboot (demonstrated twice now); (d) the Sveltia round-trip for private spaces following the kb:graph-publishing principle. The home-network KB (private workspace) is the first candidate space; the camera fleet entity schema (the digital-twin mockup Matt wants soon) should land in the same generator, not a second one." ;
     kpred:honest-note  "STATUS 2026-12-08: planned, nothing built — the parts above exist, and tonight proved the pipeline end-to-end on a private KB, but the marking script, the private publish class, the delivery unit and the private Sveltia round-trip are all unbuilt. NUMBERING NOTE for Opus: memory records an 'F319' for the first-web-customer (Hostinger Payload) work, but F319 appears nowhere in static/ or content/ and the graph maximum is F308, so F309 was minted here. If F319 is a real reservation somewhere outside this repo, renumber at integration — precedent: kb:model-library was renumbered F304/F305→F307/F308 at integration 2026-11-24." ;
     kpred:done-test    "a deterministic script marks private-KB entities as pages without hand-authored triples; running the F76 generator over the private home-network KB produces a browsable site served ONLY on the tailnet interface (verified: no listener on 0.0.0.0 or any LAN-facing interface); editing an entity in the private KB and regenerating updates the site; no device identifier (MAC, SSID, IP, inventory) exists in any git-tracked file; delivery survives a reboot (systemd unit or tailscale serve, not a bare background process)." .
+
+
+# Owner-ordered work, recorded before implementation, 2026-12-05.
+kb:game-asset-pipeline kpred:decided "MATT, 2026-12-05: complete the local model upgrade and testing first, then integrate game asset generation, then start drafting a 2D fox adventure and a 3D soccer shootout and update the spellcasting assets. Spellcasting should be 3D. The existing Spell Canvas already has a perspective Three.js scene; preserve that foundation." ;
+    kpred:relates-to kb:browser-game-images, kb:fox-exploration, kb:soccer-diorama, kb:spell-canvas .
+kb:fox-exploration kpred:decided "MATT, 2026-12-05: make a 2D fox adventure. This replaces the 2026-11-27 3D fox direction. Start the draft after the model comparison and asset integration." .
+kb:soccer-diorama kpred:decided "MATT, 2026-12-05: make a 3D soccer shootout, drafting after the model comparison and asset integration." .
+kb:spell-canvas kpred:decided "MATT, 2026-12-05: the spell game example should be 3D; update its assets after the local model upgrade/testing and asset generation integration. Keep the existing perspective scene, solid interactive objects and recent door/unlock fixes." .
+
+kb:browser-game-images rdf:type ktype:Phase ;
+    rdfs:label "Browser image generation for game assets" ;
+    kpred:part-of kb:browser-generation-tutorial ;
+    kpred:has-status "planned" ;
+    kpred:relates-to kb:game-asset-pipeline, kb:generated-assets-story, kb:media-entity-types ;
+    kpred:description "An optional image-only WebGPU adapter in the existing generation flow. Evaluate the MIT Kaminos FLUX.2 Klein package used by Voidless's free browser generator, with Apache-2.0 model weights. Reuse typed generation requests, checked output receipts and pending attachment to the originating space. The first scope is 512 by 512 images at four steps: artwork, sprite concepts and material concepts, not generated 3D meshes or guaranteed animation sheets." ;
+    kpred:proposed "Start with free browser-local generation, consistent with Matt's free browser tools request. Keep the host runner available. Enable explicitly through settings and show the approximately 4 GB first download before it begins. Pin the package and model revision; cache the complete token embedding table before accepting a prompt so token-dependent range requests never leave the browser. Keep a cancellable download, one generation at a time, clear GPU release, output validation and a manual review step. No account or paid API is required for this adapter." ;
+    kpred:constraint "Do not start downloads, inference or graph writes merely by opening a page. Unsupported devices show a clear explanation and retain the existing asset import and runner paths. Generated results remain pending, retain prompt/seed/tool/model provenance, and cannot attach to a different space after navigation. Model and tool licenses describe those components, not a blanket license for every generated output. Do not claim mobile speed, complete offline use, clean transparency or mesh generation without measuring them." ;
+    kpred:done-test "A real WebGPU run produces a decodable 512 by 512 image and a matching receipt with measured timing. Automated checks cover disabled and unsupported states, cancellation, full-table local embedding access, corrupt downloads, and attachment identity. Browser checks cover enable/download consent, progress, preview, pending review and recovery from failure. Desktop evidence does not establish phone support." ;
+    kpred:remaining "Plan only. No adapter, model download or generated game asset has been implemented by this planning checkpoint. The existing browser tutorial's video, depth and background-removal stages remain separate future work." ;
+    kpred:reference <https://voidless.dev/tools/free-image-generator>, <https://voidless.dev/mcp>, <https://github.com/lyonsno/kaminos>, <https://huggingface.co/BasinShapers/flux2-klein-4b-webgpu> .
