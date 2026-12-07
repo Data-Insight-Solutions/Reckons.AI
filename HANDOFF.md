@@ -49,8 +49,13 @@ That fork is the first thing to check after the Opus side runs.
 - **Meshtastic:** async-radio-channel status-update note queued recording the 2026-12-06 desk proof (over-air round trip,
   qwen4 bridge v3, allowlist command tier). Status stays `speculative` — region unset, no field range, allowlist is a desk
   gate. The topology itself lives in the private creek-to-cloud space, never this repo (F172.1).
-- **Review backlog:** ONE batch (≤10 of 993) dispatched to the local-work-reviewer subagent; verdicts land in the review
-  store, not in this file.
+- **Review backlog:** ONE batch (10 of 993) dispatched to the local-work-reviewer subagent — **0 accepted, 0 rejected,
+  10 deferred**: the queue head is unanswered open-question rows with no claim, product-shape items for Matt (0.2.8
+  scope F166-vs-F277, F285 fidelities, "Enhance mode"), one PR-state row needing gh auth, one nondeterministic e2e claim
+  needing ~5 clean-HEAD runs. Two follow-up notes were queued from it: a **drift-warning on the double-prefixed predicate
+  artifact** (`urn:kbase:predicate/kpred:question`) in the deputy's emit harness — a script-tier lint should own this —
+  and an observation that 30 qwen4@131072 overseer runs are unrecorded and the 163840 default context has never been
+  bench-verified.
 - **Preparation for tomorrow's Opus:** (1) after the Dec 8 2am CT reset, from this branch run
   `npm run bench:orchestrator:vs`, then check the t2 fork above; (2) three kb_add_note proposals await triage in the
   mcp-workspace pending store (async-radio-channel, async-orchestration, game-development); (3) the 0.3.0 burndown line;
