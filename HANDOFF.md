@@ -35,6 +35,28 @@ local runs at 0 — noted, not controlled. If Opus ALSO fails t2 #1 the same way
 declaration and the expectation (not the model) is the defect; if Opus parses cleanly, t2's 0/6 is a real local gap.
 That fork is the first thing to check after the Opus side runs.
 
+**Second request same night (Matt, ~16:00 CT): "game assets, new games, meshtastic, other newer features, work on
+0.3.0, prepare for Claude's return tomorrow."** What the deputy did, all proposal-tier:
+- **0.3.0 inventory (script tier, `release-burndown.ts --release=0.3.0`):** 33 parts, **0 functional** — the release is
+  entirely planned/in-progress/scaffolded; headline F285 interactive space and the F217 sharing parts have not started.
+  `package.json` still says 0.2.8, so the release has not been cut (version-align's default run confirms it). The stale-parts
+  status-update went to the review store as run `hand:release-burndown:20261207T162717Z`. Answer to "do we have work on
+  0.3.0": yes, all of it — but scope-cutting is Matt's, and the constraint row (F258 + four phases functional in 0.2.x first)
+  stands.
+- **No game code exists in `src/`** — "new games" is F143 `speculative` end to end; its phases (game-canon …) are graph rows
+  only. A suggestion note was queued laying out the entity's own cheapest falsification (one synthetic canon in a graph, one
+  generation run reviewed as a set) before anything gets built. Building an example game space is product shape → Matt's call.
+- **Meshtastic:** async-radio-channel status-update note queued recording the 2026-12-06 desk proof (over-air round trip,
+  qwen4 bridge v3, allowlist command tier). Status stays `speculative` — region unset, no field range, allowlist is a desk
+  gate. The topology itself lives in the private creek-to-cloud space, never this repo (F172.1).
+- **Review backlog:** ONE batch (≤10 of 993) dispatched to the local-work-reviewer subagent; verdicts land in the review
+  store, not in this file.
+- **Preparation for tomorrow's Opus:** (1) after the Dec 8 2am CT reset, from this branch run
+  `npm run bench:orchestrator:vs`, then check the t2 fork above; (2) three kb_add_note proposals await triage in the
+  mcp-workspace pending store (async-radio-channel, async-orchestration, game-development); (3) the 0.3.0 burndown line;
+  (4) unpushed sibling branches remain where they were: agent/local-kanban-table-layouts (F309, worktree),
+  feat/spell-canvas-draft (separate checkout). The deputy did not push, merge, or open a PR — nothing here is on origin.
+
 ## 2026-12-06 (deputy, local qwen4-160k) — branch `agent/local-qwen4-sweep`: the qwen3.8→qwen4 live-reference sweep
 
 **Trigger:** Matt removed every qwen3.8 variant by hand (`ollama rm qwen3.8-128k qwen3.8-160k qwen3.8:latest`) and installed
