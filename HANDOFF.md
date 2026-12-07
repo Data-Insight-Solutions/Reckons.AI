@@ -3,6 +3,41 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-07 (deputy, local qwen4-160k) — later same day: home-network proposal space + MATT'S pfSense DECISION
+
+**Matt's decision, recorded verbatim: "I want pfsense management done by Reckons.AI, tied into the security and network
+auditing of course."** This promotes migration-order step 2 (pfSense as edge) from proposal to decision. Recorded in a NEW
+private space `/home/matt/Desktop/reckons-private/kbs/home-network/home-network.ttl` (stable id d94669b6…, NOT in this repo):
+observed-current-state (live recon 2026-12-07: flat 192.168.1.0/24, Calix gateway at .1, Reolink×2, LG Innotek, HP, unknown
+ODM; webapp on 0.0.0.0:8000 is a recorded host-health fail), four proposed segments, 6-step migration order, and open
+questions incl. NEW (7): pfSense CE-vs-Plus/version decides the management API (XML-RPC vs REST vs SSH configd — deputy has
+NOT verified Matt's box); where API credentials live (private 0600, never the repo); whether the Calix bridges or routes.
+Deputy's design proposal for the management planes (awaiting Matt's sign-off, each plane separately): READ plane = host-side
+collector polls pfSense status → facts-not-metrics exceptions → F115 categorizer; WRITE plane = proposal-first, never autonomous
+(pending-graph-facts a human gates; direct writes only behind an allowlist + config.xml backup before every change); AUDIT
+tie-in = graph holds intended rules, live-config diff → drift-warning, same F172.1 spine as host-health.
+
+**Also this day (all proposal-tier):** answered the camera-hub question against the graph (hub reset is NOT the lever;
+battery tier stays hub-bound FTP-only either way; detach-from-hub + camera VLAN is the recorded structural fix); wrote
+`/home/matt/meshtastic-flash/CAMPER-MOVE-CHECKLIST.md` (private: bridge lifecycle decision is urgent because the radio
+physically leaves the desktop; set LoRa region on both boards BEFORE they leave the house; Ollama reachability from the
+camper = tailnet bind or sshd enable); answered the LG-TV security question structurally (isolate-don't-trust; deny
+LAN-side from the TV; four facts still owed by Matt: model/year, buggy symptoms, location, smart-feature use).
+
+**FINDING that changes the bench fork analysis above:** N3.js 2.7.11 REJECTS a slash inside a PNAME local name
+(`kb:home-network/ideal-state` → "Unexpected ... on line N", verified with a minimal repro). qwen4's bench failures
+t1/t2 were exactly this (`kb:schedule/predicate-describe`). Repo TTLs avoid slash-PNAMEs in real syntax — the 3
+occurrences in the roadmap are all inside quoted description strings (checked 2026-12-07), so the convention holds.
+Part of t1/t2's parse failure is therefore a CONVENTION violation
+qwen4 doesn't know about, not a serialization incapacity — the fork to check after the Opus run (Dec 8, 2am CT) is now:
+does Opus avoid slash-PNAMEs? If yes, the convention should be stated in the bench task prompt or enforced by a
+script-tier lint; the expectation predicate is doing its job either way.
+
+**Unverified / open:** home-network space not yet loaded into any workspace KB (deputy wrote the file; MCP reload
+picks up `static/` but NOT the private Desktop space — Matt or Opus decides where it lives). All seven open questions
+in the space are Matt's. nvme1n1 SMART FAILED + root 93% full was reported to Matt 2026-12-07; backup check offered,
+NOT queued (his call). Bridge still a bare process (PID 754828 at time of writing). n8n-tools MCP connector still 401.
+
 ## 2026-12-07 (deputy, local qwen4-160k) — branch `agent/local-opus-vs-qwen4-orchestration`: qwen4-vs-Opus orchestration harness
 
 **Matt's request:** "Start building. I want to compare qwen4 capabilities orchestrating local jobs, with Claude Opus."
