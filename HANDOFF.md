@@ -3,6 +3,38 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-07 (deputy, local qwen4-160k) — branch `agent/local-opus-vs-qwen4-orchestration`: qwen4-vs-Opus orchestration harness
+
+**Matt's request:** "Start building. I want to compare qwen4 capabilities orchestrating local jobs, with Claude Opus."
+The graph already planned this: entity `async-orchestration` ("BENCHMARK THE FRAMEWORK vs plain Claude Code + Opus";
+the F74.3 tiering thesis is only TRUE if the framework beats that baseline on cost-for-correctness).
+
+**What was built (branch, unpushed — deputy cannot push/PR):** `tests/bench/run-orchestrator-bench.ts` now routes model
+names matching `/^(claude|opus|sonnet|haiku|fable)/i` to a CLOUD executor: `claude -p <prompt> --model <id>
+--output-format json`, spawned with EVERY ANTHROPIC- and CLAUDE-prefixed env var stripped and cwd in an empty temp dir.
+That strip is the point of the branch: this deputy session's env points the Anthropic API at local Ollama, so an
+inheriting child would have made the "Opus side" silently qwen4. Quota/auth failure becomes a failed model row —
+never papered over. Leaderboard gained side / input-token / cost columns; the "out tok" column is generated tokens on
+both sides so it is comparable. New npm scripts: `bench:orchestrator`, `:local`, `:opus`, `:vs`. Tasks and scoring
+predicates are unchanged and shared by both sides (36 expectations, 6 tasks).
+
+**Measured (single run, temp 0, ctx 16384, 2026-12-06→07):**
+- **qwen4 (local): 23/36 (64%)**, all 6 tasks produced output, 27,519 generated tokens, 554 s wall. Failures cluster
+  exactly where the record says local models fail: TTL serialization. t2-write-schedule-ttl scored 0/6 with ALL six
+  expectations lost to one parse failure (undefined prefix `rdf:`); t1's Turtle also failed to parse (undefined prefix).
+  JSON-shaped tasks scored 5/6, 5/6. Saved results JSON is gitignored per convention.
+- **Opus (cloud): COULD NOT RUN.** `claude -p` with Matt's default login returned "You've hit your weekly limit ·
+  resets Dec 8, 2am (America/Chicago) · out of usage credits" (terminal_reason api_error, 0 tokens). The harness
+  reported it as a failed cloud row, which is the designed behavior. **Next action after the Dec 8 reset: run
+  `npm run bench:orchestrator:opus` (or `:vs` for both sides) from this branch.** queue.ts `add` has no dated
+  scheduling, so this is a HANDOFF note, not a timer.
+
+**Unverified / caveats:** no Opus-side numbers exist yet, so the comparison Matt asked for is HALF-DONE by design;
+the qwen4 baseline is one run (no repeats, no mistral control); cloud runs at the CLI default temperature (1) while
+local runs at 0 — noted, not controlled. If Opus ALSO fails t2 #1 the same way, the task file under-specifies prefix
+declaration and the expectation (not the model) is the defect; if Opus parses cleanly, t2's 0/6 is a real local gap.
+That fork is the first thing to check after the Opus side runs.
+
 ## 2026-12-06 (deputy, local qwen4-160k) — branch `agent/local-qwen4-sweep`: the qwen3.8→qwen4 live-reference sweep
 
 **Trigger:** Matt removed every qwen3.8 variant by hand (`ollama rm qwen3.8-128k qwen3.8-160k qwen3.8:latest`) and installed
