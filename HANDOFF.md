@@ -3,6 +3,31 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-08 (deputy, local qwen4-160k) — F80.9 part 2 BUILT: the deputy-build job (proposal; runner never executed end-to-end)
+
+**What was done on `agent/f80-9-deputy-build`:** the `deputy-build` job the task brief defined — one safe
+job that turns a brief into a deputy branch (Matt's 2026-12-08 `kpred:decided`, kb:ask-anywhere-build-here).
+Files: `scripts/agent/lib/deputy-build-plan.ts` (PURE: arg parse, done-test allowlist, argv arrays, prompt,
+review note); `scripts/agent/deputy-build.ts` (thin runner: brief → 0600 file, fresh worktree off origin/dev,
+refuses existing worktree/branch, lockfile-gated node_modules symlink, deputy via local-claude.sh in the
+worktree, done-tests as argv arrays with no shell, pushes only `agent/<slug>` only when every done-test passed,
+queues one review note); `mcp-server/src/local-jobs.ts` + its test (duplicate test now compares name AND cwd
+AND full argv, so a second deputy-build with a DIFFERENT brief is queued, an identical repeat is refused);
+`static/reckons-jobs.ttl` (job:deputy-build, order 74, emits "finding", shape copies job:describe-entities);
+`scripts/agent/__tests__/deputy-build-plan.test.ts` (14 tests).
+
+**Done-tests as run on this branch (2026-12-08):** deputy-build-plan.test.ts 14/14 passed;
+mcp-server vitest 217/217 passed (20 files); graph-lint 0 errors, 15 warnings (all pre-existing, none
+mention deputy-build). Standalone strict tsc on the two new files is clean; the project tsconfig does NOT
+include scripts/**, so svelte-check covers none of it — that is a gap someone should own, not this branch.
+
+**What is UNVERIFIED:** `deputy-build.ts` was NEVER executed end-to-end (the brief forbade it). Only the
+pure module is unit-tested. The worktree/fetch/symlink/spawn/push path is reasoned-through, not run.
+No push, no PR from this session — the branch sits for council review.
+
+**Tension to note:** the brief said "touch only the files named above"; the standing deputy instruction
+requires a HANDOFF.md entry, so this entry is the one file added beyond the brief's list. Flagged, not hidden.
+
 ## 2026-12-08 (day) — Claude Code (Opus): qwen4 vs Opus measured two ways; deputy branches integrated; why the queue is paused
 
 **Matt asked: "Compare local qwen4 deputy with yourself Opus 5.5", then "keep working ... 0.3.0, local network".**
