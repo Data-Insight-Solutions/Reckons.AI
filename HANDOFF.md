@@ -3,6 +3,176 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-08 (deputy, local qwen4-160k) — MATT RE-NETWORKED LIVE: pfSense Plus is now the edge at .1
+
+**Matt, verbatim: "I re-networked how I thought I should, with PFsense between everything on the 10g port of Brightspeed
+demarc, to wan of PFsense" / "We need to login, reset, and setup the pfsense next."** Migration-order step (2) is EXECUTED,
+by Matt's own hands, ahead of schedule. Deputy read-only wire recon from 12chi-core (all recorded in the private
+home-network.ttl, now 74 triples, N3-validated): **.1 is now pfSense PLUS** (login page titles itself; GUI
+https://192.168.1.1; PTR roehomestead-pfSense.roehomestead.com) — this ANSWERS open question 7a (Plus → official
+token-authenticated REST API /api/v2 exists; the read-plane collector design gets easier; write plane stays proposal-first
+per Matt's recorded decision). Desktop DNS now points at .1 (domain home.local). Internet VERIFIED flowing through the new
+path (200 via one.one.one.one ~2s). WAN-side address is routable-shaped, NOT in 100.64.0.0/10 — exact IP deliberately not
+recorded (privacy practice); Matt can read it in Status > Interfaces. **Both Reolink cameras are alive on NEW leases
+(pfSense DHCP), addresses drifted (.195→.51 and .162→.52)** — MAC-keyed identity tracking worked; IP-keyed
+references went stale within one re-network (live proof for the DHCP-reservation step). The MACs themselves live only in
+the private home-network.ttl, never in this file (F172.1: device identifiers stay out of git-tracked material — the
+first draft of this entry leaked them and was amended before push). The Calix that held .1 yesterday is
+gone from the wire (ONT/bridge role unobserved). TV/MacBook/phones did not answer ping (asleep or new leases — unresolved).
+
+**F323 MINTED (this branch, planned; numbered F309 on its branch, renumbered at integration 2026-12-08 because origin/dev already has F309 = one view state):** kb:homelab-docs-site — Matt's "sveltia editable generated local homelab
+documentation site" proposal. Most of the machine EXISTS and was proven end-to-end tonight (F76 generator + page contract
+in src/lib/rdf/page.ts + F27 Sveltia principle + tailscale serve delivery). F323's real work: a deterministic page-marking
+script, the PRIVATE publish class defined as a thing (output outside git, tailnet-only binding, device identifiers never
+in tracked files), a reboot-surviving delivery unit, and the private Sveltia round-trip. Honest-note in the entity flags
+the numbering question for Opus: memory says "F319" for first-web-customer but F319 appears nowhere in static/ or content/
+(graph max was F308) — renumber at integration if F319 is a real reservation elsewhere (precedent: F304/F305→F307/F308).
+**Camera-twin + HomeAssistant-add-on statement queued via kb_add_note** (type status-update, high priority, roadmap KB):
+Matt wants the digital-twin mockup soon as a standard feature; the note surfaces the tension with the recorded 2026-09-01
+HomeAssistant DECOUPLING rather than reconciling it silently — Matt's decision. The docs-site proposal is queued too
+(suggestion, kb:graph-publishing). Both await Opus triage.
+
+**Unverified / open tonight:** pfSense login/reset/setup is Matt's next action (factory-default admin/pfsense is public
+vendor knowledge; if the box holds an old config with an unknown password, the recovery path is console-shell → remove
+/cf/conf/config.xml → reboot → wizard — deputy has NOT run pfSense, verify against the console menu). Where the Calix
+survives, whether the WAN side is carrier-NAT above the routable-looking IP, and the TV/MacBook addresses are all unobserved.
+The docs-site first slice (generate from private home-network.ttl, serve tailnet-only) was NOT run yet — next turn.
+
+## 2026-12-07 (deputy, local qwen4-160k) — later same day: home-network proposal space + MATT'S pfSense DECISION
+
+**Matt's decision, recorded verbatim: "I want pfsense management done by Reckons.AI, tied into the security and network
+auditing of course."** This promotes migration-order step 2 (pfSense as edge) from proposal to decision. Recorded in a NEW
+private space `/home/matt/Desktop/reckons-private/kbs/home-network/home-network.ttl` (stable id d94669b6…, NOT in this repo):
+observed-current-state (live recon 2026-12-07: flat 192.168.1.0/24, Calix gateway at .1, Reolink×2, LG Innotek, HP, unknown
+ODM; webapp on 0.0.0.0:8000 is a recorded host-health fail), four proposed segments, 6-step migration order, and open
+questions incl. NEW (7): pfSense CE-vs-Plus/version decides the management API (XML-RPC vs REST vs SSH configd — deputy has
+NOT verified Matt's box); where API credentials live (private 0600, never the repo); whether the Calix bridges or routes.
+Deputy's design proposal for the management planes (awaiting Matt's sign-off, each plane separately): READ plane = host-side
+collector polls pfSense status → facts-not-metrics exceptions → F115 categorizer; WRITE plane = proposal-first, never autonomous
+(pending-graph-facts a human gates; direct writes only behind an allowlist + config.xml backup before every change); AUDIT
+tie-in = graph holds intended rules, live-config diff → drift-warning, same F172.1 spine as host-health.
+
+**Also this day (all proposal-tier):** answered the camera-hub question against the graph (hub reset is NOT the lever;
+battery tier stays hub-bound FTP-only either way; detach-from-hub + camera VLAN is the recorded structural fix); wrote
+`/home/matt/meshtastic-flash/CAMPER-MOVE-CHECKLIST.md` (private: bridge lifecycle decision is urgent because the radio
+physically leaves the desktop; set LoRa region on both boards BEFORE they leave the house; Ollama reachability from the
+camper = tailnet bind or sshd enable); answered the LG-TV security question structurally (isolate-don't-trust; deny
+LAN-side from the TV; four facts still owed by Matt: model/year, buggy symptoms, location, smart-feature use).
+
+**FINDING that changes the bench fork analysis above:** N3.js 2.7.11 REJECTS a slash inside a PNAME local name
+(`kb:home-network/ideal-state` → "Unexpected ... on line N", verified with a minimal repro). qwen4's bench failures
+t1/t2 were exactly this (`kb:schedule/predicate-describe`). Repo TTLs avoid slash-PNAMEs in real syntax — the 3
+occurrences in the roadmap are all inside quoted description strings (checked 2026-12-07), so the convention holds.
+Part of t1/t2's parse failure is therefore a CONVENTION violation
+qwen4 doesn't know about, not a serialization incapacity — the fork to check after the Opus run (Dec 8, 2am CT) is now:
+does Opus avoid slash-PNAMEs? If yes, the convention should be stated in the bench task prompt or enforced by a
+script-tier lint; the expectation predicate is doing its job either way.
+
+**Unverified / open:** home-network space not yet loaded into any workspace KB (deputy wrote the file; MCP reload
+picks up `static/` but NOT the private Desktop space — Matt or Opus decides where it lives). All seven open questions
+in the space are Matt's. nvme1n1 SMART FAILED + root 93% full was reported to Matt 2026-12-07; backup check offered,
+NOT queued (his call). Bridge still a bare process (PID 754828 at time of writing). n8n-tools MCP connector still 401.
+
+## 2026-12-07 (deputy, local qwen4-160k) — branch `agent/local-opus-vs-qwen4-orchestration`: qwen4-vs-Opus orchestration harness
+
+**Matt's request:** "Start building. I want to compare qwen4 capabilities orchestrating local jobs, with Claude Opus."
+The graph already planned this: entity `async-orchestration` ("BENCHMARK THE FRAMEWORK vs plain Claude Code + Opus";
+the F74.3 tiering thesis is only TRUE if the framework beats that baseline on cost-for-correctness).
+
+**What was built (branch, unpushed — deputy cannot push/PR):** `tests/bench/run-orchestrator-bench.ts` now routes model
+names matching `/^(claude|opus|sonnet|haiku|fable)/i` to a CLOUD executor: `claude -p <prompt> --model <id>
+--output-format json`, spawned with EVERY ANTHROPIC- and CLAUDE-prefixed env var stripped and cwd in an empty temp dir.
+That strip is the point of the branch: this deputy session's env points the Anthropic API at local Ollama, so an
+inheriting child would have made the "Opus side" silently qwen4. Quota/auth failure becomes a failed model row —
+never papered over. Leaderboard gained side / input-token / cost columns; the "out tok" column is generated tokens on
+both sides so it is comparable. New npm scripts: `bench:orchestrator`, `:local`, `:opus`, `:vs`. Tasks and scoring
+predicates are unchanged and shared by both sides (36 expectations, 6 tasks).
+
+**Measured (single run, temp 0, ctx 16384, 2026-12-06→07):**
+- **qwen4 (local): 23/36 (64%)**, all 6 tasks produced output, 27,519 generated tokens, 554 s wall. Failures cluster
+  exactly where the record says local models fail: TTL serialization. t2-write-schedule-ttl scored 0/6 with ALL six
+  expectations lost to one parse failure (undefined prefix `rdf:`); t1's Turtle also failed to parse (undefined prefix).
+  JSON-shaped tasks scored 5/6, 5/6. Saved results JSON is gitignored per convention.
+- **Opus (cloud): COULD NOT RUN.** `claude -p` with Matt's default login returned "You've hit your weekly limit ·
+  resets Dec 8, 2am (America/Chicago) · out of usage credits" (terminal_reason api_error, 0 tokens). The harness
+  reported it as a failed cloud row, which is the designed behavior. **Next action after the Dec 8 reset: run
+  `npm run bench:orchestrator:opus` (or `:vs` for both sides) from this branch.** queue.ts `add` has no dated
+  scheduling, so this is a HANDOFF note, not a timer.
+
+**Unverified / caveats:** no Opus-side numbers exist yet, so the comparison Matt asked for is HALF-DONE by design;
+the qwen4 baseline is one run (no repeats, no mistral control); cloud runs at the CLI default temperature (1) while
+local runs at 0 — noted, not controlled. If Opus ALSO fails t2 #1 the same way, the task file under-specifies prefix
+declaration and the expectation (not the model) is the defect; if Opus parses cleanly, t2's 0/6 is a real local gap.
+That fork is the first thing to check after the Opus side runs.
+
+**Second request same night (Matt, ~16:00 CT): "game assets, new games, meshtastic, other newer features, work on
+0.3.0, prepare for Claude's return tomorrow."** What the deputy did, all proposal-tier:
+- **0.3.0 inventory (script tier, `release-burndown.ts --release=0.3.0`):** 33 parts, **0 functional** — the release is
+  entirely planned/in-progress/scaffolded; headline F285 interactive space and the F217 sharing parts have not started.
+  `package.json` still says 0.2.8, so the release has not been cut (version-align's default run confirms it). The stale-parts
+  status-update went to the review store as run `hand:release-burndown:20261207T162717Z`. Answer to "do we have work on
+  0.3.0": yes, all of it — but scope-cutting is Matt's, and the constraint row (F258 + four phases functional in 0.2.x first)
+  stands.
+- **No game code exists in `src/`** — "new games" is F143 `speculative` end to end; its phases (game-canon …) are graph rows
+  only. A suggestion note was queued laying out the entity's own cheapest falsification (one synthetic canon in a graph, one
+  generation run reviewed as a set) before anything gets built. Building an example game space is product shape → Matt's call.
+- **Meshtastic:** async-radio-channel status-update note queued recording the 2026-12-06 desk proof (over-air round trip,
+  qwen4 bridge v3, allowlist command tier). Status stays `speculative` — region unset, no field range, allowlist is a desk
+  gate. The topology itself lives in the private creek-to-cloud space, never this repo (F172.1).
+- **Review backlog:** ONE batch (10 of 993) dispatched to the local-work-reviewer subagent — **0 accepted, 0 rejected,
+  10 deferred**: the queue head is unanswered open-question rows with no claim, product-shape items for Matt (0.2.8
+  scope F166-vs-F277, F285 fidelities, "Enhance mode"), one PR-state row needing gh auth, one nondeterministic e2e claim
+  needing ~5 clean-HEAD runs. Two follow-up notes were queued from it: a **drift-warning on the double-prefixed predicate
+  artifact** (`urn:kbase:predicate/kpred:question`) in the deputy's emit harness — a script-tier lint should own this —
+  and an observation that 30 qwen4@131072 overseer runs are unrecorded and the 163840 default context has never been
+  bench-verified.
+- **Preparation for tomorrow's Opus:** (1) after the Dec 8 2am CT reset, from this branch run
+  `npm run bench:orchestrator:vs`, then check the t2 fork above; (2) three kb_add_note proposals await triage in the
+  mcp-workspace pending store (async-radio-channel, async-orchestration, game-development); (3) the 0.3.0 burndown line;
+  (4) unpushed sibling branches remain where they were: agent/local-kanban-table-layouts (F309, worktree),
+  feat/spell-canvas-draft (separate checkout). The deputy did not push, merge, or open a PR — nothing here is on origin.
+
+## 2026-12-06 (deputy, local qwen4-160k) — branch `agent/local-qwen4-sweep`: the qwen3.8→qwen4 live-reference sweep
+
+**Trigger:** Matt removed every qwen3.8 variant by hand (`ollama rm qwen3.8-128k qwen3.8-160k qwen3.8:latest`) and installed
+qwen4, then `npm run local:claude` failed on the script's hardcoded qwen3.8 fallback; he hand-edited the dev working tree
+(those edits, together with `reckons-workspace/schedules.ttl` and `scripts/agent/local-claude.sh`, were committed on dev as
+8d19074b before this branch merged, so CI sees them).
+
+**What this branch does (all proposals; nothing pushed):** follows the 2026-11-13 precedent — every LIVE qwen3.8 reference
+now names qwen4/qwen4-160k: `local-claude.sh` deputy default (line 74), `DEFAULT_REASONING_MODEL` in
+`scripts/offline/lib/local-model.ts` (six jobs import it), `draft-terms.ts`, `run-orchestrator-bench.ts` and
+`run-capacity-bench.ts` defaults (three of the latter's four bench names were dead models), `bench-review.ts` code hints
+and order, usage strings in five scripts, `model-routing.test.ts` (SIZES 37 GB, qwen3.8 added to the gone-list, resident test),
+AGENTS.md rule 5 + installed-set paragraph, four ModelRoute rows in `reckons-jobs.ttl`, and a dated ledger row in
+`reckons-roadmap.ttl`. Historical bench numbers and calibration rows keep qwen3.8/qwen3.6 and are marked historical.
+
+**Evidence grades are honest, not flattering:** the swapped route rows say `guess`, replacing `measured` — the 2026-09-30
+calibration and the 2026-10-28 overseer rates (qwen3.8, 26/30) measured DIFFERENT models. Nothing has been scored on qwen4.
+The deputy benchmark (vs mistral-small3.2:24b, 5 repeats) has STILL not run; it is now qwen4-vs-mistral.
+
+**F74.6 VRAM gate — DECIDED by Matt 2026-12-06 and BUILT here:** he asked "yeah probably need to account for vram, and never
+load deputy into only system ram?" The finding was: qwen4 is 37 GB on a host with 31 GiB of system RAM, so the system-RAM path
+of the size gate can never pass a routed job naming qwen4 from cold. The gate now also passes when free VRAM (nvidia-smi
+memory.free, summed over GPUs) covers model size + the 2 GiB floor (`parseFreeVramMiB`/`fetchFreeVramMiB` in
+`scripts/agent/model-routing.ts`, wired through `chooseRoute` and the queue worker's `routeJob`). Because a model bigger than
+system RAM can enter ONLY via the VRAM path, the 2026-11-04 OOM class (whole model staged in system RAM) is structurally
+refused: short VRAM means the job waits, never a system-RAM-only fallback. Said out loud: free VRAM is summed across the two
+cards (the gate assumes Ollama splits correctly), VRAM is read per start decision and not watched mid-job, and unknown VRAM
+(no nvidia-smi) keeps the old behaviour. UNVERIFIED: no live end-to-end cold start of qwen4 through the queue was observed.
+
+**Matt's question answered from the record (2026-12-06):** "didn't we find 120k did better on tests?" — no such test exists in
+this repo. The "120" in the records is gpt-oss:120b, a 120-BILLION-PARAMETER model run at num_ctx 131072 (its native maximum)
+in the 2026-10-28 overseer bench; the 2026-10-23 anecdote compared qwen3.6-128k vs qwen3-coder-128k on one task (different
+models, same window). `local-claude.sh` refuses CTX below 124928, so a 120k deputy would not start anyway. The 160k default
+comes from the CONTEXT IS THE TRAP constraint; qwen4's native context is 1,048,576. If Matt remembers a measurement that is
+not in the graph, it should be recorded as a dated row, not kept as memory.
+
+**Unverified / not done here:** qwen4 has not been run through the panel fixture, the classification calibration, or any bench;
+`npm run offline:all -- --tier=script` was not run end-to-end on the combined tree. *(Resolved at the merge: dev's dirty
+working-tree files — the 2026-11-30 HANDOFF entries, `schedules.ttl`, `local-claude.sh` — were committed as 8d19074b before
+this branch merged, and both HANDOFF lineages now sit in dev's HANDOFF.md, newest first.)*
+
 ## 2026-12-02 (night) — CURRENT: F221.1 + F217.2 + F320 plan on dev; v0.3.1 proposal in #724; Ollama needs a restart
 
 **On dev (#723, merged 2026-12-03 ~03:45 UTC, all 19 checks green):** `plan/f320-rule-conflicts` (#721),
@@ -214,6 +384,203 @@ browser checks. Use Node 24.18.0 in PATH; shared node_modules must not be instal
 The owner-controlled generation queue is independent: do not resume, cancel or duplicate jobs.
 The selected-target reticle and 390px toast/framing proposals remain held for Matt, as below.
 Physical iPhone/iPad/headset/webOS and cold offline startup are not certified by this work.
+
+## 2026-11-30 (local deputy, qwen3.8-160k) — HANDOFF to Codex; Opus returns 2026-11-31
+
+**Who reads this / what happens when.** Opus is exhausted for today; **Codex takes over the working
+tree now.** Opus (Fable) returns tomorrow (2026-11-31) and should read THIS entry first, then the three
+2026-11-30 entries below it (deputy-architecture, ThreeNative, OOM management), then `HANDOFF-ARCHIVE.md`
+for anything older. **Everything below is a PROPOSAL for a human gate** — nothing is decided product shape
+except the lines marked DECIDED-by-Matt. I am the smaller model (qwen3.8-160k); where I say "unverified"
+or "beyond my bar," it is a question I am leaving open, not a confident answer.
+
+**Repo state (live, 2026-11-30 ~17:50, measured — not from memory):**
+- Branch: `dev`. Working tree is clean except **two uncommitted files**: `HANDOFF.md` (this doc, +245 lines
+  of today's entries) and `reckons-workspace/schedules.ttl` (+18 lines: three new ONE-SHOT local jobs —
+  `spell-canvas-assets`, `spell-canvas-demos`, `spell-canvas-diorama` — all `enabled`, `agent`/`script` tier,
+  each `cd`-ing into the worktree `.claude/worktrees/spell-canvas-draft` and running `scripts/game/assets.ts`
+  / `demos.ts`. No recurrence, no publication.) Neither file has been committed (no push/merge from here).
+- Active dev line (last commits): **F223.12** (story mechanics never offered as a situation; Reckoning count
+  checks anchored), **F139.2** (entity detail; before/after numbers; status scaffolded), **F306** (two-source
+  ingest + venn layout), **F307** (game asset pipeline / model library), and the **Spell Canvas** draft in the
+  `spell-canvas-draft` worktree. `#685` (e2e one dev-server port per worktree) just merged.
+- **Queue is LIVE and self-protecting.** Review backlog ≈ **984 decisions** (session-start hook). `knowledge.pending.jsonl`
+  is ~1.19 MB. Scheduled jobs are running — newest receipts: `space-visual-gate` (today 17:47) plus daily
+  `token-metric` + `prompt-audit` (cron ~01–03h). Leave the worker alone; it is doing the work.
+- **OOM posture — the standing risk, said plainly.** 31 GiB box, ~15 GiB available right now, **Swap 2.0 GiB is
+  FULL (20 Ki free)** — there is effectively **no swap cushion**, so any OOM will be hard (the 2026-11-29 crashes
+  were double-model residency under exactly this condition). **No models are loaded right now** (`/api/ps` =
+  `{"models":[]}`), so the deputy is the only standing consumer while it is active. RAM guard (F74.11) gates
+  model jobs at **16 GiB start / 2 GiB floor / 6 GiB spill**. **Do not force heavy jobs through the gate to
+  "make progress"** — Matt kept the safe default (see the OOM entry below). **One local model at a time**
+  (check `/api/ps` + free RAM + the swap line before loading a 2nd).
+
+**What "Reckons.AI" is (for a cold reader).** Local-first knowledge-base app (SvelteKit + TS + Dexie/IndexedDB),
+**NO general backend**; integrations are optional and per-user. The TTL graphs in `static/*.ttl` are the plan
+AND the source of truth — code follows the graphs. The product's core epistemic stance is `honest-status`:
+*"an unverifiable claim, made by the party it benefits, is not evidence; the most useful node is a well-formed
+absence."* That single line governs how to read the philosophical thread below and how to handle the "good
+influence" question. Dev ports: **5173** (vite dev), **5174** (dev:test mock). I did **not** verify the dev
+server is currently up — check before screenshot/visual work.
+
+**Reckons.AI interactive mode (the thread Matt is steering).** Two engagement paths: **(a) INTERACTIVE** — the
+live conversational surface (Shelly + this deputy chat), currently served by the resident heavy model
+(qwen3.8-160k, ~24.4 GB) → this standing residency is the primary OOM-pressure source; **(b) ASYNCHRONOUS** — the
+queue worker, which already loads-per-job and unloads-after (intermittent, self-guarded). The open design (a
+proposal queued on `kb:deputy-architecture`, high) is to **split the control plane from the compute plane** —
+control = a cheap router (ideally a rule/script, "a rule a script can check never goes to a model"), compute =
+heavy models loaded per task, never resident when idle. "Smaller chat" = serve interactive turns with the
+lightest adequate model, not the parked heavy one. **Model-source criterion (Matt, 2026-11-30):** "more open,
+more US based" is a first-class selection axis (he is US-based); per the ModelRoute table only **gemma3:27b
+(Google/US)** meets open+US today, and the small US **llama3.2:3b** was uninstalled 2026-11-13 — so a light US
+chat surface likely needs a re-install, a **Claude-side** action (Matt/Opus), not a deputy one. Full grounding in
+the deputy-architecture entry below.
+
+**The philosophical thread (RETAINED for Opus 2026-11-31 — held as questions, deliberately not resolved):**
+1. **Mission / thesis (Matt, 2026-11-30).** The Reckoning as a **bridge between the ego (self) and the outside
+   world**; personal beliefs are rarely shared freely; AI as a "good influence rather than a sycophantic mirror
+   to reflect hate and other evil." My honest split: the **defensive** half (anti-mirror) is already
+   *true-of-and-verifiable-in* the product (honest-status; the self-serving claim is "exactly… the one the
+   product exists to reject"). The **affirmative** half ("AI is a good influence") is an effect-on-a-person
+   claim made by the party it benefits → held as a **QUESTION**, not a fact. (His "Pavlov" is really Maslow for
+   the hierarchy; and the sycophantic mirror *is* the Pavlovian reward-trap — a reward for staying inside your
+   own loop.)
+2. **The success-metric critique (Matt, 2026-11-30).** "Accepted review of the statements" is **not** a sound
+   success metric: acceptance can be convenience (taking the pre-selected default), naivety (the user isn't the
+   expert), or sycophancy — it measures loop-closure, not soundness; that is the mirror trap moved one step over.
+   **The honest test (his criterion): best recreation of the given circumstances + environment under repeatable
+   testing; where full recreation of real life is impossible, statistical likelihood of occurrence is the key
+   plausibility metric.** This is verifiable at **script/agent tier** — recreate the STP situation, run N
+   repeats, measure perspective-diversity + counter-position presence + confidence calibration; it is NOT a
+   self-scoring in-loop metric. Stated limit: you can recreate the mechanism and its behavior distribution,
+   never the person — so this tests whether the bridge exists and behaves, not whether it changed anyone.
+   (Recorded as a high note on `kb:thesis`, 2026-11-30.)
+3. **What these are NOT.** Not a deputy build. The mission and the verification method are **Matt's / Opus's**
+   calls. **Do not ship "AI is a good influence" as a claim** — ship the *inspectability* (provenance + the
+   well-formed absence), which is what the product already does and can be tested for.
+
+**What Codex should / should not do next:**
+- **Shippable without Matt (right now): nothing** — every open item is either product shape (Matt's) or
+  implementation for Opus to triage: the ThreeNative **F307.1-first capability** (find+license [stable] vs
+  own-Unity/Unreal→GLB conversion [alpha]); the **space-visual-gate exit-code fix** (a red gate records as a
+  green `outcome: passed` — see the OOM entry); and the **deputy-architecture** build (control/compute split).
+- **Do:** keep the queue safe (the guards are already doing it — don't fight them); read the three 2026-11-30
+  entries below; if writing code, use a branch `agent/local-<topic>` in a worktree under `.claude/worktrees/`,
+  commit trailers `Model: …` + `Intent: …`, and **do not push** (no GitHub credential here — say what is ready).
+- **Don't:** force heavy jobs past the 16 GiB gate; load two models at once; commit to `dev`/`main`; add a
+  top-level nav tab or rename a core concept (product shape = Matt's); ship the "good influence" claim as true.
+- **Verify before committing (I did NOT):** license TEXT of gemma/llama/qwen (open may be a spectrum, not a
+  binary); nuextract's vendor; the exact model route for the p4/prose jobs; the ThreeNative **live API** and its
+  Unity/Unreal→GLB conversion (the alpha part I only saw summarized); whether the dev server is up; the exact
+  intended scope of the three new `spell-canvas-*` schedules (they are enabled one-shots — confirm they are meant
+  to run before the worker picks them up).
+
+**Uncommitted and why.** `HANDOFF.md` (this doc) + `reckons-workspace/schedules.ttl` (the three spell-canvas
+one-shots). Not committed — no push/merge from here, and I do not commit to dev. Verify both diffs before acting.
+
+---
+
+## 2026-11-30 (local deputy, qwen3.8-160k) — deputy architecture: control/compute split (proposal)
+
+**Matt's observation (2026-11-30):** "Seems like Spotify and Chrome GUI interaction can interfere with job
+execution. I think we need to consider a smaller human interface chat, and an intermittent asynchronous router
+deputy."
+
+**The mechanism (grounded, partly reasoned):** the RAM guard (`scripts/agent/session-ram.ts`) blocks a job when
+`MemAvailable` is low — and desktop apps (Chrome >> Spotify) lower exactly that, so the gate trips more and
+headroom during a job shrinks. But the PRIMARY standing consumer is the resident interactive model
+(qwen3.8-160k ~24.4 GB) parked for the whole session. On a 31 GiB box, "big resident model + a job's model + the
+desktop" is overprovisioned — the recurring OOMs are structural, not one app. (Chrome's footprint NOT measured;
+the GUI part is reasoned, the standing-residency part is structural.)
+
+**The reframe (what I'd record for Opus):** split control plane from compute plane — the natural extension of
+F74.3. CONTROL = the cheap router (pick the cheapest tier/model a task needs; ideally rules/script — "a rule a
+script can check never goes to a model"); that IS the "intermittent asynchronous router deputy" — redefining the
+deputy as the cheap router, not the big model. COMPUTE = the heavy models, loaded per task and unloaded after,
+never resident while idle. **GAP: the queued-job path is already intermittent** (worker loads per job, unloads
+after); the **interactive path is the resident outlier** — that standing 24.4 GB is the gap. "Smaller chat" =
+serve interactive turns with the lightest adequate model, not the parked heavy one.
+
+**Hard constraint (honest — this proposal would shrink me, the thing it describes):** per the current model list
+there is NO true small general model installed; lightest is ~15.2 GB (qwen3.8 24.4, gemma3:27b,
+mistral-small3.2:24b, qwen2.5vl:7b, qwen3-coder). So "smaller" is relative on this box; intermittent residency is
+the lever we can pull without new hardware. VERIFY sizes against the `ModelRoute` table before committing to a
+specific chat model.
+
+**Decisions for Matt/Opus (architecture, his call):** (1) which model serves interactive chat; (2) router stays
+rules/script or becomes a light model; (3) keep-alive / residency policy for the chat model; (4) is a bigger or
+dedicated compute host on the table (deepest fix — a spend decision, not code). **No code, no build** — design
+proposal queued as a suggestion on `kb:deputy-architecture` (priority high).
+
+**Model-source criterion (Matt, 2026-11-30):** "model source matters as well, more open, more US based, for me personally, who lives in the US." A first-class selection axis for decision (1), alongside "lightest adequate." Grounded against `static/reckons-jobs.ttl` (ModelRoute table): of the installed general/chat models, only **gemma3:27b (Google, US)** meets BOTH open-weights AND US-based; **qwen3.8 / qwen3-coder (Alibaba, China)** and **mistral-small3.2:24b (France)** are open-weights but not US-based — so the US bar lands on the HEAVIEST installed general model (17.4 GB), not the lightest. The one model that fits open + US + small (a small **Llama**, Meta/US, e.g. the 3 GB llama3.2:3b) was **uninstalled 2026-11-13**; a light US chat surface likely means re-installing a US open-weights small model — a **Claude-side** action per the opposite-side rule (Matt/Opus), not a deputy one. **Unverified:** I did not check the LICENSE TEXT (Gemma terms vs Llama license vs Qwen license differ in restrictions — "more open" may be a spectrum, not a yes/no); nuextract's vendor is unconfirmed. Stated plainly: my own brain (qwen3.8) is open but China-based, so the current deputy itself fails the US bar.
+
+## 2026-11-30 (local deputy, qwen3.8-160k) — ThreeNative adapter eval (proposal, not a build)
+
+**Matt's choice (2026-11-30, AskUserQuestion → "Eval ThreeNative adapter"):** Codex was reviewing starred
+repos for the graph-driven game work and, before hitting its rate limit, queued a proposal to use ThreeNative's
+asset tooling as an optional import adapter. Matt chose that for me to verify.
+
+**What I did — verified and extended Codex's proposal; did NOT build it.** Queued a grounded proposal on
+`kb:threenative-asset-adapter` (review queue, agent local-deputy:qwen3.8-160k):
+- Direction confirmed: an OPTIONAL, per-user IMPORT adapter, never a runtime dependency. Fits the existing
+  `game-asset-pipeline` (Phase 3 of game-development: "backends the user has connected — Meshy… Blender…
+  per-backend adapters behind the F61 plug-in SDK", principle "opt-in, per-user, never a hard dependency").
+- CORRECTION: Codex anchored on `spell-space-binding`, which does NOT exist in the graph. The real home is
+  `game-asset-pipeline` + F307.1 model-library (download GLB + license/author → attach to a node).
+- License metadata maps directly onto F58.9.5 (License entity type; spdx-id + license-url; license / made-from
+  edges) — no new license machinery. Template to follow: int-meshy (`src/lib/integrations/meshy/meshy.ts`,
+  optional, behind `settings.*`).
+- Risk neutralizer: use ThreeNative at IMPORT time only (acquire GLB + license), render in our own
+  threlte/Three.js pipeline — sidesteps both risks Codex flagged (alpha engine; iOS simulator-only) because
+  their engine never runs on the user's device.
+- Differentiator that justifies it over "just add a public library to F307.1": converts the user's OWN
+  Unity/Unreal assets → self-contained GLB (Meshy generates; F307.1 fetches public libraries; nobody converts).
+
+**DECIDED by Matt, 2026-11-30 (product shape, his call):** "I think of this asset MCP as an additional
+integration to the asset libraries." So the home is the **F307.1 asset-library family** — ThreeNative is one
+more OPTIONAL, per-user source adapter alongside the existing libraries (Kenney / Quaternius / Poly Haven),
+NOT a bespoke game-pipeline branch and NOT the non-existent `spell-space-binding` Codex anchored on. The
+game-asset-pipeline (Phase 3) is a downstream CONSUMER (it already says "backends the user has connected").
+Placement settled. Recorded as a status-update decision on the same subject (`kb:threenative-asset-adapter`).
+Remaining for Opus (implementation, not product shape): which ThreeNative capability F307.1 needs FIRST —
+find+license (stable) vs own-Unity/Unreal → GLB conversion (alpha, the part I did not verify live).
+
+**Unverified / beyond my bar:** I have NOT inspected the ThreeNative asset-MCP's live API or its Unity/Unreal
+conversion guarantees — only Codex's summary + the starred repo. The conversion path is the alpha part.
+**No code changed, no commit** (on dev; not committing to dev per rule).
+
+## 2026-11-30 (local deputy, qwen3.8-160k) — job queue OOM management; safe default kept
+
+**Matt's ask (2026-11-30):** "Let's manage the job queue and carefully not go OOM like a few times
+yesterday [2026-11-29]."
+
+**What I found / did — we did NOT OOM, and the queue is self-protecting:**
+- At the point of check: all models unloaded (Ollama cgroup anon 0 GiB), ~14 GiB RAM available, GPUs
+  cooled to 59C, worker `paused-resources` holding the heavy model jobs at the 16 GiB start-gate
+  ("system RAM available 14.7 GiB < 16.0 GiB"). That gate (F74.11, added after the 2026-11-04 and
+  2026-11-29 crashes) blocks a model job from STARTING below 16 GiB; the runtime floor (2 GiB) and
+  spill (6 GiB) guards are the backstop while one runs. Nothing to unload — the models were already out.
+- The 2026-11-29 OOMs were double-model residency (a 2nd model loading on top of resident qwen3.8)
+  under a full-swap, low-headroom machine — the exact pattern the guards are sized for.
+- Script-tier (model-free) jobs keep draining safely. The heavy model jobs (2 p4 builds
+  `build-f166-1-4` / `build-f102-1`, plus VLM/prose: `describe-entities`, `docs-review`, `docs-expand`,
+  `spell-canvas-*`, `drain-queue`, `offline-all-agent`) stay gated while qwen3.8 is loaded for the deputy.
+
+**DECIDED by Matt 2026-11-30 (AskUserQuestion → "Keep me (safe default)"):** stay the deputy; the heavy
+model jobs remain under the 16 GiB gate; do NOT lower the gate or stop the dev servers to force them.
+Tradeoff accepted: heavy jobs wait while the deputy is in use. Recorded as a status-update on
+`local-job-queue` (review queue, agent local-deputy:qwen3.8-160k).
+
+**Finding (recorded, agent local-deputy:qwen3.8-160k):** `sched:visual-tests` (space-visual-gate) exits
+0 / is recorded `outcome: passed` even when gate checks failed or errored — it only exits non-zero when
+ZERO gates were evaluated (`scripts/offline/space-visual-gate.ts:215`). A red gate is a green checkmark
+in `queue.done.jsonl`. The failures ARE queued as review findings (line 204) so nothing is lost, but the
+done-log green is coarser than the gate verdict. Queued as a question on `sched:visual-tests`.
+
+**Unverified / beyond my bar (left as questions, not guesses):** (1) exactly which model each p4/prose
+job routes to, so I can't confirm the 14 GiB (deputy-unloaded) window fits the small-model jobs;
+(2) whether `build-f166-1-4` / `build-f102-1` load a model at all — they have no declared model route, so
+they hit the blanket 16 GiB gate. **No code changed, no commit** (on dev; not committing to dev per rule).
 
 ## Historical source checkpoint — 2026-11-29 Spell Canvas v5
 
@@ -505,6 +872,122 @@ vite.config.ts
 ```
 
 </details>
+## 2026-11-27 (local deputy, qwen3.8-160k) — CAD toolchain comment, F58 platform matrix applied, treegazing reference
+
+**CAD (Matt, chat 2026-11-27):** "FreeCAD CLI or something could do better at CAD generation than
+Blender." Grounded BEFORE acting: F299's CAD engine is **build123d** (OpenCASCADE kernel) — Blender is
+only the render/GLB stage (materials, turntable frames, GLB, checkImage/checkGlb gates). FreeCAD is the
+SAME kernel family with a headless API (FreeCADCmd), so the comment is either a genuine engine
+alternative (FreeCAD vs build123d) or a note about the render stage — recorded as a QUESTION on
+`kb:cad-creation` (review queue, agent local-deputy:qwen3.8-160k), NOT swapped: it would overturn his
+own 2026-11-17 "build123d + Blender" decision. Neither tool is a platform blocker (both ship
+Windows/macOS builds).
+
+**F58 platform matrix (applies Matt's 2026-11-27 rule — "make things work if easily available
+replacement or same service works on the other platforms; paid services = potential integration"):**
+verified at the pinned versions — Windows: pictures/video = same service (sd.cpp win-cuda12/vulkan/cpu
+zips), room = same service (Brush v0.3.0 msvc zip + pycolmap 4.2.1 ships win_amd64 wheels), splat =
+same service PLAUSIBLE (torch cu128 has Windows wheels) but unverified; Mac: pictures/video/room already
+PREPARED (F58.9.17), splat = no CUDA, free Metal replacement NOT established (left as a question), paid
+path Meshy.ai already integrated (kb:int-meshy). Recorded as a suggestion on `kb:meta-visual-generation`.
+Windows needs: second PLATFORM branch in gen-setup.sh + OS assumptions in gen-assets.ts (venv python
+path, GEN default) + a real machine. Until a run exists every new cell stays "prepared, untested"
+(honest-status). **Still open for Matt:** confirm core set (pictures+video+room?); hardware for real
+runs; the Mac-splat call (Meshy now vs research a free Metal replacement).
+
+**Treegazing = taste reference for F298 themes (Matt confirmed, chat 2026-11-27):** "Taste reference,
+for forest theme, maybe background. Tree leaves approach the graph nodes 3d. We need a background for
+the ocean theme also, I think of a shipwreck with light rays coming down to the bottom of a coral
+reef." Appended to F298 (`kb:theming`, speculative, roadmap-entry only) — it already holds his
+2026-11-13 forest direction (green/earth tones, Shelly→Sloth "Sherril", roots analogy). New content:
+forest taste reference = treegazing (quiet generative tree room, un-arranged wind/rain/rare nights,
+handwritten names) + 3D leaves approaching the 3D graph nodes; ocean (the live undersea theme) gains a
+background: shipwreck, light rays down to a coral-reef floor. Recorded as a status-update on
+`kb:theming` (agent local-deputy:qwen3.8-160k). **DECIDED by Matt 2026-11-27 (AskUserQuestion,
+"Both coexist"):** the theme is a SWITCH, not a replacement — ocean stays the default and gains the
+shipwreck background; forest is added as the second theme. This closes F298's standing open question
+("switch or replacement", recorded 2026-11-13) in favour of the switching system; recorded as
+`kpred:decided` on `kb:theming`. Taste/design work → Claude/Opus side per the 2026-11-23 rule; deputy
+recorded, did not design.
+
+**Backgrounds — replaceable per space, two formats already live (Matt, chat 2026-11-27, third theme
+message):** "The space background needs to be replacable, with other three.js or splats. So, we can
+make more themes or have different visual spaces, for different kb spaces." Corrected 2026-11-27
+after Matt challenged my first note, which wrongly said the slot was "splat-only": **ALREADY BUILT and
+tested** — (1) per-space SPLAT background (F58.9.3/F58.9.7 — SpaceBackgroundPanel.svelte,
+SplatLayer.svelte, BACKGROUND_SPLAT_PREDICATE); (2) per-space THREE.JS EXAMPLE background,
+`kb:threejs-example-background` (roadmap, `kpred:has-status "functional"`, decided Matt 2026-10-20/21):
+a sandboxed three.js example scene behind a transparent graph canvas, set/cleared from the View
+settings panel beside the splat background, Load/Stop/Retry/timeout/heartbeat + Interact toggle
+(ThreeExampleBackground.svelte, ThreeExampleEditor.svelte, three-example-session.svelte.ts,
+three-example.ts; tested by tests/e2e/three-example.test.ts + src/lib/3d/__tests__/three-example.test.ts;
+honest remaining: verified only vs a synthetic example on desktop + Android Chrome, the
+splat-replaces-example path has no e2e, Escape can't reach the page while an example has focus).
+Sources are allow-listed to the official gallery only (threejs.org/examples/(webgl|webgpu)_*) — a
+security boundary; admitting any other source (e.g. generated scenes, cf. the 2026-11-20
+`kb:nvidia-cosmos` proposal) is the open trust-class question on F183.5, Matt's decision. **Genuinely
+NEW under Matt's decision (not built):** (1) theme-shipped default backgrounds — the theme ships its
+background and the space slot falls back to it; (2) CUSTOM scene content — the ocean shipwreck with
+light rays down to a coral-reef floor and the forest with 3D leaves approaching the graph nodes; the
+existing slot only accepts threejs.org gallery URLs, and the leaves-approach-nodes mechanic is beyond
+the existing slot's model at all (the background sits BEHIND a transparent canvas; nodes float in front
+and never inside the scene, no shared camera/depth/lighting). Recorded as `kpred:decided` on
+`kb:theming`; my first note on this (queued 2026-11-27T02:55:19Z) carries the wrong "splat-only" line
+and is superseded by the correction note queued the same day — reject the first, keep the correction.
+Design/build → Opus side per the 2026-11-23 rule; deputy recorded, did not design.
+
+**Worker observation (not acted on):** `worker.json` shows `paused-manual` at 2026-11-27 01:56 UTC,
+after the deputy's 23:00 "working" observation — someone/something paused the queue; the deputy did not
+change it. `build-f299-5` (F299.5 CAD ring) is still NOT in the queue; `scan-land-border` still
+flagged-for-removal, not removed.
+
+## 2026-11-26 (local deputy, qwen3.8-160k) — v0.2.9 docs gate cleared; release order and holds recorded
+
+**Matt's plan (chat 2026-11-26, quoted in the queued note):** docs PR #697 → dev (merged 577d4426);
+promotion #698 (dev → staging) carries ONLY those docs, then its CI and Matt's merge; release PR #696
+(staging → main) picks it up and re-runs checks; Matt merges → reckons.ai v0.2.9 around 16:30 local.
+**Dev is frozen until #698 merges.** HELD until after v0.2.9: #692 (review improvements) and #695
+(14px labels + notification fix). Until ~16:30 the showcase links show the plain About page.
+
+**What I did (verified, this session):** the Sonnet docs subagent's work is COMPLETE and SAFE despite
+its token exhaustion — all three commits (fa7db40c the 18 pages, 0577f14d the "space" reword at the 644
+ratchet baseline, 290e9029 provenance hashes) are in origin/dev via #697 (ancestry checked), the worktree
+`tripleNotes-docs029b` is clean and in sync with origin, and `git diff origin/staging..origin/dev` is 61
+files all under content/ + static/ — so #698 really carries only the docs. Decision recorded as a
+status-update on `kb:release-0-2-9` in the review queue (agent local-deputy:qwen3.8-160k).
+
+**Platform support decision (Matt, chat 2026-11-26):** "We should support Windows and Mac for core
+features at minimum" — local generation (F58). Recorded as `kpred:decided` on
+`kb:meta-visual-generation` (roadmap review queue, agent local-deputy:qwen3.8-160k). Deputy-verified
+the same day via the GitHub API at the PINNED tags: stable-diffusion.cpp master-964-1d0a58a ships
+`sd-*-win-cuda12/vulkan/cpu-x64` zips (plus a separate cudart zip) and Brush v0.3.0 ships
+`brush-app-x86_64-pc-windows-msvc.zip` + sha256 — so Windows is missing SETUP WIRING (gen-setup.sh is
+bash/Linux-only, no second PLATFORM branch) and a real-machine test, not toolchain. Mac is already
+PREPARED (F58.9.17, "prepared but untested"). Open for Matt: confirm core = pictures + video + room
+scans (splat-from-picture stays NVIDIA-only — it is what the Mac row also lacks), and that Intel Mac /
+CPU-only Windows are out. The docs table must not claim support before a real run (honest-status).
+
+**Local job queue (Matt asked "manage queue"; decision: RESUME NOW):** it was manually paused ~08:49 local
+(PAUSE file, author unknown — deputy surveyed instead of assuming) with 33 jobs stacked. Before resuming I
+verified the 2026-11-14 precondition: qwen3.8-160k installed AND loaded on localhost:11434, 23Gi RAM free,
+GPU idle (the pause followed `build-f299-5` failing twice with a transient `unrecognized_model`, exit 143 —
+the route is healthy now). `queue.ts resume` → worker `working`, draining in order (first jobs passed in
+~1s each). **Flagged, not acted on (Matt's call):** `build-f299-5` dropped out of the queue after 2 failed
+attempts and was NOT re-queued (F299.5 ring — decide if it should run again); `scan-land-border` is
+permanently chain-blocked (predecessor `scan-bow-pooled` never passed; worker rule: never passed → never
+runs) — stale, flagged for removal, not removed. docs-review back-pressure (52 > 50) released by one
+local-work-reviewer batch (≤10) dispatched this session — VERIFIED: 10 decided (4 accept / 6 reject,
+all docs-review rows), producer open 52 → 42, hold cleared (worker `held: []` at 23:00). The batch also
+found a producer defect: docs-review cites pages that never contain the term (row 4145c371 "RDF
+triples") — flagged as a suggestion on `urn:reckons:job/docs-review` (fix in scripts/offline/docs-review.ts:
+verify the term occurs on the cited page before proposing). The worker also auto-paused briefly on the
+GPU resource guard (92 °C ≥ 83; my own 27B session was the heat source) and resumed on its own — at 23:00
+it is `working` on build-f223-12 (p6, top priority). Decision recorded on `kb:work-tiering` in the
+review queue (agent local-deputy:qwen3.8-160k).
+
+**Unverified (I cannot see it):** the CI states of #698 and #696 — no GitHub credential in this session;
+Matt is watching #698's CI. **Not mine to do:** pushing, PRs, merges (deputy has no credential; dev is
+frozen anyway). Nothing further to run until #698 lands.
 
 ## 2026-11-24 (night) — START HERE: four deputy jobs in the local queue; overseers and batch d come next
 
