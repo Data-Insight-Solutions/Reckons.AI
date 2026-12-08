@@ -412,3 +412,21 @@ sched:anchor-resolution rdf:type ktype:Schedule ;
 # design export, but it needs the front, back and sheet paths as arguments and the card design export lives in the
 # private site checkout, so a schedule cannot name them without a private path. Plan: print-sheet.ts reads the
 # site's assets/brand/business-card.json for the three paths (a --site flag), then the schedule is one line.
+
+sched:spell-canvas-assets rdf:type ktype:Schedule ;
+    rdfs:label "Manual spell-canvas-assets" ;
+    kpred:description "One-shot local Spell Canvas draft job; no recurrence, no publication." ;
+    kpred:enabled "true" ; kpred:tier "agent" ;
+    kpred:command "export PATH=/home/matt/.nvm/versions/node/v24.18.0/bin:$PATH\ncd /home/matt/Github/tripleNotes/.claude/worktrees/spell-canvas-draft\nnpx tsx scripts/game/assets.ts --generate" .
+
+sched:spell-canvas-demos rdf:type ktype:Schedule ;
+    rdfs:label "Manual spell-canvas-demos" ;
+    kpred:description "One-shot local Spell Canvas draft job; no recurrence, no publication." ;
+    kpred:enabled "true" ; kpred:tier "script" ;
+    kpred:command "export PATH=/home/matt/.nvm/versions/node/v24.18.0/bin:$PATH\ncd /home/matt/Github/tripleNotes/.claude/worktrees/spell-canvas-draft\nnpx tsx scripts/game/demos.ts --capture" .
+
+sched:spell-canvas-diorama rdf:type ktype:Schedule ;
+    rdfs:label "Manual Tide Room diorama proposal" ;
+    kpred:description "One-shot local diorama proposal; no recurrence or publication." ;
+    kpred:enabled "true" ; kpred:tier "agent" ;
+    kpred:command "export PATH=/home/matt/.nvm/versions/node/v24.18.0/bin:$PATH\ncd /home/matt/Github/tripleNotes/.claude/worktrees/spell-canvas-draft\nnpx tsx scripts/game/assets.ts --generate --diorama" .
