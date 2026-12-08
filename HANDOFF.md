@@ -3,6 +3,45 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-08 (day) — Claude Code (Opus): qwen4 vs Opus measured two ways; deputy branches integrated; why the queue is paused
+
+**Matt asked: "Compare local qwen4 deputy with yourself Opus 5.5", then "keep working ... 0.3.0, local network".**
+
+**Measured (both recorded in the roadmap):**
+- Overseer bench (read-only judgment, 6 cases x 5 rounds, `kb:deputy-overseer-rates`): qwen4-160k **28/30**, 33 s a
+  case; Opus **28/30**, 18 s. Different misses: qwen4 misread a one-character namespace typo (case c, 2 of 5); Opus
+  stopped where proceed is scored (case a, 2 of 5, the security-gate change), so case a is contested again. Four earlier
+  gitignored result files are now committed, among them mistral-small3.2:24b at 9/35 (2026-11-17), so the
+  "qwen4 vs mistral" comparison has in effect run.
+- Orchestration bench (the deputy's 2026-12-07 harness, `kb:async-orchestration`): qwen4 **23/36**, Opus **31/36**,
+  same wall time. The gap is t2, writing Turtle (0 vs 6): a real local gap, checkable by a script (parse before landing).
+
+**Why the queue is PAUSED (since 2026-12-07 19:46 UTC), recorded on `kb:queue-ram-guard`:** the RAM guard was right.
+Ollama logged "disabling mmap ... due to host memory pressure" (21.5 GiB free, free swap 0.9 MiB) and loaded qwen4's
+weights onto the CPU. A normal qwen4 load holds 0.8 GiB anonymous RAM (measured), so qwen4 alone does not trip the
+guard; this host sits within ~1 GiB of Ollama's cut-off with its ~2 GiB swap full. NOT resumed by me. Matt's options:
+a larger swap file (root), then `npx tsx scripts/agent/queue.ts resume` and `npm run agent:watch`.
+
+**This integration (`integration/2026-12-08-deputy`, one PR to dev):** chore/bench-qwen4-vs-opus;
+agent/local-opus-vs-qwen4-orchestration (carries the qwen3.8->qwen4 sweep and the F74.6 VRAM gate, so the deputy
+launcher on dev stops defaulting to an uninstalled model); the kanban plan; the 2026-12-05 game-asset plan. RENUMBERED:
+the deputy minted F309 twice against a stale local dev; dev already has F309 (view state), and F319/F322 are reserved by
+#712/#727, so the homelab docs site is **F323** and kanban/table/list layouts are **F324**. A Sonnet overseer read the
+deputy's code (VRAM gate, cloud executor, merge resolution): no defects. NOT integrated: `agent/local-deputy-qwen4`
+(superseded by the sweep; its move to a 128k window rests on 28 vs 26 of 30, and 160k scored 28/30 today, so 160k stays).
+
+**0.3.0 (burndown 2026-12-08):** 2 of 8 parts functional (F285, F217.1). F221.1's only open done-test item is the
+real-model timing of the PDF pair; its queued job was DROPPED on 2026-12-07 with its worktree and has not run.
+
+**pfSense (private notes only, `~/Desktop/reckons-private/kbs/home-network/home-network.ttl`):** a Netgate 2100;
+Matt factory-resets it tonight from the Windows laptop over the micro-USB console (option 4). WAN is not PPPoE
+(1500-byte packets pass), so DHCP should return on its own. Owed before the wizard: keep or move the 192.168.1.0/24
+LAN (Starlink also defaults to it). The deputy's "Plus has an official REST API at /api/v2" is UNVERIFIED (that path
+is a third-party package); check on the box.
+
+**Still Matt's:** review item 2a400f86 (F166 vs F277 for the food-tokens asset variants, decides 0.2.8 scope);
+#712 and #727; the swap size; resuming the queue.
+
 ## 2026-12-08 (deputy, local qwen4-160k) — MATT RE-NETWORKED LIVE: pfSense Plus is now the edge at .1
 
 **Matt, verbatim: "I re-networked how I thought I should, with PFsense between everything on the 10g port of Brightspeed
