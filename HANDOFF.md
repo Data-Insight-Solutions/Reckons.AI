@@ -3,6 +3,29 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-08 (deputy, local qwen4-160k) — council review of deputy-build: the three findings fixed
+
+One new commit on `agent/f80-9-deputy-build` on top of 5dea415b (not amended). (1) Sweep safety: new
+predicate `kpred:job-sweep "false"` on job:deputy-build — the selection filter was extracted to
+`scripts/offline/lib/job-selection.ts` (pure, tested) and now excludes sweep-false jobs unless named
+with `--only`; `--list` still prints it and `kb_job_enqueue` still accepts it. NOTE: the predicate is
+parsed in `scripts/lib/jobs-graph-read.ts` (one line), not in run-all.ts — the council's finding said
+run-all parses job-enabled/job-blocking, but it only imports them; that file is outside the brief's
+touch list, flagged here rather than hidden. (2) Time limit: the deputy run is now spawned detached in
+its own process group with a `RECKONS_DEPUTY_BUILD_TIMEOUT_MIN` limit (default 120, parsed by the pure
+`parseTimeoutMin`); on timeout the whole group is SIGTERM'd, then SIGKILL'd after 5 s; a timed-out run
+counts as not passed, done-tests still run, nothing is pushed, the review note says "timed out after N
+min". (3) The brief file is written only after the worktree/branch refusal checks and `git worktree add`,
+so a refused duplicate request never overwrites the first request's brief.
+
+**Done-tests as run (2026-12-08):** deputy-build-plan.test.ts + new job-selection.test.ts 24/24 passed;
+mcp-server vitest 217/217 (20 files); graph-lint 0 errors, 15 warnings (same pre-existing set);
+`run-all --list | grep deputy-build` still lists it; strict tsc on the four touched scripts is clean
+apart from the pre-existing TS7016 "no declaration for n3" noise. **Still unverified:** deputy-build.ts
+has STILL never been executed end-to-end — the spawn/timeout/kill path is reasoned-through and unit-tested
+only at the pure edges (`parseTimeoutMin`), not by killing a real process group. That gap is unchanged
+from the entry below and belongs to whoever first runs the job.
+
 ## 2026-12-08 (deputy, local qwen4-160k) — F80.9 part 2 BUILT: the deputy-build job (proposal; runner never executed end-to-end)
 
 **What was done on `agent/f80-9-deputy-build`:** the `deputy-build` job the task brief defined — one safe

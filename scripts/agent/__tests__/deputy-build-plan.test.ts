@@ -4,7 +4,7 @@
  * These tests pin the parse rules, the allowlist, the argv arrays and the review note.
  */
 import { describe, expect, it } from 'vitest';
-import { deputyPrompt, doneTestArgv, parseDeputyBuildArgs, parseDoneTest, reviewNote } from '../lib/deputy-build-plan.js';
+import { deputyPrompt, doneTestArgv, parseDeputyBuildArgs, parseDoneTest, parseTimeoutMin, reviewNote, DEPUTY_BUILD_TIMEOUT_MIN_DEFAULT } from '../lib/deputy-build-plan.js';
 
 const BRIEF = 'Build the review-overhaul filter row: three files named in the brief, done-test is npm run check.';
 
@@ -100,6 +100,22 @@ describe('doneTestArgv', () => {
   });
 });
 
+describe('parseTimeoutMin (RECKONS_DEPUTY_BUILD_TIMEOUT_MIN)', () => {
+  it('uses the value when it is a positive number', () => {
+    expect(parseTimeoutMin('45')).toBe(45);
+    expect(parseTimeoutMin('1')).toBe(1);
+    expect(parseTimeoutMin('  90 ')).toBe(90);
+  });
+
+  it('falls back to the 120-minute default on missing, empty, non-numeric, zero or negative values', () => {
+    expect(parseTimeoutMin(undefined)).toBe(DEPUTY_BUILD_TIMEOUT_MIN_DEFAULT);
+    expect(DEPUTY_BUILD_TIMEOUT_MIN_DEFAULT).toBe(120);
+    for (const bad of ['', '   ', 'abc', '0', '-5', 'NaN', 'Infinity', '12min']) {
+      expect(parseTimeoutMin(bad), JSON.stringify(bad)).toBe(120);
+    }
+  });
+});
+
 describe('reviewNote', () => {
   const results = [
     { name: 'check', ok: true, tail: 'svelte-check: 0 errors' },
@@ -128,6 +144,17 @@ describe('reviewNote', () => {
     const note = reviewNote({ slug: 'thing', entity: 'urn:kbase:concept/other', branch: 'agent/thing', passed: true, results: [] });
     expect(note.subject).toBe('urn:kbase:concept/other');
     expect(note.object).toContain('none');
+  });
+
+  it('says "timed out after N min" when the deputy run was killed for exceeding its limit', () => {
+    const note = reviewNote({ slug: 'thing', branch: 'agent/thing', passed: false, results: [], timedOutMin: 120 });
+    expect(note.note).toContain('timed out after 120 min');
+    expect(note.object).toContain('timed out');
+    expect(note.priority).toBe('high');
+    // Without a timeout the wording is unchanged.
+    const plain = reviewNote({ slug: 'thing', branch: 'agent/thing', passed: true, results: [] });
+    expect(plain.note).not.toContain('timed out');
+    expect(plain.object).not.toContain('timed out');
   });
 });
 

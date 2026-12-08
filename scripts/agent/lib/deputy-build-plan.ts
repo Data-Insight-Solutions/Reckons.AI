@@ -38,6 +38,20 @@ const VITEST_PATH_RE = /^[A-Za-z0-9_./-]+\.test\.ts$/;
 const BRIEF_MIN = 20;
 const BRIEF_MAX = 20000;
 
+/** The default deputy time limit, in minutes (RECKONS_DEPUTY_BUILD_TIMEOUT_MIN). */
+export const DEPUTY_BUILD_TIMEOUT_MIN_DEFAULT = 120;
+
+/**
+ * Parse the RECKONS_DEPUTY_BUILD_TIMEOUT_MIN env value. A missing, empty, non-numeric, zero or
+ * negative value falls back to the default (120) — the limit exists so a hung deputy cannot hold the
+ * queue forever, so a bad value must not disable it.
+ */
+export function parseTimeoutMin(raw: string | undefined): number {
+  if (raw === undefined || raw.trim() === '') return DEPUTY_BUILD_TIMEOUT_MIN_DEFAULT;
+  const n = Number(raw.trim());
+  return Number.isFinite(n) && n > 0 ? n : DEPUTY_BUILD_TIMEOUT_MIN_DEFAULT;
+}
+
 /**
  * Parse one `--done=<id>` value. Throws on anything not on the allowlist.
  * Accepted: `check`, `graph-lint`, `vitest:<repo-relative path ending in .test.ts>`.
@@ -178,14 +192,17 @@ export function reviewNote(r: {
   branch: string;
   passed: boolean;
   results: { name: string; ok: boolean; tail: string }[];
+  /** Set when the deputy run was killed for exceeding RECKONS_DEPUTY_BUILD_TIMEOUT_MIN minutes. */
+  timedOutMin?: number;
 }): DeputyBuildReviewNote {
   const subject = r.entity !== undefined ? expandEntityIri(r.entity) : `urn:kbase:concept/deputy-build-${r.slug}`;
   const tally = r.results.map((x) => `${x.name}:${x.ok ? 'ok' : 'FAILED'}`).join(', ') || 'none';
+  const timeout = r.timedOutMin !== undefined ? ` The deputy timed out after ${r.timedOutMin} min.` : '';
   return {
     subject,
     predicate: 'urn:kbase:predicate/progress',
-    object: `deputy-build ${r.slug}: branch ${r.branch} ${r.passed ? 'passed' : 'failed'} its done-test (${tally})`,
-    note: `deputy-build ran ${r.results.length} done-test(s): ${tally}. Branch ${r.branch}; pushed only when passed.`,
+    object: `deputy-build ${r.slug}: branch ${r.branch} ${r.passed ? 'passed' : 'failed'} its done-test (${tally})${r.timedOutMin !== undefined ? ' — timed out' : ''}`,
+    note: `deputy-build ran ${r.results.length} done-test(s): ${tally}. Branch ${r.branch}; pushed only when passed.${timeout}`,
     type: 'status-update',
     agent: 'deputy-build',
     priority: r.passed ? 'normal' : 'high',

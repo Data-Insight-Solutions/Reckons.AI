@@ -17,7 +17,9 @@
 ##
 ## Per job: kpred:job-tier (script|agent), kpred:command (a bash string), kpred:job-enabled,
 ## kpred:job-blocking (run-all --ci fails on it), hnav:order (run order within a tier),
-## optional kpred:job-queues "false" (agent job the back-pressure hold must not skip).
+## optional kpred:job-queues "false" (agent job the back-pressure hold must not skip),
+## optional kpred:job-sweep "false" (never run by a sweep — it needs arguments a sweep
+## cannot supply, e.g. deputy-build; selected only when named with run-all --only).
 ## A job missing its label, tier or command makes every reader fail loudly.
 ## ---------------------------------------------------------------------------
 
@@ -232,6 +234,7 @@ job:deputy-build rdf:type          ktype:OfflineJob ;
     kpred:command       "npx tsx scripts/agent/deputy-build.ts" ;
     kpred:job-enabled   "true" ;
     kpred:job-blocking  "false" ;
+    kpred:job-sweep     "false" ;
     hnav:order          74 .
 
 job:describe-entities rdf:type          ktype:OfflineJob ;

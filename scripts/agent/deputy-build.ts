@@ -18,6 +18,12 @@
  * USAGE:
  *   npx tsx scripts/agent/deputy-build.ts --slug=<kebab> --brief=<text> [--entity=<kb id>] [--done=<id>]...
  *
+ * Env: RECKONS_DEPUTY_BUILD_TIMEOUT_MIN — minutes before the deputy run is killed (default 120; a
+ *   non-positive or non-numeric value falls back to the default). The deputy is spawned detached in
+ *   its OWN process group; on timeout the whole group is killed (SIGTERM, then SIGKILL after 5 s), so
+ *   local-claude.sh's children (claude, the model requests) die too. A timed-out run counts as not
+ *   passed: done-tests still run and are reported, nothing is pushed.
+ *
  * Exit: 0 when passed (deputy ran, every done-test passed, branch has commits beyond origin/dev and
  * was pushed), 1 when not, 2 on invalid arguments.
  *
@@ -27,11 +33,11 @@
  * checkout of dev/main refused) are the boundary, and they are enforced in that script's environment,
  * not here. The review note is queued for a human/council review regardless — nothing here merges.
  */
-import { execFileSync, spawnSync } from 'child_process';
+import { execFileSync, spawn, spawnSync } from 'child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { doneTestArgv, parseDeputyBuildArgs, reviewNote, deputyPrompt, type DeputyBuildArgs } from './lib/deputy-build-plan.js';
+import { doneTestArgv, parseDeputyBuildArgs, parseTimeoutMin, reviewNote, deputyPrompt, type DeputyBuildArgs } from './lib/deputy-build-plan.js';
 
 const fail = (msg: string, code: number): never => {
   console.error(`deputy-build: ${msg}`);
@@ -54,15 +60,7 @@ function git(argv: string[], cwd?: string): string {
   return execFileSync('git', argv, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
-// (b) the brief, private: $XDG_STATE_HOME/reckons/briefs/<slug>-<date>.md, mode 0600. Written
-// FIRST: the brief is the record of what was asked, and it must survive even if the build fails.
-const stateHome = process.env.XDG_STATE_HOME || path.join(os.homedir(), '.local', 'state');
-const briefDir = path.join(stateHome, 'reckons', 'briefs');
-mkdirSync(briefDir, { recursive: true, mode: 0o700 });
-const briefFile = path.join(briefDir, `${slug}-${new Date().toISOString().slice(0, 10)}.md`);
-writeFileSync(briefFile, brief, { mode: 0o600 });
-
-// Where is the MAIN checkout? The first worktree git lists is the main one, wherever we run from.
+// (b) Where is the MAIN checkout? The first worktree git lists is the main one, wherever we run from.
 const mainRoot = git(['worktree', 'list', '--porcelain'])
   .split('\n')
   .filter((l) => l.startsWith('worktree '))[0]
@@ -91,6 +89,16 @@ try {
   fail(`git worktree add failed: ${e instanceof Error ? e.message : String(e)}`, 1);
 }
 
+// (c.5) the brief, private: $XDG_STATE_HOME/reckons/briefs/<slug>-<date>.md, mode 0600. Written
+// AFTER the worktree/branch refusal checks and the worktree itself: a refused request (a second one
+// with the same slug the same day) must never overwrite the first request's brief file. It is still
+// written BEFORE the deputy runs, so the record of what was asked survives even if the build fails.
+const stateHome = process.env.XDG_STATE_HOME || path.join(os.homedir(), '.local', 'state');
+const briefDir = path.join(stateHome, 'reckons', 'briefs');
+mkdirSync(briefDir, { recursive: true, mode: 0o700 });
+const briefFile = path.join(briefDir, `${slug}-${new Date().toISOString().slice(0, 10)}.md`);
+writeFileSync(briefFile, brief, { mode: 0o600 });
+
 // (d) node_modules: share the main checkout's ONLY when the lockfile is byte-identical (memory:
 // worktree-node-modules, Matt 2026-10-28). Otherwise a real install is needed — the runner does NOT
 // run npm ci itself; that is a deliberate, visible act.
@@ -110,17 +118,59 @@ if (existsSync(path.join(mainRoot, 'mcp-server', 'node_modules'))) {
   symlinkSync(path.join(mainRoot, 'mcp-server', 'node_modules'), path.join(newWorktree, 'mcp-server', 'node_modules'), 'dir');
 }
 
-// (e) run the deputy. cwd = the new worktree; the RELATIVE script path resolves to the worktree's
-// own copy of local-claude.sh, so its ROOT (and the deputy's scope) IS the worktree. Argv array, no
-// shell. RECKONS_DEPUTY_BUILD_RUNNER replaces the runner executable for tests; the prompt is its
-// last argument either way.
+// (e) run the deputy, TIME-LIMITED. cwd = the new worktree; the RELATIVE script path resolves to the
+// worktree's own copy of local-claude.sh, so its ROOT (and the deputy's scope) IS the worktree. Argv
+// array, no shell. RECKONS_DEPUTY_BUILD_RUNNER replaces the runner executable for tests; the prompt is
+// its last argument either way.
+//
+// The deputy is spawned DETACHED, in its own process group (detached: true makes the child its group
+// leader, pgid = child pid), so a hung run can be killed as a GROUP: process.kill(-pid) reaches
+// local-claude.sh AND its children (claude, the model requests). RECKONS_DEPUTY_BUILD_TIMEOUT_MIN
+// minutes (default 120) before the group is SIGTERMed, then SIGKILLed 5 s later. A timed-out run
+// counts as NOT passed: the done-tests below still run and are reported, nothing is pushed.
 const prompt = deputyPrompt({ worktree: newWorktree, branch, brief, ...(entity !== undefined ? { entity } : {}) });
 const runnerOverride = process.env.RECKONS_DEPUTY_BUILD_RUNNER;
-const deputy = runnerOverride
-  ? spawnSync(runnerOverride, ['-p', prompt], { cwd: newWorktree, stdio: 'inherit' })
-  : spawnSync('bash', ['scripts/agent/local-claude.sh', '-p', prompt], { cwd: newWorktree, stdio: 'inherit' });
-const deputyOk = deputy.status === 0;
-if (deputy.error) fail(`the deputy runner failed to start: ${deputy.error.message}`, 1);
+const timeoutMin = parseTimeoutMin(process.env.RECKONS_DEPUTY_BUILD_TIMEOUT_MIN);
+const deputy = await new Promise<{ status: number | null; timedOut: boolean; error?: string }>((resolve) => {
+  let child;
+  try {
+    child = spawn(runnerOverride ?? 'bash', runnerOverride ? ['-p', prompt] : ['scripts/agent/local-claude.sh', '-p', prompt], {
+      cwd: newWorktree,
+      stdio: 'inherit',
+      detached: true, // own process group: -pid kills the deputy and its children
+    });
+  } catch (e) {
+    resolve({ status: null, timedOut: false, error: e instanceof Error ? e.message : String(e) });
+    return;
+  }
+  let timedOut = false;
+  let settled = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    try { process.kill(-child.pid!, 'SIGTERM'); } catch { /* group already gone */ }
+    const killTimer = setTimeout(() => {
+      try { process.kill(-child.pid!, 'SIGKILL'); } catch { /* group already gone */ }
+    }, 5000);
+    killTimer.unref();
+  }, timeoutMin * 60_000);
+  timer.unref();
+  child.on('error', (err) => {
+    clearTimeout(timer);
+    if (settled) return;
+    settled = true;
+    resolve({ status: null, timedOut: false, error: err.message });
+  });
+  child.on('exit', (code) => {
+    clearTimeout(timer);
+    if (settled) return;
+    settled = true;
+    // A killed group counts as a timeout even if the group leader exited 0 first.
+    resolve({ status: timedOut ? null : code, timedOut });
+  });
+});
+const deputyOk = !deputy.error && !deputy.timedOut && deputy.status === 0;
+if (deputy.error) fail(`the deputy runner failed to start: ${deputy.error}`, 1);
+if (deputy.timedOut) console.error(`deputy-build: the deputy timed out after ${timeoutMin} min — its process group was killed; it counts as not passed`);
 
 // (f) done-tests, each as an argv array from doneTestArgv, in the new worktree, no shell.
 const results: { name: string; ok: boolean; tail: string }[] = [];
@@ -150,14 +200,21 @@ if (passed) {
 }
 
 // (h) the review note for the council: one JSON line in the MAIN checkout's pending queue.
-const note = reviewNote({ slug, ...(entity !== undefined ? { entity } : {}), branch, passed, results });
+const note = reviewNote({
+  slug,
+  ...(entity !== undefined ? { entity } : {}),
+  branch,
+  passed,
+  results,
+  ...(deputy.timedOut ? { timedOutMin: timeoutMin } : {}),
+});
 const pendingFile = path.join(mainRoot, 'reckons-workspace', 'knowledge.pending.jsonl');
 mkdirSync(path.dirname(pendingFile), { recursive: true });
 appendFileSync(pendingFile, JSON.stringify(note) + '\n');
 
 // (i) one summary line.
 console.log(
-  `deputy-build: ${slug} — branch ${branch}: deputy ${deputyOk ? 'exited 0' : `exited ${deputy.status ?? 'n/a'}`}, ` +
+  `deputy-build: ${slug} — branch ${branch}: deputy ${deputy.timedOut ? `timed out after ${timeoutMin} min` : deputyOk ? 'exited 0' : `exited ${deputy.status ?? 'n/a'}`}, ` +
     `done-tests ${results.filter((r) => r.ok).length}/${results.length} passed, ${commitsAhead} commit(s) beyond origin/dev, ` +
     `${pushed ? 'pushed' : 'NOT pushed'}, note queued → ${pendingFile}. ${passed ? 'PASSED' : 'FAILED'}`,
 );
