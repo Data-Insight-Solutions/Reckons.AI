@@ -3,6 +3,41 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-08 (deputy, local qwen4-160k) — MATT RE-NETWORKED LIVE: pfSense Plus is now the edge at .1
+
+**Matt, verbatim: "I re-networked how I thought I should, with PFsense between everything on the 10g port of Brightspeed
+demarc, to wan of PFsense" / "We need to login, reset, and setup the pfsense next."** Migration-order step (2) is EXECUTED,
+by Matt's own hands, ahead of schedule. Deputy read-only wire recon from 12chi-core (all recorded in the private
+home-network.ttl, now 74 triples, N3-validated): **.1 is now pfSense PLUS** (login page titles itself; GUI
+https://192.168.1.1; PTR roehomestead-pfSense.roehomestead.com) — this ANSWERS open question 7a (Plus → official
+token-authenticated REST API /api/v2 exists; the read-plane collector design gets easier; write plane stays proposal-first
+per Matt's recorded decision). Desktop DNS now points at .1 (domain home.local). Internet VERIFIED flowing through the new
+path (200 via one.one.one.one ~2s). WAN-side address is routable-shaped, NOT in 100.64.0.0/10 — exact IP deliberately not
+recorded (privacy practice); Matt can read it in Status > Interfaces. **Both Reolink cameras are alive on NEW leases
+(pfSense DHCP), addresses drifted (.195→.51 and .162→.52)** — MAC-keyed identity tracking worked; IP-keyed
+references went stale within one re-network (live proof for the DHCP-reservation step). The MACs themselves live only in
+the private home-network.ttl, never in this file (F172.1: device identifiers stay out of git-tracked material — the
+first draft of this entry leaked them and was amended before push). The Calix that held .1 yesterday is
+gone from the wire (ONT/bridge role unobserved). TV/MacBook/phones did not answer ping (asleep or new leases — unresolved).
+
+**F309 MINTED (this branch, planned):** kb:homelab-docs-site — Matt's "sveltia editable generated local homelab
+documentation site" proposal. Most of the machine EXISTS and was proven end-to-end tonight (F76 generator + page contract
+in src/lib/rdf/page.ts + F27 Sveltia principle + tailscale serve delivery). F309's real work: a deterministic page-marking
+script, the PRIVATE publish class defined as a thing (output outside git, tailnet-only binding, device identifiers never
+in tracked files), a reboot-surviving delivery unit, and the private Sveltia round-trip. Honest-note in the entity flags
+the numbering question for Opus: memory says "F319" for first-web-customer but F319 appears nowhere in static/ or content/
+(graph max was F308) — renumber at integration if F319 is a real reservation elsewhere (precedent: F304/F305→F307/F308).
+**Camera-twin + HomeAssistant-add-on statement queued via kb_add_note** (type status-update, high priority, roadmap KB):
+Matt wants the digital-twin mockup soon as a standard feature; the note surfaces the tension with the recorded 2026-09-01
+HomeAssistant DECOUPLING rather than reconciling it silently — Matt's decision. The docs-site proposal is queued too
+(suggestion, kb:graph-publishing). Both await Opus triage.
+
+**Unverified / open tonight:** pfSense login/reset/setup is Matt's next action (factory-default admin/pfsense is public
+vendor knowledge; if the box holds an old config with an unknown password, the recovery path is console-shell → remove
+/cf/conf/config.xml → reboot → wizard — deputy has NOT run pfSense, verify against the console menu). Where the Calix
+survives, whether the WAN side is carrier-NAT above the routable-looking IP, and the TV/MacBook addresses are all unobserved.
+The docs-site first slice (generate from private home-network.ttl, serve tailnet-only) was NOT run yet — next turn.
+
 ## 2026-12-07 (deputy, local qwen4-160k) — later same day: home-network proposal space + MATT'S pfSense DECISION
 
 **Matt's decision, recorded verbatim: "I want pfsense management done by Reckons.AI, tied into the security and network
