@@ -494,6 +494,11 @@ kb:personal-assistant rdf:type ktype:Feature ;
 
 kb:personal-assistant kpred:has-part kb:time-series-planning .
 
+kb:personal-assistant kpred:decided "MATT, 2026-12-08 (chat): 'Personal assistant should include network manager, general IT administrator, and things like this network rework for desired outcomes, more secure! is a state of mind and willingness to avoid convenience.'" .
+
+kb:host-observability kpred:decided "MATT, 2026-12-08 (chat), paraphrased so that his own network stays private (verbatim in the private workspace): run regular security audits of every device on his private network and on his overlay network, the private network above all; and the assistant keeps the home firewall updated, as it does other devices." ;
+    kpred:proposed "OPUS, 2026-12-08, the shape of both (NOT built, a proposal for Matt): (1) A REGULAR AUDIT, run as a scheduled local job, whose inventory and results live ONLY in the private workspace (mode 0600) and never in a git-tracked file: the device list from the firewall's DHCP leases and the overlay network's device list; the open ports of each device (a TCP connect scan of the person's own devices, nothing else); software behind on updates where a device reports a version; and this host's disk health. Facts, not metrics: it reports a CHANGE (a device never seen before, a newly open port, an update now available, a health flag) and stays silent otherwise, through the F115 categorizer like every other pending fact. The generic script and its synthetic tests may be public; the first draft goes to the local deputy (kb:ask-anywhere-build-here). (2) FIREWALL UPDATES, managed and never silent: check on a schedule, take a config backup before anything, and propose; whether a patch release may install automatically inside a maintenance window while a major release always asks first is Matt's decision. Write access on the firewall stays a deliberate grant, scoped to the commands it needs, with the console cable as the way back in." .
+
 kb:time-series-planning rdf:type ktype:Feature ;
     rdfs:label "Time-series forecasting for timelines and scheduling" ;
     kpred:feature-id "F258" ;
