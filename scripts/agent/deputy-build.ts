@@ -39,7 +39,7 @@ import { execFileSync, spawn, spawnSync } from 'child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { descendantPids, doneTestArgv, parseDeputyBuildArgs, parseTimeoutMin, reviewNote, deputyPrompt, type DeputyBuildArgs } from './lib/deputy-build-plan.js';
+import { PS_TREE_ARGV, descendantPids, doneTestArgv, parseDeputyBuildArgs, parseTimeoutMin, reviewNote, deputyPrompt, type DeputyBuildArgs } from './lib/deputy-build-plan.js';
 
 const fail = (msg: string, code: number): never => {
   console.error(`deputy-build: ${msg}`);
@@ -147,8 +147,10 @@ const timeoutMin = parseTimeoutMin(process.env.RECKONS_DEPUTY_BUILD_TIMEOUT_MIN)
 function killDeputyTree(rootPid: number, signal: NodeJS.Signals): void {
   let psOut = '';
   try {
-    const r = spawnSync('ps', ['-eo', 'pid=', 'ppid='], { encoding: 'utf8' });
-    psOut = r.stdout ?? '';
+    const r = spawnSync('ps', [...PS_TREE_ARGV], { encoding: 'utf8' });
+    psOut = r.status === 0 ? r.stdout ?? '' : '';
+    // Never silent: an unreadable table means only the root is signalled and its children may live on.
+    if (r.status !== 0) console.error(`deputy-build: ps ${PS_TREE_ARGV.join(' ')} exited ${r.status}; signalling the deputy's top process only`);
   } catch { /* ps unavailable: fall back to signalling the pid alone */ }
   let tree: number[] = [];
   try {

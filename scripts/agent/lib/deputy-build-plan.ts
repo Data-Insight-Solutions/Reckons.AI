@@ -147,6 +147,15 @@ export function doneTestArgv(t: DoneTest): string[] {
  * (it stays in the job's process group so the queue worker's group kill reaches it — council round 2,
  * 2026-12-08). Pure so it is tested: the host spawns `ps` with an argv array and feeds the output here.
  */
+/**
+ * The exact `ps` argv the runner uses to read the process table: ONE `-o` value, `pid=,ppid=`.
+ * Split into two arguments (`pid=` `ppid=`) procps rejects it ("process ID list syntax error"),
+ * the table comes back empty, and the timeout kills only the deputy's top process while its
+ * children live on. That happened on 2026-12-08 and only an end-to-end run caught it, so a test
+ * runs this argv against the real `ps`.
+ */
+export const PS_TREE_ARGV: readonly string[] = ['-eo', 'pid=,ppid='];
+
 export function descendantPids(rootPid: number, psOutput: string): number[] {
   const childrenOf = new Map<number, number[]>();
   for (const line of psOutput.split('\n')) {

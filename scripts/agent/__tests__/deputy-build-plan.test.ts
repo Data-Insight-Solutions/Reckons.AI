@@ -3,8 +3,9 @@
  * text and the done-tests as an allowlist, so nothing a cloud model writes can reach a shell.
  * These tests pin the parse rules, the allowlist, the argv arrays and the review note.
  */
+import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { deputyPrompt, descendantPids, doneTestArgv, parseDeputyBuildArgs, parseDoneTest, parseTimeoutMin, reviewNote, DEPUTY_BUILD_TIMEOUT_MIN_DEFAULT } from '../lib/deputy-build-plan.js';
+import { PS_TREE_ARGV, deputyPrompt, descendantPids, doneTestArgv, parseDeputyBuildArgs, parseDoneTest, parseTimeoutMin, reviewNote, DEPUTY_BUILD_TIMEOUT_MIN_DEFAULT } from '../lib/deputy-build-plan.js';
 
 const BRIEF = 'Build the review-overhaul filter row: three files named in the brief, done-test is npm run check.';
 
@@ -159,6 +160,14 @@ describe('reviewNote', () => {
 });
 
 describe('descendantPids (the timeout must reach the deputy tree)', () => {
+  // The pure tests above feed descendantPids text; this one runs the argv the runner really uses,
+  // because on 2026-12-08 a split argv made `ps` fail and every one of those tests still passed.
+  it.skipIf(process.platform === 'win32')('the runner\'s ps argv works on this machine and finds this process under its parent', () => {
+    const r = spawnSync('ps', [...PS_TREE_ARGV], { encoding: 'utf8' });
+    expect(r.status).toBe(0);
+    expect(descendantPids(process.ppid, r.stdout)).toContain(process.pid);
+  });
+
   it('returns every descendant of a three-level tree, not the root itself', () => {
     // 100 (deputy-build.ts) → 200 (bash local-claude.sh) → 300 (claude) → 400 (model request)
     const table = [
