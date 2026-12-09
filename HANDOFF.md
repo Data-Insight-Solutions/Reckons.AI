@@ -3,6 +3,31 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-09 (night) — Claude Code (Opus, council) with the local deputy: overnight integration
+
+**Matt, going to bed 2026-12-08: "manage local job queue and use local deputy to keep working as long as you can."**
+Every draft below was written by qwen4 (the deputy) and reviewed by Opus before it reached this branch.
+
+**In this integration (`integration/2026-12-09-overnight`):**
+- **F260 Phase 4 planned** (`kb:sim-multiphysics`, speculative) on Matt's direction that Reckons.AI likely becomes a free,
+  open-source alternative to paid Blender multi-physics frameworks for model-run research. The deputy's research is
+  on the entity as `kpred:proposed`: ten engines with licences READ from GitHub (not recalled), how each would plug
+  into sim-core, and a first slice (Genesis, Apache-2.0, "sphere in a tank"). It could not reach the paid product's
+  page and says so rather than inventing its features.
+- **F172 device audit** (`npm run security:devices`), on Matt's direction for regular security audits of every device
+  on his private and overlay networks: opt-in, script tier, private addresses only, changes only (new, unknown,
+  gone, port opened or closed), the gateway included, a private known-devices list, a daily schedule. Inventory and
+  results live ONLY in the private state folder (mode 600). Three deputy commits, each reviewed; review findings sent
+  back to the deputy rather than fixed by Opus: the codebase links (fixed by Opus, a graph edit) and a dead default
+  route listed first could replace the router (fixed by the deputy and covered by tests).
+- **A flaky test fixed:** a timing receipt's file name came from the clock at writing, so two writes of one receipt
+  could differ (1 failure in 5 runs; it failed CI on #734). It now comes from the receipt's own start time (0 in 20).
+
+**Also tonight (already on dev):** #732 and #734 moved device-specific details out of public files. Rule for every
+session: scan each diff, deputy handoff entries included, before anything is pushed.
+
+**Matt's follow-ups from tonight are recorded in the private workspace only.**
+
 ## 2026-12-08 — local deputy (qwen4-160k): F260 multi-physics research proposal, branch agent/f260-multiphysics-research
 
 **Matt decided (2026-12-08, chat, recorded on kb:sim-multiphysics):** "I want Reckons.AI to likely be a free
