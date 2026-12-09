@@ -58,8 +58,11 @@ Every draft below was written by qwen4 (the deputy) and reviewed by Opus before 
   control without a `data-view-param`. It found a real bug: `layout=map` was written but dropped on load. The council
   made the scanner skip script blocks (test fails without it) and raised the `source` term ratchet by ten for URL
   values that shared links depend on (reason in `reckons-terminology.ttl`). Seven URL-view browser specs passed 15/15
-  on the deputy branch. NOT functional yet: no browser test shows that a URL copied from every view reopens it. That
-  test is the next F309.1 job; F309.2 (set selection) depends on F309.1.
+  on the deputy branch, and the deputy then wrote `tests/e2e/view-url-roundtrip.test.ts` (12 tests, green twice):
+  every controlled parameter reopens from a copied address in a new page, `layout=map` survives, and a `lit=` link
+  spotlights what it names. Still in-progress for ONE reason, which is Matt's call (`kpred:open-question` on
+  `kb:view-state-params`): the 2D/3D switch and the preview mode are personal settings with no parameter. My
+  recommendation is to keep them out of the address; if Matt agrees, F309.1 is functional as built.
 - **Queue note:** the worker pauses itself while qwen4 stays loaded after a job (GPU 0 memory above 90%), which holds
   non-model jobs too. Unloading the model (`keep_alive: 0`) released it. Playwright projects are lowercase slugs
   (`--project=desktop-chrome`); a job given `"Desktop Chrome"` fails at once.
