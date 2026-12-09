@@ -2560,7 +2560,7 @@
             {#each availableLayouts as l (l.value)}
               {@const why = l.blocked?.() ?? null}
               <button class="chip small" class:active={layout === l.value} title={why ?? l.title}
-                disabled={!!why} data-testid={`layout-${l.value}`}
+                disabled={!!why} data-testid={`layout-${l.value}`} data-view-param="layout"
                 onclick={() => { layout = l.value; showLayoutMenu = false; }}>
                 <span class="lbl mono">{l.label}{#if why}<span class="muted"> · {why}</span>{/if}</span>
               </button>
@@ -2571,7 +2571,7 @@
 
       {#if interactiveAvailable}
         <!-- F285.1: one on/off switch (Matt, 2026-11-07: "a single toggle off/on for now"). -->
-        <button class="chip" class:active={interactiveOn} aria-pressed={interactiveOn} data-testid="interactive-toggle"
+        <button class="chip" class:active={interactiveOn} aria-pressed={interactiveOn} data-testid="interactive-toggle" data-view-param="interactive"
           title={interactiveOn ? 'Back to the full view: connections and every entity' : 'Interactive: hide the connections and show only what has a preview, as previews'}
           onclick={() => (interactive = !interactive)}>
           <span class="lbl mono">interactive</span>
@@ -2595,7 +2595,7 @@
         <Popover.Portal>
           <Popover.Content class="filter-popover" sideOffset={6}>
             {#each DETAIL_LEVELS as level (level.id)}
-              <button class="chip small" class:active={detailLevel === level.id} title={level.title}
+              <button class="chip small" class:active={detailLevel === level.id} title={level.title} data-view-param="detail"
                 onclick={() => { detailLevel = level.id; showDetailMenu = false; }}>
                 <span class="lbl mono">{level.label}</span>
               </button>
@@ -2636,11 +2636,11 @@
       {:else}
         <div class="compare-pickers">
           <label class="compare-pick mono"><span class="compare-swatch" style="background: {resolveCompareColors(settings().compareColors).a}"></span>
-            <select class="detail-select" aria-label="First source" data-testid="compare-source-a" value={compareA ?? ''} onchange={(e) => (compareA = e.currentTarget.value)}>
+            <select class="detail-select" aria-label="First source" data-testid="compare-source-a" data-view-param="a" value={compareA ?? ''} onchange={(e) => (compareA = e.currentTarget.value)}>
               {#each compareSources as src (src.id)}<option value={src.id} disabled={src.id === compareB}>{src.title}</option>{/each}
             </select></label>
           <label class="compare-pick mono"><span class="compare-swatch" style="background: {resolveCompareColors(settings().compareColors).b}"></span>
-            <select class="detail-select" aria-label="Second source" data-testid="compare-source-b" value={compareB ?? ''} onchange={(e) => (compareB = e.currentTarget.value)}>
+            <select class="detail-select" aria-label="Second source" data-testid="compare-source-b" data-view-param="b" value={compareB ?? ''} onchange={(e) => (compareB = e.currentTarget.value)}>
               {#each compareSources as src (src.id)}<option value={src.id} disabled={src.id === compareA}>{src.title}</option>{/each}
             </select></label>
         </div>
@@ -2778,8 +2778,8 @@
 <!-- Graph chrome: hidden whenever the landing is up (see showingLanding). -->
 {#if !showingLanding && (statements().length > 0 || sources().length > 0)}
   <div class="perspective-switch" class:banner-offset={officialKbActive()} role="group" aria-label="Graph perspective">
-    <button aria-pressed={perspective === 'statements'} onclick={() => switchPerspective('statements')}>Statements</button>
-    <button aria-pressed={perspective === 'sources'} onclick={() => switchPerspective('sources')}>Sources</button>
+    <button aria-pressed={perspective === 'statements'} data-view-param="perspective" onclick={() => switchPerspective('statements')}>Statements</button>
+    <button aria-pressed={perspective === 'sources'} data-view-param="perspective" onclick={() => switchPerspective('sources')}>Sources</button>
   </div>
 {/if}
 
@@ -2851,7 +2851,7 @@
   <!-- Saved views only: with none saved, a picker with one choice explained nothing (Matt, 2026-10-27). -->
   {#if (settings().researchViews ?? []).length > 0}
     <div class="focused-view-controls">
-      <label>Saved view<select aria-label="Saved view" value={activeSpaceView?.id ?? ''} onchange={e => { const params = new URLSearchParams($page.url.searchParams); if (e.currentTarget.value) params.set('view', e.currentTarget.value); else params.delete('view'); replaceState(`?${params}`, $page.state); }}>
+      <label>Saved view<select aria-label="Saved view" data-view-param="view" value={activeSpaceView?.id ?? ''} onchange={e => { const params = new URLSearchParams($page.url.searchParams); if (e.currentTarget.value) params.set('view', e.currentTarget.value); else params.delete('view'); replaceState(`?${params}`, $page.state); }}>
         <option value="">Whole space</option>{#each settings().researchViews ?? [] as view}<option value={view.id}>{view.name}</option>{/each}
       </select></label>
       {#if activeSpaceView}
@@ -2867,44 +2867,44 @@
   <div class="overlay-group">
     <span class="group-label mono">filters</span>
     <div class="chip-row">
-      <button class="chip" class:active={activeFilters.has('hubs')} onclick={() => toggleFilter('hubs')} title="Show only highly-connected hub nodes">
+      <button class="chip" class:active={activeFilters.has('hubs')} onclick={() => toggleFilter('hubs')} data-view-param="f" title="Show only highly-connected hub nodes">
         <span class="num">{hubs.length}</span>
         <span class="lbl mono">hubs</span>
       </button>
-      <button class="chip" class:active={activeFilters.has('islands')} onclick={() => toggleFilter('islands')} title="Show only isolated nodes with no connections">
+      <button class="chip" class:active={activeFilters.has('islands')} onclick={() => toggleFilter('islands')} data-view-param="f" title="Show only isolated nodes with no connections">
         <span class="num">{islandNodes.length}</span>
         <span class="lbl mono">islands</span>
       </button>
       {#if dichotomyKeys.length > 0}
-        <button class="chip" class:active={activeFilters.has('dichotomy')} onclick={() => toggleFilter('dichotomy')}
+        <button class="chip" class:active={activeFilters.has('dichotomy')} onclick={() => toggleFilter('dichotomy')} data-view-param="f"
           title="Entities that say drastically different things about themselves — conflicts to fix, or natural dichotomies to preserve. The best place to look before a merge.">
           <span class="num" class:has-conflict={conflictCount > 0}>{dichotomyKeys.length}</span>
           <span class="lbl mono">dichotomy{conflictCount > 0 ? ` (${conflictCount}⚠)` : ''}</span>
         </button>
       {/if}
       {#if leapKeys.length > 0}
-        <button class="chip" class:active={activeFilters.has('leaps')} onclick={() => toggleFilter('leaps')} title="Cross-graph leap nodes — jump to another graph">
+        <button class="chip" class:active={activeFilters.has('leaps')} onclick={() => toggleFilter('leaps')} data-view-param="f" title="Cross-graph leap nodes — jump to another graph">
           <span class="num">{leapKeys.length}</span>
           <span class="lbl mono">jumps</span>
         </button>
       {/if}
-      <button class="chip" class:active={activeFilters.has('confirmed')} onclick={() => toggleFilter('confirmed')} title="Show confirmed facts">
+      <button class="chip" class:active={activeFilters.has('confirmed')} onclick={() => toggleFilter('confirmed')} data-view-param="f" title="Show confirmed facts">
         <span class="num">{visibleConfirmedCount}</span>
         <span class="lbl mono">confirmed</span>
       </button>
-      <button class="chip" class:active={activeFilters.has('pending')} onclick={() => toggleFilter('pending')} title="Show pending facts awaiting your review">
+      <button class="chip" class:active={activeFilters.has('pending')} onclick={() => toggleFilter('pending')} data-view-param="f" title="Show pending facts awaiting your review">
         <span class="num">{visiblePendingCount}</span>
         <span class="lbl mono">pending</span>
       </button>
       <!-- F223.11: proposals and questions, beside confirmed and pending. Shown only when the space holds one. -->
       {#if visibleProposedCount > 0 || activeFilters.has('proposed')}
-        <button class="chip" class:active={activeFilters.has('proposed')} onclick={() => toggleFilter('proposed')} title="Show only facts that belong to a proposal's options">
+        <button class="chip" class:active={activeFilters.has('proposed')} onclick={() => toggleFilter('proposed')} data-view-param="f" title="Show only facts that belong to a proposal's options">
           <span class="num">{visibleProposedCount}</span>
           <span class="lbl mono">proposed</span>
         </button>
       {/if}
       {#if visibleQuestionCount > 0 || activeFilters.has('questions')}
-        <button class="chip" class:active={activeFilters.has('questions')} onclick={() => toggleFilter('questions')} title="Show only open questions: facts whose answer is not known yet">
+        <button class="chip" class:active={activeFilters.has('questions')} onclick={() => toggleFilter('questions')} data-view-param="f" title="Show only open questions: facts whose answer is not known yet">
           <span class="num">{visibleQuestionCount}</span>
           <span class="lbl mono">questions</span>
         </button>
@@ -2933,7 +2933,7 @@
         <Popover.Portal>
           <Popover.Content class="filter-popover" sideOffset={6}>
             {#each sources().filter(s => s.kind !== 'analysis') as src (src.id)}
-              <button class="chip small" class:active={selectedSources.has(src.id)} onclick={() => toggleSource(src.id)}>
+              <button class="chip small" class:active={selectedSources.has(src.id)} data-view-param="src" onclick={() => toggleSource(src.id)}>
                 {src.title.length > 24 ? src.title.slice(0, 24) + '…' : src.title}
               </button>
             {/each}
@@ -2941,7 +2941,7 @@
               <button
                 class="chip small"
                 class:active={activeFilters.has('no-source')}
-                onclick={() => toggleFilter('no-source')}
+                onclick={() => toggleFilter('no-source')} data-view-param="f"
               >
                 <span class="lbl mono">manual</span>
                 <span class="num">{manualStatements.length}</span>
@@ -2976,7 +2976,7 @@
                 <button
                   class="chip small type-chip"
                   class:active={selectedTypes.has(t.iri)}
-                  onclick={() => toggleType(t.iri)}
+                  onclick={() => toggleType(t.iri)} data-view-param="types"
                   style="--type-color: {t.color}"
                 >
                   <span class="type-dot" style="background: {t.color}"></span>
@@ -2988,7 +2988,7 @@
                 <button
                   class="chip small"
                   class:active={activeFilters.has('no-type')}
-                  onclick={() => toggleFilter('no-type')}
+                  onclick={() => toggleFilter('no-type')} data-view-param="f"
                 >
                   <span class="lbl mono">no type</span>
                   <span class="num">{untypedSubjectIris.size}</span>
