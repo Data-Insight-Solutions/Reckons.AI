@@ -857,7 +857,7 @@ script sweep 40/41 (naming-ratchet, pre-existing). Full e2e not run locally; CI 
 
 ## 2026-09-29 — Opus 5.5 session: Spaces map, 0.2.5 plan, graph organization (Claude Code)
 
-**Working folder:** `/home/matt/Github/tripleNotes` stays on `dev` — Matt's `npm run dev` on :5173
+**Working folder:** `~/Github/tripleNotes` stays on `dev` — Matt's `npm run dev` on :5173
 serves it. **Do all branch work in a git worktree** (`git worktree add <scratch> -b <branch> origin/dev`);
 switching branches in the main folder changed what Matt's running app showed without telling him.
 
