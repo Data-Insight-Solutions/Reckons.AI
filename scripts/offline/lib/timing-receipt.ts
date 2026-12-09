@@ -113,7 +113,11 @@ export function receiptFilename(when: Date = new Date()): string {
 export function writeReceipt(receipt: Receipt, dir?: string): string {
   const d = dir ?? defaultDir();
   mkdirSync(d, { recursive: true });
-  const file = path.join(d, receiptFilename());
+  // Name the file from the receipt's OWN start time, not the clock at writing,
+  // so one receipt always maps to one file name (re-writing twice gives one file).
+  const startedAt = new Date(receipt.startedAt);
+  const when = Number.isNaN(startedAt.getTime()) ? new Date() : startedAt;
+  const file = path.join(d, receiptFilename(when));
   writeFileSync(file, JSON.stringify(receipt, null, 2) + '\n');
   chmodSync(file, 0o600); // enforce the mode even if the file pre-existed
   return file;
