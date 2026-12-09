@@ -1,0 +1,128 @@
+{
+  "name": "Reckons — Drive pull (list a folder, download a file)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Drive pull\n\n`scripts/drive-pull.ts` POSTs here to bring a Google Drive folder to the machine that runs Reckons.AI, without a Drive client on that machine.\n\n- `{ \"folderId\": \"…\" }` → the folder's files as JSON (id, name, mimeType)\n- `{ \"fileId\": \"…\" }` → that one file's bytes\n\nThe Google sign-in lives here, in n8n's Google Drive credential. Header auth is the same Reckons capture header the other Reckons webhooks use. Nothing is written to Drive.",
+        "height": 300,
+        "width": 420
+      },
+      "id": "6a0b6f6e-0d1c-4d8e-9d55-1f4a8c2b7e01",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-520, -220]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reckons-drive-pull",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "6a0b6f6e-0d1c-4d8e-9d55-1f4a8c2b7e02",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-60, 0],
+      "webhookId": "5f3c2a7e-8b4d-4f1a-a6c9-2d7e1b9f0c33",
+      "credentials": {
+        "httpHeaderAuth": { "id": "REPLACE_WITH_YOUR_HEADER_AUTH_CREDENTIAL_ID", "name": "Reckons capture header" }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "has-file-id",
+              "leftValue": "={{ $json.body.fileId ?? '' }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6a0b6f6e-0d1c-4d8e-9d55-1f4a8c2b7e03",
+      "name": "Asks for one file?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [180, 0]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "download",
+        "fileId": { "__rl": true, "mode": "id", "value": "={{ $json.body.fileId }}" },
+        "options": {}
+      },
+      "id": "6a0b6f6e-0d1c-4d8e-9d55-1f4a8c2b7e04",
+      "name": "Download file",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [440, -120],
+      "credentials": {
+        "googleDriveOAuth2Api": { "id": "REPLACE_WITH_YOUR_GOOGLE_DRIVE_CREDENTIAL_ID", "name": "Google Drive account" }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "binary",
+        "responseDataSource": "automatically",
+        "options": {}
+      },
+      "id": "6a0b6f6e-0d1c-4d8e-9d55-1f4a8c2b7e05",
+      "name": "Send file",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [680, -120]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "query",
+        "queryString": "={{ \"'\" + $json.body.folderId + \"' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'\" }}",
+        "returnAll": true,
+        "filter": {},
+        "options": { "fields": ["id", "name", "mimeType"] }
+      },
+      "id": "6a0b6f6e-0d1c-4d8e-9d55-1f4a8c2b7e06",
+      "name": "List folder",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [440, 120],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleDriveOAuth2Api": { "id": "REPLACE_WITH_YOUR_GOOGLE_DRIVE_CREDENTIAL_ID", "name": "Google Drive account" }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "id": "6a0b6f6e-0d1c-4d8e-9d55-1f4a8c2b7e07",
+      "name": "Send list",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [680, 120]
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [[{ "node": "Asks for one file?", "type": "main", "index": 0 }]] },
+    "Asks for one file?": {
+      "main": [
+        [{ "node": "Download file", "type": "main", "index": 0 }],
+        [{ "node": "List folder", "type": "main", "index": 0 }]
+      ]
+    },
+    "Download file": { "main": [[{ "node": "Send file", "type": "main", "index": 0 }]] },
+    "List folder": { "main": [[{ "node": "Send list", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
