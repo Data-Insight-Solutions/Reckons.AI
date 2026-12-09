@@ -11105,6 +11105,18 @@ kb:sim-replay rdf:type ktype:Phase ;
     kpred:description "Play a simulated run in the 3D graph view from its trajectory, with a scrubber; compare two proposals side by side. The graph's own force layout is paused for nodes that are bodies in the scene." ;
     kpred:remaining "Everything." .
 
+kb:sim-multiphysics rdf:type ktype:Phase ;
+    rdfs:label "Phase 4 — multi-physics: fluids, smoke, cloth and soft bodies from open-source engines, so a model can run a physical experiment as a research run" ;
+    kpred:part-of kb:reckoning-simulator ;
+    hnav:order 4 ;
+    kpred:has-status "speculative" ;
+    kpred:depends-on kb:sim-core ;
+    kpred:relates-to kb:research-run , kb:interactive-3d-world , kb:rapier-physics ;
+    kpred:decided "MATT, 2026-12-08 (chat), on a paid Blender multi-physics simulation framework called Flo-Dynamics: 'I want Reckons.AI to likely be a free alternative, back to the physics simulations potential of Reckons helping Claude or other models run research. Have local deputy do most of the initial work.'" ;
+    kpred:description "kb:sim-core steps rigid bodies with Rapier and checks conditions headless. This phase asks what it takes to cover the rest of multi-physics, fluids, smoke, cloth and soft bodies, with open-source engines, so that Claude or a local model can set up a physical experiment from a graph, run it, and bring the outcome back as reviewable facts: the research use Matt named, not a visual effects tool." ;
+    kpred:constraint "PLUG IN, DO NOT ADOPT (kb:interactive-3d-world): engines are optional, open-source and licence-checked, and Reckons.AI never ships or becomes an engine. A free alternative covers the USES with open engines; it never copies a paid product's code, assets or interface. Physics never writes the graph (kb:rapier-physics): a simulation outcome becomes a fact only as a reviewed statement whose source is the run." ;
+    kpred:remaining "Nothing built or chosen as of 2026-12-08. First step, queued for the local deputy the same day: a proposal naming what such frameworks cover, which open-source engines could cover each part (each licence read from its source, not recalled), how each would plug into sim-core's scene-from-graph and condition checks, and one recommended first slice." .
+
 ## Getting started "Create" chapter, zoom-to-leap and a showcase splat (Matt, 2026-10-20)
 ## "We need to do a good story mode version of this image gen, then 3d splat gen, for the getting
 ## started space. ... make leaps/jumps from space to space work by zooming into a node closely, and set
