@@ -126,31 +126,14 @@ deputy's code (VRAM gate, cloud executor, merge resolution): no defects. NOT int
 **0.3.0 (burndown 2026-12-08):** 2 of 8 parts functional (F285, F217.1). F221.1's only open done-test item is the
 real-model timing of the PDF pair; its queued job was DROPPED on 2026-12-07 with its worktree and has not run.
 
-**pfSense (private notes only, `~/Desktop/reckons-private/kbs/home-network/home-network.ttl`):** a Netgate 2100;
-Matt factory-resets it tonight from the Windows laptop over the micro-USB console (option 4). WAN is not PPPoE
-(1500-byte packets pass), so DHCP should return on its own. Owed before the wizard: keep or move the 192.168.1.0/24
-LAN (Starlink also defaults to it). The deputy's "Plus has an official REST API at /api/v2" is UNVERIFIED (that path
-is a third-party package); check on the box.
+**Home network:** Home-network work from this session is recorded in the private workspace only, never in this repository (F172.1: device and security details stay out of git-tracked material).
 
 **Still Matt's:** review item 2a400f86 (F166 vs F277 for the food-tokens asset variants, decides 0.2.8 scope);
 #712 and #727; the swap size; resuming the queue.
 
-## 2026-12-08 (deputy, local qwen4-160k) — MATT RE-NETWORKED LIVE: pfSense Plus is now the edge at .1
+## 2026-12-08 (deputy, local qwen4-160k) — F323 homelab docs site planned
 
-**Matt, verbatim: "I re-networked how I thought I should, with PFsense between everything on the 10g port of Brightspeed
-demarc, to wan of PFsense" / "We need to login, reset, and setup the pfsense next."** Migration-order step (2) is EXECUTED,
-by Matt's own hands, ahead of schedule. Deputy read-only wire recon from 12chi-core (all recorded in the private
-home-network.ttl, now 74 triples, N3-validated): **.1 is now pfSense PLUS** (login page titles itself; GUI
-https://192.168.1.1; PTR roehomestead-pfSense.roehomestead.com) — this ANSWERS open question 7a (Plus → official
-token-authenticated REST API /api/v2 exists; the read-plane collector design gets easier; write plane stays proposal-first
-per Matt's recorded decision). Desktop DNS now points at .1 (domain home.local). Internet VERIFIED flowing through the new
-path (200 via one.one.one.one ~2s). WAN-side address is routable-shaped, NOT in 100.64.0.0/10 — exact IP deliberately not
-recorded (privacy practice); Matt can read it in Status > Interfaces. **Both Reolink cameras are alive on NEW leases
-(pfSense DHCP), addresses drifted (.195→.51 and .162→.52)** — MAC-keyed identity tracking worked; IP-keyed
-references went stale within one re-network (live proof for the DHCP-reservation step). The MACs themselves live only in
-the private home-network.ttl, never in this file (F172.1: device identifiers stay out of git-tracked material — the
-first draft of this entry leaked them and was amended before push). The Calix that held .1 yesterday is
-gone from the wire (ONT/bridge role unobserved). TV/MacBook/phones did not answer ping (asleep or new leases — unresolved).
+Home-network work from this session is recorded in the private workspace only, never in this repository (F172.1: device and security details stay out of git-tracked material).
 
 **F323 MINTED (this branch, planned; numbered F309 on its branch, renumbered at integration 2026-12-08 because origin/dev already has F309 = one view state):** kb:homelab-docs-site — Matt's "sveltia editable generated local homelab
 documentation site" proposal. Most of the machine EXISTS and was proven end-to-end tonight (F76 generator + page contract
@@ -164,32 +147,11 @@ Matt wants the digital-twin mockup soon as a standard feature; the note surfaces
 HomeAssistant DECOUPLING rather than reconciling it silently — Matt's decision. The docs-site proposal is queued too
 (suggestion, kb:graph-publishing). Both await Opus triage.
 
-**Unverified / open tonight:** pfSense login/reset/setup is Matt's next action (factory-default admin/pfsense is public
-vendor knowledge; if the box holds an old config with an unknown password, the recovery path is console-shell → remove
-/cf/conf/config.xml → reboot → wizard — deputy has NOT run pfSense, verify against the console menu). Where the Calix
-survives, whether the WAN side is carrier-NAT above the routable-looking IP, and the TV/MacBook addresses are all unobserved.
-The docs-site first slice (generate from private home-network.ttl, serve tailnet-only) was NOT run yet — next turn.
+**Unverified / open tonight:** The docs-site first slice (generate from private home-network.ttl, serve tailnet-only) was NOT run yet — next turn.
 
-## 2026-12-07 (deputy, local qwen4-160k) — later same day: home-network proposal space + MATT'S pfSense DECISION
+## 2026-12-07 (deputy, local qwen4-160k) — later same day: a private home-network space; a Turtle finding
 
-**Matt's decision, recorded verbatim: "I want pfsense management done by Reckons.AI, tied into the security and network
-auditing of course."** This promotes migration-order step 2 (pfSense as edge) from proposal to decision. Recorded in a NEW
-private space `/home/matt/Desktop/reckons-private/kbs/home-network/home-network.ttl` (stable id d94669b6…, NOT in this repo):
-observed-current-state (live recon 2026-12-07: flat 192.168.1.0/24, Calix gateway at .1, Reolink×2, LG Innotek, HP, unknown
-ODM; webapp on 0.0.0.0:8000 is a recorded host-health fail), four proposed segments, 6-step migration order, and open
-questions incl. NEW (7): pfSense CE-vs-Plus/version decides the management API (XML-RPC vs REST vs SSH configd — deputy has
-NOT verified Matt's box); where API credentials live (private 0600, never the repo); whether the Calix bridges or routes.
-Deputy's design proposal for the management planes (awaiting Matt's sign-off, each plane separately): READ plane = host-side
-collector polls pfSense status → facts-not-metrics exceptions → F115 categorizer; WRITE plane = proposal-first, never autonomous
-(pending-graph-facts a human gates; direct writes only behind an allowlist + config.xml backup before every change); AUDIT
-tie-in = graph holds intended rules, live-config diff → drift-warning, same F172.1 spine as host-health.
-
-**Also this day (all proposal-tier):** answered the camera-hub question against the graph (hub reset is NOT the lever;
-battery tier stays hub-bound FTP-only either way; detach-from-hub + camera VLAN is the recorded structural fix); wrote
-`/home/matt/meshtastic-flash/CAMPER-MOVE-CHECKLIST.md` (private: bridge lifecycle decision is urgent because the radio
-physically leaves the desktop; set LoRa region on both boards BEFORE they leave the house; Ollama reachability from the
-camper = tailnet bind or sshd enable); answered the LG-TV security question structurally (isolate-don't-trust; deny
-LAN-side from the TV; four facts still owed by Matt: model/year, buggy symptoms, location, smart-feature use).
+Home-network work from this session is recorded in the private workspace only, never in this repository (F172.1: device and security details stay out of git-tracked material).
 
 **FINDING that changes the bench fork analysis above:** N3.js 2.7.11 REJECTS a slash inside a PNAME local name
 (`kb:home-network/ideal-state` → "Unexpected ... on line N", verified with a minimal repro). qwen4's bench failures
@@ -200,10 +162,7 @@ qwen4 doesn't know about, not a serialization incapacity — the fork to check a
 does Opus avoid slash-PNAMEs? If yes, the convention should be stated in the bench task prompt or enforced by a
 script-tier lint; the expectation predicate is doing its job either way.
 
-**Unverified / open:** home-network space not yet loaded into any workspace KB (deputy wrote the file; MCP reload
-picks up `static/` but NOT the private Desktop space — Matt or Opus decides where it lives). All seven open questions
-in the space are Matt's. nvme1n1 SMART FAILED + root 93% full was reported to Matt 2026-12-07; backup check offered,
-NOT queued (his call). Bridge still a bare process (PID 754828 at time of writing). n8n-tools MCP connector still 401.
+**Unverified / open:** the n8n-tools MCP connector still answered 401.
 
 ## 2026-12-07 (deputy, local qwen4-160k) — branch `agent/local-opus-vs-qwen4-orchestration`: qwen4-vs-Opus orchestration harness
 
