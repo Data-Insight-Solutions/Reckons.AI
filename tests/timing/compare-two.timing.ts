@@ -30,6 +30,8 @@ const MOCK = process.env.TIMING_BACKEND === 'mock';
 const OLLAMA_PS = 'http://localhost:11434/api/ps';
 const PAIR_LIMIT_MS = 20 * 60_000; // per pair; the whole test has 40 minutes
 const POLL_MS = 500;
+/** How many embedding-model download dialogs the run answered with "Not now" (reported with the receipt). */
+let consentDeclines = 0;
 
 const demo = JSON.parse(readFileSync('tests/fixtures/compare-demo/notes.json', 'utf8')) as {
   seed: { title: string; text: string };
@@ -105,6 +107,15 @@ async function trackPair(page: Page, t0: number): Promise<{ a: Tracked; b: Track
       }
     }
     if (a.wallMs !== null && b.wallMs !== null) return { a, b };
+    // The embedding model's download-consent dialog waits for a person. Answer it the same way every
+    // time ("Not now": no 33 MB download, offline, normalization falls back to raw statements). Until
+    // 2026-12-08 nothing answered it: the page pair's dialog was closed by the test's next click, but
+    // the PDF pair's opened after the last click and held PDF A in "normalizing" for the full 20 min.
+    const notNow = page.getByRole('button', { name: 'Not now' });
+    if (await notNow.isVisible().catch(() => false)) {
+      await notNow.click();
+      consentDeclines += 1;
+    }
     if (Date.now() - started > PAIR_LIMIT_MS) {
       throw new Error(`a side never reached 'added' or 'failed' within ${PAIR_LIMIT_MS / 60000} minutes (A: "${ta}", B: "${tb}")`);
     }
@@ -223,6 +234,7 @@ test('compare two: two pages, then two PDFs — each document timed against the 
   // ── The receipt and the one line ────────────────────────────────────────
   const receipt = buildReceipt({ docs, boundMs: BOUND_MS, backend, model, loadedModels: seenModels, appCommit, startedAt });
   const file = writeReceipt(receipt);
+  console.log(`[timing] embedding-model download declined ${consentDeclines} time(s): normalization ran without embeddings`);
   console.log(`[timing] ${file} — verdict ${receipt.verdict} — ` +
     docs.map((d) => `${d.side}:${d.kind} ${d.label}: ${d.wallMs === null ? 'not measured' : `${d.wallMs} ms`}`).join(' | '));
 });

@@ -27,6 +27,7 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { readGpuVerdict } from '../agent/session-gpu.js';
 import { parseWaitMin, waitForGpu } from './lib/gpu-wait.js';
+import { selectJobs } from './lib/job-selection.js';
 import { openByProducer, tallyWorkspace } from './lib/proposal-tally.js';
 import { loadDeviceConfig } from '../agent/device-config.js';
 import { DEFAULT_HOLD_UNREVIEWED } from '../agent/session-schedule.js';
@@ -46,6 +47,8 @@ interface Job {
   blocking?: boolean;
   /** false = this job's command no longer writes to the review queue, so its old backlog cannot hold it. */
   queues?: boolean;
+  /** false (kpred:job-sweep) = never run by a sweep; it needs arguments a sweep cannot supply. Selected only when named with --only. */
+  sweep?: boolean;
 }
 
 const argv = process.argv.slice(2);
@@ -94,10 +97,11 @@ if (LIST) {
   process.exit(0);
 }
 
-const selected = jobs
-  .filter((j) => (only ? only.includes(j.name) : j.enabled ?? true))
-  .filter((j) => (tier ? (j.tier ?? 'agent') === tier : true))
-  .filter((j) => (BLOCKING_ONLY ? j.blocking === true : true));
+// The selection filter lives in lib/job-selection.ts so it is testable as a pure function. Notably:
+// a job marked kpred:job-sweep "false" (e.g. deputy-build, which needs a brief) is skipped by every
+// sweep and runs only when named with --only — a sweep runs jobs with no arguments, and deputy-build
+// with no arguments is a guaranteed failure.
+const selected = selectJobs(jobs, { only, tier, blockingOnly: BLOCKING_ONLY });
 if (selected.length === 0) {
   console.log('No jobs selected. Edit static/reckons-jobs.ttl (set kpred:job-enabled "true") or pass --only=<name>.');
   process.exit(0);
