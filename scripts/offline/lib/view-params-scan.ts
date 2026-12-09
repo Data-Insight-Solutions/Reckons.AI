@@ -16,7 +16,7 @@
 export interface ScannedTag {
   /** 1-based line the opening tag starts on. */
   line: number;
-  /** The opening tag's source text, from '<' through its '>'. */
+  /** The opening tag's markup text, from '<' through its '>'. */
   text: string;
   /** SETTERS keys whose patterns matched one of the tag's event-handler values. */
   params: string[];
@@ -58,40 +58,40 @@ function handlerValues(tagText: string): string[] {
 }
 
 /**
- * Every opening tag in `source` that carries an onclick= or onchange= handler, with the view
+ * Every opening tag in `markup` that carries an onclick= or onchange= handler, with the view
  * parameters its handler changes (per `setters`) and the data-view-param values it attributes.
  * Tags whose handlers match no setter are returned with an empty `params` — the caller ignores
  * them; they are kept in the result so a test can assert they were seen and skipped.
  */
-export function scanControlTags(rawSource: string, setters: Record<string, RegExp[]>): ScannedTag[] {
+export function scanControlTags(rawMarkup: string, setters: Record<string, RegExp[]>): ScannedTag[] {
   // Markup only (council review, 2026-12-09): a <script> or <style> block is code, where a generic
   // ($state<GraphLayout>) or a comparison (j<n) looks like an opening tag and would swallow text up
   // to the next '>' — possibly real markup, hiding an unattributed control. Blank those blocks out,
   // keeping every newline so line numbers stay true.
-  const source = rawSource.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/g, (block) => block.replace(/[^\n]/g, ' '));
+  const markup = rawMarkup.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/g, (block) => block.replace(/[^\n]/g, ' '));
   const tags: ScannedTag[] = [];
   const setterKeys = Object.keys(setters);
-  const n = source.length;
+  const n = markup.length;
   let line = 1;
   let i = 0;
   while (i < n) {
-    const c = source[i];
+    const c = markup[i];
     if (c === '\n') { line++; i++; continue; }
-    if (c !== '<' || i + 1 >= n || !/[A-Za-z/]/.test(source[i + 1])) { i++; continue; }
+    if (c !== '<' || i + 1 >= n || !/[A-Za-z/]/.test(markup[i + 1])) { i++; continue; }
     // An opening tag: '<' through the first '>' at brace depth 0 (multi-line tags included).
     const startLine = line;
     const start = i;
     let depth = 0;
     let end = -1;
     for (let j = i; j < n; j++) {
-      const ch = source[j];
+      const ch = markup[j];
       if (ch === '\n') line++;
       else if (ch === '{') depth++;
       else if (ch === '}') depth--;
       else if (ch === '>' && depth === 0) { end = j; break; }
     }
     if (end === -1) break; // unterminated '<' — nothing else can be a tag after it
-    const text = source.slice(start, end + 1);
+    const text = markup.slice(start, end + 1);
     i = end + 1;
     const handlers = handlerValues(text);
     if (handlers.length === 0) continue;

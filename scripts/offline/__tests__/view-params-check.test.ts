@@ -39,14 +39,14 @@ describe('scanControlTags', () => {
   });
 
   it('a multi-line tag is one tag: the handler on line 3 and the attribute on line 4 belong together', () => {
-    const source = [
+    const markup = [
       '<button',
       '  class="chip small"',
       '  onclick={() => { layout = l.value; showLayoutMenu = false; }}',
       '  data-view-param="layout"',
       '>free</button>',
     ].join('\n');
-    const tags = scanControlTags(source, SETTERS);
+    const tags = scanControlTags(markup, SETTERS);
     expect(tags).toHaveLength(1);
     expect(tags[0].params).toEqual(['layout']);
     expect(tags[0].attributed).toEqual(['layout']);
