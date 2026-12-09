@@ -7,12 +7,13 @@
    */
   import { onDestroy } from 'svelte';
   import { ingest } from '$lib/stores/ingest.svelte';
-  import { addStatements } from '$lib/stores/kb.svelte';
+  import { addStatements, statements as kbStatements } from '$lib/stores/kb.svelte';
   import {
     runTwoSourceComparison, readFileForIngest, blankSide,
     type SourceSpec, type SideState, type TwoSourceResult,
   } from '$lib/ingest/two-source';
   import { formatElapsed } from '$lib/rdf/source-comparison';
+  import { twoByTwoRead } from '$lib/rdf/compare-venn';
 
   type Draft = { url: string; file: File | null };
   let name = $state('');
@@ -35,6 +36,18 @@
   const STATUS: Record<SideState['status'], string> = {
     waiting: 'waiting', running: 'working', done: 'added', failed: 'failed',
   };
+
+  /**
+   * The two-by-two read (F306.3): four numbers from the same statements the direct link's layout
+   * will draw, computed after the pair is saved. A side that failed shows "—" in its own number
+   * (below); the other side's numbers are still its true ones — with nothing from the failed
+   * document, everything it holds is only-in-it, and nothing can disagree (kb:honest-status:
+   * never show a number that is not the truth).
+   */
+  const read = $derived.by(() => {
+    if (!result) return null;
+    return twoByTwoRead(kbStatements(), result.a.sourceId ?? '', result.b.sourceId ?? '');
+  });
 
   async function start() {
     const sa = spec(a), sb = spec(b);
@@ -119,6 +132,26 @@
 
   {#if result}
     <div class="done" data-testid="cmp-done">
+      {#if result.a.status === 'done' || result.b.status === 'done'}
+        <div class="read" data-testid="cmp-read" role="group" aria-label="the two-by-two read">
+          <div class="cell">
+            <span class="num" data-testid="cmp-read-only-a">{result.a.status === 'done' ? (read?.onlyA ?? 0) : '—'}</span>
+            <span class="cap">only in {result.a.what}</span>
+          </div>
+          <div class="cell">
+            <span class="num" data-testid="cmp-read-only-b">{result.b.status === 'done' ? (read?.onlyB ?? 0) : '—'}</span>
+            <span class="cap">only in {result.b.what}</span>
+          </div>
+          <div class="cell">
+            <span class="num" data-testid="cmp-read-both">{read?.both ?? 0}</span>
+            <span class="cap">in both</span>
+          </div>
+          <div class="cell">
+            <span class="num" data-testid="cmp-read-disagree">{read?.disagree ?? 0}</span>
+            <span class="cap">the two disagree</span>
+          </div>
+        </div>
+      {/if}
       {#if result.link}
         <a class="open" href={result.link} data-testid="cmp-link">open "{name.trim()}" on the canvas →</a>
         {#if result.a.status === 'failed' || result.b.status === 'failed'}
@@ -151,4 +184,9 @@
   .progress li .err { grid-column: 2; }
   .done { display: flex; flex-direction: column; gap: 0.4rem; }
   .open { color: var(--accent); font-family: var(--font-mono); font-size: 0.95rem; }
+  .read { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; margin-bottom: 0.2rem; }
+  @media (max-width: 640px) { .read { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .read .cell { border: 1px solid var(--border, rgba(255,255,255,0.12)); border-radius: 8px; padding: 0.55rem 0.7rem; display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+  .read .num { color: var(--accent); font-family: var(--font-mono); font-size: 1.15rem; }
+  .read .cap { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; overflow-wrap: anywhere; }
 </style>
