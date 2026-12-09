@@ -34,10 +34,10 @@ describe('view parameters (one test per registered parameter)', () => {
     expect(parseViewParams(q('perspective=sources')).perspective).toBe('sources');
     expect(parseViewParams(q('perspective=statements')).perspective).toBe('statements');
     // The legacy alias 'provenance' (+page.svelte:465 accepted it by hand) is a spec alias:
-    // it maps to 'sources' before validation.
+    // it maps to the canonical value before validation.
     expect(parseViewParams(q('perspective=provenance')).perspective).toBe('sources');
     expect(parseViewParams(q('perspective=nope')).perspective).toBeUndefined();
-    // Writer: only 'sources' reaches the URL; the default is deleted, never kept — and an alias
+    // Writer: only the canonical value reaches the URL; the default is deleted, never kept — and an alias
     // never reaches it either (writeViewParams emits values, never aliases).
     expect(writeViewParams({ perspective: 'sources' }).get('perspective')).toBe('sources');
     expect(writeViewParams({ perspective: 'provenance' }).get('perspective')).toBeNull();
@@ -188,7 +188,7 @@ describe('view parameters (one test per registered parameter)', () => {
     expect(parseViewParams(q('view=my-view')).view).toBe('my-view');
     expect(parseViewParams(q('')).view).toBeUndefined();
     expect(writeViewParams({ view: 'my-view' }).get('view')).toBe('my-view');
-    // The Saved view select deletes view= when "Whole space" is chosen (+page.svelte:2854).
+    // The Saved view select deletes view= when its empty-value option is chosen (+page.svelte:2854).
     expect(writeViewParams({ view: '' }).get('view')).toBeNull();
   });
 });

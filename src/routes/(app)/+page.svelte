@@ -599,7 +599,7 @@
     // (story-walk e2e, CI on #688, 2026-11-25).
     const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : untrack(() => $page.url.search));
     // F309.1: the page hands its state to the registry as ONE object and writeViewParams applies
-    // the rules the set/delete branches used to carry inline. Each of these must DELETE when
+    // the rules the write/delete branches used to carry inline. Each of these must DELETE when
     // empty: rebuilding from scratch got that for free, carrying the existing params forward does
     // not, and a filter param left behind after the filter is cleared would reapply it on the next
     // load. The registry's defaults do the same deletion: 'force' layout, 'detailed' detail and
@@ -611,7 +611,7 @@
       layout,
       interactive: interactiveOn,
       // The compare layout's two provenances travel in the URL (F306.2), and only while it is
-      // on — and only together: the old writer deleted both unless BOTH were set.
+      // on — and only together: the old writer deleted both unless BOTH were present.
       a: layout === 'compare' && compareA && compareB ? compareA : undefined,
       b: layout === 'compare' && compareA && compareB ? compareB : undefined,
       sel: selected ?? undefined,
@@ -624,7 +624,7 @@
       lit: litKeys.length > 0 ? litKeys : undefined,
       sels: multiSelected.size > 0 ? [...multiSelected] : undefined,
       // view= lives outside this effect (the Saved view select writes it inline at
-      // +page.svelte:2854 and activeSpaceView reads it at +page.svelte:969); carry it through so
+      // +page.svelte:2854 and the saved-view state reads it at +page.svelte:969); carry it through so
       // the registry's whole-state delete does not drop it.
       view: params.get('view') ?? undefined,
     };

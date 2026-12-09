@@ -6,7 +6,7 @@
  * camera, spotlight) into URL query parameters: applyViewParams reads them on load and a writer
  * $effect in src/routes/(app)/+page.svelte writes them back. Until now that knowledge lived in
  * two hand-maintained lists inside the page file — the parser's whitelist and the writer's
- * set/delete branches. This module makes it ONE registry: every parameter the page knows about
+ * write/delete branches. This module makes it ONE registry: every parameter the page knows about
  * has exactly one ViewParamSpec, and parseViewParams / writeViewParams implement the same
  * validation the page applies today.
  *
@@ -35,7 +35,7 @@ export interface ViewParamSpec {
   name: string;
   /**
    * The visible label of the UI control the parameter belongs to, or 'url-only' when the page has
-   * no labelled control for it (canvas clicks, story-step links and visual-test URLs set these).
+   * no labelled control for it (canvas clicks, story-step links and visual-test URLs stand in for these).
    */
   control: string;
   kind: ViewParamKind;
@@ -56,7 +56,7 @@ export interface ViewParamSpec {
   default?: string;
   /**
    * False = the page reads this parameter but never writes it back (today: shelly= and cam=).
-   * writeViewParams never sets or deletes a written:false parameter, matching the page's writer.
+   * writeViewParams never writes or deletes a written:false parameter, matching the page's writer.
    */
   written: boolean;
   note?: string;
@@ -73,7 +73,7 @@ export const VIEW_PARAMS: readonly ViewParamSpec[] = [
     name: 'perspective', control: 'Perspective', kind: 'enum',
     values: ['statements', 'sources'], default: 'statements', written: true,
     aliases: { provenance: 'sources' },
-    note: "The legacy alias 'provenance' (+page.svelte:465 accepted it by hand) is a spec alias mapped to 'sources' before validation, so parseViewParams('perspective=provenance') gives 'sources'; writeViewParams never writes an alias.",
+    note: "The legacy alias 'provenance' (+page.svelte:465 accepted it by hand) is a spec alias: parseViewParams maps it to the canonical value before validation, so 'perspective=provenance' parses like the canonical spelling, and writeViewParams never writes an alias — only a value from the spec's values list.",
   },
   {
     name: 'layout', control: 'Layout', kind: 'enum',
@@ -84,11 +84,11 @@ export const VIEW_PARAMS: readonly ViewParamSpec[] = [
   { name: 'interactive', control: 'Interactive', kind: 'flag', written: true },
   {
     name: 'a', control: 'Compare', kind: 'string', written: true,
-    note: 'First compared source; read and written only while layout=compare (F306.2).',
+    note: 'First compared provenance; read and written only while layout=compare (F306.2).',
   },
   {
     name: 'b', control: 'Compare', kind: 'string', written: true,
-    note: 'Second compared source; read and written only while layout=compare (F306.2).',
+    note: 'Second compared provenance; read and written only while layout=compare (F306.2).',
   },
   {
     name: 'shelly', control: 'url-only', kind: 'enum',
@@ -97,22 +97,22 @@ export const VIEW_PARAMS: readonly ViewParamSpec[] = [
   },
   {
     name: 'sel', control: 'url-only', kind: 'string', written: true,
-    note: 'Selected node key; set by clicking the canvas, not by a labelled control. An empty value clears the selection (+page.svelte:474-476).',
+    note: 'Selected entity key; chosen by clicking the canvas, not by a labelled control. An empty value clears the selection (+page.svelte:474-476).',
   },
   {
     name: 'f', control: 'Filters', kind: 'list', values: GRAPH_FILTERS, written: true,
-    note: 'Active filter chips. The page does not validate list items against values (it casts); parseViewParams matches — it splits and drops empties but validates no items. values documents the known filters (GRAPH_FILTERS, src/lib/types/turtle-chat.ts).',
+    note: 'Active filter chips. The page does not validate list items against values (it casts); parseViewParams matches — it splits and drops empties but validates no items. values documents the known filters (src/lib/types/turtle-chat.ts).',
   },
   {
     name: 'focus', control: 'url-only', written: true, kind: 'string',
-    note: 'F223.11 proposal-option focus; set by story steps and links. The writer deletes focus and cite together when the focus is cleared (+page.svelte:612).',
+    note: 'F223.11 proposal-option focus; established by story steps and links. The writer deletes focus and cite together when the focus is cleared (+page.svelte:612).',
   },
   {
     name: 'cite', control: 'url-only', kind: 'list', written: true,
-    note: "Cited option ids; the page's writer writes cite only when focus is set and non-empty (+page.svelte:612), so a URL carrying cite= without focus= is inert on load.",
+    note: "Cited option ids; the page's writer writes cite only when focus is present and non-empty (+page.svelte:612), so a URL carrying cite= without focus= is inert on load.",
   },
-  { name: 'src', control: 'Sources', kind: 'list', written: true },
-  { name: 'types', control: 'Types', kind: 'list', written: true },
+  { name: 'src', control: 'provenance filter menu', kind: 'list', written: true },
+  { name: 'types', control: 'type filter menu', kind: 'list', written: true },
   {
     name: 'detail', control: 'Detail', kind: 'enum',
     values: ['all', 'detailed', 'evidence', 'judgments', 'decisions', 'hubs'], default: 'detailed', written: true,
@@ -132,7 +132,7 @@ export const VIEW_PARAMS: readonly ViewParamSpec[] = [
   },
   {
     name: 'view', control: 'Saved view', kind: 'string', written: true,
-    note: 'Saved research-view id. Lives outside applyViewParams and the writer effect: the Saved view select writes it inline (+page.svelte:2854) and the page reads it at +page.svelte:969 (activeSpaceView). Values are dynamic (one per saved view), so kind is string, not enum.',
+    note: 'Saved research-view id. Lives outside applyViewParams and the writer effect: the Saved view select writes it inline (+page.svelte:2854) and the page reads it at +page.svelte:969 (the saved-view state). Values are dynamic (one per saved view), so kind is string, not enum.',
   },
 ];
 
@@ -152,7 +152,7 @@ export function parseViewParams(params: URLSearchParams): ViewParamValues {
   for (const spec of VIEW_PARAMS) {
     let raw = params.get(spec.name);
     // An alias maps to its canonical value BEFORE validation, so the legacy 'provenance'
-    // goes through the same whitelist check as 'sources' would.
+    // goes through the same whitelist check as a canonical value would.
     if (raw !== null && spec.aliases && Object.prototype.hasOwnProperty.call(spec.aliases, raw)) {
       raw = spec.aliases[raw];
     }
