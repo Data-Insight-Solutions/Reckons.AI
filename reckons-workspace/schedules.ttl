@@ -91,6 +91,15 @@ sched:model-inventory rdf:type ktype:Schedule ;
     kpred:enabled   "true" ;
     kpred:description "Checks that every model the local jobs fall back to is installed in Ollama, when the session first becomes active and then daily, so a model removed by hand is reported before the jobs that need it fail. Script tier: one call to /api/tags, zero tokens." .
 
+sched:device-audit rdf:type ktype:Schedule ;
+    rdfs:label      "Device audit — changes only, private evidence" ;
+    kpred:every     "1d" ;
+    kpred:command   "npm run security:devices" ;
+    kpred:tier      "script" ;
+    kpred:harness   "session-worker" ;
+    kpred:enabled   "true" ;
+    kpred:description "Reports only the changes across the person's own devices — a device never seen before, one gone, a port opened or closed — and keeps its inventory and results in the private state folder, never in this repository. Script tier: no model, no inference." .
+
 sched:visual-tests rdf:type      ktype:Schedule ;
     rdfs:label      "Visual tests — statement readability and layout gates" ;
     kpred:every     "2h" ;

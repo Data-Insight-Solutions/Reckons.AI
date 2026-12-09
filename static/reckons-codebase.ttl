@@ -1171,8 +1171,8 @@ code:routes kpred:depends-on-module code:indico .  # 3 imports
 code:local-security-audits rdf:type ktype:Concept ;
     rdfs:label "Private local security audit services" ;
     kpred:description "Read-only Linux host probes and explicit online npm lockfile audits. Shared agent output contains aggregate counts; evidence and local policy remain private. Registered script-tier jobs provide reusable invocations without a daemon or inbound listener." ;
-    kpred:has-file "scripts/offline/commit-trailers.ts", "scripts/offline/host-health.ts","scripts/offline/dependency-health.ts", "scripts/offline/audit-gate.mjs", "scripts/offline/lib/host-probes.ts", "scripts/offline/lib/private-audit.ts", "scripts/offline/lib/dependency-audit.ts" ;
-    kpred:tested-by "scripts/offline/__tests__/commit-trailers.test.ts", "scripts/offline/__tests__/host-health.test.ts","scripts/offline/__tests__/dependency-health.test.ts", "scripts/offline/__tests__/audit-gate.test.ts" .
+    kpred:has-file "scripts/offline/commit-trailers.ts", "scripts/offline/host-health.ts","scripts/offline/dependency-health.ts", "scripts/offline/audit-gate.mjs", "scripts/offline/lib/host-probes.ts", "scripts/offline/lib/private-audit.ts", "scripts/offline/lib/dependency-audit.ts", "scripts/offline/device-audit.ts", "scripts/offline/lib/device-audit.ts" ;
+    kpred:tested-by "scripts/offline/__tests__/commit-trailers.test.ts", "scripts/offline/__tests__/host-health.test.ts","scripts/offline/__tests__/dependency-health.test.ts", "scripts/offline/__tests__/audit-gate.test.ts", "scripts/offline/__tests__/device-audit.test.ts" .
 
 # Review-queue integrity (Matt, 2026-10-28: script tier must catch malformation).
 code:review-queue-integrity rdf:type ktype:Concept ;
@@ -1369,3 +1369,10 @@ code:parsers kpred:has-file "src/lib/integrations/parsers/local-pdf.ts", "src/li
 code:ingest-lib kpred:has-file "src/lib/ingest/pdf-text.ts" ;
     kpred:tested-by "src/lib/ingest/__tests__/pdf-text.test.ts" .
 code:test-e2e kpred:has-file "tests/e2e/local-pdf.test.ts" .
+
+# One view state in the URL (F309.1, 2026-12-09): the registry of view parameters and its check.
+code:view-state rdf:type ktype:Concept ;
+    rdfs:label "View parameters: the registry, one parser, one writer" ;
+    kpred:description "VIEW_PARAMS in src/lib/view-state/view-params.ts lists every query parameter the main page reads (perspective, layout, filters, provenance filter, types, detail, selection, spotlight, the two compared provenances, focus, saved view). parseViewParams and writeViewParams are the only parser and writer: the page's applyViewParams and its URL-writer effect call them. view-params-check (script tier, blocking) scans the page's markup and fails when a control that changes a parameter carries no data-view-param, so a new control cannot ship without a link that reopens it." ;
+    kpred:has-file "src/lib/view-state/view-params.ts", "scripts/offline/view-params-check.ts", "scripts/offline/lib/view-params-scan.ts" ;
+    kpred:tested-by "src/lib/view-state/__tests__/view-params.test.ts", "scripts/offline/__tests__/view-params-check.test.ts", "tests/e2e/view-url-roundtrip.test.ts" .
