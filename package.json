@@ -220,7 +220,8 @@
     "docs:review": "npx tsx scripts/offline/docs-review.ts",
     "host:check": "tsx scripts/offline/host-health.ts",
     "models:check": "tsx scripts/offline/model-inventory.ts",
-    "security:dependencies": "tsx scripts/offline/dependency-health.ts"
+    "security:dependencies": "tsx scripts/offline/dependency-health.ts",
+    "security:devices": "npx tsx scripts/offline/device-audit.ts"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.131.0",
