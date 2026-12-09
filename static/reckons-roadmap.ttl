@@ -1972,6 +1972,8 @@ kb:work-tiering rdf:type       ktype:Feature ;
                kpred:has-tier     kb:tier-local-agent ;
                kpred:has-tier     kb:tier-claude-code .
 
+kb:work-tiering kpred:decided "MATT, 2026-12-09 (chat): 'Default Claude behavior should be to use [the home server's] reckons.ai jobs with current deputy (qwen4 now) to execute my requests. Claude should be overseer and administrator of my machines and network. Claude is a paid cloud service and should never be the only way, but currently is the best way to centralize my development and maintenance. Direct ssh into [the home server] with npm run local:claude should be a secondary option for all functions.' The deputy executing is now the default for every request, not only when the subscription runs out; AGENTS.md rule 5 states it." .
+
 # The three tiers as first-class entities, so the PROCESS is queryable from the graph
 # rather than only prose in CLAUDE.md. Routing takes the first tier whose
 # kpred:admits-when test the task passes, cheapest first.
