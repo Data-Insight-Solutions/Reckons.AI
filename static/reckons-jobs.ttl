@@ -1167,3 +1167,10 @@ job:view-params-check rdf:type ktype:OfflineJob ;
     kpred:command "npx tsx scripts/offline/view-params-check.ts" ;
     kpred:job-enabled "true" ; kpred:job-blocking "true" ; hnav:order 203 ;
     kpred:has-file "scripts/offline/view-params-check.ts" .
+job:human-recheck rdf:type ktype:OfflineJob ;
+    rdfs:label "human-recheck" ; skos:prefLabel "A person's check is dated and goes stale (F34.6)" ;
+    skos:definition "F34.6 (Matt, 2026-11-25: one human validation in the past does not mean a feature is validated now). Lists every entity whose kpred:needs-human-recheck is OPEN (asked for, not checked since), whose kpred:human-checked is STALE (a linked file changed after the check) or CURRENT, and every MALFORMED value (not a date followed by what to look at). ADVISORY, not blocking: an OPEN item is a task for a person, and a CI gate cannot do it for them. STALE compares dates from git history, so it is a prompt to look, not proof of a break." ;
+    kpred:job-tier "script" ; kpred:emits "nothing" ;
+    kpred:command "npx tsx scripts/offline/human-recheck.ts" ;
+    kpred:job-enabled "true" ; kpred:job-blocking "false" ; hnav:order 204 ;
+    kpred:has-file "scripts/offline/human-recheck.ts" .
