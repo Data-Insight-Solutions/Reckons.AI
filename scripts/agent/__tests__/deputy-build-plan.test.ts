@@ -226,9 +226,9 @@ describe('descendantPids (the timeout must reach the deputy tree)', () => {
 describe('deputyPrompt', () => {
   it('contains the brief verbatim, the worktree path, the branch and the do-not-push rule', () => {
     const brief = 'Build exactly this thing: a filter row, three files, done-test check.';
-    const prompt = deputyPrompt({ worktree: '/home/matt/Github/tripleNotes-thing', branch: 'agent/thing', brief, entity: 'kb:foo' });
+    const prompt = deputyPrompt({ worktree: '/srv/work/tripleNotes-thing', branch: 'agent/thing', brief, entity: 'kb:foo' });
     expect(prompt).toContain(brief);
-    expect(prompt).toContain('/home/matt/Github/tripleNotes-thing');
+    expect(prompt).toContain('/srv/work/tripleNotes-thing');
     expect(prompt).toContain('agent/thing');
     expect(prompt).toContain('AGENTS.md');
     expect(prompt).toContain('kb:foo');
