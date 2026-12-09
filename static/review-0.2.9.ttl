@@ -321,7 +321,7 @@ rev:gap-f309 rdf:type ktype:Concept ;
 
 rev:gap-f306-1 rdf:type ktype:Concept ;
     rdfs:label "F306.1 F306.1 — two sources into one space as a named comparison, through the pipelines that exist" ;
-    rdfs:comment "Status in the roadmap: scaffolded. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists src/lib/rdf/__tests__/source-comparison.test.ts, src/lib/ingest/__tests__/two-source.test.ts, tests/e2e/two-source-ingest.test.ts)." .
+    rdfs:comment "Status in the roadmap: functional. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists src/lib/rdf/__tests__/source-comparison.test.ts, src/lib/ingest/__tests__/two-source.test.ts, tests/e2e/two-source-ingest.test.ts)." .
 
 rev:gap-f306-2 rdf:type ktype:Concept ;
     rdfs:label "F306.2 F306.2 — the comparison layout: a venn diagram on the main graph canvas — A-lobe blue, B-lobe red, shared purple at the centre" ;

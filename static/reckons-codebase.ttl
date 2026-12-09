@@ -96,7 +96,7 @@ code:sim
 ## =============================================================================
 
 code:repo  rdf:type     ktype:Concept ;
-             kpred:coverage-ratchet "unlinked/179" ;
+             kpred:coverage-ratchet "unlinked/177" ;
            rdfs:label   "tripleNotes Repository" ;
            skos:definition "Root of the Reckons.AI monorepo. 721 git-tracked files." ;
            kpred:has-file "package.json" ;
@@ -1247,6 +1247,20 @@ code:job-plan-space rdf:type ktype:Concept ;
     kpred:has-file "scripts/agent/task-templates.ts" ;
     kpred:tested-by "scripts/agent/__tests__/queue-to-space.test.ts" ;
     kpred:tested-by "scripts/agent/__tests__/queue-to-space-device.test.ts" .
+
+code:deputy-build rdf:type ktype:Concept ;
+    rdfs:label "deputy-build — one defined job turns a brief into a deputy branch (F80.9)" ;
+    kpred:description "The job every door of kb:ask-anywhere-build-here enqueues: it writes the brief to a private file, makes a worktree from origin/dev, runs the local deputy inside the Claude Code harness there (in the job's own process group, time-limited, its process tree killed on timeout), runs the done-tests from a fixed allowlist as argv arrays with no shell, pushes only agent/<slug> and only when every done-test passed, and queues one review note for the council. The pure parts (argument parsing, the allowlist, the prompt, the note, the process-tree walk) are in lib/deputy-build-plan.ts and unit-tested; the runner was run end to end on 2026-12-09 against a throwaway clone." ;
+    kpred:has-file "scripts/agent/deputy-build.ts" ;
+    kpred:has-file "scripts/agent/lib/deputy-build-plan.ts" ;
+    kpred:tested-by "scripts/agent/__tests__/deputy-build-plan.test.ts" .
+
+code:offline-job-selection rdf:type ktype:Concept ;
+    rdfs:label "Which offline jobs a sweep runs" ;
+    kpred:description "run-all.ts runs the jobs in static/reckons-jobs.ttl by tier; the selection is the pure selectJobs in lib/job-selection.ts. A job runs in a sweep when it is enabled and not marked kpred:job-sweep false; a job named with --only runs whatever its flags say. job-sweep false exists for jobs that need arguments a sweep cannot supply, such as deputy-build, which must stay enabled so kb_job_enqueue accepts it." ;
+    kpred:has-file "scripts/offline/run-all.ts" ;
+    kpred:has-file "scripts/offline/lib/job-selection.ts" ;
+    kpred:tested-by "scripts/offline/__tests__/job-selection.test.ts" .
 
 # This device's measured space (F269, F303.2): what the device measured, never shown outside it.
 code:device-space-measure rdf:type ktype:Concept ;

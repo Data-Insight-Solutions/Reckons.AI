@@ -285,7 +285,9 @@ export function jobEnqueue(c: JobCtx, args: { name?: string; args?: string[] }):
   const cmd = extra.length ? `${def.cmd} ${extra.map(shq).join(' ')}` : def.cmd;
   const job: QJob = { id: randomUUID().slice(0, 8), name: def.name, cwd: c.root, argv: ['/bin/bash', '-c', cmd], addedAt: new Date().toISOString(), ...(def.tier === 'script' ? { gpu: false } : {}) };
   const r = withQueueLock(c, () => {
-    const existing = readQueue(c).find((j) => j.name === job.name && j.cwd === job.cwd);
+    // Duplicate test: name AND cwd AND the full argv. Comparing only name+cwd would refuse a second
+    // deputy-build with a DIFFERENT brief (F80.9), so only an identical request is "Already queued".
+    const existing = readQueue(c).find((j) => j.name === job.name && j.cwd === job.cwd && JSON.stringify(j.argv) === JSON.stringify(job.argv));
     if (existing) return { dup: existing };
     const tmp = `${queueFile(c)}.${process.pid}.tmp`;
     const all = [...readQueue(c), job];

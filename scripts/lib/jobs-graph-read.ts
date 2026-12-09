@@ -33,6 +33,9 @@ export interface Job {
   blocking?: boolean;
   /** false = the command no longer writes to the review queue, so back-pressure must not hold it. */
   queues?: boolean;
+  /** false = never run by a sweep (run-all without --only); it needs arguments a sweep cannot supply,
+   *  so it runs only when named. Still listed by --list and still enqueueable via kb_job_enqueue. */
+  sweep?: boolean;
   /** Model routing (F74.6): the kind of local-model work; the routing table picks the model. */
   kind?: string;
   /** Explicit model override of the routing table. */
@@ -65,6 +68,7 @@ export function parseJobs(ttl: string): Job[] {
       ...(o.desc ? { desc: o.desc } : {}),
       ...(o['job-blocking'] === 'true' ? { blocking: true } : {}),
       ...(o['job-queues'] === 'false' ? { queues: false } : {}),
+      ...(o['job-sweep'] === 'false' ? { sweep: false } : {}),
       ...(o['job-kind'] ? { kind: o['job-kind'] } : {}),
       ...(o['job-model'] ? { model: o['job-model'] } : {}),
     };

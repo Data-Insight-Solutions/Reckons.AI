@@ -14,7 +14,7 @@ generated: "docs-kb"
 
 Every capability these docs describe, grouped by whether it works today. Nothing on this list is written by hand: each capability's status is read from the project roadmap when the site is built, so this page changes when the roadmap does. Where a capability has no page of its own, the link goes to the page that describes it.
 
-## Works today (52)
+## Works today (53)
 
 <p class="derived">Built and working. Production means also tested and in daily use.</p>
 
@@ -25,6 +25,7 @@ Every capability these docs describe, grouped by whether it works today. Nothing
 - [A showcase whose story plays from a link](../features/showcase-example) · functional
 - [A space file that carries its evidence](../features/space-file-passages) · functional
 - [Compare — finding out where two people actually disagree](../features/compare) · production
+- [Compare two documents side by side as a Venn diagram](../features/compare-two-documents) · functional
 - [Content Safety](../features/content-safety-features) · production
 - [Context Compression](../features/context-compression-features) · functional
 - [Cross-Graph Alignment](../guide/what-is-reckons-ai) · production — on the What Is Reckons.AI page
@@ -71,13 +72,12 @@ Every capability these docs describe, grouped by whether it works today. Nothing
 - [Where a node's facts came from](../features/node-sources) · functional
 - [Whisper STT](../features/shelly) · production — on the Shelly (AI Assistant) page
 
-## Partly built (20)
+## Partly built (19)
 
 <p class="derived">Started, with parts missing. Expect gaps.</p>
 
 - [A person's check has a date, and goes stale](../features/human-recheck) · scaffolded
 - [Build a website from your notes](../features/site-builder) · scaffolded
-- [Compare two documents side by side as a Venn diagram](../features/compare-two-documents) · scaffolded
 - [Currents](../features/currents) · scaffolded
 - [Demo videos made from the same steps the tests play](../features/demo-videos) · scaffolded
 - [Detail levels: show the main entities first, the evidence last](../features/detail-levels) · scaffolded

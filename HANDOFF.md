@@ -3,6 +3,35 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-09 — Claude Code (Opus, council): deputy-build landed after three deputy rounds and an end-to-end run; F221.1 and F306.1 functional
+
+**Correction to the 2026-12-08 (day) entry below:** it says the queue was "NOT resumed by me". This session resumed it
+on 2026-12-08 at about 23:12 UTC, once the RAM guard's trip was understood (`kb:queue-ram-guard`), and it has run since:
+the deputy's qwen4 loads kept mmap with every layer on the GPUs.
+
+**F80.9 `kb:ask-anywhere-build-here` (Matt, 2026-12-08: Claude is the council; qwen4 on the desktop drafts Reckons.AI
+code first; a feature named on the phone or the laptop ends as one job on the desktop) is in-progress.** `deputy-build`
+is the defined job every door enqueues. The deputy wrote it in three rounds: a first draft, then two council reviews
+(round 1: never run by a sweep through the new `kpred:job-sweep "false"`, time-limited, brief written only after the
+refusal checks; round 2: the deputy stays inside the job's process group so the RAM guard's stop reaches it; that
+finding came from the council's own round-1 brief). The council then ran it end to end against a throwaway clone with
+a local bare origin and a stub model: pass, failed done-test, duplicate slug, a hang past the limit, and an outside
+group kill all behave. The run found one bug the unit tests could not (the `ps` argv was split, so a timed-out
+deputy's children survived), fixed by the council with a test that runs the real `ps`.
+Open: done-test (1), the laptop reaching the desktop's graphs (one Claude Desktop config entry, Matt's to apply), and
+(3), one real request drafted by the deputy and landed.
+
+**F221.1 and F306.1 are functional.** The real-model timing ran within the bound (pages 28.4 s and 36.7 s, PDFs
+9.8 s and 22.2 s, the app's automatic model) after the harness learned to answer the embedding-model download dialog
+that had held a PDF in "normalizing" for 20 minutes. One run, short synthetic documents, no embeddings: said on both
+entities. v0.3.0: 3 of 8 parts functional (F285, F217.1, F221.1).
+
+**Privacy (Matt, 2026-12-08):** home-network and device-security details never go into this repository or any pushed
+branch. #732 removed them from the current files; git history still holds them, and whether to rewrite it is Matt's.
+
+**Still Matt's:** a restarting `claude remote-control` service on the desktop (the phone's door); the history question
+above; review item 2a400f86 (F166 vs F277); #712 and #727; the swap size.
+
 ## 2026-12-09 (night) — Claude Code (Opus, council) with the local deputy: overnight integration
 
 **Matt, going to bed 2026-12-08: "manage local job queue and use local deputy to keep working as long as you can."**
@@ -27,6 +56,70 @@ Every draft below was written by qwen4 (the deputy) and reviewed by Opus before 
 session: scan each diff, deputy handoff entries included, before anything is pushed.
 
 **Matt's follow-ups from tonight are recorded in the private workspace only.**
+
+## 2026-12-08 (deputy, local qwen4-160k) — council round 2: the deputy no longer escapes the RAM guard
+
+One new commit on `agent/f80-9-deputy-build` (415207d3 and a30dff65 untouched). The council's finding
+was correct: round 1 spawned the deputy `detached: true`, so it sat in its OWN process group and the
+worker's group kill (`stopTree` → `process.kill(-pid)`) killed deputy-build.ts but left local-claude.sh,
+claude and the model requests orphaned — the exact system-RAM spill kb:queue-ram-guard exists to stop.
+Fix: the deputy is spawned NOT detached (it stays in the job's group, so the group kill reaches it);
+`RECKONS_DEPUTY_BUILD_TIMEOUT_MIN` now kills the deputy's process TREE pid-by-pid — a fresh
+`ps -eo pid=,ppid=` table (argv array, no shell), every descendant of the child SIGTERMed, SIGKILL 5 s
+later; the tree walk is the pure, tested `descendantPids` in lib/deputy-build-plan.ts (5 new tests:
+three-level tree, sibling exclusion, whitespace, cycle, unknown root). Done-tests as run: deputy-build-
+plan + job-selection 29/29 passed; graph-lint 0 errors, 15 warnings (pre-existing set); no `detached:
+true` left in deputy-build.ts. **Still unverified:** deputy-build.ts has STILL never been run end to
+end — the kill-tree path is reasoned and unit-tested only at `descendantPids`; the council's planned
+end-to-end run against a throwaway copy remains the first real check.
+
+## 2026-12-08 (deputy, local qwen4-160k) — council review of deputy-build: the three findings fixed
+
+One new commit on `agent/f80-9-deputy-build` on top of 5dea415b (not amended). (1) Sweep safety: new
+predicate `kpred:job-sweep "false"` on job:deputy-build — the selection filter was extracted to
+`scripts/offline/lib/job-selection.ts` (pure, tested) and now excludes sweep-false jobs unless named
+with `--only`; `--list` still prints it and `kb_job_enqueue` still accepts it. NOTE: the predicate is
+parsed in `scripts/lib/jobs-graph-read.ts` (one line), not in run-all.ts — the council's finding said
+run-all parses job-enabled/job-blocking, but it only imports them; that file is outside the brief's
+touch list, flagged here rather than hidden. (2) Time limit: the deputy run is now spawned detached in
+its own process group with a `RECKONS_DEPUTY_BUILD_TIMEOUT_MIN` limit (default 120, parsed by the pure
+`parseTimeoutMin`); on timeout the whole group is SIGTERM'd, then SIGKILL'd after 5 s; a timed-out run
+counts as not passed, done-tests still run, nothing is pushed, the review note says "timed out after N
+min". (3) The brief file is written only after the worktree/branch refusal checks and `git worktree add`,
+so a refused duplicate request never overwrites the first request's brief.
+
+**Done-tests as run (2026-12-08):** deputy-build-plan.test.ts + new job-selection.test.ts 24/24 passed;
+mcp-server vitest 217/217 (20 files); graph-lint 0 errors, 15 warnings (same pre-existing set);
+`run-all --list | grep deputy-build` still lists it; strict tsc on the four touched scripts is clean
+apart from the pre-existing TS7016 "no declaration for n3" noise. **Still unverified:** deputy-build.ts
+has STILL never been executed end-to-end — the spawn/timeout/kill path is reasoned-through and unit-tested
+only at the pure edges (`parseTimeoutMin`), not by killing a real process group. That gap is unchanged
+from the entry below and belongs to whoever first runs the job.
+
+## 2026-12-08 (deputy, local qwen4-160k) — F80.9 part 2 BUILT: the deputy-build job (proposal; runner never executed end-to-end)
+
+**What was done on `agent/f80-9-deputy-build`:** the `deputy-build` job the task brief defined — one safe
+job that turns a brief into a deputy branch (Matt's 2026-12-08 `kpred:decided`, kb:ask-anywhere-build-here).
+Files: `scripts/agent/lib/deputy-build-plan.ts` (PURE: arg parse, done-test allowlist, argv arrays, prompt,
+review note); `scripts/agent/deputy-build.ts` (thin runner: brief → 0600 file, fresh worktree off origin/dev,
+refuses existing worktree/branch, lockfile-gated node_modules symlink, deputy via local-claude.sh in the
+worktree, done-tests as argv arrays with no shell, pushes only `agent/<slug>` only when every done-test passed,
+queues one review note); `mcp-server/src/local-jobs.ts` + its test (duplicate test now compares name AND cwd
+AND full argv, so a second deputy-build with a DIFFERENT brief is queued, an identical repeat is refused);
+`static/reckons-jobs.ttl` (job:deputy-build, order 74, emits "finding", shape copies job:describe-entities);
+`scripts/agent/__tests__/deputy-build-plan.test.ts` (14 tests).
+
+**Done-tests as run on this branch (2026-12-08):** deputy-build-plan.test.ts 14/14 passed;
+mcp-server vitest 217/217 passed (20 files); graph-lint 0 errors, 15 warnings (all pre-existing, none
+mention deputy-build). Standalone strict tsc on the two new files is clean; the project tsconfig does NOT
+include scripts/**, so svelte-check covers none of it — that is a gap someone should own, not this branch.
+
+**What is UNVERIFIED:** `deputy-build.ts` was NEVER executed end-to-end (the brief forbade it). Only the
+pure module is unit-tested. The worktree/fetch/symlink/spawn/push path is reasoned-through, not run.
+No push, no PR from this session — the branch sits for council review.
+
+**Tension to note:** the brief said "touch only the files named above"; the standing deputy instruction
+requires a HANDOFF.md entry, so this entry is the one file added beyond the brief's list. Flagged, not hidden.
 
 ## 2026-12-08 — local deputy (qwen4-160k): F260 multi-physics research proposal, branch agent/f260-multiphysics-research
 
@@ -91,8 +184,8 @@ Home-network work from this session is recorded in the private workspace only, n
 
 **F323 MINTED (this branch, planned; numbered F309 on its branch, renumbered at integration 2026-12-08 because origin/dev already has F309 = one view state):** kb:homelab-docs-site — Matt's "sveltia editable generated local homelab
 documentation site" proposal. Most of the machine EXISTS and was proven end-to-end tonight (F76 generator + page contract
-in src/lib/rdf/page.ts + F27 Sveltia principle + tailscale serve delivery). F323's real work: a deterministic page-marking
-script, the PRIVATE publish class defined as a thing (output outside git, tailnet-only binding, device identifiers never
+in src/lib/rdf/page.ts + F27 Sveltia principle + private-network serving). F323's real work: a deterministic page-marking
+script, the PRIVATE publish class defined as a thing (output outside git, private-network-only binding, device identifiers never
 in tracked files), a reboot-surviving delivery unit, and the private Sveltia round-trip. Honest-note in the entity flags
 the numbering question for Opus: memory says "F319" for first-web-customer but F319 appears nowhere in static/ or content/
 (graph max was F308) — renumber at integration if F319 is a real reservation elsewhere (precedent: F304/F305→F307/F308).
@@ -101,7 +194,7 @@ Matt wants the digital-twin mockup soon as a standard feature; the note surfaces
 HomeAssistant DECOUPLING rather than reconciling it silently — Matt's decision. The docs-site proposal is queued too
 (suggestion, kb:graph-publishing). Both await Opus triage.
 
-**Unverified / open tonight:** The docs-site first slice (generate from private home-network.ttl, serve tailnet-only) was NOT run yet — next turn.
+**Unverified / open tonight:** The docs-site first slice (generate from a private space, serve on a private network only) was NOT run yet — next turn.
 
 ## 2026-12-07 (deputy, local qwen4-160k) — later same day: a private home-network space; a Turtle finding
 
