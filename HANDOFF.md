@@ -400,7 +400,7 @@ Turtle file, audit entries signed with the F217.1 key machinery, so a later stat
 Payload backend reads the same decisions. The written listing policy needs legal review before it is
 claimed done (F217.2 constraint).
 
-The main checkout (`/home/matt/Github/tripleNotes`, on local `dev`, 135 commits behind origin) still has
+The main checkout (`~/Github/tripleNotes`, on local `dev`, 135 commits behind origin) still has
 the deputy's uncommitted HANDOFF.md and schedules.ttl edits from 2026-11-30; left untouched.
 
 ## 2026-12-01 — CURRENT: the game is on dev; 0.3.0 is planned, not built
@@ -688,7 +688,7 @@ they hit the blanket 16 GiB gate. **No code changed, no commit** (on dev; not co
 ## Historical source checkpoint — 2026-11-29 Spell Canvas v5
 
 Implementation: **feat/spell-canvas-draft**, worktree
-`/home/matt/Github/tripleNotes-spell-canvas-draft`, alias
+`~/Github/tripleNotes-spell-canvas-draft`, alias
 `.claude/worktrees/spell-canvas-draft`. Previous checkpoint **2ff35a6d**, base **origin/dev 577d4426**.
 **V5 is still uncommitted at this checkpoint; no push, PR, merge or deployment yet.**
 Matt's request to publish to Dev for iPhone/iPad testing supersedes the historical local-only
@@ -729,7 +729,7 @@ Implemented:
   references are in the graph; the scene encounter is original game fiction.
 - Existing editor controls and all four game cards in the spaces gallery link to /interact.
   No top-level tab added. Conventional TV remote controls use arrows, OK/Enter and Back (461);
-  focus never casts. Physical LG webOS remains unverified; Matt has no pointer remote.
+  focus never casts. Physical webOS remains unverified; Matt has no pointer remote.
 - Queued demo capture prepares isolated preloaded progression, explicitly labelled as a demo
   rather than earned achievements. Capture has NOT run.
 
@@ -769,7 +769,7 @@ Next:
 4. Commit, push feature branch, create PR with base **dev**, monitor CI. Matt merges/approves merge;
    verify resolved PR base before that action. Update deputy handoff pointer without replacing its notes.
 
-Outstanding: physical iPhone/iPad Safari and microphone permission/energy calibration; LG TV
+Outstanding: physical iPhone/iPad Safari and microphone permission/energy calibration; smart TV
 browser compatibility/performance; real-headset tracking/comfort/performance. The mic triggers
 on sound energy, not recognized words. Earlier global cold offline reload FAILED because no app
 service worker registered; this pass does not repair it. Full house/yard hub, all-room PBR/VR,
@@ -1445,7 +1445,7 @@ question about his sister's three.js work on the same 3D surface — not resolve
 **Checked:** graph-lint 0 errors / 15 warnings (identical baseline to dev; none on the new entities);
 every linked entity verified present in this base; F307/F308 are the next free feature numbers
 (F300–F303 taken). **NOT pushed, no PR** — deputy has no credential. Push then PR against dev, no merge:
-`! git -C /home/matt/Github/tripleNotes/.claude/worktrees/local-model-library push -u origin agent/local-model-library`
+`! git -C ~/Github/tripleNotes/.claude/worktrees/local-model-library push -u origin agent/local-model-library`
 
 ## 2026-11-17 — demo videos, multi-scan and CAD are v0.2.9's headline; six docs-video scripts await Matt's review
 
@@ -1525,8 +1525,8 @@ private space named there. I cannot run the generation pipeline (local-stack lan
 - **5174 mock dev server started** (`npm run dev:test`, log `/tmp/devtest-5174.log`) for
   `sched:visual-tests`. Probe with `127.0.0.1:5174` — `localhost` times out in the sandbox but the server is up.
 - **Still BLOCKED (unchanged):** both branches unpushed, no PRs. Push commands for Matt:
-  `! git -C /home/matt/Github/tripleNotes-monetization push -u origin agent/local-monetization-roadmap`
-  `! git -C /home/matt/Github/tripleNotes-sched-jobs push -u origin chore/schedule-script-jobs`
+  `! git -C ~/Github/tripleNotes-monetization push -u origin agent/local-monetization-roadmap`
+  `! git -C ~/Github/tripleNotes-sched-jobs push -u origin chore/schedule-script-jobs`
   then PR both against **dev**, no merge.
 
 ## 2026-11-13 (daytime) — F297 monetization roadmap entry, on agent/local-monetization-roadmap
@@ -1716,7 +1716,7 @@ Matt asked the deputy (qwen3.8-160k) to "manage job queue this evening, claude i
 **Queue (live, ~/.local/state/reckons/jobs/):** worker pid 2860949 healthy, was at 131/140 running `deputy-f74-14-request-validation` at wrap.
 - **DROPPED 4 stale garden jobs** (44c0f170 image-overview; 0ebf89dd/ed155755/a7f00635 scan slots) — all pointed at
   `tripleNotes-examples`, which is now on `fix/site-landing-mark` and has **neither** `scripts/review-spaces/` **nor**
-  `reckons-workspace/` (the garden space TTL was not found anywhere under /home/matt/Github). They would all have
+  `reckons-workspace/` (the garden space TTL was not found anywhere under ~/Github). They would all have
   failed. The `feat/review-story-garden` branch still has the scripts; the space data is gone — decide whether to rebuild the
   garden demo or let the ring/DIS story replace it.
 - **HOLDS (unchanged, do not ignore):** docs-review 55 and docs-expand 62 unreviewed proposals (limit 50) — release by
@@ -1728,7 +1728,7 @@ Matt asked the deputy (qwen3.8-160k) to "manage job queue this evening, claude i
   localhost:11434); worker retries on backoff — **not re-confirmed at wrap**.
 
 **Ring task (Matt: "Make a space and try to generate the ring") — GROUNDED ONLY, no space built, no job queued:**
-- Video: `/home/matt/Downloads/IMG_1257.MOV` (also `/home/matt/Videos/IMG_1257.MOV`) — 4K HEVC, 53 s, 120 fps,
+- Video: `~/Downloads/IMG_1257.MOV` (also `~/Videos/IMG_1257.MOV`) — 4K HEVC, 53 s, 120 fps,
   filmed on a **checkerboard/ArUco-style scan board** (deliberate photogrammetry setup). Ring: silver championship-style,
   faceted diamond crown, red gem center, black panels engraved "ROE". Frames: `~/.local/state/reckons/ring-frames/` (f5–f48).
 - Paths available: (a) generative prompt→image(zimage)→splat(TripoSplat) — wrapper on branch `feat/review-story-garden`
@@ -1754,7 +1754,7 @@ the failing block is structurally identical to its neighbours; root cause not fo
 
 ## 2026-11-11 (midday) — Data Insight Solutions site: build diagnosed, launch path ready — for Fable (local deputy qwen3.8, Matt asked for Fable handoff)
 
-**The right repo is `/home/matt/Github/DataInsightSolutions-website`** (github.com/Data-Insight-Solutions/DataInsightSolutions-website),
+**The right repo is `~/Github/DataInsightSolutions-website`** (github.com/Data-Insight-Solutions/DataInsightSolutions-website),
 NOT `data-insight-solutions.com` (the old Netlify site, still in DNS). Matt: old one first, then the redesign —
 **deploy the redesign on Cloudflare, over the existing Pages project `data-insight-solutions`
 (preview `data-insight-solutions.pages.dev`), noindex until Matt cuts DNS over.** Launch date **2026-11-14
@@ -1775,7 +1775,7 @@ posts, every change a review-queue proposal (claims format already exists in
 - Output has **no noindex/robots.txt** — expected; add it at deploy time (write `robots.txt`
   `User-agent: * / Disallow: /` into the output dir after `site:build`, before `wrangler pages deploy`).
 
-**Verified working this session:** `npm run site:build -- --site=/home/matt/Github/DataInsightSolutions-website
+**Verified working this session:** `npm run site:build -- --site=~/Github/DataInsightSolutions-website
 --out=…` → 8 pages, 31 files, 19 assets, clean import (12 files / 182 statements / 0 warnings), output at
 `~/.local/state/reckons/site-builds/data-insight-solutions`. Wrangler auth via `CLOUDFLARE_API_TOKEN` (never
 print it). Two small fixes for the final build: pass `--title="Data Insight Solutions"` (default
