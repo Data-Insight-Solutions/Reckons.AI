@@ -2814,6 +2814,7 @@
     data-provenance-links={perspective === 'sources' ? sourceScene?.edges.length : undefined}
     data-drawn-entities={perspective === 'statements' ? drawnEntityCount : undefined}
     data-graph-settled={showingLanding || graphSettled}
+    data-spotlit-count={shellySpotlight().length}
     class:bg-example-live={backgroundExampleLive && !showingLanding}
     class:bg-example-interact={backgroundInteract && !showingLanding}
   >

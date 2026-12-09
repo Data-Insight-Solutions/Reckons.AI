@@ -24,6 +24,12 @@
  * cite, cam, lit, sels) have no labelled control to click — the page sets them from a canvas click,
  * a story step or a test URL — so they are out of scope for this file by construction; their parse
  * and write behaviour is the unit suite's.
+ *
+ * lit= is the exception, and it is here because F309's done-test names it: "lit=<iris> spotlights
+ * from a link". The last two tests drive lit= through the address the way a story-step link does
+ * (key form 'i:<iri>', confirmed in shelly-bridge.svelte.ts's setSpotlightKeys) and read the
+ * page's data-spotlit-count attribute — without that attribute no browser test could see a
+ * spotlight, which is why the attribute exists.
  */
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 
@@ -322,5 +328,40 @@ test.describe('a URL copied from any view reopens the same view (F309.1)', () =>
     await expect(reopened.locator('select[data-view-param="view"]')).toHaveValue('view-alpha');
     await expect.poll(() => param(reopened, 'view')).toBe('view-alpha');
     await reopened.close();
+  });
+
+  test('lit: an address naming two entities spotlights them, and keeps them after settle', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seed(page);
+
+    // Two entity keys from the fixture, in the form the page uses for entities: 'i:<iri>'
+    // (shelly-bridge.svelte.ts setSpotlightKeys — "as the `lit` URL parameter carries it").
+    // hall and lamp are two of the three fixture entities that connect to each other.
+    const keys = ['i:urn:view-roundtrip-fixture/hall', 'i:urn:view-roundtrip-fixture/lamp'];
+    await page.goto(`/?lit=${keys.join(',')}`);
+    await settled(page);
+
+    // The spotlight came from the address, and the page says so in markup a test can read.
+    await expect(page.locator('[data-spotlit-count]')).toHaveAttribute('data-spotlit-count', '2');
+    // The writer did not drop it: the address still names both keys, before and after settle.
+    await expect.poll(() => param(page, 'lit'), {
+      timeout: 15_000,
+      message: 'the address should carry both lit keys once the view has settled',
+    }).toBe(keys.join(','));
+    await page.waitForTimeout(1_000);
+    await expect(page).toHaveURL(/[?&]lit=/);
+    await expect.poll(() => param(page, 'lit')).toBe(keys.join(','));
+    await expect(page.locator('[data-spotlit-count]')).toHaveAttribute('data-spotlit-count', '2');
+  });
+
+  test('lit: an address without lit= spotlights nothing', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seed(page);
+    await page.goto('/');
+    await settled(page);
+
+    // This is what makes the first test mean something: the count is 0, not merely smaller.
+    await expect(page.locator('[data-spotlit-count]')).toHaveAttribute('data-spotlit-count', '0');
+    await expect(param(page, 'lit')).resolves.toBeNull();
   });
 });
