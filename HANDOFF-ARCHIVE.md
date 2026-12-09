@@ -757,10 +757,7 @@ hook from its PR body into .claude/settings.local.json, run `queue.ts seed-stand
 unmerged branch, docs/graph upkeep, term-senses). Results → review queue → next session: ONE
 Sonnet overseer batch, filtered first. Stop it: `pkill -f batch-2026-09-30.sh`.
 
-**Waiting on Matt:** cron vs session queue (session queue replaces it); the review queue and
-decisions log are gitignored but "everything through git" was decided — public repo, his call;
-nvme1n1 SMART FAILED — replace before any F239 hosting; web search source for the research
-template; 0.2.5 scope (ship without Source View UI?).
+[Moved to the private workspace on 2026-12-08: device-specific detail of Matt's home network, storage or security (F172.1).]
 
 ## 2026-09-30 (late) — 0.2.5 started; merge queue built; nothing merged (Claude Code)
 
@@ -807,9 +804,7 @@ skip pinned nodes in the integration loop, a `pinnedPositions` prop keyed `i:<ir
 shared source) → then pick among: open-from-QR link (F56.3, no new deps), S3 sync (aws4fetch),
 F229-F238. Matt's ten directions of the evening are F229-F238 in the roadmap, with his words.
 
-**Waiting on Matt:** nvme1n1 (Samsung 970 EVO Plus) reports SMART FAILED, spare 0% — back up
-and replace; an Entra app registration if OneDrive sync is wanted; adding `release-notes` to
-main's required checks; names for 11 store variables refused by rename batch 1; TypeScript 7.
+[Moved to the private workspace on 2026-12-08: device-specific detail of Matt's home network, storage or security (F172.1).]
 
 **New task from Matt's phone (pulled 2026-09-30 20:43, in the queue as a personal-notes capture):**
 "Create a new task for the local models (Qwen 3.6, Qwen Coder) to orchestrate tasks and merge to
@@ -1269,18 +1264,7 @@ the whole unmerged docs chain). Nothing pushed to `main`. Supersedes PR #228.
 
 ## ▶ WAITING ON MATT
 
-1. **MERGE #234 TO `dev`, THEN PROMOTE TO `main`.** Matt wants the docs on prod this week for his
-   sister to read. `dev → staging → main`; production deploys from `main` on push, so the
-   promotion is the deploy. **Verify the base with `gh pr view <n> --json baseRefName` before
-   merging anything** — branch protection is still not enforced.
-2. **THE FIVE-MOVES FACET** for a filtered gallery. One predicate on each of ~39 features —
-   editorial work, then radio inputs + `:has()`, still zero JavaScript.
-3. **THE REMAINING 7 COMPOSED PAGES.** `learn/start-here`, `learn/how-it-works`, `build/*`,
-   `project/*` are still alphabetical dumps from `docs-compose.ts`. `learn/what-it-does` shows the
-   pattern that replaces them: an authored entity plus sets, placed with `kpred:page-section` /
-   `kpred:page-slug`. No longer blocked — F187.5 landed.
-4. **`/dev/nvme1n1` HAS FAILED.** SMART FAILED, 174,071 media errors, 0% spare. Not mounted, holds
-   nothing this repo uses (OS and checkout are on `nvme0n1`, healthy). Reported because it is real.
+[Moved to the private workspace on 2026-12-08: device-specific detail of Matt's home network, storage or security (F172.1).]
 
 ### THE FOLD THRESHOLD IS SETTLED, differently than expected
 
@@ -1580,9 +1564,7 @@ call); 3 were stale, the rest misreads — and the tool reported its own incompl
 files omitted by `--max-files`, 3 timed out). `describe-entities` drafted 6 descriptions, flat but
 accurate, 4 accepted after rewriting. Queue is **548 rows**.
 
-Pre-existing script-tier failures, unchanged and NOT from this work: `landing-data-align`,
-`status-evidence` (undeclared gap is `kb:tenet-alignment`), and the host checks — port 8000 open,
-rkhunter never running, and `nvme1n1` SMART FAILED with 0% spare. That drive is still dying.
+[Moved to the private workspace on 2026-12-08: device-specific detail of Matt's home network, storage or security (F172.1).]
 
 ## ▶ SESSION 2026-09-06 (late) — the diagrams were broken, and every gate said fine
 
@@ -1819,11 +1801,7 @@ exactly the untested gaps, and the fix should start as two failing tests.
 
 ### Host findings from `offline:all --tier=script` (host-health)
 
-Beyond the known dead drive — reported as **`nvme0n1`** (critical*warning 0x9, available_spare 0%,
-SMART FAILED), \_not* `nvme1n1` as earlier entries say; worth confirming which is which — two more:
-**port 8000 listening on all interfaces** with no allowlist entry (overlaps the camera/pfsense
-re-networking plan), and **rkhunter has never actually run** (`/etc/default/rkhunter` ships with
-`CRON_DAILY_RUN` empty; log last written 4 days ago).
+[Moved to the private workspace on 2026-12-08: device-specific detail of Matt's home network, storage or security (F172.1).]
 
 ## ▶ SESSION 2026-09-04 — extraction ACCURACY has a number, and grounding fails it
 
@@ -1928,10 +1906,7 @@ stage-boundary checks so nothing half-lands in the graph.
 
 ### Disk: 51G reclaimed (83% → 76%, 210G free), Matt approved each target
 
-Deleted LM Studio gemma-2-27b (21G, superseded by ollama gemma3:27b), Codestral-22B (17G),
-Llava-v1.5-7B (5.8G), and `~/.cache/huggingface` (7.8G). **phi-4-GGUF kept.**
-Pulling qwen3:32b, mistral-small3.2:24b, command-r:35b, phi4:14b to benchmark the 48GB class
-(2x RTX 3090). ⚠ `nvme1n1` SMART still FAILED, `available_spare 0%` — unchanged, still unfixed.
+[Moved to the private workspace on 2026-12-08: device-specific detail of Matt's home network, storage or security (F172.1).]
 
 ### Next, in order (Matt: "after benchmarking, experiment with workflow fixes")
 
@@ -1958,11 +1933,9 @@ Pulling qwen3:32b, mistral-small3.2:24b, command-r:35b, phi4:14b to benchmark th
 Branch `fix/cascade-real-graph` off `dev`, 3 commits, **not pushed and no PR opened** —
 Matt's call. 86 files / 1,397 rdf tests, svelte-check 0/0, graph-lint 0 errors.
 
-### ⚠ UNRELATED AND URGENT: `nvme1n1` SMART health FAILED
+[Moved to the private workspace on 2026-12-08: device-specific detail of Matt's home network, storage or security (F172.1).]
 
-`host-health` reports `critical_warning 0x9`, `available_spare 0%` (threshold 10%). The drive
-is failing NOW. Matt said he will "look at drive RMA and camera re-network later" — it is
-acknowledged, not fixed. `exposure` also flags port 8000 listening on all interfaces.
+[Moved to the private workspace on 2026-12-08: device-specific detail of Matt's home network, storage or security (F172.1).]
 
 ### THE GRAPH AUDIT — it does not save context the way the ledger claims
 
