@@ -3,6 +3,35 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-09 — Claude Code (Opus, council): deputy-build landed after three deputy rounds and an end-to-end run; F221.1 and F306.1 functional
+
+**Correction to the 2026-12-08 (day) entry below:** it says the queue was "NOT resumed by me". This session resumed it
+on 2026-12-08 at about 23:12 UTC, once the RAM guard's trip was understood (`kb:queue-ram-guard`), and it has run since:
+the deputy's qwen4 loads kept mmap with every layer on the GPUs.
+
+**F80.9 `kb:ask-anywhere-build-here` (Matt, 2026-12-08: Claude is the council; qwen4 on the desktop drafts Reckons.AI
+code first; a feature named on the phone or the laptop ends as one job on the desktop) is in-progress.** `deputy-build`
+is the defined job every door enqueues. The deputy wrote it in three rounds: a first draft, then two council reviews
+(round 1: never run by a sweep through the new `kpred:job-sweep "false"`, time-limited, brief written only after the
+refusal checks; round 2: the deputy stays inside the job's process group so the RAM guard's stop reaches it; that
+finding came from the council's own round-1 brief). The council then ran it end to end against a throwaway clone with
+a local bare origin and a stub model: pass, failed done-test, duplicate slug, a hang past the limit, and an outside
+group kill all behave. The run found one bug the unit tests could not (the `ps` argv was split, so a timed-out
+deputy's children survived), fixed by the council with a test that runs the real `ps`.
+Open: done-test (1), the laptop reaching the desktop's graphs (one Claude Desktop config entry, Matt's to apply), and
+(3), one real request drafted by the deputy and landed.
+
+**F221.1 and F306.1 are functional.** The real-model timing ran within the bound (pages 28.4 s and 36.7 s, PDFs
+9.8 s and 22.2 s, the app's automatic model) after the harness learned to answer the embedding-model download dialog
+that had held a PDF in "normalizing" for 20 minutes. One run, short synthetic documents, no embeddings: said on both
+entities. v0.3.0: 3 of 8 parts functional (F285, F217.1, F221.1).
+
+**Privacy (Matt, 2026-12-08):** home-network and device-security details never go into this repository or any pushed
+branch. #732 removed them from the current files; git history still holds them, and whether to rewrite it is Matt's.
+
+**Still Matt's:** a restarting `claude remote-control` service on the desktop (the phone's door); the history question
+above; review item 2a400f86 (F166 vs F277); #712 and #727; the swap size.
+
 ## 2026-12-08 (deputy, local qwen4-160k) — council round 2: the deputy no longer escapes the RAM guard
 
 One new commit on `agent/f80-9-deputy-build` (415207d3 and a30dff65 untouched). The council's finding
