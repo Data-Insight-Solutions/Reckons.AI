@@ -3,6 +3,28 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-08 — local deputy (qwen4-160k): F260 multi-physics research proposal, branch agent/f260-multiphysics-research
+
+**Matt decided (2026-12-08, chat, recorded on kb:sim-multiphysics):** "I want Reckons.AI to likely be a free
+alternative, back to the physics simulations potential of Reckons helping Claude or other models run research.
+Have local deputy do most of the initial work." — on a paid Blender multi-physics framework called Flo-Dynamics.
+
+**Done on this branch (one commit):** twelve `kpred:proposed` statements on kb:sim-multiphysics in
+`static/reckons-roadmap.ttl` — one per open-source engine with its licence READ from the GitHub API and, for the
+three NOASSERTION repos, from the LICENSE files directly (bullet3 = zlib, OpenFOAM-dev = GPL, blender = GPL;
+dolfinx = LGPL-3.0 per API; rapier/genesis/warp/taichi/mujoco = Apache-2.0; SPlisHSPlasH = MIT), copyleft category
+and sim-core plug-in notes; one first-slice proposal (Genesis, "sphere in a tank", three done-tests) with its
+caveat. Genesis moved: the API redirects Genesis-Embodied-AI/Genesis to **Genesis-Embodied-AI/genesis-world**.
+graph-lint: 0 errors (15 warnings, none on sim-multiphysics — pre-existing on other entities). md-align: aligned,
+233 files. Not pushed; no PR.
+
+**UNVERIFIED / beyond this deputy:** (1) Flo-Dynamics' public page was UNREACHABLE from this environment (WebSearch
+"unavailable", WebFetch denied, no organic results via curl) — its features, price and licence are unknown and were
+not invented; the proposal describes it only from Matt's words. (2) Genesis' physics coverage is training knowledge,
+not run on this machine — the done-test install-and-run check is what would make it measured. (3) Browser
+executability of MuJoCo/Bullet/Taichi WASM ports is unverified. (4) The first-slice choice (Genesis over
+SPlisHSPlasH fallback) is a PROPOSAL for Opus/Matt to gate, not a decision.
+
 ## 2026-12-08 (day) — Claude Code (Opus): qwen4 vs Opus measured two ways; deputy branches integrated; why the queue is paused
 
 **Matt asked: "Compare local qwen4 deputy with yourself Opus 5.5", then "keep working ... 0.3.0, local network".**
