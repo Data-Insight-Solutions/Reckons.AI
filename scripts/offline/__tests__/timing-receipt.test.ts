@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -122,6 +122,23 @@ describe('writeReceipt', () => {
     const again = writeReceipt(r, dir);
     expect(again).toBe(first);
     expect(statSync(first).mode & 0o777).toBe(0o600);
+  });
+
+  it('names the file from the receipt’s own start time, not the clock at writing', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'timing-receipt-'));
+    dirs.push(dir);
+    const r = buildReceipt(input); // startedAt: 2026-12-02T12:00:00.000Z
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-02T12:00:00.000Z'));
+      const first = writeReceipt(r, dir);
+      vi.advanceTimersByTime(5); // the wall clock moves past a millisecond
+      const again = writeReceipt(r, dir);
+      expect(again).toBe(first);
+      expect(path.basename(first)).toBe('compare-two-2026-12-02T12-00-00.000Z.json');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
