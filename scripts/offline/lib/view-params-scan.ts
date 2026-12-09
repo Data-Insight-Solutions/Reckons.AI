@@ -63,7 +63,12 @@ function handlerValues(tagText: string): string[] {
  * Tags whose handlers match no setter are returned with an empty `params` — the caller ignores
  * them; they are kept in the result so a test can assert they were seen and skipped.
  */
-export function scanControlTags(source: string, setters: Record<string, RegExp[]>): ScannedTag[] {
+export function scanControlTags(rawSource: string, setters: Record<string, RegExp[]>): ScannedTag[] {
+  // Markup only (council review, 2026-12-09): a <script> or <style> block is code, where a generic
+  // ($state<GraphLayout>) or a comparison (j<n) looks like an opening tag and would swallow text up
+  // to the next '>' — possibly real markup, hiding an unattributed control. Blank those blocks out,
+  // keeping every newline so line numbers stay true.
+  const source = rawSource.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/g, (block) => block.replace(/[^\n]/g, ' '));
   const tags: ScannedTag[] = [];
   const setterKeys = Object.keys(setters);
   const n = source.length;

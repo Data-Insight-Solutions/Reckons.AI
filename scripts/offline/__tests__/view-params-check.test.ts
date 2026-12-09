@@ -98,4 +98,24 @@ describe('scanControlTags', () => {
     expect(tags).toHaveLength(1);
     expect(tags[0].params).toEqual(['f']);
   });
+
+  it('a <script> block is code, not markup: a generic or a comparison there cannot hide a control below it', () => {
+    const source = [
+      '<script lang="ts">',
+      "  let layout = $state<GraphLayout>('force');",
+      '  function count(n: number) {',
+      '    let c = 0;',
+      '    for (let j = 0; j<n; j++) c++;',
+      '    return c;',
+      '  }',
+      '</script>',
+      `<button onclick={() => toggleFilter('hubs')}>hubs</button>`,
+    ].join('\n');
+    const tags = scanControlTags(source, SETTERS);
+    expect(tags).toHaveLength(1);
+    expect(tags[0].params).toEqual(['f']);
+    expect(tags[0].attributed).toEqual([]);
+    // Line numbers survive the blanking of the script block.
+    expect(tags[0].line).toBe(9);
+  });
 });
