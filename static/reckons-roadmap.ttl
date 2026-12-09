@@ -9661,6 +9661,10 @@ kb:generation-for-hire rdf:type ktype:Phase ;
     kpred:relates-to kb:supervised-compute-sharing ;
     kpred:relates-to kb:generation-coupling ;
     kpred:constraint "A generated asset carries its model's licence and the host's terms. Hosting generation for others makes the host responsible for what it generates: the content checks run on the host's side, before delivery." .
+kb:generation-for-hire kpred:decided "MATT, 2026-12-09 (chat): 'generation for hire should be a marketplace that reckons.ai DIS gets a portion of the transaction.' Generation for hire is a MARKETPLACE between people who have the hardware and people who want assets, not one host's service, and Data Insight Solutions (the company behind Reckons.AI) takes a share of each transaction. This sets the shape only; the status stays speculative because its dependency, the registry backend (F217.5), is speculative and nothing is built." ;
+    kpred:relates-to kb:space-store, kb:refinement-marketplace, kb:build-chain ;
+    kpred:open-question "What share of a transaction, and is it the same for generation, space sales (F217.6) and refinement (F217.7)?" ;
+    kpred:open-question "Who holds the buyer's payment until the assets are delivered and accepted? A platform taking a share and routing payment to hosts is a payment-platform arrangement (for example Stripe Connect), with its own obligations for onboarding hosts, refunds and disputes." .
 
 ## 2026-12-09 (Opus) — Matt, on sharing a generated game: build once on a big machine, then let the community add builds.
 kb:build-chain rdf:type ktype:Phase ;
