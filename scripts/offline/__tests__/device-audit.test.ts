@@ -143,11 +143,29 @@ describe('parseDefaultGateway', () => {
   const ROUTES = 'default via 192.168.7.1 dev eth0 proto dhcp src 192.168.7.50 metric 100\n192.168.7.0/24 dev eth0 proto kernel scope link src 192.168.7.50\n';
   it('reads the first default route as one gateway device, keyed by its address', () => {
     expect(parseDefaultGateway(ROUTES)).toEqual({ key: '192.168.7.1', address: '192.168.7.1', name: 'default-gateway', source: 'gateway' });
-    // An ECMP pair of default routes is still one router to audit: the first wins.
+    // An ECMP pair of default routes is still one router to audit: the lower metric wins.
     const pair = ROUTES + 'default via 192.168.7.254 dev wlan0 metric 200\n';
     expect(parseDefaultGateway(pair)?.address).toBe('192.168.7.1');
     // The gateway is held to the same private-address rule as every other device.
     expect(isPrivateAddress(parseDefaultGateway(ROUTES)?.address ?? '')).toBe(true);
+  });
+  it('skips a linkdown route listed first and audits the live one behind it', () => {
+    // A host can hold a dead default route ahead of the real one; the audit must reach the router.
+    const routes = 'default via 10.20.0.1 dev br0 proto static metric 20100 linkdown\n'
+      + 'default via 10.0.0.1 dev eth0 proto dhcp src 10.0.0.50 metric 100\n';
+    expect(parseDefaultGateway(routes)?.address).toBe('10.0.0.1');
+    // Only dead routes: there is no gateway to audit, so nothing is claimed.
+    expect(parseDefaultGateway('default via 10.20.0.1 dev br0 metric 100 linkdown\n')).toBeNull();
+  });
+  it('among live routes takes the lowest metric, and no metric beats metric 100', () => {
+    // Two live routes, printed high-metric-first: print order is not preference order.
+    const two = 'default via 10.0.0.1 dev eth1 proto dhcp metric 100\n'
+      + 'default via 10.0.0.2 dev eth0 proto dhcp metric 200\n';
+    expect(parseDefaultGateway(two)?.address).toBe('10.0.0.1');
+    // A line the kernel printed without a metric is metric 0 — the kernel's own reading.
+    const bare = 'default via 10.0.0.9 dev wlan0 proto dhcp\n'
+      + 'default via 10.0.0.8 dev eth0 proto dhcp metric 100\n';
+    expect(parseDefaultGateway(bare)?.address).toBe('10.0.0.9');
   });
   it('returns null for missing, empty or unparseable output rather than throwing', () => {
     for (const junk of ['', '\n', 'default via dev eth0 (no address)', 'unreachable', null, undefined, 42, {}]) {

@@ -135,8 +135,14 @@ function leaseAddress(declaration: string): string {
  * Reads the output of `ip -4 route show default`: text like
  * `default via 192.0.2.1 dev eth0 proto dhcp src 192.0.2.50 metric 100`.
  *
- * The first default route wins (an ECMP pair of gateways is still one router to audit). The
- * address is the device's stable key here because the route table carries nothing more stable —
+ * A host can hold several `default via` lines — an ECMP pair, or a stale route left by an interface
+ * that is down. The audit wants the one the kernel would actually use, so the lines are ranked the
+ * same way: a line flagged `linkdown` is not a route at all, and among the rest the LOWEST `metric`
+ * wins, a line with no metric counting as 0. "First line in the file" is not the rule — the order
+ * `ip route` prints is not a preference order, so a dead route listed first would otherwise hide the
+ * real router. An ECMP pair of live gateways is still one router to audit.
+ *
+ * The address is the device's stable key here because the route table carries nothing more stable —
  * no MAC, no vendor — and if the router's address ever changes, the old key goes and the new one
  * arrives, which is the truth: from the audit's seat, a changed gateway address IS a change.
  * Anything that is not a `default via <dotted-quad>` line returns null; the caller records the
@@ -144,10 +150,21 @@ function leaseAddress(declaration: string): string {
  */
 export function parseDefaultGateway(routeText: unknown): Device | null {
   if (typeof routeText !== 'string') return null;
-  const match = /\bdefault\s+via\s+(\d{1,3}(?:\.\d{1,3}){3})\b/.exec(routeText);
-  const address = match?.[1];
-  if (!address) return null;
-  return { key: address, address, name: 'default-gateway', source: 'gateway' };
+  let best: { address: string; metric: number } | null = null;
+  // Whole lines, not just the `default via <address>` fragment: `linkdown` and `metric` trail the
+  // address, so a fragment would not carry them.
+  for (const line of routeText.split('\n')) {
+    // A route the kernel marks linkdown cannot carry traffic; it is not a candidate.
+    if (/\blinkdown\b/i.test(line)) continue;
+    const address = /\bdefault\s+via\s+(\d{1,3}(?:\.\d{1,3}){3})\b/.exec(line)?.[1];
+    if (!address) continue;
+    const metric = Number(/\bmetric\s+(\d+)\b/.exec(line)?.[1] ?? '0');
+    // First among equals wins, so ties keep the order `ip route` printed rather than churning.
+    if (best && best.metric <= metric) continue;
+    best = { address, metric };
+  }
+  if (!best) return null;
+  return { key: best.address, address: best.address, name: 'default-gateway', source: 'gateway' };
 }
 
 /**
