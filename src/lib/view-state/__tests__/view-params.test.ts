@@ -33,27 +33,29 @@ describe('view parameters (one test per registered parameter)', () => {
   it('perspective', () => {
     expect(parseViewParams(q('perspective=sources')).perspective).toBe('sources');
     expect(parseViewParams(q('perspective=statements')).perspective).toBe('statements');
-    // The page's parser also accepts the legacy alias 'provenance' (+page.svelte:465); the
-    // registry lists only the two values the state holds — see the spec's note.
-    expect(parseViewParams(q('perspective=provenance')).perspective).toBeUndefined();
+    // The legacy alias 'provenance' (+page.svelte:465 accepted it by hand) is a spec alias:
+    // it maps to 'sources' before validation.
+    expect(parseViewParams(q('perspective=provenance')).perspective).toBe('sources');
     expect(parseViewParams(q('perspective=nope')).perspective).toBeUndefined();
-    // Writer: only 'sources' reaches the URL; the default is deleted, never kept.
+    // Writer: only 'sources' reaches the URL; the default is deleted, never kept — and an alias
+    // never reaches it either (writeViewParams emits values, never aliases).
     expect(writeViewParams({ perspective: 'sources' }).get('perspective')).toBe('sources');
+    expect(writeViewParams({ perspective: 'provenance' }).get('perspective')).toBeNull();
     expect(writeViewParams({ perspective: 'statements' }).get('perspective')).toBeNull();
     expect(writeViewParams({ perspective: undefined }, q('perspective=sources')).get('perspective')).toBeNull();
   });
 
   it('layout', () => {
-    for (const v of ['force', 'focus', 'source', 'type', 'hub', 'timeline', 'order', 'hierarchy', 'compare']) {
+    for (const v of ['force', 'focus', 'source', 'type', 'hub', 'timeline', 'order', 'hierarchy', 'compare', 'map']) {
       expect(parseViewParams(q(`layout=${v}`)).layout, v).toBe(v);
     }
-    // The page's whitelist (+page.svelte:467) rejects 'map' even though LAYOUTS offers it
-    // (+page.svelte:717); the registry follows the whitelist and documents the discrepancy.
-    expect(parseViewParams(q('layout=map')).layout).toBeUndefined();
+    // 'map' is offered by LAYOUTS (+page.svelte:717) and the old hand-maintained page whitelist
+    // dropped it on load; the council ruled that a bug and the registry now accepts all ten.
+    expect(parseViewParams(q('layout=map')).layout).toBe('map');
     expect(parseViewParams(q('layout=nope')).layout).toBeUndefined();
     expect(writeViewParams({ layout: 'focus' }).get('layout')).toBe('focus');
     expect(writeViewParams({ layout: 'force' }).get('layout')).toBeNull(); // default
-    expect(writeViewParams({ layout: 'map' }).get('layout')).toBeNull(); // parser would reject it
+    expect(writeViewParams({ layout: 'map' }).get('layout')).toBe('map'); // a real value, so it writes
   });
 
   it('interactive', () => {

@@ -10,12 +10,14 @@
  * has exactly one ViewParamSpec, and parseViewParams / writeViewParams implement the same
  * validation the page applies today.
  *
- * THE PAGE IS NOT WIRED TO THIS MODULE YET — that is the next job (F309.1's second half, after
- * council review). Wiring it changes behaviour in two places the registry deliberately documents
- * rather than changes silently: the legacy 'provenance' alias for perspective= (accepted by the
- * page's parser, absent from this registry's values) and layout=map (offered by LAYOUTS, missing
- * from the page's whitelist — see the layout spec's note). The unit tests in
- * __tests__/view-params.test.ts are the per-parameter ones F309.1's done-test asks for.
+ * THE PAGE IS WIRED TO THIS MODULE: applyViewParams parses once through parseViewParams and the
+ * writer $effect writes once through writeViewParams (F309.1's second half, after council
+ * review). The wiring changed behaviour in two places the council ruled on rather than changed
+ * silently: the legacy 'provenance' alias for perspective= is now a first-class spec feature
+ * (ViewParamSpec.aliases), and layout=map is accepted (+page.svelte's hand-maintained whitelist
+ * was missing it — a shared link to the map layout opened the force layout; see the layout
+ * spec's note). The unit tests in __tests__/view-params.test.ts are the per-parameter ones
+ * F309.1's done-test asks for.
  *
  * scripts/offline/view-params-check.ts (script tier; npm run check:view-params) keeps the
  * registry honest: it fails when a data-view-param attribute on a control file names an
@@ -39,6 +41,12 @@ export interface ViewParamSpec {
   kind: ViewParamKind;
   /** kind 'enum': the values the parser accepts. Anything else is ignored (parse gives undefined). */
   values?: readonly string[];
+  /**
+   * Accepted-but-canonical URL spellings, mapped to a value in `values` before validation
+   * (e.g. the legacy 'provenance' for perspective). parseViewParams maps an alias to its value;
+   * writeViewParams never writes an alias — it only ever emits a value from `values`.
+   */
+  aliases?: Readonly<Record<string, string>>;
   /**
    * The value the app holds when the parameter is absent. writeViewParams deletes a parameter
    * whose value equals its spec's default — a left-behind filter param would reapply on the next
@@ -64,13 +72,14 @@ export const VIEW_PARAMS: readonly ViewParamSpec[] = [
   {
     name: 'perspective', control: 'Perspective', kind: 'enum',
     values: ['statements', 'sources'], default: 'statements', written: true,
-    note: "The page's parser also accepts the legacy alias 'provenance' (+page.svelte:465) and maps it to 'sources'; this registry lists only the two values the state actually holds, so parseViewParams('perspective=provenance') gives undefined where the page today would switch. Deliberate, documented, and a decision for the wiring job.",
+    aliases: { provenance: 'sources' },
+    note: "The legacy alias 'provenance' (+page.svelte:465 accepted it by hand) is a spec alias mapped to 'sources' before validation, so parseViewParams('perspective=provenance') gives 'sources'; writeViewParams never writes an alias.",
   },
   {
     name: 'layout', control: 'Layout', kind: 'enum',
-    values: ['force', 'focus', 'source', 'type', 'hub', 'timeline', 'order', 'hierarchy', 'compare'],
+    values: ['force', 'focus', 'source', 'type', 'hub', 'timeline', 'order', 'hierarchy', 'compare', 'map'],
     default: 'force', written: true,
-    note: "These nine are the page's parser whitelist (+page.svelte:467). LAYOUTS offers a tenth value, 'map' (+page.svelte:717, enabled when GPS coordinates exist), which the whitelist silently ignores on load — a pre-existing discrepancy this registry surfaces; widening the whitelist or dropping the chip is a product decision, not this job's.",
+    note: "These ten are LAYOUTS' values in order (+page.svelte:696-719). The page's old hand-maintained whitelist (+page.svelte:467) was missing the tenth, 'map' (offered since it was added to LAYOUTS; enabled when GPS coordinates exist), so a shared link to the map layout opened the force layout on load; the council ruled this a bug, not a product decision, and this registry accepts all ten.",
   },
   { name: 'interactive', control: 'Interactive', kind: 'flag', written: true },
   {
@@ -131,7 +140,8 @@ export const VIEW_PARAMS: readonly ViewParamSpec[] = [
 export type ViewParamValues = Record<string, string | string[] | boolean | undefined>;
 
 /**
- * The same validation the page applies today: enum values outside the spec's values are ignored
+ * The same validation the page applies today, plus the spec's aliases: an alias maps to its
+ * canonical value before the checks below run. Enum values outside the spec's values are ignored
  * (undefined); lists split on ',' dropping empty items; flags are true only when present with
  * '1'; strings pass through raw. Absent enum/string/list parameters stay undefined; absent flags
  * collapse to false — the page distinguishes "absent" from "present but not '1'" only to avoid a
@@ -140,7 +150,12 @@ export type ViewParamValues = Record<string, string | string[] | boolean | undef
 export function parseViewParams(params: URLSearchParams): ViewParamValues {
   const out: ViewParamValues = {};
   for (const spec of VIEW_PARAMS) {
-    const raw = params.get(spec.name);
+    let raw = params.get(spec.name);
+    // An alias maps to its canonical value BEFORE validation, so the legacy 'provenance'
+    // goes through the same whitelist check as 'sources' would.
+    if (raw !== null && spec.aliases && Object.prototype.hasOwnProperty.call(spec.aliases, raw)) {
+      raw = spec.aliases[raw];
+    }
     switch (spec.kind) {
       case 'enum':
         if (raw !== null && spec.values?.includes(raw)) out[spec.name] = raw;

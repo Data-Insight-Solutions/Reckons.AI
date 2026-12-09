@@ -95,6 +95,7 @@
   import { replaceState } from '$app/navigation';
   import { page } from '$app/stores';
   import type { GraphFilter } from '$lib/types/turtle-chat';
+  import { parseViewParams, writeViewParams, type ViewParamValues } from '$lib/view-state/view-params';
   import { standingOf } from '$lib/rdf/statement-standing';
   import { passesStandingFilters, statementNodeKeys, focusOption, type OptionFocus } from '$lib/rdf/standing-filter';
   import { getSettings, saveSettings } from '$lib/storage/db';
@@ -462,40 +463,42 @@
    * when present: a story step that names no filter leaves the filters as they are.
    */
   function applyViewParams(params: URLSearchParams, fromStory = false) {
-    if (['sources', 'provenance'].includes(params.get('perspective') ?? '')) switchPerspective('sources');
-    const l = params.get('layout');
-    if (l && ['force','focus','source','type','hub','timeline','order','hierarchy','compare'].includes(l)) layout = l as typeof layout;
-    if (params.has('interactive')) interactive = params.get('interactive') === '1';
-    if (l === 'compare') { compareA = params.get('a'); compareB = params.get('b'); }
+    // ONE PARSE (F309.1): every registered parameter is read from the registry's validated
+    // object instead of params.get(...). The legacy 'provenance' alias and the layout=map value
+    // are the registry's now, so the hand-maintained whitelist this function used to carry is
+    // gone; what stays is each side effect's condition, exactly as it was.
+    const v = parseViewParams(params);
+    if (v.perspective === 'sources') switchPerspective('sources');
+    if (typeof v.layout === 'string') layout = v.layout as typeof layout;
+    // The old gate was PRESENCE, not value: a story step that names no interactive leaves the
+    // toggle as it is. parseViewParams collapses an absent flag to false, so the presence check
+    // stays on the raw params.
+    if (params.has('interactive')) interactive = v.interactive === true;
+    if (v.layout === 'compare') { compareA = (v.a as string | undefined) ?? null; compareB = (v.b as string | undefined) ?? null; }
     // shelly=learn|chat|explore opens Shelly on that tab (Matt, 2026-11-25: "auto open Shelly"); an open panel is left
     // where the reader has it.
-    const shellyTab = shellyTabParam(params.get('shelly'));
+    const shellyTab = shellyTabParam(typeof v.shelly === 'string' ? v.shelly : null);
     if (shellyTab && !shellyChatOpen()) openShellyOn(shellyTab);
-    const sel = params.get('sel');
+    const sel = v.sel;
     // An empty sel= clears the selection (a story step that selects nothing starts clean, F309).
-    if (sel !== null) { selected = sel === '' ? null : sel; storySelection = fromStory && selected !== null; }
-    const f = params.get('f');
-    if (f) activeFilters = new Set(f.split(',').filter(Boolean) as GraphFilter[]);
+    if (typeof sel === 'string') { selected = sel === '' ? null : sel; storySelection = fromStory && selected !== null; }
+    if (Array.isArray(v.f) && v.f.length > 0) activeFilters = new Set(v.f as GraphFilter[]);
     // F223.11: ?focus=<option id>&cite=<fact ids> lights one proposal option (see focusOption).
-    focusOptionId = params.get('focus');
-    focusCited = (params.get('cite') ?? '').split(',').filter(Boolean);
-    const src = params.get('src');
-    if (src) selectedSources = new Set(src.split(',').filter(Boolean));
-    const typ = params.get('types');
-    if (typ) selectedTypes = new Set(typ.split(',').filter(Boolean));
-    const d = params.get('detail');
-    if (d && DETAIL_LEVELS.some((l) => l.id === d)) detailLevel = d as DetailId;
+    focusOptionId = typeof v.focus === 'string' ? v.focus : null;
+    focusCited = Array.isArray(v.cite) ? v.cite : [];
+    if (Array.isArray(v.src) && v.src.length > 0) selectedSources = new Set(v.src);
+    if (Array.isArray(v.types) && v.types.length > 0) selectedTypes = new Set(v.types);
+    const d = v.detail;
+    if (typeof d === 'string' && DETAIL_LEVELS.some((l) => l.id === d)) detailLevel = d as DetailId;
     // ?cam=iso | top | side | front | "az,el[,dist]" — aims the 3D camera. Absent keeps the
     // historical straight-on view, so every existing screenshot baseline is unaffected.
     // Exists so visual tests can shoot from an angle that can actually SEE the z axis
     // (revealsDepth in camera-presets.ts); a head-on camera cannot.
-    cameraSpec = parseCameraSpec(params.get('cam'));
+    cameraSpec = parseCameraSpec(typeof v.cam === 'string' ? v.cam : null);
     // F309: the spotlight a story makes (lit entities, the rest dimmed) is a parameter too, so a link can make one.
-    const lit = params.get('lit');
-    if (lit !== null) setSpotlightKeys(lit.split(',').filter(Boolean));
+    if (Array.isArray(v.lit)) setSpotlightKeys(v.lit);
     // F309.2: several selected at once (Ctrl/Cmd-click) travel as `sels`, distinct from the single selection `sel`.
-    const sels = params.get('sels');
-    if (sels !== null) multiSelected = new Set(sels.split(',').filter(Boolean));
+    if (Array.isArray(v.sels)) multiSelected = new Set(v.sels);
   }
 
   onMount(async () => {
@@ -595,30 +598,37 @@
     // and the store can lag behind it, so a write from the store dropped the step and broke the step link
     // (story-walk e2e, CI on #688, 2026-11-25).
     const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : untrack(() => $page.url.search));
-    if (perspective === 'sources') params.set('perspective', perspective);
-    else params.delete('perspective');
-    if (layout !== 'force') params.set('layout', layout);
-    else params.delete('layout');
-    if (interactiveOn) params.set('interactive', '1');
-    else params.delete('interactive');
-    // The compare layout's two provenances travel in the URL (F306.2), and only while it is on.
-    if (layout === 'compare' && compareA && compareB) { params.set('a', compareA); params.set('b', compareB); }
-    else { params.delete('a'); params.delete('b'); }
-    // Each of these must DELETE when empty. Rebuilding from scratch got that for free; carrying
-    // the existing params forward does not, and a filter param left behind after the filter is
-    // cleared would reapply it on the next load.
-    if (selected) params.set('sel', selected); else params.delete('sel');
-    if (activeFilters.size > 0) params.set('f', [...activeFilters].join(',')); else params.delete('f');
-    if (focusOptionId) { params.set('focus', focusOptionId); if (focusCited.length) params.set('cite', focusCited.join(',')); else params.delete('cite'); } else { params.delete('focus'); params.delete('cite'); }
-    if (selectedSources.size > 0) params.set('src', [...selectedSources].join(',')); else params.delete('src');
-    if (selectedTypes.size > 0) params.set('types', [...selectedTypes].join(',')); else params.delete('types');
-    // 'detailed' is the default, so it stays out of the URL; every other rung is shareable.
-    if (detailLevel !== 'detailed') params.set('detail', detailLevel); else params.delete('detail');
+    // F309.1: the page hands its state to the registry as ONE object and writeViewParams applies
+    // the rules the set/delete branches used to carry inline. Each of these must DELETE when
+    // empty: rebuilding from scratch got that for free, carrying the existing params forward does
+    // not, and a filter param left behind after the filter is cleared would reapply it on the next
+    // load. The registry's defaults do the same deletion: 'force' layout, 'detailed' detail and
+    // the 'statements' perspective stay out of the URL by themselves.
     // F309: the spotlight and a multi-selection travel in the URL like every other part of the view.
     const litKeys = shellySpotlight();
-    if (litKeys.length > 0) params.set('lit', litKeys.join(',')); else params.delete('lit');
-    if (multiSelected.size > 0) params.set('sels', [...multiSelected].join(',')); else params.delete('sels');
-    const qs = params.toString();
+    const values: ViewParamValues = {
+      perspective,
+      layout,
+      interactive: interactiveOn,
+      // The compare layout's two provenances travel in the URL (F306.2), and only while it is
+      // on — and only together: the old writer deleted both unless BOTH were set.
+      a: layout === 'compare' && compareA && compareB ? compareA : undefined,
+      b: layout === 'compare' && compareA && compareB ? compareB : undefined,
+      sel: selected ?? undefined,
+      f: activeFilters.size > 0 ? [...activeFilters] : undefined,
+      focus: focusOptionId || undefined,
+      cite: focusOptionId && focusCited.length > 0 ? focusCited : undefined,
+      src: selectedSources.size > 0 ? [...selectedSources] : undefined,
+      types: selectedTypes.size > 0 ? [...selectedTypes] : undefined,
+      detail: detailLevel,
+      lit: litKeys.length > 0 ? litKeys : undefined,
+      sels: multiSelected.size > 0 ? [...multiSelected] : undefined,
+      // view= lives outside this effect (the Saved view select writes it inline at
+      // +page.svelte:2854 and activeSpaceView reads it at +page.svelte:969); carry it through so
+      // the registry's whole-state delete does not drop it.
+      view: params.get('view') ?? undefined,
+    };
+    const qs = writeViewParams(values, params).toString();
     replaceState(qs ? `?${qs}` : '?', { ...untrack(() => $page.state), graphPerspective: perspective });
   });
   // Auto-populate nodeOrder when switching to order layout
@@ -2948,7 +2958,7 @@
               </button>
             {/if}
             {#if selectedSources.size > 0 || activeFilters.has('no-source')}
-              <button class="chip small chip-clear" onclick={() => { selectedSources = new Set(); activeFilters.delete('no-source'); activeFilters = new Set(activeFilters); }}>clear</button>
+              <button class="chip small chip-clear" data-view-param="src" onclick={() => { selectedSources = new Set(); activeFilters.delete('no-source'); activeFilters = new Set(activeFilters); }}>clear</button>
             {/if}
           </Popover.Content>
         </Popover.Portal>
@@ -2995,7 +3005,7 @@
                 </button>
               {/if}
               {#if selectedTypes.size > 0 || activeFilters.has('no-type')}
-                <button class="chip small chip-clear" onclick={() => { selectedTypes = new Set(); activeFilters.delete('no-type'); activeFilters = new Set(activeFilters); }}>clear</button>
+                <button class="chip small chip-clear" data-view-param="types" onclick={() => { selectedTypes = new Set(); activeFilters.delete('no-type'); activeFilters = new Set(activeFilters); }}>clear</button>
               {/if}
             </Popover.Content>
           </Popover.Portal>
@@ -3048,7 +3058,7 @@
     <div class="multisel-actions">
       <button class="np-act-btn" disabled={!iriFromNodeKey(nodeA.key) || !iriFromNodeKey(nodeB.key)}
         title={iriFromNodeKey(nodeA.key) && iriFromNodeKey(nodeB.key) ? '' : 'only entities can be merged, not literal values'}
-        onclick={() => {
+        data-view-param="sels" onclick={() => {
         selected = nodeA.key;
         mergeTarget = nodeB.iri;
         multiSelected = new Set();
@@ -3056,7 +3066,7 @@
       }}>⟷ merge</button>
       <button class="np-act-btn np-act-primary" disabled={!iriFromNodeKey(nodeA.key)}
         title={iriFromNodeKey(nodeA.key) ? '' : 'a literal value cannot be the subject of a relation'}
-        onclick={() => {
+        data-view-param="sels" onclick={() => {
         selected = nodeA.key;
         multiSelected = new Set();
         showRelationUI = true;
@@ -3064,7 +3074,7 @@
       <button class="np-act-btn np-act-primary" onclick={() => reckonWithIris(multiSelectedList.map((n) => n.iri))}
         title="open the Reckoning page with the statements about these chosen">⚖ Reckon with these</button>
       <button class="np-act-btn np-act-set" onclick={createSetFromSelection} title="group these nodes into a reusable collection">⬡ group as collection</button>
-      <button class="np-act-btn" onclick={() => (multiSelected = new Set())}>✕ clear</button>
+      <button class="np-act-btn" data-view-param="sels" onclick={() => (multiSelected = new Set())}>✕ clear</button>
     </div>
   </div>
 {/if}
