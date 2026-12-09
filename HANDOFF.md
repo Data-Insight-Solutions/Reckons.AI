@@ -137,8 +137,8 @@ Home-network work from this session is recorded in the private workspace only, n
 
 **F323 MINTED (this branch, planned; numbered F309 on its branch, renumbered at integration 2026-12-08 because origin/dev already has F309 = one view state):** kb:homelab-docs-site — Matt's "sveltia editable generated local homelab
 documentation site" proposal. Most of the machine EXISTS and was proven end-to-end tonight (F76 generator + page contract
-in src/lib/rdf/page.ts + F27 Sveltia principle + tailscale serve delivery). F323's real work: a deterministic page-marking
-script, the PRIVATE publish class defined as a thing (output outside git, tailnet-only binding, device identifiers never
+in src/lib/rdf/page.ts + F27 Sveltia principle + private-network serving). F323's real work: a deterministic page-marking
+script, the PRIVATE publish class defined as a thing (output outside git, private-network-only binding, device identifiers never
 in tracked files), a reboot-surviving delivery unit, and the private Sveltia round-trip. Honest-note in the entity flags
 the numbering question for Opus: memory says "F319" for first-web-customer but F319 appears nowhere in static/ or content/
 (graph max was F308) — renumber at integration if F319 is a real reservation elsewhere (precedent: F304/F305→F307/F308).
@@ -147,7 +147,7 @@ Matt wants the digital-twin mockup soon as a standard feature; the note surfaces
 HomeAssistant DECOUPLING rather than reconciling it silently — Matt's decision. The docs-site proposal is queued too
 (suggestion, kb:graph-publishing). Both await Opus triage.
 
-**Unverified / open tonight:** The docs-site first slice (generate from private home-network.ttl, serve tailnet-only) was NOT run yet — next turn.
+**Unverified / open tonight:** The docs-site first slice (generate from a private space, serve on a private network only) was NOT run yet — next turn.
 
 ## 2026-12-07 (deputy, local qwen4-160k) — later same day: a private home-network space; a Turtle finding
 
