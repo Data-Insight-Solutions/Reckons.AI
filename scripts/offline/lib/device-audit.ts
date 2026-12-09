@@ -1,19 +1,21 @@
 /**
  * Device audit — PURE functions only (F172.1, kb:host-observability part 1).
  *
- * This module does no I/O, opens no socket and reads no environment. It parses two device
- * inventories a person already has (a DHCP server's lease file and an overlay network's status
- * JSON), decides which addresses are private, and reduces two audit results to the CHANGES between
- * them. Facts, not metrics: silence is the default and only a change is worth reporting.
+ * This module does no I/O, opens no socket and reads no environment. It parses the device
+ * inventories a person already has (a DHCP server's lease file, an overlay network's status JSON,
+ * the kernel's default-route table), decides which addresses are private, and reduces two audit
+ * results to the CHANGES between them. Facts, not metrics: silence is the default and only a
+ * change is worth reporting.
  *
  * Everything here is synthetic-data testable on purpose. The real inventory — addresses, MACs,
  * hostnames — belongs in the private evidence folder that the runner writes (mode 0600, outside
  * any Git checkout), never in a file this repository tracks. See scripts/offline/device-audit.ts,
- * which is opt-in and is deliberately in no sweep, schedule or CI job.
+ * which is opt-in: it is in no sweep and no CI workflow; the only trigger is the daily schedule
+ * entry sched:device-audit in reckons-workspace/schedules.ttl, run by the person's own worker.
  */
 
 /** Where a device was seen. `arp` is in the vocabulary for the neighbour-table source, not yet built. */
-export type DeviceSource = 'leases' | 'overlay' | 'arp';
+export type DeviceSource = 'leases' | 'overlay' | 'arp' | 'gateway';
 
 /** One device, identified by whatever stable key its source can supply. */
 export type Device = { key: string; address: string; name?: string; source: DeviceSource };
@@ -24,7 +26,7 @@ export type AuditedDevice = { key: string; address: string; name?: string; open:
 /** One audit run. `at` is an ISO timestamp; devices are in source order. */
 export type AuditResult = { at: string; devices: AuditedDevice[] };
 
-export type ChangeKind = 'new-device' | 'device-gone' | 'port-opened' | 'port-closed';
+export type ChangeKind = 'new-device' | 'unknown-device' | 'device-gone' | 'port-opened' | 'port-closed';
 
 /** A change against a previous result. `port` is absent for device-level changes. */
 export type Change = { kind: ChangeKind; key: string; address: string; port?: number };
@@ -130,6 +132,25 @@ function leaseAddress(declaration: string): string {
 }
 
 /**
+ * Reads the output of `ip -4 route show default`: text like
+ * `default via 192.0.2.1 dev eth0 proto dhcp src 192.0.2.50 metric 100`.
+ *
+ * The first default route wins (an ECMP pair of gateways is still one router to audit). The
+ * address is the device's stable key here because the route table carries nothing more stable —
+ * no MAC, no vendor — and if the router's address ever changes, the old key goes and the new one
+ * arrives, which is the truth: from the audit's seat, a changed gateway address IS a change.
+ * Anything that is not a `default via <dotted-quad>` line returns null; the caller records the
+ * source as unknown, never fatal.
+ */
+export function parseDefaultGateway(routeText: unknown): Device | null {
+  if (typeof routeText !== 'string') return null;
+  const match = /\bdefault\s+via\s+(\d{1,3}(?:\.\d{1,3}){3})\b/.exec(routeText);
+  const address = match?.[1];
+  if (!address) return null;
+  return { key: address, address, name: 'default-gateway', source: 'gateway' };
+}
+
+/**
  * Changes between the newest stored result and this one. With no previous result every device is
  * new — that is the first run, and the point at which the baseline is taken. Port changes are only
  * reported for a device seen before: a first-seen device's open ports are part of its `new-device`
@@ -164,4 +185,22 @@ export function diffAudit(prev: AuditResult | null, cur: AuditResult): Change[] 
 
 function uniquePorts(ports: readonly number[]): number[] {
   return [...new Set(ports.filter(p => typeof p === 'number' && Number.isFinite(p)))].sort((a, b) => a - b);
+}
+
+/**
+ * Splits 'new-device' into the known and the unknown: a first-seen device whose key the person
+ * has named in their private config stays 'new-device'; one they have not named becomes
+ * 'unknown-device'. Only 'new-device' changes kind — ports and gone devices are facts about
+ * devices the diff already knows, and renaming those would hide information, not add it.
+ *
+ * A missing or malformed `known` (anything that is not a plain object) is an empty map, which
+ * means every new device is reported as unknown — failing toward "look at this", never toward
+ * silence. The function never throws on junk input.
+ */
+export function classifyChanges(changes: Change[], known: Record<string, string>): Change[] {
+  const knownKeys = new Set<string>();
+  if (isPlainObject(known)) for (const [key, value] of Object.entries(known)) if (typeof value === 'string') knownKeys.add(key);
+  return changes.map(change =>
+    change.kind === 'new-device' && !knownKeys.has(change.key) ? { ...change, kind: 'unknown-device' as const } : change
+  );
 }

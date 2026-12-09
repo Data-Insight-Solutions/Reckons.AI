@@ -6,7 +6,7 @@
  * folder, never in a tracked file.
  */
 import { describe, expect, it } from 'vitest';
-import { AUDIT_PORTS, diffAudit, isPrivateAddress, parseDhcpLeases, parseOverlayStatus, type AuditResult } from '../lib/device-audit';
+import { AUDIT_PORTS, classifyChanges, diffAudit, isPrivateAddress, parseDefaultGateway, parseDhcpLeases, parseOverlayStatus, type AuditResult, type Change } from '../lib/device-audit';
 
 const OVERLAY = {
   Self: { HostName: 'synthetic-self', ID: 'nodeid-self', TailscaleIPs: ['100.64.0.2'], Online: true, OS: 'linux' },
@@ -135,5 +135,53 @@ describe('diffAudit', () => {
     const changes = diffAudit(null, { at: '2026-12-08T10:00:00.000Z', devices: [audited('02:00:00:00:00:01', '10.0.0.42', [...AUDIT_PORTS])] });
     expect(changes).toHaveLength(1);
     expect(changes[0].kind).toBe('new-device');
+  });
+});
+
+describe('parseDefaultGateway', () => {
+  // Synthetic `ip -4 route show default` output; 192.168.7.1 is a made-up router.
+  const ROUTES = 'default via 192.168.7.1 dev eth0 proto dhcp src 192.168.7.50 metric 100\n192.168.7.0/24 dev eth0 proto kernel scope link src 192.168.7.50\n';
+  it('reads the first default route as one gateway device, keyed by its address', () => {
+    expect(parseDefaultGateway(ROUTES)).toEqual({ key: '192.168.7.1', address: '192.168.7.1', name: 'default-gateway', source: 'gateway' });
+    // An ECMP pair of default routes is still one router to audit: the first wins.
+    const pair = ROUTES + 'default via 192.168.7.254 dev wlan0 metric 200\n';
+    expect(parseDefaultGateway(pair)?.address).toBe('192.168.7.1');
+    // The gateway is held to the same private-address rule as every other device.
+    expect(isPrivateAddress(parseDefaultGateway(ROUTES)?.address ?? '')).toBe(true);
+  });
+  it('returns null for missing, empty or unparseable output rather than throwing', () => {
+    for (const junk of ['', '\n', 'default via dev eth0 (no address)', 'unreachable', null, undefined, 42, {}]) {
+      expect(parseDefaultGateway(junk as unknown)).toBeNull();
+    }
+  });
+});
+
+describe('classifyChanges', () => {
+  const changes: Change[] = [
+    { kind: 'new-device', key: '02:00:00:00:00:0a', address: '10.0.0.50' },
+    { kind: 'new-device', key: '02:00:00:00:00:0b', address: '10.0.0.51' },
+    { kind: 'device-gone', key: '02:00:00:00:00:01', address: '10.0.0.42' },
+    { kind: 'port-opened', key: 'nodeid-laptop', address: '100.64.0.3', port: 8443 },
+    { kind: 'port-closed', key: 'nodeid-laptop', address: '100.64.0.3', port: 22 },
+  ];
+  it('keeps a known key as new-device and turns an unknown key into unknown-device', () => {
+    const classified = classifyChanges(changes, { '02:00:00:00:00:0a': 'synthetic-known-box' });
+    expect(classified.map(c => c.kind)).toEqual(['new-device', 'unknown-device', 'device-gone', 'port-opened', 'port-closed']);
+    // Only the kind changes; the identity fields survive untouched.
+    expect(classified[1]).toEqual({ kind: 'unknown-device', key: '02:00:00:00:00:0b', address: '10.0.0.51' });
+  });
+  it('leaves every other kind untouched', () => {
+    const classified = classifyChanges(changes, {});
+    expect(classified.filter(c => c.kind !== 'unknown-device' && c.kind !== 'new-device')).toEqual(changes.filter(c => c.kind !== 'new-device'));
+    expect(classified.every(c => c.kind === 'unknown-device' ? true : c.kind === 'new-device' ? false : true)).toBe(true);
+  });
+  it('treats a missing or malformed known map as empty: every new device is then unknown', () => {
+    for (const junk of [undefined, null, 'known', 42, [], { '02:00:00:00:00:0a': 7 }]) {
+      const classified = classifyChanges(changes, junk as unknown as Record<string, string>);
+      expect(classified.map(c => c.kind)).toEqual(['unknown-device', 'unknown-device', 'device-gone', 'port-opened', 'port-closed']);
+    }
+    // A non-string value makes its entry malformed too: only string-valued entries name a device.
+    expect(classifyChanges(changes, { '02:00:00:00:00:0a': 'label', '02:00:00:00:00:0b': 'label' }).map(c => c.kind))
+      .toEqual(['new-device', 'new-device', 'device-gone', 'port-opened', 'port-closed']);
   });
 });
