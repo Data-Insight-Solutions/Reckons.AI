@@ -19,10 +19,12 @@
  *   npx tsx scripts/agent/deputy-build.ts --slug=<kebab> --brief=<text> [--entity=<kb id>] [--done=<id>]...
  *
  * Env: RECKONS_DEPUTY_BUILD_TIMEOUT_MIN — minutes before the deputy run is killed (default 120; a
- *   non-positive or non-numeric value falls back to the default). The deputy is spawned detached in
- *   its OWN process group; on timeout the whole group is killed (SIGTERM, then SIGKILL after 5 s), so
- *   local-claude.sh's children (claude, the model requests) die too. A timed-out run counts as not
- *   passed: done-tests still run and are reported, nothing is pushed.
+ *   non-positive or non-numeric value falls back to the default). The deputy is spawned NOT detached:
+ *   it stays in THIS runner's process group, so the queue worker's group kill (stopTree,
+ *   process.kill(-pid)) reaches it — the RAM guard cannot be escaped. On timeout the deputy's process
+ *   TREE is killed pid-by-pid (SIGTERM to the child and every descendant from a `ps` table, then
+ *   SIGKILL after 5 s), and THIS runner survives to run the done-tests and queue the note. A timed-out
+ *   run counts as not passed: done-tests still run and are reported, nothing is pushed.
  *
  * Exit: 0 when passed (deputy ran, every done-test passed, branch has commits beyond origin/dev and
  * was pushed), 1 when not, 2 on invalid arguments.
@@ -37,7 +39,7 @@ import { execFileSync, spawn, spawnSync } from 'child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { doneTestArgv, parseDeputyBuildArgs, parseTimeoutMin, reviewNote, deputyPrompt, type DeputyBuildArgs } from './lib/deputy-build-plan.js';
+import { descendantPids, doneTestArgv, parseDeputyBuildArgs, parseTimeoutMin, reviewNote, deputyPrompt, type DeputyBuildArgs } from './lib/deputy-build-plan.js';
 
 const fail = (msg: string, code: number): never => {
   console.error(`deputy-build: ${msg}`);
@@ -123,21 +125,48 @@ if (existsSync(path.join(mainRoot, 'mcp-server', 'node_modules'))) {
 // array, no shell. RECKONS_DEPUTY_BUILD_RUNNER replaces the runner executable for tests; the prompt is
 // its last argument either way.
 //
-// The deputy is spawned DETACHED, in its own process group (detached: true makes the child its group
-// leader, pgid = child pid), so a hung run can be killed as a GROUP: process.kill(-pid) reaches
-// local-claude.sh AND its children (claude, the model requests). RECKONS_DEPUTY_BUILD_TIMEOUT_MIN
-// minutes (default 120) before the group is SIGTERMed, then SIGKILLed 5 s later. A timed-out run
-// counts as NOT passed: the done-tests below still run and are reported, nothing is pushed.
+// The deputy is spawned NOT detached: it stays in THIS runner's process group. That is deliberate
+// (council round 2, 2026-12-08): the queue worker stops a timed-out or RAM-guarded job with stopTree,
+// i.e. process.kill(-pid) on the job's GROUP. A detached deputy (own group, pgid = child pid) would
+// escape that group kill — deputy-build.ts would die while local-claude.sh, claude and the model
+// requests kept running, orphaned: exactly the system-RAM spill kb:queue-ram-guard exists to stop.
+// In the group, every process the worker can see, the group kill also reaches the deputy.
+//
+// The trade-off is the timeout path: RECKONS_DEPUTY_BUILD_TIMEOUT_MIN minutes (default 120) before
+// the deputy's PROCESS TREE is killed pid-by-pid — a fresh `ps -eo pid=,ppid=` table, every descendant
+// of the child SIGTERMed, SIGKILL 5 s later for anything still alive (descendantPids in
+// lib/deputy-build-plan.ts is the pure parser). deputy-build.ts itself survives the timeout: it still
+// runs the done-tests and queues the review note. A timed-out run counts as NOT passed; nothing is
+// pushed.
 const prompt = deputyPrompt({ worktree: newWorktree, branch, brief, ...(entity !== undefined ? { entity } : {}) });
 const runnerOverride = process.env.RECKONS_DEPUTY_BUILD_RUNNER;
 const timeoutMin = parseTimeoutMin(process.env.RECKONS_DEPUTY_BUILD_TIMEOUT_MIN);
+
+// The deputy's tree by pid, from a live process table. `ps` runs with an argv array, no shell; if it
+// cannot run (or the pid is already gone) the table is empty and only the pid itself is signalled.
+function killDeputyTree(rootPid: number, signal: NodeJS.Signals): void {
+  let psOut = '';
+  try {
+    const r = spawnSync('ps', ['-eo', 'pid=', 'ppid='], { encoding: 'utf8' });
+    psOut = r.stdout ?? '';
+  } catch { /* ps unavailable: fall back to signalling the pid alone */ }
+  let tree: number[] = [];
+  try {
+    tree = descendantPids(rootPid, psOut);
+  } catch { /* malformed table: fall back to the pid alone */ }
+  for (const pid of [rootPid, ...tree]) {
+    try { process.kill(pid, signal); } catch { /* already gone */ }
+  }
+}
+
 const deputy = await new Promise<{ status: number | null; timedOut: boolean; error?: string }>((resolve) => {
   let child;
   try {
     child = spawn(runnerOverride ?? 'bash', runnerOverride ? ['-p', prompt] : ['scripts/agent/local-claude.sh', '-p', prompt], {
       cwd: newWorktree,
       stdio: 'inherit',
-      detached: true, // own process group: -pid kills the deputy and its children
+      // NOT detached on purpose: the deputy shares this runner's process group, so the queue worker's
+      // group kill (stopTree → process.kill(-pid), the RAM guard) reaches it. See the comment above.
     });
   } catch (e) {
     resolve({ status: null, timedOut: false, error: e instanceof Error ? e.message : String(e) });
@@ -147,9 +176,9 @@ const deputy = await new Promise<{ status: number | null; timedOut: boolean; err
   let settled = false;
   const timer = setTimeout(() => {
     timedOut = true;
-    try { process.kill(-child.pid!, 'SIGTERM'); } catch { /* group already gone */ }
+    killDeputyTree(child.pid!, 'SIGTERM');
     const killTimer = setTimeout(() => {
-      try { process.kill(-child.pid!, 'SIGKILL'); } catch { /* group already gone */ }
+      killDeputyTree(child.pid!, 'SIGKILL');
     }, 5000);
     killTimer.unref();
   }, timeoutMin * 60_000);
@@ -164,13 +193,13 @@ const deputy = await new Promise<{ status: number | null; timedOut: boolean; err
     clearTimeout(timer);
     if (settled) return;
     settled = true;
-    // A killed group counts as a timeout even if the group leader exited 0 first.
+    // A killed tree counts as a timeout even if the child exited 0 first.
     resolve({ status: timedOut ? null : code, timedOut });
   });
 });
 const deputyOk = !deputy.error && !deputy.timedOut && deputy.status === 0;
 if (deputy.error) fail(`the deputy runner failed to start: ${deputy.error}`, 1);
-if (deputy.timedOut) console.error(`deputy-build: the deputy timed out after ${timeoutMin} min — its process group was killed; it counts as not passed`);
+if (deputy.timedOut) console.error(`deputy-build: the deputy timed out after ${timeoutMin} min — its process tree was killed; it counts as not passed`);
 
 // (f) done-tests, each as an argv array from doneTestArgv, in the new worktree, no shell.
 const results: { name: string; ok: boolean; tail: string }[] = [];

@@ -137,6 +137,42 @@ export function doneTestArgv(t: DoneTest): string[] {
   }
 }
 
+/**
+ * Every descendant pid of `rootPid`, parsed from a `ps -eo pid=,ppid=` table ("pid ppid" lines with
+ * leading/trailing whitespace and blank lines allowed). Children, grandchildren, …; `rootPid` itself
+ * is NOT included. Malformed lines are skipped; a cycle in the table (a pid whose parent chain loops
+ * back to itself) terminates because each pid is visited at most once. Unknown root → [].
+ *
+ * WHY: on timeout the deputy's PROCESS TREE must be killed even though the child is no longer detached
+ * (it stays in the job's process group so the queue worker's group kill reaches it — council round 2,
+ * 2026-12-08). Pure so it is tested: the host spawns `ps` with an argv array and feeds the output here.
+ */
+export function descendantPids(rootPid: number, psOutput: string): number[] {
+  const childrenOf = new Map<number, number[]>();
+  for (const line of psOutput.split('\n')) {
+    const parts = line.trim().split(/\s+/);
+    if (parts.length < 2) continue;
+    const pid = Number(parts[0]);
+    const ppid = Number(parts[1]);
+    if (!Number.isInteger(pid) || pid <= 0 || !Number.isInteger(ppid) || ppid <= 0) continue;
+    const kids = childrenOf.get(ppid);
+    if (kids) kids.push(pid);
+    else childrenOf.set(ppid, [pid]);
+  }
+  const out: number[] = [];
+  const seen = new Set<number>([rootPid]); // also guards cycles: each pid is queued at most once
+  const queue: number[] = [rootPid];
+  while (queue.length > 0) {
+    for (const pid of childrenOf.get(queue.shift()!) ?? []) {
+      if (seen.has(pid)) continue;
+      seen.add(pid);
+      out.push(pid);
+      queue.push(pid);
+    }
+  }
+  return out;
+}
+
 /** Expand a `kb:x` entity id to its concept IRI; anything else is taken as-is. */
 export function expandEntityIri(entity: string): string {
   const m = /^kb:([^\s/]+)$/.exec(entity);

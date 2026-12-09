@@ -3,6 +3,22 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-08 (deputy, local qwen4-160k) — council round 2: the deputy no longer escapes the RAM guard
+
+One new commit on `agent/f80-9-deputy-build` (415207d3 and a30dff65 untouched). The council's finding
+was correct: round 1 spawned the deputy `detached: true`, so it sat in its OWN process group and the
+worker's group kill (`stopTree` → `process.kill(-pid)`) killed deputy-build.ts but left local-claude.sh,
+claude and the model requests orphaned — the exact system-RAM spill kb:queue-ram-guard exists to stop.
+Fix: the deputy is spawned NOT detached (it stays in the job's group, so the group kill reaches it);
+`RECKONS_DEPUTY_BUILD_TIMEOUT_MIN` now kills the deputy's process TREE pid-by-pid — a fresh
+`ps -eo pid=,ppid=` table (argv array, no shell), every descendant of the child SIGTERMed, SIGKILL 5 s
+later; the tree walk is the pure, tested `descendantPids` in lib/deputy-build-plan.ts (5 new tests:
+three-level tree, sibling exclusion, whitespace, cycle, unknown root). Done-tests as run: deputy-build-
+plan + job-selection 29/29 passed; graph-lint 0 errors, 15 warnings (pre-existing set); no `detached:
+true` left in deputy-build.ts. **Still unverified:** deputy-build.ts has STILL never been run end to
+end — the kill-tree path is reasoned and unit-tested only at `descendantPids`; the council's planned
+end-to-end run against a throwaway copy remains the first real check.
+
 ## 2026-12-08 (deputy, local qwen4-160k) — council review of deputy-build: the three findings fixed
 
 One new commit on `agent/f80-9-deputy-build` on top of 5dea415b (not amended). (1) Sweep safety: new

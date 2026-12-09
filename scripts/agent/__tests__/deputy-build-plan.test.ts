@@ -4,7 +4,7 @@
  * These tests pin the parse rules, the allowlist, the argv arrays and the review note.
  */
 import { describe, expect, it } from 'vitest';
-import { deputyPrompt, doneTestArgv, parseDeputyBuildArgs, parseDoneTest, parseTimeoutMin, reviewNote, DEPUTY_BUILD_TIMEOUT_MIN_DEFAULT } from '../lib/deputy-build-plan.js';
+import { deputyPrompt, descendantPids, doneTestArgv, parseDeputyBuildArgs, parseDoneTest, parseTimeoutMin, reviewNote, DEPUTY_BUILD_TIMEOUT_MIN_DEFAULT } from '../lib/deputy-build-plan.js';
 
 const BRIEF = 'Build the review-overhaul filter row: three files named in the brief, done-test is npm run check.';
 
@@ -155,6 +155,62 @@ describe('reviewNote', () => {
     const plain = reviewNote({ slug: 'thing', branch: 'agent/thing', passed: true, results: [] });
     expect(plain.note).not.toContain('timed out');
     expect(plain.object).not.toContain('timed out');
+  });
+});
+
+describe('descendantPids (the timeout must reach the deputy tree)', () => {
+  it('returns every descendant of a three-level tree, not the root itself', () => {
+    // 100 (deputy-build.ts) → 200 (bash local-claude.sh) → 300 (claude) → 400 (model request)
+    const table = [
+      '  100     1',
+      '  200   100',
+      '  300   200',
+      '  400   300',
+    ].join('\n');
+    expect(descendantPids(100, table).sort((a, b) => a - b)).toEqual([200, 300, 400]);
+  });
+
+  it('does not include a sibling subtree hanging off an ancestor', () => {
+    const table = [
+      '  100     1',
+      '  200   100',
+      '  300   200',
+      '  500     1', // unrelated root's child
+      '  600   500',
+      '  610   300', // another branch under the deputy's grandchild — IS a descendant
+      '  700   200', // a second child of the deputy itself
+      '  800   100', // a second child of the root — IS a descendant
+    ].join('\n');
+    const out = descendantPids(100, table).sort((a, b) => a - b);
+    expect(out).toEqual([200, 300, 610, 700, 800]);
+    expect(out).not.toContain(500);
+    expect(out).not.toContain(600);
+  });
+
+  it('tolerates blank lines, extra spaces and trailing whitespace', () => {
+    const table = [
+      '',
+      '  200     100   ',
+      '',
+      '   300\t200',
+      '     ',
+      '400  300',
+      '',
+    ].join('\n');
+    expect(descendantPids(100, table).sort((a, b) => a - b)).toEqual([200, 300, 400]);
+  });
+
+  it('terminates on a malformed table that contains a cycle', () => {
+    // A pid that is its own parent, and a two-pid loop: the walk must not hang.
+    const table = ['  200   200', '  300   400', '  400   300', '  500   200'].join('\n');
+    expect(descendantPids(200, table)).toEqual([500]);
+    expect(descendantPids(100, table)).toEqual([]); // 100 not in the table; 300/400 are not under it
+  });
+
+  it('returns [] for an unknown root and skips malformed rows', () => {
+    expect(descendantPids(999, '  200   100\n  300   200')).toEqual([]);
+    expect(descendantPids(100, 'not a process table')).toEqual([]);
+    expect(descendantPids(100, '  200\n  abc def\n  300   xyz\n  -5   100')).toEqual([]);
   });
 });
 
