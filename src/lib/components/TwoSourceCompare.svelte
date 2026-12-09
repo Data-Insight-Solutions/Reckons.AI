@@ -42,7 +42,9 @@
    * will draw, computed after the pair is saved. A side that failed shows "—" in its own number
    * (below); the other side's numbers are still its true ones — with nothing from the failed
    * document, everything it holds is only-in-it, and nothing can disagree (kb:honest-status:
-   * never show a number that is not the truth).
+   * never show a number that is not the truth). This read counts "both" by IDENTICAL matching
+   * (same subject, predicate, object); the canvas may count more shared statements when an
+   * embedder is loaded and it matches by meaning, which is why the card says "word for word".
    */
   const read = $derived.by(() => {
     if (!result) return null;
@@ -144,11 +146,11 @@
           </div>
           <div class="cell">
             <span class="num" data-testid="cmp-read-both">{read?.both ?? 0}</span>
-            <span class="cap">in both</span>
+            <span class="cap">in both, word for word</span>
           </div>
           <div class="cell">
             <span class="num" data-testid="cmp-read-disagree">{read?.disagree ?? 0}</span>
-            <span class="cap">the two disagree</span>
+            <span class="cap">the two disagree, word for word</span>
           </div>
         </div>
       {/if}
