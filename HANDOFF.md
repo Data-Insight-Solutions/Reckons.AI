@@ -52,6 +52,18 @@ Every draft below was written by qwen4 (the deputy) and reviewed by Opus before 
 - **A flaky test fixed:** a timing receipt's file name came from the clock at writing, so two writes of one receipt
   could differ (1 failure in 5 runs; it failed CI on #734). It now comes from the receipt's own start time (0 in 20).
 
+- **F309.1 view parameters, in-progress** (`kb:view-state-params`; added at about 09:00 UTC after #733 landed and dev was
+  merged in). The deputy drafted three rounds: the registry `src/lib/view-state/view-params.ts` (17 parameters, one
+  parser, one writer), the page wired to it, and `view-params-check` (now a blocking script-tier job) that fails a
+  control without a `data-view-param`. It found a real bug: `layout=map` was written but dropped on load. The council
+  made the scanner skip script blocks (test fails without it) and raised the `source` term ratchet by ten for URL
+  values that shared links depend on (reason in `reckons-terminology.ttl`). Seven URL-view browser specs passed 15/15
+  on the deputy branch. NOT functional yet: no browser test shows that a URL copied from every view reopens it. That
+  test is the next F309.1 job; F309.2 (set selection) depends on F309.1.
+- **Queue note:** the worker pauses itself while qwen4 stays loaded after a job (GPU 0 memory above 90%), which holds
+  non-model jobs too. Unloading the model (`keep_alive: 0`) released it. Playwright projects are lowercase slugs
+  (`--project=desktop-chrome`); a job given `"Desktop Chrome"` fails at once.
+
 **Also tonight (already on dev):** #732 and #734 moved device-specific details out of public files. Rule for every
 session: scan each diff, deputy handoff entries included, before anything is pushed.
 
