@@ -13725,6 +13725,17 @@ kb:plugin-library kpred:decided "MATT, 2026-11-13 (model cleanup chat, on uninst
 kb:settings-unified-integrations kpred:relates-to kb:plugin-library .
 kb:integration-plugin-sdk kpred:relates-to kb:plugin-library .
 
+kb:plugin-library-first-slice rdf:type ktype:Phase ;
+    rdfs:label "F296.1 — Plugin library, first slice: a filtered library page in Settings, the two-source compare as its first plugin with its own panel" ;
+    kpred:feature-id "F296.1" ;
+    kpred:has-status "functional" ;
+    kpred:part-of kb:plugin-library ;
+    kpred:relates-to kb:two-source-simplified-view ;
+    kpred:description "Settings gains a plugins page: one library with a text filter and kind and locality filters. Five plugins to start: the two-source compare, which opens its two-document form in its own panel, and four that point to the settings pages that exist today. Replacing those pages with plugin panels is later work under F296." ;
+    kpred:touches-file "src/lib/plugins/library.ts", "src/routes/(app)/settings/plugins/+page.svelte" ;
+    kpred:tested-by "src/lib/plugins/__tests__/library.test.ts", "tests/e2e/plugin-library.test.ts" .
+kb:release-0-3-0 kpred:has-part kb:plugin-library-first-slice .
+
 ## 2026-11-13 - v0.2.9 first wave through the local tier (job-queue overseer).
 kb:release-0-2-9 kpred:progress "2026-11-13: first wave queued locally. Script tier: shared-deps, scope-check, tenet-align, dead-weight, status-evidence, codebase-coverage. Local panel: which F296 settings sections are plugins, by Matt's 2026-11-13 rule. Four deputy drafts, each in its own agent/local-0-2-9-* worktree branch (F283 open-in resolver, F259 alert evaluator, F258 forecast baselines, F89.4.5 odd-row lister). MODEL CHOICE, said out loud: qwen3.8 (the 17 GB deputy), not a smaller installed model. The RAM start gate (16 GiB, raised 2026-11-13) is machine-wide and does not look at the model, so no model fits under it while about 14 GiB is available; phi4:14b, lfm2.5 and llama3.2:3b were not used because none has been shown to drive the Claude Code harness. A per-job start requirement by model size is the proper fix and is not built." .
 

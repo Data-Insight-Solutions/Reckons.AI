@@ -3,6 +3,24 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-09 (deputy, local qwen4-160k) — F296.1 first slice: the plugin library exists, with the two-source compare as its first plugin
+
+One commit on `agent/f296-1-plugin-library` (branched from dev 805956fe). Matt, 2026-12-09: for the
+two-document compare, "the plugin is required" — it ships only as a plugin in the library. Built to the
+brief: `src/lib/plugins/library.ts` (pure data: five plugins, `filterPlugins`), the unit suite (8 tests,
+passed), the library page at `/settings/plugins` (text filter, kind and locality chips, the compare's
+panel expands in place), a `plugins` entry first in SettingsHeader (NOT a top-level nav tab), the e2e
+(passed, 1 test), and the roadmap block `kb:plugin-library-first-slice` status `functional`, part of
+`kb:release-0-3-0`. Two files beyond the brief's named list, both said here rather than hidden:
+`static/reckons-terminology.ttl` (the `source` ratchet was exactly at baseline 1521; the brief's own
+mandated literals — the `two-source-compare` id, the `data-source` kind, the testid — add 6, so the
+baseline went to 1527 with a dated `kpred:measured` note; origin/dev had meanwhile raised it to 1531, so
+after the rebase onto current dev it is 1537) and this `HANDOFF.md` entry (standing deputy rule).
+**Unverified:** the full unit suite, full CI, `visual:local`, and the combined tree (ratchets do not
+compose — dev moved 30 commits while this branch was built; the rebase and the done-tests after it are
+the first check of the combined state). The e2e passed under the default Node 22 here, not only Node 24.
+**Still Matt's:** merging this branch into dev; whether the four pointer plugins' summaries read right.
+
 ## 2026-12-09 — Claude Code (Opus, council): deputy-build landed after three deputy rounds and an end-to-end run; F221.1 and F306.1 functional
 
 **Correction to the 2026-12-08 (day) entry below:** it says the queue was "NOT resumed by me". This session resumed it
