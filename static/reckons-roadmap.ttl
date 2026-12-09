@@ -14412,6 +14412,20 @@ kb:human-recheck rdf:type ktype:Feature ;
     kpred:tested-by "scripts/__tests__/human-recheck.test.ts" ;
     kpred:progress "2026-11-25 (Opus): built the two predicates and the script with 7 unit tests. First requests recorded on kb:kokoro-tts (the real voice, heard) and kb:site-story-improved (the 3D story on a real phone). NOT YET: run by run-all's script tier, and listed on the release review page; until then the script prints the list." .
 
+# F34.7 — Real-device debug recording (Matt, 2026-12-09).
+kb:device-debug-recording rdf:type ktype:Phase ;
+    rdfs:label "F34.7 — Real-device debug recording: record a session on an iPhone or iPad, send it to the person's own machine, reproduce it there" ;
+    kpred:feature-id   "F34.7" ;
+    kpred:has-status   "speculative" ;
+    kpred:part-of      kb:deep-testing ;
+    kpred:relates-to   kb:human-recheck, kb:ios-note-capture, kb:mobile-uiux ;
+    kpred:proposed     "MATT, 2026-12-09 (chat), on testing for iPhone and iPad: 'Yes we need best testing methods on this machine if possible. Otherwise maybe we work out a way to do debug recording on one device and send to [the desktop host] from my iPhone and iPad.'" ;
+    kpred:description  "Emulation stops short of the real device. Playwright's WebKit on Linux is the Safari engine, not iOS Safari, and the device profiles copy only the screen size, touch and user agent; Safari's own Web Inspector needs a Mac. So the real device records the session itself: page errors, console errors and warnings, unhandled promise rejections, failed requests (path and status), the routes visited and the controls tapped (by their accessible label), the screen size, and the app version. Recording is opt-in per session, stays on the device until the person sends it, and is shown to them before it leaves. Sending reuses what exists: the generic capture webhook (kb:ios-note-capture, decided 2026-12-01) to the person's own host, or a file through the share sheet when no host is set up. On the host it lands as a pending finding, and its trail of routes and taps is turned into a Playwright script that replays the session on the WebKit iPhone and iPad profiles, so a bug seen on the device becomes a repeatable test." ;
+    kpred:constraint   "A recording can carry personal data: a space's name in a route, page text in an error message. It is never sent automatically, the person sees what it holds before sending, and it goes only to a destination they configured (F172.1 discipline)." ;
+    kpred:open-question "Before building: does a USB inspector on Linux (ios-webkit-debug-proxy with libimobiledevice) give enough live Safari inspection to make in-app recording unnecessary for debugging at the desk? It needs the device on a cable, so it would not cover play away from the desk." ;
+    kpred:done-test    "On a real iPhone, a session that hits a deliberate error is recorded, previewed and sent to the host; it appears there as one pending finding; the generated replay script reproduces the error on the WebKit iPhone profile on the host." .
+kb:spell-canvas kpred:human-checked "2026-12-09: Matt reported in chat that interactive spell casting was played on an iPad (real iOS Safari), with no problem reported; the day of play was not stated. This covers the tablet width only; phone width on iOS has no human check." .
+
 kb:kokoro-tts kpred:needs-human-recheck "2026-11-25: listen to a story narrated by the real Kokoro voice in Firefox and in Chrome: after 'Enable voice', in a new tab opened from a story link, and after a reload, where '▶ tap to hear' must appear and then play. The browser tests use a silent stand-in voice and a stubbed play(), so they prove the wiring, not the sound. Matt heard no voice on the dev server that morning." ;
     kpred:tested-by "src/lib/integrations/llm/__tests__/kokoro-speak.test.ts", "tests/e2e/story-voice.test.ts" ;
     kpred:touches-file "src/lib/integrations/llm/kokoro-tts.ts", "src/lib/components/TurtleChatPanel.svelte" ;
