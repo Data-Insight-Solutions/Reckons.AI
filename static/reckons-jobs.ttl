@@ -1160,3 +1160,17 @@ job:spell-canvas-diorama rdf:type ktype:OfflineJob ;
     kpred:command "npx tsx scripts/game/assets.ts --generate --diorama" ;
     kpred:job-enabled "false" ; kpred:job-blocking "false" ; hnav:order 202 ;
     kpred:has-file "scripts/game/assets.ts" .
+job:view-params-check rdf:type ktype:OfflineJob ;
+    rdfs:label "view-params-check" ; skos:prefLabel "Every view control has a URL parameter (F309.1)" ;
+    skos:definition "F309.1 (Matt, 2026-11-25: query filter and story support for all filter and layout features). Fails when a view control in the page changes a registered view parameter without carrying data-view-param, when an attribute names a parameter the registry (src/lib/view-state/view-params.ts) does not have, when a parameter with a control has no attribute, or when a parameter has no unit test named after it. Blocking, so a new filter or layout control cannot ship without a parameter that reopens it from a link. Reads the repository files only; no network." ;
+    kpred:job-tier "script" ; kpred:emits "nothing" ;
+    kpred:command "npx tsx scripts/offline/view-params-check.ts" ;
+    kpred:job-enabled "true" ; kpred:job-blocking "true" ; hnav:order 203 ;
+    kpred:has-file "scripts/offline/view-params-check.ts" .
+job:human-recheck rdf:type ktype:OfflineJob ;
+    rdfs:label "human-recheck" ; skos:prefLabel "A person's check is dated and goes stale (F34.6)" ;
+    skos:definition "F34.6 (Matt, 2026-11-25: one human validation in the past does not mean a feature is validated now). Lists every entity whose kpred:needs-human-recheck is OPEN (asked for, not checked since), whose kpred:human-checked is STALE (a linked file changed after the check) or CURRENT, and every MALFORMED value (not a date followed by what to look at). ADVISORY, not blocking: an OPEN item is a task for a person, and a CI gate cannot do it for them. STALE compares dates from git history, so it is a prompt to look, not proof of a break." ;
+    kpred:job-tier "script" ; kpred:emits "nothing" ;
+    kpred:command "npx tsx scripts/offline/human-recheck.ts" ;
+    kpred:job-enabled "true" ; kpred:job-blocking "false" ; hnav:order 204 ;
+    kpred:has-file "scripts/offline/human-recheck.ts" .
