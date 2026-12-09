@@ -26,6 +26,8 @@ export type SettingsRecord = {
   tripleCheckSearch?: 'searxng';
   /** Self-hosted SearXNG (F100.7), e.g. http://localhost:8888. No key; the instance must allow JSON output and this origin (CORS). */
   searxngBaseUrl?: string;
+  /** Optional local go2rtc restreamer for the camera wall, e.g. http://localhost:1984. Camera URLs/credentials live in go2rtc's private config, never in settings or the repo. */
+  go2rtcBaseUrl?: string;
   tripleCheckScrape?: 'snippets';
   /** Private-network hosts (literal RFC 1918 / fd00:: addresses, *.local) the user names as allowed for SearXNG and Ollama. Empty by default; loopback needs no entry. */
   tripleCheckLanHosts?: string[];
@@ -627,6 +629,7 @@ export async function saveSettings(patch: Partial<SettingsRecord>): Promise<void
       tripleCheckDailyLimit: m.tripleCheckDailyLimit,
       tripleCheckSearch: m.tripleCheckSearch,
       searxngBaseUrl: m.searxngBaseUrl,
+      go2rtcBaseUrl: m.go2rtcBaseUrl,
       tripleCheckScrape: m.tripleCheckScrape,
       tripleCheckLanHosts: m.tripleCheckLanHosts,
       tripleCheckBackend: m.tripleCheckBackend,

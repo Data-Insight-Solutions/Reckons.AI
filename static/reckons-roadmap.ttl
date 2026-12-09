@@ -15166,3 +15166,16 @@ kb:browser-game-images rdf:type ktype:Phase ;
     kpred:done-test "A real WebGPU run produces a decodable 512 by 512 image and a matching receipt with measured timing. Automated checks cover disabled and unsupported states, cancellation, full-table local embedding access, corrupt downloads, and attachment identity. Browser checks cover enable/download consent, progress, preview, pending review and recovery from failure. Desktop evidence does not establish phone support." ;
     kpred:remaining "Plan only. No adapter, model download or generated game asset has been implemented by this planning checkpoint. The existing browser tutorial's video, depth and background-removal stages remain separate future work." ;
     kpred:reference <https://voidless.dev/tools/free-image-generator>, <https://voidless.dev/mcp>, <https://github.com/lyonsno/kaminos>, <https://huggingface.co/BasinShapers/flux2-klein-4b-webgpu> .
+
+# -- Camera wall (F115 slice, 2026-12-08, agent/local-camera-wall) -------------
+kb:camera-wall rdf:type ktype:Feature ;
+    rdfs:label "Camera wall — live multi-camera view via go2rtc" ;
+    kpred:part-of kb:digital-twin-orchestration ;
+    kpred:relates-to kb:digital-twin-orchestration ;
+    kpred:has-status "scaffolded" ;
+    kpred:has-file "src/lib/cameras/go2rtc.ts", "src/lib/components/CameraPlayer.svelte", "src/routes/(app)/cameras/+page.svelte" ;
+    kpred:tested-by "src/lib/cameras/__tests__/go2rtc.test.ts" ;
+    kpred:description "A route (/cameras) that shows every stream configured in the user's own go2rtc restreamer as a live WebRTC tile. Browsers cannot play RTSP; go2rtc pulls it from the LAN cameras and republishes WebRTC/HLS/fMP4 on localhost. This is the viewing slice of F115 — the correlation/fold work of digital-twin-orchestration is unchanged and still planned." ;
+    kpred:decided "MATT, 2026-12-08: real cameras now (not demo streams), and go2rtc approved as the RTSP-to-browser restreamer on this host. Camera URLs and credentials live ONLY in the private go2rtc config (~/.config/go2rtc/config.yml), never in this repository; the app settings store just the base URL (go2rtcBaseUrl)." ;
+    kpred:honest-note "SCAFFOLDED, NOT YET BROWSER-VERIFIED (2026-12-08). Unit tests pass for the parsing/masking helpers (11 tests). WebRTC playback is protocol-confirmed against go2rtc v1.10.0 (POST SDP offer to /api/webrtc?src= returns an SDP answer) but no browser has rendered a real camera yet, because Matt has not supplied RTSP URLs. No top-level nav tab was added — that is a product-shape decision for Matt. go2rtc config needs 'origin: \"*\"' for the cross-origin fetch from the app; noted in HANDOFF." ;
+    kpred:remaining "Matt supplies the real camera RTSP URLs (or brands/IPs) so streams can be added to the private go2rtc config; then verify live playback in a browser, decide on a nav tab, and decide whether camera events should flow into Currents (F115's correlation slice)." .
