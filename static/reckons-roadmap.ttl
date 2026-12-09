@@ -2503,6 +2503,8 @@ kb:async-radio-channel rdf:type ktype:Phase ;
                kpred:depends-on   kb:async-chat-channel ;
                kpred:relates-to   kb:loop-overnight-relay .
 
+kb:async-radio-channel kpred:decided "MATT, 2026-12-09 (chat): 'Meshtastic LORA.' Answers this entity's open question 'Which mesh': Meshtastic, the recommendation it records, over MeshCore and Reticulum. Consistent with the hardware already in use: two Meshtastic boards proved a text round trip through the local bridge on 2026-12-06. A laptop at a remote site relays the radio to the home server over the private network; the answering stays on the home server." .
+
 kb:async-backlog rdf:type      ktype:Phase ;
                rdfs:label   "Phase 6 — one classifier, three channels (the real backlog)" ;
                kpred:part-of      kb:async-orchestration ;
