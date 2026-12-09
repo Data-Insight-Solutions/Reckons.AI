@@ -63,6 +63,11 @@ Every draft below was written by qwen4 (the deputy) and reviewed by Opus before 
   spotlights what it names. Still in-progress for ONE reason, which is Matt's call (`kpred:open-question` on
   `kb:view-state-params`): the 2D/3D switch and the preview mode are personal settings with no parameter. My
   recommendation is to keep them out of the address; if Matt agrees, F309.1 is functional as built.
+- **F34.6 human recheck, still scaffolded.** The deputy's 17 unit tests (OPEN, STALE, CURRENT, and two pinned edge
+  cases: an undated request is never answered, a same-day request stays open) and a MALFORMED format rule. The check
+  joins the script tier as an advisory job. Still open: the release review page listing the OPEN and STALE items.
+  A design note is queued (OPEN can go in the generated review space; STALE cannot without breaking its freshness
+  check). The deputy caught a false claim in my brief: tests already existed at `scripts/__tests__/human-recheck.test.ts`.
 - **Queue note:** the worker pauses itself while qwen4 stays loaded after a job (GPU 0 memory above 90%), which holds
   non-model jobs too. Unloading the model (`keep_alive: 0`) released it. Playwright projects are lowercase slugs
   (`--project=desktop-chrome`); a job given `"Desktop Chrome"` fails at once.
