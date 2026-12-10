@@ -5,6 +5,7 @@ import {
   frameEndpoint,
   maskCredentials,
   mseCodecs,
+  normalizeGo2rtcBase,
   parseStreams,
   wsEndpoint
 } from '$lib/cameras/go2rtc';
@@ -63,6 +64,49 @@ describe('parseStreams', () => {
     expect(parseStreams({ ok: { producers: [{ url: 'rtsp://a' }, null, 7, {}, { url: 'rtsp://b' }] } })).toEqual([
       { name: 'ok', sources: ['rtsp://a', 'rtsp://b'] }
     ]);
+  });
+});
+
+describe('normalizeGo2rtcBase', () => {
+  it('reads an empty or whitespace-only answer as "use the default"', () => {
+    expect(normalizeGo2rtcBase('')).toEqual({ ok: true, value: undefined });
+    expect(normalizeGo2rtcBase('   ')).toEqual({ ok: true, value: undefined });
+  });
+
+  it('keeps a plain localhost address', () => {
+    expect(normalizeGo2rtcBase('http://localhost:1984')).toEqual({ ok: true, value: 'http://localhost:1984' });
+  });
+
+  it('removes trailing slashes, so a typed slash is not a different setting', () => {
+    expect(normalizeGo2rtcBase('http://localhost:1984/')).toEqual({ ok: true, value: 'http://localhost:1984' });
+    expect(normalizeGo2rtcBase('http://localhost:1984///')).toEqual({ ok: true, value: 'http://localhost:1984' });
+  });
+
+  it('keeps a path for an https address served under a prefix', () => {
+    expect(normalizeGo2rtcBase('https://cams.example/go2rtc/')).toEqual({ ok: true, value: 'https://cams.example/go2rtc' });
+  });
+
+  it('refuses credentials, which belong in go2rtc’s own config', () => {
+    const result = normalizeGo2rtcBase('http://admin:secret@localhost:1984');
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toMatch(/password/i);
+  });
+
+  it('refuses a scheme that is not http or https', () => {
+    const result = normalizeGo2rtcBase('ftp://localhost:1984');
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toMatch(/http:\/\/ or https:\/\//);
+  });
+
+  it('refuses a query string and a fragment', () => {
+    expect(normalizeGo2rtcBase('http://localhost:1984/api?src=front').ok).toBe(false);
+    expect(normalizeGo2rtcBase('http://localhost:1984/#top').ok).toBe(false);
+  });
+
+  it('refuses garbage without throwing', () => {
+    expect(normalizeGo2rtcBase('not a url').ok).toBe(false);
+    expect(normalizeGo2rtcBase('localhost:1984').ok).toBe(false);
+    expect(normalizeGo2rtcBase('rtsp://192.0.2.50:554/live').ok).toBe(false);
   });
 });
 

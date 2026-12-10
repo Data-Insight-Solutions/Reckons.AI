@@ -12,6 +12,7 @@
     type WorkspaceModelStatus
   } from '$lib/integrations/llm/model-cache';
   import { workspaceState } from '$lib/stores/workspace.svelte';
+  import { DEFAULT_GO2RTC_BASE, normalizeGo2rtcBase } from '$lib/cameras/go2rtc';
 
   /**
    * Integrations — provider-first settings matrix.
@@ -396,6 +397,20 @@
     n8nSaving = true;
     await updateSettings({ n8nBaseUrl: n8nBaseUrl.trim() || undefined, n8nCurrentsEnabled });
     n8nSaving = false;
+  }
+
+  // ── Cameras: the go2rtc address (kb:camera-wall) ───────────────────────────
+  let go2rtcBase = $state(settings().go2rtcBaseUrl ?? '');
+  let go2rtcError = $state('');
+
+  async function saveGo2rtc() {
+    const result = normalizeGo2rtcBase(go2rtcBase);
+    if (!result.ok) {
+      go2rtcError = result.reason;
+      return;
+    }
+    go2rtcError = '';
+    await updateSettings({ go2rtcBaseUrl: result.value });
   }
 </script>
 
@@ -798,6 +813,29 @@
     <button class="save-indico-btn" onclick={saveN8n} disabled={n8nSaving}>
       {n8nSaving ? 'saving...' : 'save'}
     </button>
+  </div>
+</section>
+
+<!-- Cameras (go2rtc) -->
+<section id="s-go2rtc" class="card">
+  <h3>Cameras (go2rtc) <span class="badge-local mono">local restreamer</span></h3>
+  <p class="sub">The address of your own go2rtc restreamer on this computer. Camera addresses and passwords stay in go2rtc's config, never here; this app can reach localhost addresses, and a different address needs this build's connect-src policy to allow it.</p>
+
+  <div class="indico-fields">
+    <label class="field-row">
+      <span class="field-label mono">base url</span>
+      <input
+        type="text"
+        class="field-input"
+        placeholder={DEFAULT_GO2RTC_BASE}
+        value={go2rtcBase}
+        data-testid="go2rtc-base-input"
+        onchange={saveGo2rtc}
+      />
+    </label>
+    {#if go2rtcError}
+      <p class="sideload-error" role="alert">{go2rtcError}</p>
+    {/if}
   </div>
 </section>
 
