@@ -117,6 +117,53 @@ function trimBase(base: string): string {
   return base.replace(/\/+$/, '');
 }
 
+/** What `normalizeGo2rtcBase` accepted (a value to save, or nothing = the default) or refused. */
+export type Go2rtcBaseResult =
+  | { ok: true; value: string | undefined }
+  | { ok: false; reason: string };
+
+/**
+ * Check and canonicalize the go2rtc address a person typed into Integrations settings.
+ *
+ * Pure and total: it never throws, so the settings field can call it on every keystroke commit.
+ * An empty or whitespace-only answer means "use DEFAULT_GO2RTC_BASE" and yields `undefined`,
+ * which is what the settings store keeps for an unset address rather than an empty string.
+ *
+ * Refused, with the reason naming what is wrong: anything that is not an absolute http(s) URL,
+ * and any URL carrying a username or password — camera credentials belong in go2rtc's own
+ * private config, never in this app's settings, which are readable by anyone with the browser.
+ * The result keeps the origin plus any path (go2rtc can be served under a prefix) with
+ * trailing slashes removed, so `http://localhost:1984/` and `http://localhost:1984` are the same
+ * setting and the endpoint helpers below never build a doubled slash.
+ */
+export function normalizeGo2rtcBase(input: string): Go2rtcBaseResult {
+  const typed = (input ?? '').trim();
+  if (!typed) return { ok: true, value: undefined };
+
+  let url: URL;
+  try {
+    url = new URL(typed);
+  } catch {
+    return { ok: false, reason: 'That is not a URL. Enter the address of your go2rtc restreamer, for example http://localhost:1984' };
+  }
+
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    return { ok: false, reason: `The address must start with http:// or https://, not ${url.protocol}//` };
+  }
+  if (url.username || url.password) {
+    return { ok: false, reason: 'An address carrying a user or password was refused. Credentials stay in go2rtc’s own config, never in app settings.' };
+  }
+  if (url.search) {
+    return { ok: false, reason: 'An address with a query string was refused. The app adds the stream name itself; enter the address only.' };
+  }
+  if (url.hash) {
+    return { ok: false, reason: 'An address with a # fragment was refused. Enter the address only, with no fragment.' };
+  }
+
+  const path = url.pathname.replace(/\/+$/, '');
+  return { ok: true, value: `${url.origin}${path}` };
+}
+
 /**
  * Fetch the stream list from a go2rtc instance. Throws on any non-2xx or unreachable
  * server; the caller renders the failure honestly rather than showing an empty grid
