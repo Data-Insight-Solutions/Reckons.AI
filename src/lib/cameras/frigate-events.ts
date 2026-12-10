@@ -189,9 +189,8 @@ export function foldObservations(
   spans.sort((a, b) => a.start - b.start || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
   const events: CameraEvent[] = [];
-  let group: Span[] = [];
 
-  const closeGroup = (): void => {
+  const closeGroup = (group: Span[]): void => {
     if (group.length === 0) return;
     let start = Infinity;
     let end: number | null = null;
@@ -219,19 +218,23 @@ export function foldObservations(
     });
   };
 
+  // Every group stays open: a span joins each group it connects to, and a span that connects two
+  // groups merges them. Review fix (2026-12-10): the draft kept ONE open group and closed it whenever
+  // a span of another class arrived, so a dog, then a person, then the same dog 5 s later became two
+  // dog events; interleaved classes must not split a sighting.
+  const connectsTo = (g: Span, span: Span): boolean => {
+    if (g.object !== span.object) return false;
+    const overlapping = (g.end === null || span.start <= g.end) && (span.end === null || g.start <= span.end);
+    return overlapping || Math.abs(g.start - span.start) <= windowMs;
+  };
+  let groups: Span[][] = [];
   for (const span of spans) {
-    const connects = group.some((g) => {
-      if (g.object !== span.object) return false;
-      const overlapping = (g.end === null || span.start <= g.end) && (span.end === null || g.start <= span.end);
-      return overlapping || Math.abs(g.start - span.start) <= windowMs;
-    });
-    if (connects) group.push(span);
-    else {
-      closeGroup();
-      group = [span];
-    }
+    const joined = groups.filter((group) => group.some((g) => connectsTo(g, span)));
+    if (joined.length === 0) { groups.push([span]); continue; }
+    const merged = [...joined.flat(), span];
+    groups = [...groups.filter((group) => !joined.includes(group)), merged];
   }
-  closeGroup();
+  for (const group of groups) closeGroup(group.sort((a, b) => a.start - b.start || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
 
   events.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return events;

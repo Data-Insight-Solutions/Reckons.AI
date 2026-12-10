@@ -208,3 +208,24 @@ describe('folded events decide()', () => {
     expect(noticesFor([decision])).toEqual([]);
   });
 });
+describe('foldObservations with classes interleaved', () => {
+  it('a person between two sightings of the same dog does not split the dog into two events', () => {
+    const events = foldObservations([
+      observation({ frigateId: '1700000000.0-dog1', camera: 'yard', object: 'dog', start: T0 * 1000, end: T0 * 1000 + 2000 }),
+      observation({ frigateId: '1700000000.0-per1', camera: 'gate', object: 'person', start: T0 * 1000 + 3000, end: T0 * 1000 + 4000 }),
+      observation({ frigateId: '1700000000.0-dog2', camera: 'gate', object: 'dog', start: T0 * 1000 + 5000, end: T0 * 1000 + 7000 })
+    ]);
+    expect(events.map((e) => `${e.object}:${e.cameras.join('+')}`)).toEqual(['dog:gate+yard', 'person:gate']);
+  });
+
+  it('a span that bridges two earlier groups merges them into one event', () => {
+    const events = foldObservations([
+      observation({ frigateId: 'a', camera: 'yard', object: 'dog', start: 0, end: 1000 }),
+      observation({ frigateId: 'b', camera: 'coop', object: 'dog', start: 50_000, end: 51_000 }),
+      observation({ frigateId: 'c', camera: 'gate', object: 'dog', start: 25_000, end: 26_000 })
+    ], { windowMs: 30_000 });
+    expect(events).toHaveLength(1);
+    expect(events[0]!.cameras).toEqual(['coop', 'gate', 'yard']);
+    expect(events[0]!.id).toBe('a');
+  });
+});
