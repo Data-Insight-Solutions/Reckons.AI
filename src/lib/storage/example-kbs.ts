@@ -156,6 +156,20 @@ export const EXAMPLE_KBS: ExampleKb[] = [
     unlisted: true,
     entities: 5,
     triples: 29
+  },
+  {
+    // F303.7: UNLISTED until Matt decides whether it is shown publicly; opens only by
+    // /about?example=multi-device, like the review examples above. The five device profiles are
+    // synthetic on purpose: no machine here is real, because the point is which NEEDS pin a step.
+    id: 'multi-device',
+    unlisted: true,
+    icon: '⧉',
+    title: 'Multi-device pipelines',
+    body: 'Five synthetic kinds of machine and four worked pipelines: which machine runs each step and why every other machine is refused, in the matcher\'s own words. It opens by itself, apart from your own.',
+    file: '/starter-multi-device-pipelines.ttl',
+    space: 'Multi-device pipelines',
+    entities: 64,
+    triples: 309
   }
 ];
 
