@@ -19,7 +19,19 @@ export function usePortableLock(platform: NodeJS.Platform = process.platform, en
 const sleepSync = (ms: number): void => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
 
 /** Take the portable lock, waiting up to `timeoutSeconds`. Returns the release. Throws on timeout. */
-export function acquirePortableLock(lockPath: string, timeoutSeconds: number, now: () => number = Date.now): () => void {
+/**
+ * Is this mkdir failure another process holding (or just releasing) the lock, rather than a real
+ * error? EEXIST everywhere. On Windows also EPERM, EACCES and EBUSY: mkdir returns them while a
+ * directory of that name is still being deleted by the writer that just released it. Measured
+ * 2026-12-10 on windows-latest (CI run 48508311550): a writer died with "EPERM: operation not
+ * permitted, mkdir '...counter.txt.lock.excl'". On Linux those codes are real errors and still throw.
+ */
+export function isLockContention(code: string | undefined, platform: NodeJS.Platform = process.platform): boolean {
+  if (code === 'EEXIST') return true;
+  return platform === 'win32' && (code === 'EPERM' || code === 'EACCES' || code === 'EBUSY');
+}
+
+export function acquirePortableLock(lockPath: string, timeoutSeconds: number, now: () => number = Date.now, platform: NodeJS.Platform = process.platform): () => void {
   const dir = `${lockPath}${PORTABLE_LOCK_SUFFIX}`;
   const deadline = now() + timeoutSeconds * 1000;
   for (let wait = 5; ; wait = Math.min(wait * 2, 100)) {
@@ -27,7 +39,14 @@ export function acquirePortableLock(lockPath: string, timeoutSeconds: number, no
       mkdirSync(dir);
       return () => { try { rmSync(dir, { recursive: true, force: true }); } catch { /* removed as stale */ } };
     } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+      const code = (e as NodeJS.ErrnoException).code;
+      if (!isLockContention(code, platform)) throw e;
+      if (code !== 'EEXIST') {
+        // Windows, mid-release: there is no directory to age yet, so wait and try again.
+        if (now() >= deadline) throw new Error(`could not acquire ${lockPath}: mkdir kept failing with ${code} for ${timeoutSeconds}s`);
+        sleepSync(wait);
+        continue;
+      }
     }
     let age: number;
     try { age = now() - statSync(dir).mtimeMs; } catch { continue; }
