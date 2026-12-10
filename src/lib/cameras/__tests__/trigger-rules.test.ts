@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { iri, lit, type Statement } from '$lib/rdf/types';
+import { iri, isMetaPredicate, lit, type Statement } from '$lib/rdf/types';
 import {
   decide,
   noticesFor,
   parseHours,
   rulesFrom,
   RDFS_LABEL,
+  RDF_TYPE,
   RULE_ACTION,
   RULE_CAMERA,
   RULE_CHANNEL,
@@ -92,6 +93,24 @@ describe('rulesFrom', () => {
       action: 'silent',
       conditionCount: 2
     });
+  });
+
+  it('ignores ordinary labelled entities: a camera with a name is not a rule and not a problem', () => {
+    const camera: Statement[] = [
+      { id: 'cam-label', s: iri('urn:kbase:concept/yard-cam'), p: iri(RDFS_LABEL), o: lit('Yard camera'), g: iri('urn:test:cameras'), sourceId: 'test', confidence: 1, status: 'confirmed', createdAt: 0, updatedAt: 0 },
+      { id: 'cam-stream', s: iri('urn:kbase:concept/yard-cam'), p: iri('urn:kbase:predicate/live-stream'), o: lit('yard'), g: iri('urn:test:cameras'), sourceId: 'test', confidence: 1, status: 'confirmed', createdAt: 0, updatedAt: 0 }
+    ];
+    const { rules, problems } = rulesFrom([...camera, ...ruleStatements('urn:kbase:concept/chicken-rule', chickens)]);
+    expect(problems).toEqual([]);
+    expect(rules.map((r) => r.iri)).toEqual(['urn:kbase:concept/chicken-rule']);
+  });
+
+  it('reports a rule typed TriggerRule that has no action', () => {
+    const typed: Statement[] = [
+      { id: 't-type', s: iri('urn:kbase:concept/empty-rule'), p: iri(RDF_TYPE), o: iri(TRIGGER_RULE_TYPE), g: iri('urn:test:cameras'), sourceId: 'test', confidence: 1, status: 'confirmed', createdAt: 0, updatedAt: 0 },
+      { id: 't-label', s: iri('urn:kbase:concept/empty-rule'), p: iri(RDFS_LABEL), o: lit('Half a rule'), g: iri('urn:test:cameras'), sourceId: 'test', confidence: 1, status: 'confirmed', createdAt: 0, updatedAt: 0 }
+    ];
+    expect(rulesFrom(typed).problems).toEqual(['urn:kbase:concept/empty-rule: no rule-action']);
   });
 
   it('reports an unreadable hours range and an unknown action, and ignores both rules', () => {
@@ -324,5 +343,11 @@ describe('noticesFor', () => {
       conditionCount: 0
     };
     expect(noticesFor([decide(event(), [silent])])).toEqual([]);
+  });
+});
+
+describe('rule predicates on the canvas', () => {
+  it('are attributes of the rule entity, never edges to value markers', () => {
+    for (const p of [RULE_OBJECT, RULE_CAMERA, RULE_ZONE, RULE_HOURS, RULE_HOME, RULE_LABEL, RULE_ACTION, RULE_CHANNEL, RULE_PRIORITY]) expect(isMetaPredicate(p)).toBe(true);
   });
 });

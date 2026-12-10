@@ -21,6 +21,7 @@ import type { Statement } from '$lib/rdf/types';
 
 export const TRIGGER_RULE_TYPE = 'urn:kbase:type/TriggerRule';
 export const RDFS_LABEL = 'http://www.w3.org/2000/01/rdf-schema#label';
+export const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 export const RULE_OBJECT = 'urn:kbase:predicate/rule-object';
 export const RULE_CAMERA = 'urn:kbase:predicate/rule-camera';
 export const RULE_ZONE = 'urn:kbase:predicate/rule-zone';
@@ -170,12 +171,22 @@ const push = (list: string[], v: string): void => {
  * and puts a question in front of a person instead of guessing.
  */
 export function rulesFrom(statements: readonly Statement[]): { rules: TriggerRule[]; problems: string[] } {
+  // Which subjects ARE rules: those typed TriggerRule, or carrying a rule-* predicate. A label alone
+  // never makes a rule; without this, every labelled camera, hub and house model in a camera knowledge
+  // base was drafted as a rule and reported as 'no rule-action' (found in review, 2026-12-10).
+  const ruleSubjects = new Set<string>();
+  for (const s of statements) {
+    if (s.s.kind !== 'iri' || INACTIVE.has(s.status)) continue;
+    if ((s.p.value === RDF_TYPE && s.o.kind === 'iri' && s.o.value === TRIGGER_RULE_TYPE)
+      || (s.p.value !== RDFS_LABEL && RULE_PREDICATES.has(s.p.value))) ruleSubjects.add(s.s.value);
+  }
   const drafts = new Map<string, Draft>();
   const problems: string[] = [];
 
   for (const s of statements) {
     if (s.s.kind !== 'iri') continue;
     if (INACTIVE.has(s.status)) continue;
+    if (!ruleSubjects.has(s.s.value)) continue;
     if (!RULE_PREDICATES.has(s.p.value)) continue;
     const v = value(s);
     if (v === null) continue;

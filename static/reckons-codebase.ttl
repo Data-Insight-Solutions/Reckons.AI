@@ -1374,8 +1374,8 @@ code:test-e2e kpred:has-file "tests/e2e/local-pdf.test.ts" .
 code:cameras rdf:type ktype:Concept ;
     rdfs:label "Cameras: go2rtc client, camera entities, stills cache, player" ;
     kpred:description "src/lib/cameras holds the go2rtc client (stream list, still-frame fetch, WebSocket address, MSE codec list, credential masking), liveStreamMapFrom (entity IRI to go2rtc stream name, read from kpred:live-stream, refusing URLs) and the stills cache (one fetch per camera however often the canvas redraws its marker). CameraStill draws a marker's still; CameraPlayer plays one stream live over go2rtc's MSE WebSocket and reports live only once video is playing. The main page treats a camera as a node asset of kind 'camera'; the /cameras route is a plain wall of every go2rtc stream." ;
-    kpred:has-file "src/lib/cameras/go2rtc.ts", "src/lib/cameras/live-stream.ts", "src/lib/cameras/stills.svelte.ts", "src/lib/components/CameraPlayer.svelte", "src/lib/components/CameraStill.svelte", "src/routes/(app)/cameras/+page.svelte" ;
-    kpred:tested-by "src/lib/cameras/__tests__/go2rtc.test.ts", "src/lib/cameras/__tests__/live-stream.test.ts", "src/lib/cameras/__tests__/stills.test.ts", "tests/e2e/camera-space.test.ts" .
+    kpred:has-file "src/lib/cameras/go2rtc.ts", "src/lib/cameras/live-stream.ts", "src/lib/cameras/stills.svelte.ts", "src/lib/cameras/trigger-rules.ts", "src/lib/components/CameraPlayer.svelte", "src/lib/components/CameraStill.svelte", "src/routes/(app)/cameras/+page.svelte" ;
+    kpred:tested-by "src/lib/cameras/__tests__/go2rtc.test.ts", "src/lib/cameras/__tests__/live-stream.test.ts", "src/lib/cameras/__tests__/stills.test.ts", "src/lib/cameras/__tests__/trigger-rules.test.ts", "tests/e2e/camera-space.test.ts" .
 
 code:view-state rdf:type ktype:Concept ;
     rdfs:label "View parameters: the registry, one parser, one writer" ;

@@ -559,6 +559,9 @@ export const PRESENTATION_IMAGE_PREDICATES = new Set([
   'urn:kbase:predicate/splat',
   // F115 (kb:camera-wall): the go2rtc stream name of a camera entity, shown as its live picture.
   'urn:kbase:predicate/live-stream',
+  // F115.4 (kb:listener-trigger-action): a trigger rule's conditions and action are attributes of the
+  // rule entity, read in its details panel; as edges they would draw "chicken" or "22:00-06:00" as markers.
+  ...['object', 'camera', 'zone', 'hours', 'home', 'label', 'action', 'channel', 'priority'].map((n) => `urn:kbase:predicate/rule-${n}`),
   // Provenance ABOUT a photo — who made it, where to check the licence. Belongs in the detail
   // panel beside the image, never as an edge to a literal node holding a credit line or a URL.
   'urn:kbase:predicate/photo-credit',
