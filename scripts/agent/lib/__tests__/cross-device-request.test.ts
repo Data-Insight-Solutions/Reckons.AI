@@ -23,7 +23,7 @@ const reason = (r: object, id = ME) => { const v = run(r, id); return v.ok ? '' 
 describe('validateCrossDeviceRequest', () => {
   it('reads the defined terms from the capability graph', () => {
     expect(terms.numeric.has('gpu-memory-gib')).toBe(true);
-    expect([...terms.families].sort()).toEqual(['model', 'tool']);
+    expect([...terms.families].sort()).toEqual(['api', 'arch', 'gpu', 'model', 'os', 'tool']);
   });
   it('accepts this device\'s own unsigned request and keeps every part, marked unsigned', () => {
     expect(run(good)).toMatchObject({ ok: true, requester: ME, signed: false, needs: good.needs, inputs: good.inputs, job: 'report' });
