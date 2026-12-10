@@ -18,7 +18,7 @@
   import type { KBContext } from '$lib/types/turtle-chat';
   import { RDF_TYPE } from '$lib/rdf/entity-types';
   import { fade } from 'svelte/transition';
-  import { page } from '$app/stores';
+  import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { loaded } from '$lib/stores/kb.svelte';
   import { groupByStanding, newReckoningId, readReckoning, questionTargets, TARGET_ASSET_TYPES, type ReckoningTarget } from '$lib/rdf/reckoning-entity';
@@ -108,7 +108,9 @@
       const ok = await saveReckoning(id, chosen, situation, targetChoice);
       if (!ok) { saveNote = 'This data is read-only, so the Reckoning was not saved.'; return; }
       reckoningId = id;
-      await goto(`?r=${id}`, { replaceState: true, keepFocus: true, noScroll: true });
+      // SvelteKit 3 renamed goto's options: replaceState -> replace, and keepFocus/noScroll are
+      // gone, folded into one `reset` flag (true resets scroll AND focus; false leaves both alone).
+      await goto(`?r=${id}`, { replace: true, reset: false });
     } catch (e) {
       saveNote = `The Reckoning could not be saved: ${e instanceof Error ? e.message : String(e)}`;
     }
@@ -126,7 +128,7 @@
 
   // Restore from the entity once your facts have loaded (the canvas action and a reload both arrive here).
   $effect(() => {
-    const id = $page.url.searchParams.get('r');
+    const id = page.url.searchParams.get('r');
     if (!id && restoredFor !== null) {
       restoredFor = null;
       reckoningId = null;

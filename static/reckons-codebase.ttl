@@ -101,7 +101,6 @@ code:repo  rdf:type     ktype:Concept ;
            skos:definition "Root of the Reckons.AI monorepo. 721 git-tracked files." ;
            kpred:has-file "package.json" ;
            kpred:has-file "vite.config.ts" ;
-           kpred:has-file "svelte.config.js" ;
            kpred:has-file "tsconfig.json" ;
            kpred:has-file "vitest.config.ts" ;
            kpred:has-file "CLAUDE.md" ;
@@ -1380,5 +1379,5 @@ code:cameras rdf:type ktype:Concept ;
 code:view-state rdf:type ktype:Concept ;
     rdfs:label "View parameters: the registry, one parser, one writer" ;
     kpred:description "VIEW_PARAMS in src/lib/view-state/view-params.ts lists every query parameter the main page reads (perspective, layout, filters, provenance filter, types, detail, selection, spotlight, the two compared provenances, focus, saved view). parseViewParams and writeViewParams are the only parser and writer: the page's applyViewParams and its URL-writer effect call them. view-params-check (script tier, blocking) scans the page's markup and fails when a control that changes a parameter carries no data-view-param, so a new control cannot ship without a link that reopens it." ;
-    kpred:has-file "src/lib/view-state/view-params.ts", "scripts/offline/view-params-check.ts", "scripts/offline/lib/view-params-scan.ts" ;
-    kpred:tested-by "src/lib/view-state/__tests__/view-params.test.ts", "scripts/offline/__tests__/view-params-check.test.ts", "tests/e2e/view-url-roundtrip.test.ts" .
+    kpred:has-file "src/lib/view-state/view-params.ts", "src/lib/view-state/url-writer.ts", "scripts/offline/view-params-check.ts", "scripts/offline/lib/view-params-scan.ts" ;
+    kpred:tested-by "src/lib/view-state/__tests__/view-params.test.ts", "src/lib/view-state/__tests__/url-writer.test.ts", "scripts/offline/__tests__/view-params-check.test.ts", "tests/e2e/view-url-roundtrip.test.ts" .

@@ -96,10 +96,10 @@
   import { fade } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
   import { settings, updateSettings } from '$lib/stores/settings.svelte';
-  import { replaceState } from '$app/navigation';
-  import { page } from '$app/stores';
+  import { page } from '$app/state';
   import type { GraphFilter } from '$lib/types/turtle-chat';
   import { parseViewParams, writeViewParams, type ViewParamValues } from '$lib/view-state/view-params';
+  import { updateQuery } from '$lib/view-state/url-writer';
   import { standingOf } from '$lib/rdf/statement-standing';
   import { passesStandingFilters, statementNodeKeys, focusOption, type OptionFocus } from '$lib/rdf/standing-filter';
   import { getSettings, saveSettings } from '$lib/storage/db';
@@ -150,7 +150,7 @@
    * the note on `visible` below). An explicit parameter cannot be reached by accident, is
    * bookmarkable, and touches no stored data.
    */
-  const showWelcome = $derived($page.url.searchParams.has('welcome'));
+  const showWelcome = $derived(page.url.searchParams.has('welcome'));
 
 
   let provenanceControls = $state(createProvenanceControls());
@@ -506,7 +506,9 @@
   }
 
   onMount(async () => {
-    applyViewParams($page.url.searchParams);
+    // SvelteKit 3 types $app/state's page.url.searchParams as ReadonlyURLSearchParams (set/append/
+    // delete/sort removed), so a MUTABLE copy is rebuilt from the string before it is handed on.
+    applyViewParams(new URLSearchParams(page.url.searchParams.toString()));
 
     const s = await getSettings();
     if (s.nodeLabelFontSize != null) labelFontSize = s.nodeLabelFontSize;
@@ -590,7 +592,7 @@
      * looked at. Opening a link to a specific graph and then touching any view control silently
      * rewrote the URL to one that no longer said which graph it was.
      *
-     * READ IT UNTRACKED. `replaceState` below updates `$page.url`, so reading the store's params
+     * READ IT UNTRACKED. `replaceState` below updates `page.url`, so reading the store's params
      * reactively made this effect its own trigger: write URL -> store changes -> effect reruns ->
      * write URL. The graph still painted, so it did not look like a loop — it looked like a hang.
      * Caught by the deploy gate ("docs graph never laid out nodes") and measured at a 42,868 ms
@@ -598,10 +600,10 @@
      *
      * The current params are an INPUT to the write, never a reason to write again.
      */
-    // Start from the address as it IS, not the $page store: the story player writes step= with its own replaceState,
-    // and the store can lag behind it, so a write from the store dropped the step and broke the step link
-    // (story-walk e2e, CI on #688, 2026-11-25).
-    const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : untrack(() => $page.url.search));
+    // Start from the address as it IS, not the page store: the story player writes step= too, and a
+    // write built from a stale address drops it (story-walk e2e, CI on #688, 2026-11-25). In SvelteKit 3
+    // replaceState is async, so the address is read inside updateQuery, after every earlier write has
+    // landed (CI run 48483797687, 2026-12-10); see $lib/view-state/url-writer.
     // F309.1: the page hands its state to the registry as ONE object and writeViewParams applies
     // the rules the write/delete branches used to carry inline. Each of these must DELETE when
     // empty: rebuilding from scratch got that for free, carrying the existing params forward does
@@ -627,13 +629,12 @@
       detail: detailLevel,
       lit: litKeys.length > 0 ? litKeys : undefined,
       sels: multiSelected.size > 0 ? [...multiSelected] : undefined,
-      // view= lives outside this effect (the Saved view select writes it inline at
-      // +page.svelte:2854 and the saved-view state reads it at +page.svelte:969); carry it through so
-      // the registry's whole-state delete does not drop it.
-      view: params.get('view') ?? undefined,
     };
-    const qs = writeViewParams(values, params).toString();
-    replaceState(qs ? `?${qs}` : '?', { ...untrack(() => $page.state), graphPerspective: perspective });
+    const graphPerspective = perspective;
+    // view= lives outside this effect (the Saved view select writes it; the saved-view state reads it);
+    // carry it through from the address so the registry's whole-state delete does not drop it.
+    void updateQuery((params) => writeViewParams({ ...values, view: params.get('view') ?? undefined }, params),
+      () => ({ ...page.state, graphPerspective }));
   });
   // Auto-populate nodeOrder when switching to order layout
   $effect(() => {
@@ -980,7 +981,7 @@
   // The altitude floor rides HERE rather than in `visible` on purpose. Splicing statements out
   // of `visible` is the mistake documented above: it empties the topology, and an empty
   // `visible` draws the marketing landing page over the user's own graph.
-  const activeSpaceView = $derived(settings().researchViews?.find(v => v.id === $page.url.searchParams.get('view')));
+  const activeSpaceView = $derived(settings().researchViews?.find(v => v.id === page.url.searchParams.get('view')));
   // NO GENERIC CAP (Matt, 2026-10-27: "a generic load limit is not effective"). A saved view narrows
   // the canvas to what it names; otherwise everything the filters allow is drawn, and when that is
   // slow the performance notice below offers the hubs filter, which the reader can see and undo.
@@ -2310,7 +2311,7 @@
   // Opened from the nav's add quick menu (/?add=set). A set is made from nodes chosen here, so
   // there is no form to open — say how, once, where the nodes are.
   $effect(() => {
-    if ($page.url.searchParams.get('add') !== 'set') return;
+    if (page.url.searchParams.get('add') !== 'set') return;
     untrack(() => pushNotification({
       id: 'add-set-hint',
       type: 'info',
@@ -2872,7 +2873,7 @@
   <!-- Saved views only: with none saved, a picker with one choice explained nothing (Matt, 2026-10-27). -->
   {#if (settings().researchViews ?? []).length > 0}
     <div class="focused-view-controls">
-      <label>Saved view<select aria-label="Saved view" data-view-param="view" value={activeSpaceView?.id ?? ''} onchange={e => { const params = new URLSearchParams($page.url.searchParams); if (e.currentTarget.value) params.set('view', e.currentTarget.value); else params.delete('view'); replaceState(`?${params}`, $page.state); }}>
+      <label>Saved view<select aria-label="Saved view" data-view-param="view" value={activeSpaceView?.id ?? ''} onchange={e => { const v = e.currentTarget.value; void updateQuery((params) => { if (v) params.set('view', v); else params.delete('view'); }, () => page.state); }}>
         <option value="">Whole space</option>{#each settings().researchViews ?? [] as view}<option value={view.id}>{view.name}</option>{/each}
       </select></label>
       {#if activeSpaceView}
