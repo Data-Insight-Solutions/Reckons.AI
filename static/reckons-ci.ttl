@@ -23,7 +23,7 @@ ci:workflow-ci rdf:type ktype:CiWorkflow ;
     kpred:has-file ".github/workflows/ci.yml" ;
     kpred:runs-on-event "push (main, staging, dev)" ;
     kpred:runs-on-event "pull_request (main, staging, dev)" ;
-    kpred:check-count "8" .
+    kpred:check-count "11" .
 
 ci:workflow-codeql rdf:type ktype:CiWorkflow ;
     rdfs:label "CodeQL" ;
@@ -130,6 +130,54 @@ ci:check-e2e-desktop-chrome rdf:type ktype:CiCheck ;
     kpred:depends-on ci:check-type-check-unit-tests-build ;
     skos:definition "Required by Main merge protection: a merge to main waits for it to pass." .
 
+ci:check-local-job-queue-macos-latest rdf:type ktype:CiCheck ;
+    rdfs:label "Local job queue (macos-latest)" ;
+    kpred:part-of ci:workflow-ci ;
+    kpred:job-id "queue-platforms" ;
+    kpred:can-block-merge "false" ;
+    kpred:runs-script "scripts/agent/__tests__/platform-process.test.ts" ;
+    kpred:runs-script "scripts/agent/__tests__/session-gpu-platform.test.ts" ;
+    kpred:runs-script "scripts/agent/__tests__/session-ram.test.ts" ;
+    kpred:runs-script "scripts/agent/__tests__/state-file-lock.test.ts" ;
+    kpred:runs-script "scripts/agent/queue-smoke.ts" ;
+    kpred:guards kb:gen-setup-by-os ;
+    kpred:guards kb:queue-memory-every-os ;
+    kpred:guards kb:queue-native-core ;
+    kpred:guards kb:queue-ram-guard ;
+    skos:definition "Advisory: no ruleset requires it, so it reports but cannot stop a merge." .
+
+ci:check-local-job-queue-ubuntu-latest rdf:type ktype:CiCheck ;
+    rdfs:label "Local job queue (ubuntu-latest)" ;
+    kpred:part-of ci:workflow-ci ;
+    kpred:job-id "queue-platforms" ;
+    kpred:can-block-merge "false" ;
+    kpred:runs-script "scripts/agent/__tests__/platform-process.test.ts" ;
+    kpred:runs-script "scripts/agent/__tests__/session-gpu-platform.test.ts" ;
+    kpred:runs-script "scripts/agent/__tests__/session-ram.test.ts" ;
+    kpred:runs-script "scripts/agent/__tests__/state-file-lock.test.ts" ;
+    kpred:runs-script "scripts/agent/queue-smoke.ts" ;
+    kpred:guards kb:gen-setup-by-os ;
+    kpred:guards kb:queue-memory-every-os ;
+    kpred:guards kb:queue-native-core ;
+    kpred:guards kb:queue-ram-guard ;
+    skos:definition "Advisory: no ruleset requires it, so it reports but cannot stop a merge." .
+
+ci:check-local-job-queue-windows-latest rdf:type ktype:CiCheck ;
+    rdfs:label "Local job queue (windows-latest)" ;
+    kpred:part-of ci:workflow-ci ;
+    kpred:job-id "queue-platforms" ;
+    kpred:can-block-merge "false" ;
+    kpred:runs-script "scripts/agent/__tests__/platform-process.test.ts" ;
+    kpred:runs-script "scripts/agent/__tests__/session-gpu-platform.test.ts" ;
+    kpred:runs-script "scripts/agent/__tests__/session-ram.test.ts" ;
+    kpred:runs-script "scripts/agent/__tests__/state-file-lock.test.ts" ;
+    kpred:runs-script "scripts/agent/queue-smoke.ts" ;
+    kpred:guards kb:gen-setup-by-os ;
+    kpred:guards kb:queue-memory-every-os ;
+    kpred:guards kb:queue-native-core ;
+    kpred:guards kb:queue-ram-guard ;
+    skos:definition "Advisory: no ruleset requires it, so it reports but cannot stop a merge." .
+
 ci:check-mcp-server-build-tests rdf:type ktype:CiCheck ;
     rdfs:label "MCP server (build + tests)" ;
     kpred:part-of ci:workflow-ci ;
@@ -161,6 +209,7 @@ ci:check-reckons-ai-graph-alignment-check rdf:type ktype:CiCheck ;
     kpred:runs-script "scripts/offline/vite-secret-guard.ts" ;
     kpred:runs-script "scripts/setup-reckons-workspace.sh" ;
     kpred:guards kb:derived-prose ;
+    kpred:guards kb:docs-video-embed ;
     kpred:guards kb:why-reckons-positioning ;
     skos:definition "Required by Main merge protection: a merge to main waits for it to pass." .
 
@@ -190,6 +239,7 @@ ci:check-script-tier-f74-3-deterministic-zero-tokens rdf:type ktype:CiCheck ;
     kpred:enforces job:branch-ancestry ;
     kpred:enforces job:term-ratchet ;
     kpred:enforces job:ui-terms ;
+    kpred:enforces job:view-params-check ;
     kpred:guards kb:change-provenance-commit-trailers ;
     kpred:guards kb:code-graph-edges ;
     kpred:guards kb:release-review-spaces ;
@@ -231,10 +281,10 @@ ci:ruleset-main-merge-protection rdf:type ktype:CiRuleset ;
 
 ci:required rdf:type skos:Collection ;
     skos:prefLabel "Checks that can stop a merge" ;
-    skos:definition "8 of 15 checks are required by a ruleset. Only branches a ruleset names are protected: main." ;
+    skos:definition "8 of 18 checks are required by a ruleset. Only branches a ruleset names are protected: main." ;
     skos:member ci:check-deploy-gate-graph-render-smoke-production-build, ci:check-e2e-desktop-chrome, ci:check-mcp-server-build-tests, ci:check-promotion-gate-staging-main, ci:check-reckons-ai-graph-alignment-check, ci:check-script-tier-f74-3-deterministic-zero-tokens, ci:check-type-check-unit-tests-build, ci:check-visual-chromium .
 
 ci:advisory rdf:type skos:Collection ;
     skos:prefLabel "Checks that only advise" ;
-    skos:definition "7 checks run and report, but no ruleset requires them, so a failure cannot stop a merge." ;
-    skos:member ci:check-analyze-javascript-typescript, ci:check-attest, ci:check-build-sign-release, ci:check-dependencies, ci:check-dependencies-cli, ci:check-dependencies-mcp-server, ci:check-release-notes-next-version .
+    skos:definition "10 checks run and report, but no ruleset requires them, so a failure cannot stop a merge." ;
+    skos:member ci:check-analyze-javascript-typescript, ci:check-attest, ci:check-build-sign-release, ci:check-dependencies, ci:check-dependencies-cli, ci:check-dependencies-mcp-server, ci:check-local-job-queue-macos-latest, ci:check-local-job-queue-ubuntu-latest, ci:check-local-job-queue-windows-latest, ci:check-release-notes-next-version .

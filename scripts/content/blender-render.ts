@@ -41,7 +41,7 @@ import path from 'path';
 // ── Scene model ──────────────────────────────────────────────────────────────
 // A minimal, deterministic scene. This is what a graph's ktype:Scene subgraph resolves to;
 // here it is the plain object so the renderer can be tested without the app.
-export type SceneShape = 'cube' | 'sphere' | 'cylinder' | 'cone' | 'torus' | 'ico';
+export type SceneShape = 'cube' | 'sphere' | 'cylinder' | 'cone' | 'torus' | 'ico' | 'stl' | 'glb';
 
 export interface SceneObject {
   shape: SceneShape;
@@ -58,6 +58,17 @@ export interface SceneObject {
   /** Ring radii for `torus`. Defaults to a chunky, clearly-holed ring. */
   majorRadius?: number;
   minorRadius?: number;
+  /** For `stl`: path of an STL file to import (F299.2). The mesh is imported as-is, then `scale`
+   *  is applied, so a millimetre part can be shown at a sensible size. */
+  stl?: string;
+  /** For `glb`: path of a GLB file to import (F299.4 / kb:blender-mcp). The model is imported
+   *  with its own materials and transforms — `color`/`metallic`/`roughness` are ignored for a
+   *  `glb`, because the file IS the finished asset and re-painting it would render a part that
+   *  is not the one the receipt vouches for. */
+  glb?: string;
+  /** Principled BSDF metallic / roughness, 0..1. Only emitted when set, so existing scripts are unchanged. */
+  metallic?: number;
+  roughness?: number;
 }
 export interface Scene {
   objects: SceneObject[];
@@ -65,6 +76,14 @@ export interface Scene {
    *  render is distinguishable from a black one. */
   background?: [number, number, number];
   camera?: { location?: [number, number, number]; look_at?: [number, number, number] };
+  /**
+   * Aim the camera at the combined geometry of the imported model instead of a fixed position:
+   * `azimuth_deg` around the vertical axis (default 45), `elevation_deg` above the horizon
+   * (default 25), at `distance_factor` × the model's largest dimension (default 2.0).
+   * Measured from the model's own bounding box at render time, so any imported scale works.
+   * When set, this replaces `camera` for the PNG branch.
+   */
+  autoFrame?: { azimuth_deg?: number; elevation_deg?: number; distance_factor?: number };
   resolution?: [number, number];
   samples?: number;
 }
@@ -140,11 +159,24 @@ ${scene.objects
       const rot = o.rotation ?? [0, 0, 0];
       const s = o.scale ?? 1;
       const col = o.color ?? [0.8, 0.3, 0.2];
-      return `${primitiveCall(o)}location=(${loc[0]}, ${loc[1]}, ${loc[2]}))
-obj${i} = bpy.context.active_object
+      const imported = o.shape === 'stl' || o.shape === 'glb';
+      const create = o.shape === 'stl'
+        ? `bpy.ops.wm.stl_import(filepath=${JSON.stringify(o.stl ?? '')})`
+        : o.shape === 'glb'
+          ? `bpy.ops.import_scene.gltf(filepath=${JSON.stringify(o.glb ?? '')})`
+          : `${primitiveCall(o)}location=(${loc[0]}, ${loc[1]}, ${loc[2]}))`;
+      const place = imported ? `\nobj${i}.location = (${loc[0]}, ${loc[1]}, ${loc[2]})` : '';
+      // A `glb` arrives with its own materials — the file is the finished asset — so no mat()
+      // append and no BSDF finish. For `stl` the mesh is bare, so both apply as before.
+      const paint = o.shape === 'glb' ? '' : `obj${i}.data.materials.append(mat((${col[0]}, ${col[1]}, ${col[2]})))`;
+      const finish = o.shape !== 'glb' && (o.metallic !== undefined || o.roughness !== undefined)
+        ? `\nb${i} = obj${i}.data.materials[0].node_tree.nodes.get("Principled BSDF")\nb${i}.inputs["Metallic"].default_value = ${o.metallic ?? 0}\nb${i}.inputs["Roughness"].default_value = ${o.roughness ?? 0.5}`
+        : '';
+      return `${create}
+obj${i} = bpy.context.active_object${place}
 obj${i}.rotation_euler = (${rot[0]}, ${rot[1]}, ${rot[2]})
 obj${i}.scale = (${s}, ${s}, ${s})
-obj${i}.data.materials.append(mat((${col[0]}, ${col[1]}, ${col[2]})))`;
+${paint}${finish}`;
     })
     .join('\n')}
 
@@ -165,13 +197,37 @@ light_data = bpy.data.lights.new("L", type='SUN'); light_data.energy = 3.0
 light = bpy.data.objects.new("L", light_data); scene.collection.objects.link(light)
 light.location = (5, -5, 8); light.rotation_euler = (0.6, 0.1, 0.8)
 
-# Camera, aimed at look_at.
+${scene.autoFrame
+  ? `# autoFrame: measure the combined geometry, then aim from the requested angles — no fixed position.
+_min = [1e18, 1e18, 1e18]
+_max = [-1e18, -1e18, -1e18]
+for _o in scene.objects:
+    if _o.type == 'MESH' and _o.data is not None and _o.data.vertices:
+        for _c in _o.bound_box:
+            _v = _o.matrix_world @ mathutils.Vector(_c)
+            _min = [min(_min[k], _v[k]) for k in range(3)]
+            _max = [max(_max[k], _v[k]) for k in range(3)]
+if _max[0] >= _min[0]:
+    _ctr = mathutils.Vector([(_max[k] + _min[k]) / 2.0 for k in range(3)])
+    _size = max(_max[k] - _min[k] for k in range(3)) or 1.0
+    _az = math.radians(${scene.autoFrame.azimuth_deg ?? 45})
+    _el = math.radians(${scene.autoFrame.elevation_deg ?? 25})
+    _r = _size * ${scene.autoFrame.distance_factor ?? 2.0}
+    cam_data = bpy.data.cameras.new("C")
+    cam = bpy.data.objects.new("C", cam_data); scene.collection.objects.link(cam)
+    cam.location = (_ctr[0] + _r * math.cos(_el) * math.cos(_az), _ctr[1] + _r * math.cos(_el) * math.sin(_az), _ctr[2] + _r * math.sin(_el))
+    d = _ctr - cam.location
+    cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    scene.camera = cam
+else:
+    raise RuntimeError("autoFrame: no geometry to frame — the import wrote nothing")`
+  : `# Camera, aimed at look_at.
 cam_data = bpy.data.cameras.new("C")
 cam = bpy.data.objects.new("C", cam_data); scene.collection.objects.link(cam)
 cam.location = (${cam[0]}, ${cam[1]}, ${cam[2]})
 d = mathutils.Vector((${look[0]}, ${look[1]}, ${look[2]})) - cam.location
 cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
-scene.camera = cam
+scene.camera = cam`}
 
 bpy.ops.render.render(write_still=True)`
 }
@@ -179,7 +235,7 @@ bpy.ops.render.render(write_still=True)`
   return py;
 }
 
-function blenderBin(): string {
+export function blenderBin(): string {
   for (const c of ['blender', '/snap/bin/blender', '/usr/bin/blender']) {
     try {
       execFileSync(c, ['--version'], { stdio: 'ignore' });
@@ -457,34 +513,57 @@ if (isMain) {
     const i = argv.indexOf(`--${n}`);
     return i >= 0 ? argv[i + 1] : undefined;
   };
+  const json = argv.includes('--json');
 
   const checkOnly = flag('check');
   if (checkOnly) {
     const c = checkOnly.toLowerCase().endsWith('.glb') ? checkGlb(checkOnly) : checkImage(checkOnly);
-    console.log(`${c.ok ? '✓' : '✗'} ${c.reason}`);
+    if (json) console.log(JSON.stringify({ ok: c.ok, file: checkOnly, check: c }));
+    else console.log(`${c.ok ? '✓' : '✗'} ${c.reason}`);
     process.exit(c.ok ? 0 : 1);
   }
 
   const sceneFile = flag('scene');
   const explicitFormat = flag('format');
   const out = flag('out') ?? (explicitFormat === 'glb' ? 'model.glb' : 'render.png');
-  // Extension decides unless --format says otherwise, so `--out node.glb` just works.
+  // Extension decides unless --format says otherwise, so `--out model.glb` just works.
   const format: OutputFormat = explicitFormat === 'glb' || (!explicitFormat && out.toLowerCase().endsWith('.glb')) ? 'glb' : 'png';
   if (!sceneFile) {
-    console.error('Usage: --scene scene.json --out render.png [--format glb]   (or --check <file>)');
+    if (!json) console.error('Usage: --scene scene.json --out render.png [--format glb] [--json]   (or --check <file>)');
     process.exit(2);
   }
   const scene: Scene = JSON.parse(readFileSync(sceneFile, 'utf8'));
-  console.log(`${format === 'glb' ? 'Exporting' : 'Rendering'} ${scene.objects.length} object(s) → ${out} …`);
-  const r = format === 'glb' ? exportGlb(scene, out) : render(scene, out);
-  console.log(`  Blender exit: ${r.blenderExit}`);
-  console.log(`  ${r.check.ok ? '✓' : '✗'} ${r.check.reason}`);
-  if (!r.ok) {
-    console.log(
-      format === 'glb'
-        ? `  A green Blender exit is not a real model — this failed the acceptance check.`
-        : `  A green Blender exit is not a good image — this failed the acceptance check.`
-    );
+  if (!json) console.log(`${format === 'glb' ? 'Exporting' : 'Rendering'} ${scene.objects.length} object(s) → ${out} …`);
+
+  // --json is the machine contract (for the blender_render tool): exactly one result line,
+  // `{"ok":true,"outPath","check","blenderExit","blender"}` on success or
+  // `{"ok":false,"stage","error"}` on failure — where stage names WHERE it failed, the
+  // same convention as the CAD chain's --json.
+  let r: RenderResult | GlbResult;
+  try {
+    r = format === 'glb' ? exportGlb(scene, out) : render(scene, out);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    const stage = /Blender not found/i.test(msg) ? 'environment' : 'render';
+    if (json) console.log(JSON.stringify({ ok: false, stage, error: msg }));
+    else console.error(`${stage}: ${msg}`);
+    process.exit(stage === 'environment' ? 2 : 1);
+  }
+
+  if (json) {
+    let blender = '';
+    try { blender = execFileSync(blenderBin(), ['--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).split('\n')[0].trim(); } catch { /* best effort */ }
+    console.log(JSON.stringify({ ok: r.ok, outPath: path.resolve(out), format, check: r.check, blenderExit: r.blenderExit, blender }));
+  } else {
+    console.log(`  Blender exit: ${r.blenderExit}`);
+    console.log(`  ${r.check.ok ? '✓' : '✗'} ${r.check.reason}`);
+    if (!r.ok) {
+      console.log(
+        format === 'glb'
+          ? `  A green Blender exit is not a real model — this failed the acceptance check.`
+          : `  A green Blender exit is not a good image — this failed the acceptance check.`
+      );
+    }
   }
   process.exit(r.ok ? 0 : 1);
 }

@@ -26,6 +26,8 @@ export type SettingsRecord = {
   tripleCheckSearch?: 'searxng';
   /** Self-hosted SearXNG (F100.7), e.g. http://localhost:8888. No key; the instance must allow JSON output and this origin (CORS). */
   searxngBaseUrl?: string;
+  /** Optional local go2rtc restreamer for the camera wall, e.g. http://localhost:1984. Camera URLs/credentials live in go2rtc's private config, never in settings or the repo. */
+  go2rtcBaseUrl?: string;
   tripleCheckScrape?: 'snippets';
   /** Private-network hosts (literal RFC 1918 / fd00:: addresses, *.local) the user names as allowed for SearXNG and Ollama. Empty by default; loopback needs no entry. */
   tripleCheckLanHosts?: string[];
@@ -194,6 +196,8 @@ export type SettingsRecord = {
   nodeLabelFontSize?: number;
   /** Prefer 2D canvas renderer over 3D WebGL */
   prefer2D?: boolean;
+  /** F306.2: colours of the compare layout (only in A, only in B, in both). Absent = the defaults in rdf/compare-venn.ts. */
+  compareColors?: { a?: string; b?: string; shared?: string };
   /** Always render entity preview images on nodes (no hover needed). Slower to paint. */
   alwaysShowPreviews?: boolean;
   /** "Normal" node preview-image size in px (the thumbnail on selected/highlighted
@@ -625,6 +629,7 @@ export async function saveSettings(patch: Partial<SettingsRecord>): Promise<void
       tripleCheckDailyLimit: m.tripleCheckDailyLimit,
       tripleCheckSearch: m.tripleCheckSearch,
       searxngBaseUrl: m.searxngBaseUrl,
+      go2rtcBaseUrl: m.go2rtcBaseUrl,
       tripleCheckScrape: m.tripleCheckScrape,
       tripleCheckLanHosts: m.tripleCheckLanHosts,
       tripleCheckBackend: m.tripleCheckBackend,
@@ -682,6 +687,7 @@ export async function saveSettings(patch: Partial<SettingsRecord>): Promise<void
       meshyApiKey: m.meshyApiKey,
       nodeLabelFontSize: m.nodeLabelFontSize,
       prefer2D: m.prefer2D,
+      compareColors: m.compareColors ? { ...m.compareColors } : undefined,
       alwaysShowPreviews: m.alwaysShowPreviews,
       previewMode: m.previewMode,
       uiScale: m.uiScale,

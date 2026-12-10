@@ -53,11 +53,13 @@ import { mainCheckoutRoot } from '../offline/lib/main-workspace.js';
 import { jobResultPath, resultsDir, takeJobResult, addJobs, chainBlocked, chainStallReason, isGpuJob, isPaused, jobWatchTier, setPaused, mutateQueue, needsOllama, newJob, orderQueue, pickNext, readDone, readQueue, readWorker, workerStep, writeWorker, type DoneJob, type QueueJob, type WorkerState } from './session-queue.js';
 import { readCircuitCache } from './job-state.js';
 import { readGpuVerdict } from './session-gpu.js';
-import { chooseRoute, fetchModelSizes, fetchResidentModels, readRoutingTable, recordRouteAttempt, type RouteChoice } from './model-routing.js';
+import { chooseRoute, fetchFreeVramMiB, fetchModelSizes, fetchResidentModels, readRoutingTable, recordRouteAttempt, type RouteChoice } from './model-routing.js';
+import { stopTree, treeSpawnOptions } from './lib/platform-process.js';
 import { loadRamLimits, ramStartVerdict, ramWatchVerdict, readOllamaResidency, readRamSample, unloadOllamaModels, type RamLimits } from './session-ram.js';
 import { backlogHolds, DEFAULT_HOLD_UNREVIEWED, doneSuccesses, dueAll, heldSchedules, loadRecurring, mergeSuccesses, selectDue } from './session-schedule.js';
 import { loadDeviceConfig } from './device-config.js';
 import { GenerationRunner } from '../content/generation-runner.js';
+import { JobChannel } from './space-channel.js';
 import { openByProducer, tallyWorkspace } from '../offline/lib/proposal-tally.js';
 
 const OLLAMA = (process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434').replace(/\/+$/, '');
@@ -81,7 +83,8 @@ const gitHead = (cwd: string): string => {
 
 /** The running job's process group (its pid), so a stop or the worker's own exit reaches every process of the job. */
 let activeGroup: number | undefined;
-const killGroup = (pid: number, sig: NodeJS.Signals): void => { try { process.kill(-pid, sig); } catch { /* already gone */ } };
+// F318.1: a process group on Linux and macOS, taskkill /T on Windows (always forceful there).
+const killGroup = (pid: number, sig: NodeJS.Signals): void => stopTree(pid, sig === 'SIGKILL');
 
 /** How often the RAM guard samples a running job. A spill fills about 0.45 GB/s (session-ram.ts). */
 const RAM_WATCH_MS = 3000;
@@ -92,12 +95,12 @@ type RunResult = { code: number; guard?: string };
  * Runs one job through job-watch and watches system RAM while it runs (F74.11). A RAM guard verdict
  * stops the whole job: SIGTERM to its process group, SIGKILL 5 s later if anything is left.
  */
-/** Resolve a job's model from its kind (or its explicit override) against live Ollama sizes and RAM. */
+/** Resolve a job's model from its kind (or its explicit override) against live Ollama sizes, RAM and free VRAM (Matt, 2026-12-06: VRAM counts in the start gate). */
 async function routeJob(job: QueueJob, availMiB: number | null, floorMiB: number): Promise<RouteChoice> {
   let table;
   try { table = readRoutingTable(); } catch (e) { return { ok: false, code: 'unknown-kind', reason: `routing table unreadable: ${(e as Error).message}`, skipped: [] }; }
-  const [sizes, resident] = await Promise.all([fetchModelSizes(OLLAMA), fetchResidentModels(OLLAMA)]);
-  return chooseRoute({ kind: job.kind, override: job.model, table, sizes, availMiB, floorMiB, resident });
+  const [sizes, resident, vramFreeMiB] = await Promise.all([fetchModelSizes(OLLAMA), fetchResidentModels(OLLAMA), fetchFreeVramMiB()]);
+  return chooseRoute({ kind: job.kind, override: job.model, table, sizes, availMiB, floorMiB, resident, vramFreeMiB });
 }
 
 function runJob(job: QueueJob, limits: RamLimits, model?: string): Promise<RunResult> {
@@ -112,7 +115,7 @@ function runJob(job: QueueJob, limits: RamLimits, model?: string): Promise<RunRe
       cwd: job.cwd, stdio: 'inherit', env: { ...process.env, OLLAMA_BASE_URL: needsOllama(job) ? OLLAMA : '', ...(model ? { RECKONS_LOCAL_MODEL: model } : {}), RECKONS_JOB_RESULT: jobResultPath(job.id),
         // Pin the job to its physical GPU (gen-bench.ts's pin pattern; job-watch passes env through to the
         // real command, so both CUDA and the ggml/Vulkan path see it).
-        ...(job.gpuIndex !== undefined ? { CUDA_VISIBLE_DEVICES: String(job.gpuIndex), GGML_VK_VISIBLE_DEVICES: String(job.gpuIndex) } : {}) }, detached: true,
+        ...(job.gpuIndex !== undefined ? { CUDA_VISIBLE_DEVICES: String(job.gpuIndex), GGML_VK_VISIBLE_DEVICES: String(job.gpuIndex) } : {}) }, ...treeSpawnOptions(),
     });
     activeGroup = child.pid;
     let guard: string | undefined;
@@ -168,8 +171,11 @@ async function main(): Promise<void> {
   // Ticks on its own timer: the browser rejects a capability heartbeat older than 30 s, and the main
   // loop can be busy for minutes running a job.
   const generation = workspace ? new GenerationRunner(path.resolve(workspace)) : undefined;
+  // F74.14: the job-request channel in the same folder, ticked with generation; one writer per file.
+  const channel = workspace ? new JobChannel(path.resolve(workspace)) : undefined;
   const genTimer = generation ? setInterval(() => {
     try { if (generation.tick()) wakeNow?.(); } catch (e) { console.error(`queue-worker: generation: ${String(e)}`); }
+    try { if (channel?.tick()) wakeNow?.(); } catch (e) { console.error(`queue-worker: job channel: ${String(e)}`); }
   }, 2000) : undefined;
   if (generation) { generation.tick(); console.log(`queue-worker: serving local generation for ${path.resolve(workspace!)} — connect that folder in Reckons.AI`); }
   let finished = 0;
@@ -177,7 +183,7 @@ async function main(): Promise<void> {
   const bye = () => {
     stop = true;
     // The job runs in its own process group (runJob), so a Ctrl-C to the worker no longer reaches it; stop it here.
-    if (activeGroup !== undefined) killGroup(activeGroup, 'SIGTERM');
+    if (activeGroup !== undefined) killGroup(activeGroup, 'SIGTERM'); // forceful on Windows (stopTree)
     if (genTimer) clearInterval(genTimer);
     generation?.close();
     try { writeWorker({ state: 'empty' }); } catch { /* best effort */ }

@@ -27,7 +27,7 @@ If you are an agent and you are reading this, these rules apply to you.
 4. **Say what is not true.** Report failures as loudly as successes, and date any claim that can
    go stale ("3042 tests passed" is true for about a day). See "Honest status" below.
 5. **Route maintenance to the local deputy when subscription is exhausted or credits are metered.**
-   The deputy (qwen3.8-160k via `npm run claude:local`) handles: maintenance, benchmarking, test
+   The deputy (qwen4-160k via `npm run local:claude`) handles: maintenance, benchmarking, test
    triage, TTL writing, stale-statement detection, batch analysis, and anything that produces a
    *proposal* waiting for human review. Opus **triages** the deputy's pending queue; it does not
    redo what the deputy already did. The routing ladder (F74.3) is the default path — script → local
@@ -57,7 +57,7 @@ This project has its own Reckons.AI MCP server configured (`reckons`). It expose
 - **When touching code files**: `kb_search` the Codebase KB to see which module owns the file.
 - **At the start of a session**: `kb_stats` to see current state.
 
-Public examples must be generic and purpose-built for Reckons.AI. Keep personal notes, grant applications, external-project sites and sharing drafts outside this public repository. Regression tests use synthetic transcripts, never copied personal captures. Every pushed branch is public; keeping content outside a site deployment folder does not make it private. EXCEPTION (Matt, 2026-11-11: "I'm fine with data cross over and duplication in the Reckons.AI repo, I am acting as Data Insight Solutions LLC, when writing Reckons.AI anyhow"): the Data Insight Solutions website's PUBLISHED pages and posts may be shipped as one generated example space (`static/starter-data-insight-solutions.ttl`, `scripts/starter/build-site-space.ts`), because he publishes both; its drafts, workspace files, config and contact address never are.
+Public examples must be generic and purpose-built for Reckons.AI. Keep personal notes, grant applications, external-project sites and sharing drafts outside this public repository. Regression tests use synthetic transcripts, never copied personal captures. Every pushed branch is public; keeping content outside a site deployment folder does not make it private. EXCEPTION (Matt, 2026-11-11: "I'm fine with data cross over and duplication in the Reckons.AI repo, I am acting as Data Insight Solutions LLC, when writing Reckons.AI anyhow"): the Data Insight Solutions website's PUBLISHED pages and posts may be shipped as one generated example space (`static/starter-data-insight-solutions.ttl`, `scripts/starter/build-site-space.ts`), because he publishes both; its drafts, workspace files, config and contact address never are. EXCEPTION (Matt, 2026-11-19, F304 `kpred:decided`: "Unlisted Reckons.AI example (Recommended)"): the personal showcase `static/starter-matthew-roe.ttl` and its personal space `static/starter-matthew-roe-personal.ttl` are public examples — unlisted is not private; the files are in this repository — and hold only what he chose to be public (his resume captions and the hobbies he named; no pictures of his children, nothing from his private workspace).
 
 ### Keeping KBs up to date
 
@@ -88,6 +88,8 @@ The KBs are symlinked from `static/*.ttl` files in this repo. When you complete 
 - `kb_job_list` — The local jobs that can be queued (`static/reckons-jobs.ttl` + schedules file): tier, purpose, last run, state. **Check here before running any long job (e2e, benchmark, research, batch analysis) inline.**
 - `kb_job_enqueue(name, args?)` — Queue one defined local job by name (never a command); returns the queue id. Works with no worker running; it waits until `npm run agent:watch` starts one.
 - `kb_job_status(id? | name?)` — queued / running / done / failed, exit code, last 40 log lines, and the full log path
+- `cad_generate(spec, out?, kb?)` — F299.4: build a part-spec entity (`p:part-kind` + `p:param-*`) into STEP/STL/GLB + a receipt via the F299 chain — build123d geometry, Blender render; origin "modelled from parameters"
+- `blender_render(glb, resolution?, azimuth_deg?, elevation_deg?, distance_factor?, out?)` — Render a GLB model headlessly to a verified PNG + `render-receipt.json`; the black-frame guard decides the image is an image; the receipt hashes the input and output
 
 ### Git analysis workflow
 
@@ -209,11 +211,17 @@ graph-wipe path, now guarded and tested), while two other findings on the same f
 deliberate design and were rejected.
 
 Local models installed here (2026-11-13, after Matt uninstalled command-r:35b, devstral-small-2, phi4:14b,
-lfm2.5 and llama3.2:3b): `qwen3.8` (+ the `qwen3.8-160k` alias, the deputy until the deputy benchmark decides),
-`qwen3-coder` for code, `mistral-small3.2:24b` general, `gemma3:27b` prose, `qwen2.5vl:7b` visual, `nuextract`
-extraction, `nomic-embed-text` embeddings. `qwen3.6` is NOT installed. Pick by job kind, not by name: the table is
-data in `static/reckons-jobs.ttl` (`ktype:ModelRoute`) and `scripts/agent/model-routing.ts` applies it with a
-per-model RAM gate. No small general model remains (the smallest is 15.2 GB).
+lfm2.5 and llama3.2:3b; **2026-12-06, after Matt uninstalled every qwen3.8 variant and installed qwen4**):
+`qwen4` (56.4B Q4_K_M, 37 GB, native context 1,048,576, vision+tools+thinking; + the `qwen4-160k` alias, the
+deputy until the deputy benchmark decides), `qwen3-coder` for code, `mistral-small3.2:24b` general, `gemma3:27b`
+prose, `qwen2.5vl:7b` visual, `nuextract` extraction, `nomic-embed-text` embeddings. `qwen3.6` and `qwen3.8` are
+NOT installed. Pick by job kind, not by name: the table is data in `static/reckons-jobs.ttl` (`ktype:ModelRoute`)
+and `scripts/agent/model-routing.ts` applies it with a per-model RAM gate. No small general model remains (the
+smallest is 15.2 GB). **Gate consequence, measured 2026-12-06, decided the same day (Matt):** qwen4 at 37 GB
+exceeds this host's 31 GiB of system RAM, so the size-based gate can never pass a routed job naming qwen4 on the
+system-RAM path — the gate now counts free VRAM (nvidia-smi, summed over GPUs) as well, so the deputy enters
+only through GPU memory and can never become a system-RAM-only load (the 2026-11-04 OOM class). Short VRAM
+means the job waits; it never falls back.
 
 ### Reusable local security checks (F172.1)
 

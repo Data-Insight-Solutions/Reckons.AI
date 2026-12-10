@@ -143,7 +143,7 @@
       keyPlaceholder: '...',
       features: [],  // Mistral used for OCR parsing only (not chat/ingest extraction yet)
       docsUrl: 'https://console.mistral.ai/',
-      note: 'Used for Mistral OCR: PDF and image → markdown parsing. Drop a PDF on the add tab, under document.'
+      note: 'Used for Mistral OCR: scanned PDFs (pictures of pages) and images → markdown. A PDF that carries its own text is read on this device without it. OCR needs a Mistral plan with an API budget.'
     },
     {
       id: 'github',

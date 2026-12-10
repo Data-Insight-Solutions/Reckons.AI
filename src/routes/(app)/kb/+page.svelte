@@ -51,11 +51,13 @@
     type KbEntry
   } from '$lib/storage/kb-registry';
   import { createNamedKb, renameKb } from '$lib/storage/kb-naming';
+  import { isGameSpace } from '$lib/game/spells/navigation';
   import { groupGraphsWithArchives, groupRows } from '$lib/storage/archive-gallery';
   import { bucketIntoSets, findDuplicateGraphs } from '$lib/storage/graph-sets';
   import { sweepArchiveByAge } from '$lib/storage/archive-store';
   import { planAgeSweep, describeAgeSweep } from '$lib/rdf/archive-sweep';
-  import { buildGifPackage } from '$lib/storage/gif-package';
+  import { buildPackageFiles, zipPackage } from '$lib/storage/gif-package';
+  import { ed25519Supported, shortFingerprint } from '$lib/publish/package-manifest';
   import { gifOverrides } from '$lib/stores/gif-overrides.svelte';
   import { db } from '$lib/storage/db';
   import { readCurrentsSettings, type CurrentsSettings, type CurrentDef } from '$lib/rdf/currents';
@@ -587,22 +589,37 @@
     download(`${kbFileSlug()}-closure.ttl`, toTurtle(closure(confirmedStatements()), { header: 'space + RDFS/OWL closure' }), 'text/turtle');
   }
 
-  let exportingGifZip = $state(false);
-  async function exportGifPackage() {
-    exportingGifZip = true;
+  // F217.1: the package a person sends on — the confirmed facts shown here, their images and models, and
+  // (where the browser can sign) a manifest.ttl that says which key made it and exactly which bytes.
+  let exportingPackage = $state(false);
+  let packageNote = $state('');
+  async function exportSignedPackage() {
+    exportingPackage = true;
+    packageNote = '';
     try {
       const gifRows = await db.entityGifs.toArray();
       const glbRows = await db.glbOverrides.toArray();
-      const zipBytes = await buildGifPackage(confirmedStatements(), gifRows, glbRows);
-      const blob = new Blob([zipBytes as BlobPart], { type: 'application/zip' });
+      let files = await buildPackageFiles(confirmedStatements(), gifRows, glbRows);
+      if (await ed25519Supported()) {
+        const { signWithMyKey } = await import('$lib/publish/signing-key');
+        const signed = await signWithMyKey(files);
+        files = signed.files;
+        packageNote = `signed with key ${shortFingerprint(signed.row.id)}` +
+          (signed.created ? ' — a new key, made on this device just now. back it up in settings → signing key.' : '.');
+      } else {
+        packageNote = 'this browser cannot make Ed25519 signatures, so the package is unsigned.';
+      }
+      const blob = new Blob([zipPackage(files) as BlobPart], { type: 'application/zip' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `kb-export-${Date.now()}.zip`;
+      a.download = `${kbFileSlug()}.zip`;
       a.click();
       URL.revokeObjectURL(url);
+    } catch (e) {
+      packageNote = `the package was not made: ${e instanceof Error ? e.message : String(e)}`;
     } finally {
-      exportingGifZip = false;
+      exportingPackage = false;
     }
   }
 
@@ -1173,6 +1190,9 @@
           </div>
         </div>
         <div class="kb-entry-actions">
+          {#if isGameSpace(kb.stableId)}
+            <a class="sm-link" href={kbUrl(kb.id, '/interact')} aria-label={`Enter interactive view · ${kb.name}`}>Enter interactive view</a>
+          {/if}
           {#if isCurrent}
             <span class="current-badge mono">current</span>
           {:else}
@@ -1470,7 +1490,7 @@
                 <a href={`/review?source=${src.id}`}>
                   <button class="primary sm">review {pending}</button>
                 </a>
-                <a href={`/compare?source=${src.id}`}>
+                <a href={`/review?view=compare&source=${src.id}`}>
                   <button class="sm">compare</button>
                 </a>
               {/if}
@@ -1802,12 +1822,12 @@
     <button onclick={exportTriG} title="Lossless: keeps which source each fact came from">trig (.trig)</button>
     <button onclick={exportNQuads}>n-quads (.nq)</button>
     <button onclick={exportClosure}>turtle + inferred</button>
-    {#if gifOverrides().size > 0}
-      <button onclick={exportGifPackage} disabled={exportingGifZip}>
-        {exportingGifZip ? 'zipping…' : `zip with gifs (${gifOverrides().size})`}
-      </button>
-    {/if}
+    <button onclick={exportSignedPackage} disabled={exportingPackage} data-testid="make-signed-package"
+      title="confirmed facts plus images and models, with a manifest signed by your key: whoever opens it can see it is the package you made">
+      {exportingPackage ? 'packing…' : `signed package (.zip)${gifOverrides().size > 0 ? ` · ${gifOverrides().size} image${gifOverrides().size !== 1 ? 's' : ''}` : ''}`}
+    </button>
   </div>
+  {#if packageNote}<p class="section-hint" role="status" data-testid="signed-package-note">{packageNote}</p>{/if}
   <div class="row" style="margin-top: 0.5rem;">
     <button onclick={sendToFiles} title="the complete space — every status and source — so it can be opened on another device">
       {shareSheet ? '↗ send to Files or phone…' : '↓ full copy for another device (.ttl)'}

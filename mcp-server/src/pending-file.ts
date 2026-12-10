@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
   closeSync,
@@ -13,6 +12,7 @@ import {
 } from 'node:fs';
 import { dirname, basename, join } from 'node:path';
 import { stampRow } from './row-contract.js';
+import { lockWith } from './file-lock.js';
 
 export const FILE_LOCK_ACTIVE_SUFFIX = '.active';
 export const FILE_LOCK_ACTIVE_LEASE_MS = 60_000;
@@ -38,15 +38,9 @@ export function transactPendingFile<T>(
   const activeLock = activeFileLockPath(lock);
   const lockFd = openSync(lock, 'a', 0o600);
   let activeMarkerWritten = false;
+  let release: (() => void) | undefined;
   try {
-    const acquired = spawnSync('flock', ['-x', '-w', '10', '3'], {
-      stdio: ['ignore', 'ignore', 'pipe', lockFd],
-      encoding: 'utf8',
-    });
-    if (acquired.error) throw new Error(`could not start flock: ${acquired.error.message}`);
-    if (acquired.status !== 0) {
-      throw new Error(`could not acquire ${lock}: ${(acquired.stderr ?? '').trim() || `flock exited ${acquired.status}`}`);
-    }
+    release = lockWith(lock, lockFd); // flock on Linux, the portable lock elsewhere (F318.1)
 
     // `.lock` is a persistent flock inode, not an activity signal. The browser cannot take flock,
     // so advertise only the lifetime of this transaction through a leased sidecar marker. Atomic
@@ -69,6 +63,7 @@ export function transactPendingFile<T>(
     if (activeMarkerWritten) {
       try { rmSync(activeLock, { force: true }); } catch { /* finite lease handles stale cleanup */ }
     }
+    release?.();
     closeSync(lockFd);
   }
 }

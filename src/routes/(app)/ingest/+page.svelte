@@ -4,8 +4,9 @@
   import { untrack } from 'svelte';
   import { ingest, buildIngestionPrompt, type IngestInput, type IngestProgress } from '$lib/stores/ingest.svelte';
   import { sources, statements } from '$lib/stores/kb.svelte';
+  import TwoSourceCompare from '$lib/components/TwoSourceCompare.svelte';
   import { commitPrecomputedIngest } from '$lib/ingest/precomputed';
-  import type { Source } from '$lib/rdf/types';
+  import type { Source, ShareSignature } from '$lib/rdf/types';
   import { settings, updateSettings } from '$lib/stores/settings.svelte';
   import { requestManualLLM } from '$lib/stores/manual-llm.svelte';
   import { parseTriplesJSON, triplesToStatements } from '$lib/integrations/llm/extractor';
@@ -25,15 +26,17 @@
   import { importTurtleFull } from '$lib/rdf/import-ttl';
   import { v4 as uuid } from 'uuid';
   import { extractGifPackage, parseGifPreviewTriples, parseGlbModelTriples } from '$lib/storage/gif-package';
+  import { checkPackage, signatureHeadline } from '$lib/publish/signing-key';
+  import { shortFingerprint } from '$lib/publish/package-manifest';
   import { setGif } from '$lib/stores/gif-overrides.svelte';
   import { setGlb } from '$lib/stores/glb-overrides.svelte';
   import { KBaseDB, DEFAULT_SETTINGS } from '$lib/storage/db';
   import { createKb, registerStableId, switchToKb, getRegistry } from '$lib/storage/kb-registry';
   import { resolveImportTarget, uniqueKbName, parseGeneratedAt } from '$lib/storage/kb-import-target';
 
-  type Mode = 'note' | 'url' | 'document' | 'reminder' | 'triples' | 'drive' | 'calendar' | 'kb' | 'vault' | 'folder' | 'repo';
+  type Mode = 'note' | 'url' | 'document' | 'reminder' | 'triples' | 'drive' | 'calendar' | 'kb' | 'vault' | 'folder' | 'repo' | 'compare';
   let mode = $state<Mode>('note');
-  const MODES: readonly Mode[] = ['note', 'url', 'document', 'reminder', 'triples', 'drive', 'calendar', 'kb', 'vault', 'folder', 'repo'];
+  const MODES: readonly Mode[] = ['note', 'url', 'document', 'reminder', 'triples', 'drive', 'calendar', 'kb', 'vault', 'folder', 'repo', 'compare'];
 
   // Opened from the nav's add quick menu: /ingest?mode=url starts in that mode. An unknown value is
   // ignored rather than trusted — it arrives in a URL anyone can type.
@@ -104,6 +107,8 @@
   let wasmStatus = $state('');
   let wasmPct = $state<number | null>(null);
   let error = $state<string | null>(null);
+  /** F221.1: pages of the last PDF that had no text layer and were not read. Null when none. */
+  let pdfNotice = $state<string | null>(null);
 
   // An error can be rendered far below the phone viewport after a long form.
   // Bring the active message into view and focus it once its branch exists.
@@ -190,7 +195,7 @@
         statements: stmts,
       });
       if (result.phase === 'cancelled') return;
-      goto(`/compare?source=${source.id}`);
+      goto(`/review?view=compare&source=${source.id}`);
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -232,7 +237,7 @@
         statements: stmts,
       });
       if (result.phase === 'cancelled') return;
-      goto(`/compare?source=${source.id}`);
+      goto(`/review?view=compare&source=${source.id}`);
     } catch (e) {
       if (e instanceof Error && e.message === 'Cancelled') return;
       error = e instanceof Error ? e.message : String(e);
@@ -261,8 +266,9 @@
     if (!file) return;
     docName = file.name;
     error = null;
+    pdfNotice = null;
 
-    const isPdf = file.type === 'application/pdf';
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     const isImage = file.type.startsWith('image/');
     const mistralKey = settings().mistralApiKey;
 
@@ -278,27 +284,36 @@
       }
     }
 
-    if (isPdf || isImage) {
+    if (isPdf) {
+      // F221.1: the PDF's own text layer is read on this device first; Mistral OCR is used only
+      // for pages with no text layer, and only when a key is saved (src/lib/ingest/pdf-text.ts).
+      busy = true;
+      try {
+        const { readPdfText, appPdfReaders, unreadPagesNotice } = await import('$lib/ingest/pdf-text');
+        const read = await readPdfText(file, appPdfReaders(mistralKey), (p) => { phase = p; });
+        docText = read.text;
+        pdfNotice = unreadPagesNotice(read);
+      } catch (err) {
+        error = `PDF reading failed: ${err instanceof Error ? err.message : String(err)}`;
+      }
+      busy = false;
+      phase = '';
+      if (error) return;
+    } else if (isImage) {
       busy = true;
       // Prefer Mistral (higher quality) when a key is set; fall back to LOCAL
-      // OCR for images when it fails or when no key is configured — so image
-      // text extraction always works offline, no key required.
+      // OCR when it fails or when no key is configured, so image text
+      // extraction always works offline, no key required.
       if (mistralKey) {
         phase = 'parsing with mistral ocr…';
         try {
           const { parsePdfWithMistralOCR } = await import('$lib/integrations/parsers/mistral-ocr');
           docText = await parsePdfWithMistralOCR(file, mistralKey);
-        } catch (err) {
-          if (isImage) {
-            await ocrLocally(file); // Mistral failed (e.g. offline/CSP) — read it locally.
-          } else {
-            error = `PDF OCR failed: ${err instanceof Error ? err.message : String(err)}`;
-          }
+        } catch {
+          await ocrLocally(file); // Mistral failed (e.g. offline/CSP) — read it locally.
         }
-      } else if (isImage) {
-        await ocrLocally(file);
       } else {
-        error = 'PDF text extraction needs a Mistral API key (Settings → Integrations). Images work offline.';
+        await ocrLocally(file);
       }
       busy = false;
       phase = '';
@@ -340,7 +355,7 @@
       // try again, and clearing the form would throw away the text the user was about to edit.
       if (result.phase === 'cancelled') return;
       clearDraft(); // extraction succeeded — the note is safely in the graph now
-      goto(`/compare?source=${result.source.id}`);
+      goto(`/review?view=compare&source=${result.source.id}`);
     } catch (e) {
       // An aborted fetch surfaces as AbortError. That is the user's own instruction carried out,
       // not a fault, so it must never be shown in the error banner.
@@ -373,6 +388,8 @@
   let kbFile = $state<File | null>(null);
   let kbPreview = $state<{ stmts: number; isAnnotated: boolean; quarantined?: number } | null>(null);
   let kbParsing = $state(false);
+  /** F217.1: what the chosen file says about who made it and whether it is the bytes they signed. */
+  let kbSignature = $state<ShareSignature | null>(null);
 
   // GIF/GLB blobs extracted from a .zip import — applied on importKb()
   let pendingGifImports = $state<Map<string, { blob: Blob; filename: string }>>(new Map());
@@ -383,6 +400,7 @@
     if (!file) return;
     kbFile = file;
     kbPreview = null;
+    kbSignature = null;
     kbParsing = true;
     error = null;
     pendingGifImports = new Map();
@@ -392,8 +410,11 @@
 
       if (file.name.endsWith('.zip') || file.type === 'application/zip') {
         const zipBytes = new Uint8Array(await file.arrayBuffer());
-        const { ttl, gifs, glbs } = extractGifPackage(zipBytes);
+        const { ttl, gifs, glbs, files } = extractGifPackage(zipBytes);
         ttlText = ttl;
+        // F217.1: check the signed manifest before anything is imported. Evidence, not a gate:
+        // an unsigned or altered package still imports, and the result is shown and kept with the import.
+        kbSignature = await checkPackage(files);
 
         // Parse gifPreview triples to build IRI → gif mapping
         const previews = parseGifPreviewTriples(ttl);
@@ -422,6 +443,7 @@
         pendingGlbImports = pendingGlbs;
       } else {
         ttlText = await file.text();
+        kbSignature = { state: 'unsigned', files: 1 };
       }
 
       const { statements: rawStmts, cleanImportCount, quarantined } = await importTurtleFull(ttlText);
@@ -462,6 +484,7 @@
         trustLevel: 'review' as const,
         trustScore: 0.5,
         ingestedAt: now,
+        ...(kbSignature ? { shareSignature: $state.snapshot(kbSignature) } : {}),
       };
 
       // Only import active statements; re-ID them to avoid primary-key conflicts
@@ -529,7 +552,7 @@
       }
       pendingGlbImports = new Map();
 
-      goto(`/compare?source=${sourceId}`);
+      goto(`/review?view=compare&source=${sourceId}`);
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -620,6 +643,7 @@
         kind: 'document',
         trustLevel: 'trusted',
         ingestedAt: now,
+        ...(kbSignature ? { shareSignature: $state.snapshot(kbSignature) } : {}),
       });
 
       const stmts = rawStmts
@@ -702,7 +726,7 @@
       };
       const result = await ingest(input, (p) => { phase = p.phase; });
       if (result.phase === 'cancelled') return;
-      goto(`/compare?source=${result.source.id}`);
+      goto(`/review?view=compare&source=${result.source.id}`);
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -777,7 +801,7 @@
           calImportCount = 0;
           return;
         }
-        goto(`/compare?source=${firstSourceId}`);
+        goto(`/review?view=compare&source=${firstSourceId}`);
       }
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
@@ -1114,7 +1138,7 @@
       );
       if (result.phase === 'cancelled') return;
       repoDone = true;
-      goto(`/compare?source=${result.source.id}`);
+      goto(`/review?view=compare&source=${result.source.id}`);
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -1156,9 +1180,14 @@
   >calendar</button>
   <button class:active={mode === 'folder'} onclick={() => (mode = 'folder')}>folder</button>
   <button class:active={mode === 'repo'} onclick={() => (mode = 'repo')}>repo</button>
+  <button class:active={mode === 'compare'} data-testid="tab-compare" onclick={() => (mode = 'compare')}>compare two</button>
 </div>
 
-{#if mode !== 'kb' && mode !== 'drive' && mode !== 'calendar'}
+{#if mode === 'compare'}
+  <TwoSourceCompare />
+{/if}
+
+{#if mode !== 'kb' && mode !== 'drive' && mode !== 'calendar' && mode !== 'compare'}
 <div class="card form">
   {#if mode === 'url'}
     <label>
@@ -1174,11 +1203,14 @@
       <span class="lbl mono">upload file</span>
       <input type="file" accept=".txt,.md,.markdown,.json,.csv,.pdf,text/*,image/*,application/pdf" onchange={onFile} />
       {#if !settings().mistralApiKey}
-        <p class="hint">Images are read <strong>locally (offline OCR)</strong> — no key needed. PDFs need a Mistral API key — set it in <a href="/settings/integrations">Settings → Integrations</a>.</p>
+        <p class="hint">PDFs and images are read <strong>on this device</strong>, with no key. A scanned PDF (pictures of pages, no text in them) needs a Mistral API key: add it in <a href="/settings/integrations">Settings → Integrations</a>.</p>
       {/if}
     </label>
     {#if docText}
-      <p class="hint mono">{docText.length.toLocaleString()} chars loaded from {docName}</p>
+      <p class="hint mono" data-testid="doc-loaded">{docText.length.toLocaleString()} chars loaded from {docName}</p>
+    {/if}
+    {#if pdfNotice}
+      <p class="hint" data-testid="pdf-unread-notice">{pdfNotice}</p>
     {/if}
   {:else if mode === 'vault'}
     <p class="hint" style="margin-bottom:0.5rem">Drop a folder of <code>.md</code> / <code>.txt</code> files — each file becomes its own sourced batch of facts. Wikilinks are extracted as entity hints.</p>
@@ -1218,7 +1250,7 @@
                 <span class="vault-error">{item.error}</span>
               {/if}
               {#if item.sourceId}
-                <a class="vault-review" href="/compare?source={item.sourceId}">review →</a>
+                <a class="vault-review" href="/review?view=compare&source={item.sourceId}">review →</a>
               {/if}
             </div>
             <span class="vault-status mono">{item.status}</span>
@@ -1299,11 +1331,11 @@
   {:else if mode === 'note'}
     <label>
       <span class="lbl mono">title</span>
-      <input type="text" bind:value={title} placeholder="what is this about" />
+      <input type="text" bind:value={title} placeholder="what is this about" data-testid="ingest-title" />
     </label>
     <label>
       <span class="lbl mono">body</span>
-      <textarea bind:value={body} rows="9" placeholder="write a note in your own words. it will be decomposed into facts."></textarea>
+      <textarea bind:value={body} rows="9" data-testid="ingest-text" placeholder="write a note in your own words. it will be decomposed into facts."></textarea>
     </label>
   {:else if mode === 'triples'}
     <p class="hint" style="margin-bottom: 0.25rem;">Add facts directly — no AI needed. Great for structured notes.</p>
@@ -1363,8 +1395,8 @@
           disabled={!canCopyPrompt}
           title="Build the prompt and paste the response from any LLM — no API key needed"
         >use any LLM</button>
-        <button class="primary" onclick={submit} disabled={!canSubmit}>
-          {busy ? 'extracting…' : 'extract facts →'}
+        <button class="primary" data-testid="ingest-submit" onclick={submit} disabled={!canSubmit}>
+          {busy ? 'extracting…' : 'extract statements →'}
         </button>
         {#if busy}
           <button class="btn-cancel mono" onclick={cancelIngest} disabled={cancelling}>
@@ -1484,6 +1516,23 @@
           <span class="kb-badge mono">{pendingGlbImports.size} glb{pendingGlbImports.size !== 1 ? 's' : ''}</span>
         {/if}
       </div>
+      {#if kbSignature}
+        <div class="kb-signature" data-state={kbSignature.state} data-testid="package-signature" role="status">
+          <span class="mono">{kbSignature.state === 'intact' ? '✓' : kbSignature.state === 'altered' ? '⚠' : '·'} {signatureHeadline(kbSignature)}</span>
+          {#if kbSignature.earlierKeys?.length}
+            <span class="sig-detail">handed over from {kbSignature.earlierKeys.map((k) => `key ${shortFingerprint(k.fingerprint)}${k.verified ? '' : ' (does not verify)'}`).join(', then ')}</span>
+          {/if}
+          {#if kbSignature.problems?.length}
+            <ul class="sig-problems">
+              {#each kbSignature.problems.slice(0, 6) as p}<li>{p}</li>{/each}
+              {#if kbSignature.problems.length > 6}<li>and {kbSignature.problems.length - 6} more</li>{/if}
+            </ul>
+          {/if}
+          {#if kbSignature.state !== 'unsigned'}
+            <span class="sig-detail">a signature shows which key made the package, not who holds that key. it still imports either way, as facts for you to review.</span>
+          {/if}
+        </div>
+      {/if}
     {/if}
     {#if error}<p class="err" role="alert" tabindex="-1" data-ingest-error>{error}</p>{/if}
     <div class="row" style="margin-top: 0.75rem; gap: 0.5rem;">
@@ -1800,6 +1849,14 @@
     border-radius: var(--rad-sm);
   }
   .kb-count { font-size: 0.85rem; color: var(--fg); }
+  .kb-signature {
+    display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem; padding: 0.45rem 0.6rem;
+    border: 1px solid var(--line); border-radius: 6px; font-size: 0.8rem; color: var(--fg);
+  }
+  .kb-signature[data-state='intact'] { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+  .kb-signature[data-state='altered'] { border-color: color-mix(in srgb, var(--danger) 70%, var(--line)); }
+  .kb-signature .sig-detail { color: var(--muted); font-size: 0.75rem; }
+  .sig-problems { margin: 0.1rem 0 0 1.1rem; padding: 0; font-size: 0.75rem; }
   .kb-badge {
     font-size: 0.65rem;
     padding: 0.1rem 0.4rem;

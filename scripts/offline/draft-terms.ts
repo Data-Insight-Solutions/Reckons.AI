@@ -13,7 +13,7 @@
  *             terminology rule 1 says a term is a proposal until Matt accepts it.
  *
  * Usage: OLLAMA_BASE_URL=http://localhost:11434 npx tsx scripts/offline/draft-terms.ts
- *          [--model=qwen3.8:latest] [--limit=20] [--dry-run]
+ *          [--model=qwen4:latest] [--limit=20] [--dry-run]
  */
 import { existsSync } from 'fs';
 import { run, type Gap } from './taxonomy-current.ts';
@@ -24,7 +24,7 @@ const raw = process.argv.slice(2);
 const flag = (n: string) => raw.find((a) => a.startsWith(`--${n}=`))?.split('=').slice(1).join('=');
 const DRY = raw.includes('--dry-run');
 const OLLAMA = process.env.OLLAMA_BASE_URL ?? '';
-const MODEL = flag('model') ?? 'qwen3.8:latest';
+const MODEL = flag('model') ?? 'qwen4:latest';
 const LIMIT = Number(flag('limit') ?? 50);
 const PENDING = 'reckons-workspace/knowledge.pending.jsonl';
 const AGENT = 'offline:draft-terms';

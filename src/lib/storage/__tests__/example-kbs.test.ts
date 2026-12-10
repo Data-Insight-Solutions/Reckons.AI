@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { Parser } from 'n3';
-import { EXAMPLE_KBS, listedExampleKbs, findExampleKb } from '../example-kbs';
+import { EXAMPLE_KBS, listedExampleKbs, findExampleKb, SPELL_CANVAS_FILES } from '../example-kbs';
 
 describe('example entries (F292.3)', () => {
   it('the ring is unlisted: resolvable by id, absent from the list', () => {
     expect(findExampleKb('ring-scan')?.file).toBe('/starter-ring-scan.ttl');
     expect(listedExampleKbs().some((k) => k.id === 'ring-scan')).toBe(false);
-    expect(listedExampleKbs().length).toBe(EXAMPLE_KBS.length - 4);
-    for (const id of ['review-0.2.6', 'review-0.2.7', 'review-0.2.8']) {
+    expect(listedExampleKbs().length).toBe(EXAMPLE_KBS.length - 8);
+    for (const id of ['review-0.2.6', 'review-0.2.7', 'review-0.2.8', 'review-0.2.9', 'getting-started', 'matthew-roe', 'matthew-roe-personal']) {
       expect(findExampleKb(id)).toBeDefined();
       expect(listedExampleKbs().some((k) => k.id === id)).toBe(false);
     }
@@ -59,5 +59,25 @@ describe('example entries (F292.3)', () => {
       expect(existsSync(`static${q.object.value}`), q.object.value).toBe(true);
       expect(statSync(`static${q.object.value}`).size).toBeLessThan(3 * 1024 * 1024);
     }
+  });
+
+  it('F314.2: the game is listed, opens /interact, and counts its four files together', () => {
+    const kb = findExampleKb('spell-canvas')!;
+    expect(listedExampleKbs().some((k) => k.id === 'spell-canvas')).toBe(true);
+    expect(kb.href).toBe('/interact');
+    let triples = 0;
+    const subjects = new Set<string>();
+    for (const file of SPELL_CANVAS_FILES) {
+      const quads: any[] = new Parser().parse(readFileSync(`static${file}`, 'utf8'));
+      triples += quads.length;
+      for (const q of quads) subjects.add(q.subject.value);
+    }
+    expect(kb.triples).toBe(triples);
+    expect(kb.entities).toBe(subjects.size);
+    // The files named here are the ones the game loads; a fifth file or a renamed one would otherwise
+    // leave this card counting the wrong thing.
+    const loader = readFileSync('src/lib/game/spells/spaces.ts', 'utf8');
+    const imported = [...loader.matchAll(/static(\/starter-spell[\w-]*\.ttl)\?raw/g)].map((m) => m[1]).sort();
+    expect(imported).toEqual([...SPELL_CANVAS_FILES].sort());
   });
 });

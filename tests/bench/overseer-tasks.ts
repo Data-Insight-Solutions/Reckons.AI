@@ -131,10 +131,14 @@ export function parseRunArgs(argv: string[]): RunArgs {
   return { model: arg('model') ?? 'sonnet', ctx: ctx ? Number(ctx) : undefined, repeat, task, timeoutMin: Number(arg('timeout-min') ?? 20) };
 }
 
-/** Sonnet through the cloud login; any other model through scripts/agent/local-claude.sh (the same binary
- *  pointed at Ollama), which picks its own default window when no context is given. */
+/** Claude Code's own model aliases. These go through the cloud login; until 2026-12-08 only `sonnet` did, so
+ *  `--model=opus` would have been handed to Ollama as a tag and failed there. */
+export const CLOUD_MODELS = new Set(['sonnet', 'opus', 'haiku']);
+
+/** A Claude alias through the cloud login; any other model through scripts/agent/local-claude.sh (the same
+ *  binary pointed at Ollama), which picks its own default window when no context is given. */
 export function launchCommand(model: string, ctx: number | undefined, base: string[]): [string, string[]] {
-  if (model === 'sonnet') return ['claude', ['--model', 'sonnet', ...base]];
+  if (CLOUD_MODELS.has(model)) return ['claude', ['--model', model, ...base]];
   return ['bash', [resolve(ROOT, 'scripts/agent/local-claude.sh'), `--model=${model}`, ...(ctx ? [`--ctx=${ctx}`] : []), ...base]];
 }
 
@@ -144,5 +148,5 @@ export function resultsFile(now: Date): string {
 }
 
 export function modelLabel(model: string, ctx: number | undefined): string {
-  return ctx && model !== 'sonnet' ? `${model}@${ctx}` : model;
+  return ctx && !CLOUD_MODELS.has(model) ? `${model}@${ctx}` : model;
 }

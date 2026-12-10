@@ -22,7 +22,7 @@
  * the question in one act, and the queue gains no decisions. The job writes proposals only, never
  * knowledge.decisions.jsonl, and never answers a question that already has a claim.
  *
- *   npx tsx scripts/agent/presettle.ts [--stage=site|graph|all] [--limit=N] [--dry-run] [--model=qwen3.8:latest]
+ *   npx tsx scripts/agent/presettle.ts [--stage=site|graph|all] [--limit=N] [--dry-run] [--model=qwen4:latest]
  *                                      [--workspace=<dir holding knowledge.pending.jsonl>] [--ref=HEAD] [--verifier=mistral-small3.2:24b]
  *                                      [--only=<decision id>,…]  re-run named decisions, e.g. after an Opus read of a dry run
  *

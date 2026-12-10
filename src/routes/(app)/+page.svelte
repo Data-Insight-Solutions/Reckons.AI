@@ -1,18 +1,23 @@
 <script lang="ts">
   import { projectSpaceView } from '$lib/rdf/space-view';
+  import { statementsTouching, newReckoningId } from '$lib/rdf/reckoning-entity';
+  import { saveReckoning } from '$lib/stores/reckoning.svelte';
   import { SELECTED_NODE_SCALE } from '$lib/3d/preview-collage';
   import { goto } from '$app/navigation';
   import { parseCameraSpec, type CameraSpec } from '$lib/3d/camera-presets';
   import { buildGraphView, hubNodeKeys, hubOnlyEdges } from '$lib/rdf/graph-view';
   import { ALTITUDE_RANK, liftedAltitudes, type Altitude } from '$lib/rdf/fact-altitude';
   import { connectedComponents, nHopNeighbours } from '$lib/rdf/n-hop';
-  import { bestSuggestion } from '$lib/rdf/view-suggestions';
+  import { bestSuggestion, type GraphLayout } from '$lib/rdf/view-suggestions';
+  import { computeCompare, compareLegend, resolveCompareColors, type CompareModel, type CompareView } from '$lib/rdf/compare-venn';
+  import { embedMany, isEmbedderReady } from '$lib/embed';
   import { statedCoordinates } from '$lib/rdf/map-layout';
   import GraphCanvas from '$lib/components/GraphCanvas.svelte';
   import type { ComponentProps } from 'svelte';
   import type KnowledgeGraph from '$lib/3d/KnowledgeGraph.svelte';
   import type KnowledgeGraph2D from '$lib/3d/KnowledgeGraph2D.svelte';
   import GraphLabels from '$lib/components/GraphLabels.svelte';
+  import OptionDecision from '$lib/components/OptionDecision.svelte';
   import ReviewVerdict from '$lib/components/ReviewVerdict.svelte';
   import { copyText } from '$lib/utils/clipboard';
   import AssetGlbViewer from '$lib/components/AssetGlbViewer.svelte';
@@ -20,6 +25,10 @@
   import ThreeExampleEditor from '$lib/components/ThreeExampleEditor.svelte';
   import { threeExampleMapFrom, THREE_EXAMPLE_PREDICATE, backgroundThreeExampleFrom, BACKGROUND_THREE_EXAMPLE_PREDICATE } from '$lib/3d/three-example';
   import ThreeExampleBackground from '$lib/components/ThreeExampleBackground.svelte';
+  import CameraPlayer from '$lib/components/CameraPlayer.svelte';
+  import CameraStill from '$lib/components/CameraStill.svelte';
+  import { liveStreamMapFrom } from '$lib/cameras/live-stream';
+  import { DEFAULT_GO2RTC_BASE } from '$lib/cameras/go2rtc';
   import BackgroundExampleControls from '$lib/components/BackgroundExampleControls.svelte';
   import type { ThreeExampleSession } from '$lib/3d/three-example-session.svelte';
   import { setMeta } from '$lib/stores/space-room';
@@ -51,6 +60,8 @@
     setStatus
   } from '$lib/stores/kb.svelte';
   import { termKey, iriFromNodeKey, looksLikeTermKey, type Statement, type Source } from '$lib/rdf/types';
+  import { positionsFrom, positionWrites } from '$lib/rdf/node-positions';
+  import { declaredInteractions, interactionFor } from '$lib/rdf/interactions';
   import { SKOS_ALT_LABEL, buildAliasStatements, entityAnswersTo } from '$lib/rdf/merge-aliases';
   import MergeReview from '$lib/components/MergeReview.svelte';
   import { allTypes, typeMap } from '$lib/stores/entity-types.svelte';
@@ -65,7 +76,7 @@
   import { icon2dOverrides, setIcon2d, clearIcon2d } from '$lib/stores/icon2d-overrides.svelte';
   import { LEAP_PRED, LEAP_LABEL_PRED, getLeap, leapNodeKeys } from '$lib/rdf/kb-leap';
   import { findDichotomies } from '$lib/rdf/dichotomy';
-  import { findKbByStableId, switchToKb, createKb, registerStableId } from '$lib/storage/kb-registry';
+  import { findKbByStableId, switchToKb, createKb, registerStableId, getCurrentKbId, kbUrl } from '$lib/storage/kb-registry';
 
   // Predicates that are internal KB metadata — never shown as graph edges/nodes
   const GRAPH_EXCLUDED_PREDICATES = new Set([
@@ -74,7 +85,7 @@
     LEAP_PRED, LEAP_LABEL_PRED,
   ]);
   import { isIRI, isLit } from '$lib/rdf/types';
-  import { requestShellyChat, setShellyChatOpen, shellyViewAdjust, clearShellyViewAdjust, shellySpotlight, activeStoryId, exploreOpen, startExplore, stopExplore } from '$lib/stores/shelly-bridge.svelte';
+  import { requestShellyChat, setShellyChatOpen, shellyChatOpen, openShellyOn, shellyTabParam, shellyViewAdjust, clearShellyViewAdjust, shellySpotlight, setSpotlightKeys, activeStoryId, exploreOpen, startExplore, stopExplore } from '$lib/stores/shelly-bridge.svelte';
   import AdaptivePanel from '$lib/components/AdaptivePanel.svelte';
   import { entityProtection } from '$lib/rdf/protected-entities';
   import { buildEntitySet, defaultSetName, isEntitySet, setMembers } from '$lib/rdf/entity-sets';
@@ -88,6 +99,7 @@
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
   import type { GraphFilter } from '$lib/types/turtle-chat';
+  import { parseViewParams, writeViewParams, type ViewParamValues } from '$lib/view-state/view-params';
   import { standingOf } from '$lib/rdf/statement-standing';
   import { passesStandingFilters, statementNodeKeys, focusOption, type OptionFocus } from '$lib/rdf/standing-filter';
   import { getSettings, saveSettings } from '$lib/storage/db';
@@ -151,9 +163,17 @@
   let statementsLayout = 'force';
   let sourcesLayout = 'source';
   /** A node picked in the graph, from either renderer. Ctrl/Cmd adds to the multi-selection in Statements. */
+  /**
+   * The selection a story step made (not the reader). On a phone it stays on the canvas, and the full-screen detail
+   * sheet waits for a tap on the "details" chip: opened by the step, the sheet covered the story's caption and the very
+   * thing the step pointed at (Matt, 2026-11-25: "heavily test mobile and desktop for full story"; F292.5).
+   */
+  let storySelection = $state(false);
   function handleGraphSelect(k: string | null, ctrlKey?: boolean) {
+    storySelection = false;
     if (!autoExpandAssets) collapseAsset(); // manual mode: a graph click collapses; auto mode: the effect re-syncs
-    if (ctrlKey && k && perspective === 'statements') {
+    // F309.2 (Matt, 2026-11-25, asking for selection of several at once): Ctrl/Cmd-click builds a multi-selection in every perspective.
+    if (ctrlKey && k) {
       const next = new Set(multiSelected);
       if (next.has(k)) next.delete(k); else next.add(k);
       multiSelected = next;
@@ -182,6 +202,7 @@
     selected = source.key;
   }
   function selectGraphNode(key: string | null) {
+    storySelection = false;
     if (perspective === 'sources' && key) {
       const containing = sourceScene?.sources.flatMap((source) => source.groups.filter((group) => group.members.includes(key)).map((group) => group.key)) ?? [];
       provenanceControls.expanded = new Set([...provenanceControls.expanded, ...containing]);
@@ -256,7 +277,7 @@
     if (!typeDef?.schemaPredicates?.length) return null;
     const fields: { label: string; value: string }[] = [];
     for (const predIri of typeDef.schemaPredicates) {
-      const st = confirmedStatements().find(
+      const st = [...confirmedStatements()].sort((a, b) => b.updatedAt - a.updatedAt).find(
         s => s.s.kind === 'iri' && s.s.value === iri && s.p.value === predIri && s.o.kind === 'literal'
       );
       if (st) fields.push({ label: predIri.split('/').pop() ?? predIri, value: st.o.value });
@@ -305,6 +326,13 @@
 
   // ── Schema metadata fields (for selected entity) ──────────────────────────
   let showSchemaFields = $state(false);
+  let schemaSaves = $state(0), schemaSaveMessage = $state('');
+  async function saveSchemaField(entityIri: string, predicateIri: string, value: string) {
+    schemaSaves++; schemaSaveMessage = '';
+    try { await setSchemaField(entityIri, predicateIri, value); schemaSaveMessage = 'Saved'; }
+    catch (error) { schemaSaveMessage = `Could not save: ${error instanceof Error ? error.message : String(error)}`; }
+    finally { schemaSaves--; }
+  }
 
   const schemaFieldValues = $derived.by(() => {
     if (!selected || !nodeDetails?.typeDef?.schemaPredicates?.length) return new Map<string, string>();
@@ -323,16 +351,23 @@
   });
 
   async function setSchemaField(entityIri: string, predicateIri: string, value: string) {
-    const { v4: uuidv4 } = await import('uuid');
-    const existing = statements().find(
+    const existing = [...confirmedStatements()].sort((a, b) => b.updatedAt - a.updatedAt).find(
       s => s.s.kind === 'iri' && s.s.value === entityIri
         && s.p.value === predicateIri
         && s.o.kind === 'literal'
         && s.status !== 'rejected' && s.status !== 'superseded'
     );
-    if (existing) await setStatus(existing.id, 'rejected');
     const trimmed = value.trim();
+    if (existing) {
+      if (existing.o.value === trimmed) return;
+      // One write keeps live consumers from observing a missing required field between
+      // rejection and replacement. Pending proposals remain separate from authored edits.
+      if (trimmed) await updateStatement(existing.id, { o: { ...existing.o, value: trimmed }, status: 'refined' });
+      else await setStatus(existing.id, 'rejected');
+      return;
+    }
     if (!trimmed) return;
+    const { v4: uuidv4 } = await import('uuid');
     const now = Date.now();
     await addStatements([{
       id: uuidv4(),
@@ -351,7 +386,7 @@
   function predicateInputType(predicateIri: string): string {
     const slug = (predicateIri.split('/').pop() ?? predicateIri).toLowerCase();
     if (slug.includes('date') || slug.endsWith('-at') || slug.includes('born') || slug.includes('founded')) return 'date';
-    if (slug.includes('count') || slug.includes('-number') || slug.includes('age') || slug.includes('member')) return 'number';
+    if (slug.includes('count') || slug.includes('-number') || slug.split('-').includes('age') || slug.includes('member')) return 'number';
     if (slug.includes('email')) return 'email';
     return 'text';
   }
@@ -374,7 +409,7 @@
       _labelTrail = setTimeout(() => { _labelLast = performance.now(); nodeLabels = labels; _labelTrail = null; }, LABEL_THROTTLE_MS);
     }
   }
-  let labelFontSize = $state(11);
+  let labelFontSize = $state(14); // Matt, 2026-11-26: "We should bump up default text size to 14px" (was 11)
   let markerLabels = $state<Array<{ key: string; label: string; color: string; x: number; y: number }>>([]);
   let navHistory = $state<string[]>([]);
   let activeFilters = $state<Set<GraphFilter>>(new Set());
@@ -385,7 +420,12 @@
   let selectedTypes = $state<Set<string>>(new Set()); // entity type IRIs
   let showSourcesPanel = $state(false);
   let hubLimit = $state(5);
-  let layout = $state<'force' | 'focus' | 'source' | 'type' | 'hub' | 'timeline' | 'order' | 'hierarchy' | 'map'>('force');
+  let layout = $state<GraphLayout>('force');
+  /** F285.1: interactive mode, a single on/off switch over the free layout (Matt, 2026-11-07). */
+  let interactive = $state(false);
+  /** F306.2: the two provenances the compare layout draws, from ?layout=compare&a=<id>&b=<id> or the pickers. */
+  let compareA = $state<string | null>(null);
+  let compareB = $state<string | null>(null);
   /** Pod view (F29 Currents): pending-only arrival nodes render translucent + drifting.
    *  Toggled on the Graph tab (/kb currents section); honoured here via the shared store. */
   const podMode = $derived(podViewEnabled());
@@ -420,29 +460,53 @@
   // to be bookmarked and shared within the same browser/device).
   let cameraSpec = $state<CameraSpec | null>(null);
 
-  onMount(async () => {
-    const params = page.url.searchParams;
-    if (['sources', 'provenance'].includes(params.get('perspective') ?? '')) switchPerspective('sources');
-    const l = params.get('layout');
-    if (l && ['force','focus','source','type','hub','timeline','order','hierarchy'].includes(l)) layout = l as typeof layout;
-    const sel = params.get('sel');
-    if (sel) selected = sel;
-    const f = params.get('f');
-    if (f) activeFilters = new Set(f.split(',').filter(Boolean) as GraphFilter[]);
+  /**
+   * ONE PARSER FOR THE VIEW (F309, Matt 2026-11-25: "tie in story mode to any UI available filter and layout, with
+   * query paramters"). Page load, links and story steps (story:view, through the Shelly bridge's `params`) all apply
+   * the view through this, so anything the UI can show, a link and a story can show. Each parameter applies only
+   * when present: a story step that names no filter leaves the filters as they are.
+   */
+  function applyViewParams(params: URLSearchParams, fromStory = false) {
+    // ONE PARSE (F309.1): every registered parameter is read from the registry's validated
+    // object instead of params.get(...). The legacy 'provenance' alias and the layout=map value
+    // are the registry's now, so the hand-maintained whitelist this function used to carry is
+    // gone; what stays is each side effect's condition, exactly as it was.
+    const v = parseViewParams(params);
+    if (v.perspective === 'sources') switchPerspective('sources');
+    if (typeof v.layout === 'string') layout = v.layout as typeof layout;
+    // The old gate was PRESENCE, not value: a story step that names no interactive leaves the
+    // toggle as it is. parseViewParams collapses an absent flag to false, so the presence check
+    // stays on the raw params.
+    if (params.has('interactive')) interactive = v.interactive === true;
+    if (v.layout === 'compare') { compareA = (v.a as string | undefined) ?? null; compareB = (v.b as string | undefined) ?? null; }
+    // shelly=learn|chat|explore opens Shelly on that tab (Matt, 2026-11-25: "auto open Shelly"); an open panel is left
+    // where the reader has it.
+    const shellyTab = shellyTabParam(typeof v.shelly === 'string' ? v.shelly : null);
+    if (shellyTab && !shellyChatOpen()) openShellyOn(shellyTab);
+    const sel = v.sel;
+    // An empty sel= clears the selection (a story step that selects nothing starts clean, F309).
+    if (typeof sel === 'string') { selected = sel === '' ? null : sel; storySelection = fromStory && selected !== null; }
+    if (Array.isArray(v.f) && v.f.length > 0) activeFilters = new Set(v.f as GraphFilter[]);
     // F223.11: ?focus=<option id>&cite=<fact ids> lights one proposal option (see focusOption).
-    focusOptionId = params.get('focus');
-    focusCited = (params.get('cite') ?? '').split(',').filter(Boolean);
-    const src = params.get('src');
-    if (src) selectedSources = new Set(src.split(',').filter(Boolean));
-    const typ = params.get('types');
-    if (typ) selectedTypes = new Set(typ.split(',').filter(Boolean));
-    const d = params.get('detail');
-    if (d && DETAIL_LEVELS.some((l) => l.id === d)) detailLevel = d as DetailId;
+    focusOptionId = typeof v.focus === 'string' ? v.focus : null;
+    focusCited = Array.isArray(v.cite) ? v.cite : [];
+    if (Array.isArray(v.src) && v.src.length > 0) selectedSources = new Set(v.src);
+    if (Array.isArray(v.types) && v.types.length > 0) selectedTypes = new Set(v.types);
+    const d = v.detail;
+    if (typeof d === 'string' && DETAIL_LEVELS.some((l) => l.id === d)) detailLevel = d as DetailId;
     // ?cam=iso | top | side | front | "az,el[,dist]" — aims the 3D camera. Absent keeps the
     // historical straight-on view, so every existing screenshot baseline is unaffected.
     // Exists so visual tests can shoot from an angle that can actually SEE the z axis
     // (revealsDepth in camera-presets.ts); a head-on camera cannot.
-    cameraSpec = parseCameraSpec(params.get('cam'));
+    cameraSpec = parseCameraSpec(typeof v.cam === 'string' ? v.cam : null);
+    // F309: the spotlight a story makes (lit entities, the rest dimmed) is a parameter too, so a link can make one.
+    if (Array.isArray(v.lit)) setSpotlightKeys(v.lit);
+    // F309.2: several selected at once (Ctrl/Cmd-click) travel as `sels`, distinct from the single selection `sel`.
+    if (Array.isArray(v.sels)) multiSelected = new Set(v.sels);
+  }
+
+  onMount(async () => {
+    applyViewParams(page.url.searchParams);
 
     const s = await getSettings();
     if (s.nodeLabelFontSize != null) labelFontSize = s.nodeLabelFontSize;
@@ -462,8 +526,11 @@
    * `oneTime` already dedupes by id, so re-running as the graph loads is harmless; untrack keeps
    * the push from making notification state a dependency of this effect.
    */
+  // Once Shelly has been open (opened by a link, by a story, or by hand), the tip that introduces her is moot.
+  let shellyMet = false;
   $effect(() => {
-    if (showingLanding) return;
+    if (shellyChatOpen()) { shellyMet = true; untrack(() => dismissNotification('tip-shelly-explore')); return; }
+    if (showingLanding || shellyMet) return;
     untrack(() => {
       pushNotification({
         id: 'tip-shelly-explore',
@@ -531,22 +598,41 @@
      *
      * The current params are an INPUT to the write, never a reason to write again.
      */
-    const params = new URLSearchParams(untrack(() => page.url.searchParams.toString()));
-    if (perspective === 'sources') params.set('perspective', perspective);
-    else params.delete('perspective');
-    if (layout !== 'force') params.set('layout', layout);
-    else params.delete('layout');
-    // Each of these must DELETE when empty. Rebuilding from scratch got that for free; carrying
-    // the existing params forward does not, and a filter param left behind after the filter is
-    // cleared would reapply it on the next load.
-    if (selected) params.set('sel', selected); else params.delete('sel');
-    if (activeFilters.size > 0) params.set('f', [...activeFilters].join(',')); else params.delete('f');
-    if (focusOptionId) { params.set('focus', focusOptionId); if (focusCited.length) params.set('cite', focusCited.join(',')); else params.delete('cite'); } else { params.delete('focus'); params.delete('cite'); }
-    if (selectedSources.size > 0) params.set('src', [...selectedSources].join(',')); else params.delete('src');
-    if (selectedTypes.size > 0) params.set('types', [...selectedTypes].join(',')); else params.delete('types');
-    // 'detailed' is the default, so it stays out of the URL; every other rung is shareable.
-    if (detailLevel !== 'detailed') params.set('detail', detailLevel); else params.delete('detail');
-    const qs = params.toString();
+    // Start from the address as it IS, not the $page store: the story player writes step= with its own replaceState,
+    // and the store can lag behind it, so a write from the store dropped the step and broke the step link
+    // (story-walk e2e, CI on #688, 2026-11-25).
+    const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : untrack(() => page.url.search));
+    // F309.1: the page hands its state to the registry as ONE object and writeViewParams applies
+    // the rules the write/delete branches used to carry inline. Each of these must DELETE when
+    // empty: rebuilding from scratch got that for free, carrying the existing params forward does
+    // not, and a filter param left behind after the filter is cleared would reapply it on the next
+    // load. The registry's defaults do the same deletion: 'force' layout, 'detailed' detail and
+    // the 'statements' perspective stay out of the URL by themselves.
+    // F309: the spotlight and a multi-selection travel in the URL like every other part of the view.
+    const litKeys = shellySpotlight();
+    const values: ViewParamValues = {
+      perspective,
+      layout,
+      interactive: interactiveOn,
+      // The compare layout's two provenances travel in the URL (F306.2), and only while it is
+      // on — and only together: the old writer deleted both unless BOTH were present.
+      a: layout === 'compare' && compareA && compareB ? compareA : undefined,
+      b: layout === 'compare' && compareA && compareB ? compareB : undefined,
+      sel: selected ?? undefined,
+      f: activeFilters.size > 0 ? [...activeFilters] : undefined,
+      focus: focusOptionId || undefined,
+      cite: focusOptionId && focusCited.length > 0 ? focusCited : undefined,
+      src: selectedSources.size > 0 ? [...selectedSources] : undefined,
+      types: selectedTypes.size > 0 ? [...selectedTypes] : undefined,
+      detail: detailLevel,
+      lit: litKeys.length > 0 ? litKeys : undefined,
+      sels: multiSelected.size > 0 ? [...multiSelected] : undefined,
+      // view= lives outside this effect (the Saved view select writes it inline at
+      // +page.svelte:2854 and the saved-view state reads it at +page.svelte:969); carry it through so
+      // the registry's whole-state delete does not drop it.
+      view: params.get('view') ?? undefined,
+    };
+    const qs = writeViewParams(values, params).toString();
     replaceState(qs ? `?${qs}` : '?', { ...untrack(() => page.state), graphPerspective: perspective });
   });
   // Auto-populate nodeOrder when switching to order layout
@@ -621,7 +707,7 @@
    * `available` keeps the conditional options honest: clustering by source is meaningless with one
    * source, and by type with no types.
    */
-  const LAYOUTS: { value: typeof layout; label: string; title: string; available?: () => boolean }[] = [
+  const LAYOUTS: { value: typeof layout; label: string; title: string; available?: () => boolean; blocked?: () => string | null }[] = [
     { value: 'force', label: 'free', title: 'Free force layout — nodes repel, links pull them together' },
     { value: 'focus', label: 'focus', title: 'Focus the selected node and its neighbours; push the rest away' },
     { value: 'source', label: 'source', title: 'Cluster nodes by the source they came from',
@@ -637,10 +723,67 @@
     // OFFERED ONLY WHEN THE GRAPH HAS SOMETHING TO PLACE. Most graphs hold no coordinates at all,
     // and a map layout that opens empty reads as a broken feature rather than as an absent fact.
     // The same `available` gate already hides 'source' and 'type' for the same reason.
+    // ALWAYS OFFERED, never silently absent: with fewer than two provenances the menu item says so
+    // (see `blocked`) rather than opening an empty layout.
+    { value: 'compare', label: 'compare', title: 'A comparison as a venn diagram: only the first on the left, only the second on the right, what both hold in the middle',
+      available: () => perspective === 'statements',
+      blocked: () => (compareSources.length < 2 ? `needs two documents (only ${compareSources.length} here)` : null) },
     { value: 'map', label: 'map', title: 'Place nodes by GPS coordinates; anything without a location goes to a lane below',
       available: () => statedCoordinates(statements()).size > 0 },
   ];
   const availableLayouts = $derived(LAYOUTS.filter((l) => l.available?.() ?? true));
+
+  // ── Compare layout (F306.2) ────────────────────────────────────────────────────
+  /** Provenances that hold at least one live statement in the knowledge base, oldest first. */
+  const compareSources = $derived.by(() => {
+    const held = new Set(visible.map((st) => st.sourceId));
+    return sources().filter((src) => src.kind !== 'analysis' && held.has(src.id)).sort((x, y) => x.ingestedAt - y.ingestedAt);
+  });
+  const compareReady = $derived(
+    layout === 'compare' && perspective === 'statements' && !!compareA && !!compareB && compareA !== compareB
+      && compareSources.some((src) => src.id === compareA) && compareSources.some((src) => src.id === compareB),
+  );
+  // Opening the layout without (valid) provenances picks the two oldest, so it never opens empty when it can draw.
+  $effect(() => {
+    if (layout !== 'compare' || compareSources.length < 2) return;
+    const ids = compareSources.map((src) => src.id);
+    if (compareA && compareB && compareA !== compareB && ids.includes(compareA) && ids.includes(compareB)) return;
+    compareA = ids.includes(compareA ?? '') ? compareA : ids.find((id) => id !== compareB) ?? ids[0];
+    compareB = ids.includes(compareB ?? '') && compareB !== compareA ? compareB : ids.find((id) => id !== compareA) ?? ids[1];
+  });
+  let compareModel = $state<CompareModel | null>(null);
+  let compareToken = 0;
+  /** Matching by meaning loads the embedding model; until it is on the device (or asked for) only identical statements are shared. */
+  let compareByMeaning = $state(false);
+  $effect(() => {
+    if (!compareReady) { compareModel = null; return; }
+    const stmts = visible, a = compareA!, b = compareB!, asked = compareByMeaning;
+    const token = ++compareToken;
+    (async () => {
+      let embed: typeof embedMany | undefined;
+      try { if (asked || (await isEmbedderReady())) embed = embedMany; } catch { embed = undefined; }
+      let model: CompareModel;
+      try { model = await computeCompare(stmts, a, b, { embedMany: embed }); }
+      catch { model = await computeCompare(stmts, a, b); } // a refused or failed model: identical statements only, and the legend says so
+      if (token === compareToken) compareModel = model;
+    })();
+  });
+  const sourceTitle = (id: string | null) => {
+    const t = sources().find((src) => src.id === id)?.title ?? id ?? '';
+    return t.length > 28 ? `${t.slice(0, 27)}…` : t;
+  };
+  const compareView = $derived.by((): CompareView | null => compareReady && compareModel
+    ? { model: compareModel, colors: resolveCompareColors(settings().compareColors), titleA: sourceTitle(compareA), titleB: sourceTitle(compareB) } : null);
+  /** The layout the renderers draw: 'compare' only once there is something to draw, otherwise the free layout. */
+  const drawnLayout = $derived(layout === 'compare' && !compareView ? 'force' : layout);
+  /**
+   * F285.1: interactive mode is a view of the free layout, in the 2D view, over the facts (not the
+   * provenance view). It enters from the free layout and stays in it: toggling it changes what is
+   * shown, never where anything is.
+   */
+  const interactiveAvailable = $derived(drawnLayout === 'force' && perspective === 'statements' && (use2D || !webglAvailable));
+  const interactiveOn = $derived(interactive && interactiveAvailable);
+  const compareLegendRows = $derived(compareView ? compareLegend(compareView.model, { a: compareView.titleA, b: compareView.titleB }, compareView.colors) : []);
   // Chip + popover, matching the previews control. Matt, 2026-08-28: "I like the previews dropdown
   // styling much better than the new ones on graph view." A bare <select> inherits the browser's
   // widget and reads as foreign against an overlay built entirely from chips — and it was the
@@ -759,6 +902,17 @@
    */
   // F292.2: while a story step lights markers, an edge is lit when it touches one of them (no layout change).
   const spotlightKeys = $derived(new Set(shellySpotlight()));
+  /**
+   * TITLES WITHOUT HOVER (Matt, 2026-11-25: "when we highlight we should be showing title without the need for
+   * hover"): lit entities and multi-selected ones are always labelled, exempt from overlap culling, in 2D and 3D, alongside
+   * the source labels the sources perspective already pins.
+   */
+  const labelPriority = $derived.by(() => {
+    const keys = new Set<string>(sourceLabels ?? []);
+    for (const k of spotlightKeys) keys.add(k);
+    for (const k of multiSelected) keys.add(k);
+    return keys.size > 0 ? keys : null;
+  });
   const litStatementIds = $derived.by(() => {
     const status = [...activeFilters].some((f) => f === 'confirmed' || f === 'pending' || f === 'proposed' || f === 'questions');
     const spot = spotlightKeys.size > 0;
@@ -852,6 +1006,13 @@
   const drawn = $derived(
     perspective === 'sources' ? sourceScene?.edges ?? [] : detail.hubsOnly ? hubOnlyEdges(graphView.edges, detailHubKeys) : graphView.edges,
   );
+
+  /** Distinct entities at the drawn edges' ends — what the canvas itself drew, independent of how many labels a renderer chose to hide. */
+  const drawnEntityCount = $derived.by(() => {
+    const shown = new Set<string>();
+    for (const e of drawn) { shown.add(termKey(e.s)); shown.add(termKey(e.o)); }
+    return shown.size;
+  });
 
   /** Everything the detail ladder took off the canvas — the floor AND the hubs rung. */
   const detailHidden = $derived.by(() => {
@@ -1136,11 +1297,26 @@
     return [...set].sort();
   });
 
+  /**
+   * Each entity's own label (rdfs:label), so the detail panel says "Business card, back", not the IRI's tail
+   * "dis-business-card-back" (seen in the site story, 2026-11-25). The label editor writes rdfs:label, and the heading
+   * never read it back, so an edited label looked unsaved. The canvas already drew these names.
+   */
+  const entityLabels = $derived.by(() => {
+    const m = new Map<string, string>();
+    for (const st of statements()) {
+      if (st.p.value !== 'http://www.w3.org/2000/01/rdf-schema#label' || st.s.kind !== 'iri' || st.o.kind !== 'literal') continue;
+      if (st.status === 'rejected' || st.status === 'superseded') continue;
+      if (!m.has(st.s.value) || st.status === 'confirmed') m.set(st.s.value, st.o.value);
+    }
+    return m;
+  });
+
   // Decode a termKey into a human-readable short label
   function keyLabel(key: string): string {
     if (key.startsWith('i:')) {
       const iri = key.slice(2);
-      return iri.split('/').pop() ?? iri;
+      return entityLabels.get(iri) ?? iri.split('/').pop() ?? iri;
     }
     if (key.startsWith('l:')) {
       // l:value|datatype|lang — take just the value part
@@ -1422,8 +1598,46 @@
     for (const iri of gifOverrides().keys()) add(iri);
     for (const iri of glbModelMap.keys()) add(iri);
     for (const iri of videoMap.keys()) add(iri);
+    for (const iri of liveStreamMap.keys()) add(iri);
     return keys.size > 0 ? keys : null;
   });
+  /** F285.2: the action each entity declares for a click in interactive mode (open or leap). */
+  const declaredActions = $derived(declaredInteractions(statements()));
+  /**
+   * F285.1: what interactive mode keeps — every entity with a preview (image, GIF, video or 3D
+   * model), and (F285.2) every entity that declares an action. Null when the mode is off.
+   */
+  const interactableKeys = $derived.by(() => {
+    if (!interactiveOn) return null;
+    const keys = new Set<string>();
+    for (const m of [previewUrlMap, gifOverrides(), glbModelMap, videoMap, liveStreamMap, declaredActions]) for (const iri of m.keys()) keys.add('i:' + iri);
+    return keys;
+  });
+  /**
+   * F285.2: a click in interactive mode runs the entity's action. Leap goes where the entity links
+   * (another knowledge base, a page, a website); open shows the preview large, or the entity's panel when
+   * it has no preview. Both are read-only (Matt, 2026-12-01: "Open and leap").
+   */
+  async function runInteraction(key: string) {
+    const iri = iriFromNodeKey(key);
+    const leap = key.startsWith('i:') ? getLeap(statements(), key) : null;
+    const action = interactionFor(iri ? declaredActions.get(iri) : undefined, !!leap);
+    if (action === 'leap') {
+      multiSelected = new Set(); navHistory = []; selected = key;
+      await jumpToLeap();
+      return;
+    }
+    if (nodeAssetFor(iri)) openNodeFromThumb(key);
+    else handleGraphSelect(key);
+  }
+  /** F285.2: what a click on this entity will do, for its button's label. */
+  function interactionLabel(key: string, label: string): string {
+    const iri = iriFromNodeKey(key);
+    const leap = key.startsWith('i:') ? getLeap(statements(), key) : null;
+    return interactionFor(iri ? declaredActions.get(iri) : undefined, !!leap) === 'leap'
+      ? `Leap from ${label} to ${leap?.label ?? leap?.target ?? 'its link'}`
+      : `Open ${label}`;
+  }
   /**
    * Should this node paint a preview because "preview all" is on? Shares one rule with
    * previewNodeKeys so the RENDERING and the LAYOUT cannot disagree — if they did, the simulation
@@ -1492,9 +1706,14 @@
       && s.status !== 'rejected' && s.status !== 'superseded')) await setStatus(s.id, 'rejected');
     await setSchemaField(iri, THREE_EXAMPLE_PREDICATE, url);
   }
-  type NodeAsset = { kind: 'image' | 'video' | 'glb' | 'splat' | 'three'; url: string };
+  // F115 (kb:camera-wall): a camera entity names its stream in the user's go2rtc; its marker shows a
+  // still frame and the opened asset plays live. For 'camera' the asset url is the stream NAME.
+  const liveStreamMap = $derived(liveStreamMapFrom(statements()));
+  const go2rtcBase = $derived(settings().go2rtcBaseUrl || DEFAULT_GO2RTC_BASE);
+  type NodeAsset = { kind: 'image' | 'video' | 'glb' | 'splat' | 'three' | 'camera'; url: string };
   function nodeAssetFor(iri: string | null): NodeAsset | null {
     if (!iri) return null;
+    const stream = liveStreamMap.get(iri); if (stream) return { kind: 'camera', url: stream };
     const example = threeExampleMap.get(iri); if (example) return { kind: 'three', url: example };
     const glb = glbModelMap.get(iri); if (glb) return { kind: 'glb', url: glb };
     const splat = splatMap.get(iri); if (splat) return { kind: 'splat', url: splat };
@@ -1899,6 +2118,30 @@
     editingLabel = true;
   }
 
+  // F285.0: where a person placed entities in the free layout, read from the loaded facts.
+  const pinnedPositions = $derived.by(() => {
+    const out = new Map<string, { x: number; y: number }>();
+    for (const [iri, p] of positionsFrom(statements())) out.set(termKey({ kind: 'iri', value: iri }), p);
+    return out;
+  });
+
+  /**
+   * F285.0: a marker dropped in the free layout is kept where it was put, as hnav:x and hnav:y on
+   * the entity. Dragging is the deliberate act, so the facts are confirmed and manual, like a
+   * label edit. A literal is not a thing with a place, so only entities are kept.
+   */
+  async function pinNode(key: string, x: number, y: number) {
+    const iri = iriFromNodeKey(key);
+    if (!iri) return;
+    const all = statements();
+    const { updates, adds } = positionWrites(iri, x, y, all);
+    for (const u of updates) {
+      const cur = all.find((st) => st.id === u.id);
+      if (cur) await updateStatement(u.id, { o: { ...cur.o, value: u.value } });
+    }
+    if (adds.length) await addStatements(adds);
+  }
+
   async function saveLabel() {
     if (!selected || !labelDraft.trim()) { editingLabel = false; return; }
     const entityIri = iriFromNodeKey(selected);
@@ -1989,6 +2232,8 @@
     if (adj.selectEntity) selected = `i:${adj.selectEntity}`;
     if (adj.layout) layout = adj.layout;
     if (adj.filters) activeFilters = new Set(adj.filters);
+    // F309: a whole view as query parameters (a story step's story:view), through the same parser a link uses.
+    if (adj.params) applyViewParams(new URLSearchParams(adj.params), activeStoryId() !== null);
     clearShellyViewAdjust();
   });
 
@@ -2092,6 +2337,27 @@
     if (members.length === 0) return;
     multiSelected = new Set(members.map(m => `i:${m}`));
     selected = null; // hand off to the multi-select action panel
+  }
+
+  /**
+   * F223.12.1: 'Reckon with these'. The facts that touch the picked entities become the situation of a new
+   * Reckoning entity, and the Reckoning page opens with them already chosen. An action on the existing selection,
+   * not a new place to go.
+   */
+  async function reckonWithIris(iris: string[]) {
+    const rows = statementsTouching(statements(), new Set(iris));
+    if (rows.length === 0) {
+      pushNotification({ id: 'reckon-empty', type: 'info', title: 'Nothing to reckon with', body: 'No statements touch what you selected.' });
+      return;
+    }
+    const id = newReckoningId();
+    try {
+      if (!(await saveReckoning(id, rows.map((r) => r.id), ''))) throw new Error('this data is read-only');
+    } catch (e) {
+      pushNotification({ id: 'reckon-failed', type: 'warn', title: 'Reckoning not saved', body: e instanceof Error ? e.message : String(e) });
+      return;
+    }
+    await goto(`/reckoning?r=${id}`);
   }
 
   // Batch-select several nodes → group them into a reusable "set" (F65). The set
@@ -2208,16 +2474,18 @@
     get topologyStatements() { return drawn; },
     get flooredStatementIds() { return graphView.hidden.statementIds; },
     get selected() { return selected; },
-    get layout() { return layout; },
+    get layout() { return drawnLayout; },
+    get compare() { return compareView; },
     get timelineZoom() { return timelineZoom; },
     get timelineCenter() { return timelineCenter; },
     get timelineTimeSource() { return timelineTimeSource; },
     get sources() { return sceneSources; },
-    get labelPriorityKeys() { return sourceLabels; },
+    get labelPriorityKeys() { return labelPriority; },
     get viewportInsets() { return assetGutters; },
     get showSourceNodes() { return perspective === 'statements' && detailLevel === 'all'; },
     get targetKey() { return hoverTarget; },
-    onselect: handleGraphSelect,
+    // F285.2: in interactive mode a plain click runs the entity's action; Ctrl/Cmd-click still multi-selects.
+    onselect: (k, ctrl) => { if (interactiveOn && k && !ctrl) void runInteraction(k); else handleGraphSelect(k, ctrl); },
     onhover: (k) => (hoverTarget = k),
     onlabelsmove: setNodeLabels,
     onmarkersmove: (m) => { markerLabels = perspective === 'sources' ? [] : m; },
@@ -2225,6 +2493,9 @@
     ontimelinepan: (c) => { timelineCenter = c; },
     get nodeOrder() { return nodeOrder; },
     onreorder: (order) => { nodeOrder = order; },
+    get pinnedPositions() { return pinnedPositions; },
+    get interactiveKeys() { return interactableKeys; },
+    onnodepin: (key, x, y) => { void pinNode(key, x, y); },
     get highlighted() { return graphHighlighted; },
     get dimMode() { return perspective === 'statements' && dimMode; },
     get litStatementIds() { return litStatementIds; },
@@ -2242,14 +2513,15 @@
     get topologyStatements() { return drawn; },
     get flooredStatementIds() { return graphView.hidden.statementIds; },
     get selected() { return selected; },
-    get layout() { return layout; },
+    get layout() { return drawnLayout; },
+    get compare() { return compareView; },
     get timelineZoom() { return timelineZoom; },
     get timelineCenter() { return timelineCenter; },
     get timelineTimeSource() { return timelineTimeSource; },
     get previewKeys() { return previewNodeKeys; },
     get previewSizePx() { return nodePreviewSize; },
     get sources() { return sceneSources; },
-    get labelPriorityKeys() { return sourceLabels; },
+    get labelPriorityKeys() { return labelPriority; },
     get viewportInsets() { return assetGutters; },
     get targetKey() { return hoverTarget; },
     onselect: handleGraphSelect,
@@ -2277,6 +2549,9 @@
 {/if}
 
 {#snippet graphTools()}
+  {#if confirmedStatements().some(s => s.p.value === 'urn:reckons:leap' && s.o.value === '/interact')}
+    <div class="overlay-group"><a class="chip" href={kbUrl(getCurrentKbId(), '/interact')}>Enter interactive view</a></div>
+  {/if}
   <!-- FORCE -->
   <div class="overlay-group">
     <!-- "layout", not "view" (Matt, 2026-09-24: "I think view would be more of the Statements vs
@@ -2294,7 +2569,7 @@
         <Popover.Trigger>
           {#snippet child({ props })}
             <button {...props} class="chip" class:active={showLayoutMenu}
-              title={availableLayouts.find((l) => l.value === layout)?.title}>
+              title={availableLayouts.find((l) => l.value === layout)?.title} data-testid="layout-trigger">
               <span class="lbl mono">{availableLayouts.find((l) => l.value === layout)?.label ?? layout}</span>
               <span class="arr mono">{showLayoutMenu ? '▲' : '▼'}</span>
             </button>
@@ -2303,14 +2578,28 @@
         <Popover.Portal>
           <Popover.Content class="filter-popover" sideOffset={6}>
             {#each availableLayouts as l (l.value)}
-              <button class="chip small" class:active={layout === l.value} title={l.title}
+              {@const why = l.blocked?.() ?? null}
+              <button class="chip small" class:active={layout === l.value} title={why ?? l.title}
+                disabled={!!why} data-testid={`layout-${l.value}`} data-view-param="layout"
                 onclick={() => { layout = l.value; showLayoutMenu = false; }}>
-                <span class="lbl mono">{l.label}</span>
+                <span class="lbl mono">{l.label}{#if why}<span class="muted"> · {why}</span>{/if}</span>
               </button>
             {/each}
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
+
+      {#if interactiveAvailable}
+        <!-- F285.1: one on/off switch (Matt, 2026-11-07: "a single toggle off/on for now"). -->
+        <button class="chip" class:active={interactiveOn} aria-pressed={interactiveOn} data-testid="interactive-toggle" data-view-param="interactive"
+          title={interactiveOn ? 'Back to the full view: connections and every entity' : 'Interactive: hide the connections and show only what has a preview, as previews'}
+          onclick={() => (interactive = !interactive)}>
+          <span class="lbl mono">interactive</span>
+        </button>
+        {#if interactiveOn && interactableKeys?.size === 0}
+          <span class="muted mono interactive-empty" data-testid="interactive-empty">nothing here has a preview yet</span>
+        {/if}
+      {/if}
 
       {#if perspective === 'statements'}
       <Popover.Root bind:open={showDetailMenu}>
@@ -2326,7 +2615,7 @@
         <Popover.Portal>
           <Popover.Content class="filter-popover" sideOffset={6}>
             {#each DETAIL_LEVELS as level (level.id)}
-              <button class="chip small" class:active={detailLevel === level.id} title={level.title}
+              <button class="chip small" class:active={detailLevel === level.id} title={level.title} data-view-param="detail"
                 onclick={() => { detailLevel = level.id; showDetailMenu = false; }}>
                 <span class="lbl mono">{level.label}</span>
               </button>
@@ -2357,6 +2646,40 @@
       <span class="pod-indicator mono" title="Pod view is on — arrivals from your currents drift in translucent until you accept them. Toggle it on the Graph tab.">🐋 pod</span>
     {/if}
   </div>
+
+  <!-- COMPARE (F306.2): the two provenances and the legend. Present only while the layout is on. -->
+  {#if layout === 'compare'}
+    <div class="overlay-group compare-panel" data-testid="compare-panel">
+      <span class="group-label mono">compare</span>
+      {#if compareSources.length < 2}
+        <p class="compare-note mono" data-testid="compare-needs-sources">The compare layout needs two documents; only {compareSources.length} here. Add another from ingest, then come back.</p>
+      {:else}
+        <div class="compare-pickers">
+          <label class="compare-pick mono"><span class="compare-swatch" style="background: {resolveCompareColors(settings().compareColors).a}"></span>
+            <select class="detail-select" aria-label="First source" data-testid="compare-source-a" data-view-param="a" value={compareA ?? ''} onchange={(e) => (compareA = e.currentTarget.value)}>
+              {#each compareSources as src (src.id)}<option value={src.id} disabled={src.id === compareB}>{src.title}</option>{/each}
+            </select></label>
+          <label class="compare-pick mono"><span class="compare-swatch" style="background: {resolveCompareColors(settings().compareColors).b}"></span>
+            <select class="detail-select" aria-label="Second source" data-testid="compare-source-b" data-view-param="b" value={compareB ?? ''} onchange={(e) => (compareB = e.currentTarget.value)}>
+              {#each compareSources as src (src.id)}<option value={src.id} disabled={src.id === compareA}>{src.title}</option>{/each}
+            </select></label>
+        </div>
+        {#if compareView}
+          <ul class="compare-legend mono" data-testid="compare-legend" aria-label="Compare legend">
+            {#each compareLegendRows as row (row.id)}
+              <li data-testid={`compare-legend-${row.id}`} data-count={row.count}><span class="compare-swatch" style="background: {row.color}"></span>{row.count} {row.label}</li>
+            {/each}
+          </ul>
+          <p class="compare-note mono" data-testid="compare-matched-by">
+            {#if compareView.model.matchedBy === 'meaning'}Shared = both say it, matched by meaning as well as exact wording.
+            {:else}Shared = identical statements only.
+              <button class="chip small" onclick={() => (compareByMeaning = true)} title="Loads the embedding model if it is not on this device yet">also match by meaning</button>{/if}
+            {#if compareView.model.counts.outside > 0}{compareView.model.counts.outside} statement{compareView.model.counts.outside === 1 ? '' : 's'} from somewhere else stay quiet below.{/if}
+          </p>
+        {/if}
+      {/if}
+    </div>
+  {/if}
 
   <!-- PREVIEWS — one mode, not two booleans that can contradict each other. "preview all" spreads
        every thumbnail so they are all visible; "auto-expand" blows the selected one up to cover
@@ -2475,8 +2798,8 @@
 <!-- Graph chrome: hidden whenever the landing is up (see showingLanding). -->
 {#if !showingLanding && (statements().length > 0 || sources().length > 0)}
   <div class="perspective-switch" class:banner-offset={officialKbActive()} role="group" aria-label="Graph perspective">
-    <button aria-pressed={perspective === 'statements'} onclick={() => switchPerspective('statements')}>Statements</button>
-    <button aria-pressed={perspective === 'sources'} onclick={() => switchPerspective('sources')}>Sources</button>
+    <button aria-pressed={perspective === 'statements'} data-view-param="perspective" onclick={() => switchPerspective('statements')}>Statements</button>
+    <button aria-pressed={perspective === 'sources'} data-view-param="perspective" onclick={() => switchPerspective('sources')}>Sources</button>
   </div>
 {/if}
 
@@ -2499,7 +2822,9 @@
     data-graph-perspective={perspective}
     data-provenance-nodes={perspective === 'sources' ? sourceScene?.nodes.size : undefined}
     data-provenance-links={perspective === 'sources' ? sourceScene?.edges.length : undefined}
+    data-drawn-entities={perspective === 'statements' ? drawnEntityCount : undefined}
     data-graph-settled={showingLanding || graphSettled}
+    data-spotlit-count={shellySpotlight().length}
     class:bg-example-live={backgroundExampleLive && !showingLanding}
     class:bg-example-interact={backgroundInteract && !showingLanding}
   >
@@ -2547,7 +2872,7 @@
   <!-- Saved views only: with none saved, a picker with one choice explained nothing (Matt, 2026-10-27). -->
   {#if (settings().researchViews ?? []).length > 0}
     <div class="focused-view-controls">
-      <label>Saved view<select aria-label="Saved view" value={activeSpaceView?.id ?? ''} onchange={e => { const params = new URLSearchParams(page.url.searchParams.toString()); if (e.currentTarget.value) params.set('view', e.currentTarget.value); else params.delete('view'); replaceState(`?${params}`, page.state); }}>
+      <label>Saved view<select aria-label="Saved view" data-view-param="view" value={activeSpaceView?.id ?? ''} onchange={e => { const params = new URLSearchParams(page.url.searchParams); if (e.currentTarget.value) params.set('view', e.currentTarget.value); else params.delete('view'); replaceState(`?${params}`, page.state); }}>
         <option value="">Whole space</option>{#each settings().researchViews ?? [] as view}<option value={view.id}>{view.name}</option>{/each}
       </select></label>
       {#if activeSpaceView}
@@ -2563,44 +2888,44 @@
   <div class="overlay-group">
     <span class="group-label mono">filters</span>
     <div class="chip-row">
-      <button class="chip" class:active={activeFilters.has('hubs')} onclick={() => toggleFilter('hubs')} title="Show only highly-connected hub nodes">
+      <button class="chip" class:active={activeFilters.has('hubs')} onclick={() => toggleFilter('hubs')} data-view-param="f" title="Show only highly-connected hub nodes">
         <span class="num">{hubs.length}</span>
         <span class="lbl mono">hubs</span>
       </button>
-      <button class="chip" class:active={activeFilters.has('islands')} onclick={() => toggleFilter('islands')} title="Show only isolated nodes with no connections">
+      <button class="chip" class:active={activeFilters.has('islands')} onclick={() => toggleFilter('islands')} data-view-param="f" title="Show only isolated nodes with no connections">
         <span class="num">{islandNodes.length}</span>
         <span class="lbl mono">islands</span>
       </button>
       {#if dichotomyKeys.length > 0}
-        <button class="chip" class:active={activeFilters.has('dichotomy')} onclick={() => toggleFilter('dichotomy')}
+        <button class="chip" class:active={activeFilters.has('dichotomy')} onclick={() => toggleFilter('dichotomy')} data-view-param="f"
           title="Entities that say drastically different things about themselves — conflicts to fix, or natural dichotomies to preserve. The best place to look before a merge.">
           <span class="num" class:has-conflict={conflictCount > 0}>{dichotomyKeys.length}</span>
           <span class="lbl mono">dichotomy{conflictCount > 0 ? ` (${conflictCount}⚠)` : ''}</span>
         </button>
       {/if}
       {#if leapKeys.length > 0}
-        <button class="chip" class:active={activeFilters.has('leaps')} onclick={() => toggleFilter('leaps')} title="Cross-graph leap nodes — jump to another graph">
+        <button class="chip" class:active={activeFilters.has('leaps')} onclick={() => toggleFilter('leaps')} data-view-param="f" title="Cross-graph leap nodes — jump to another graph">
           <span class="num">{leapKeys.length}</span>
           <span class="lbl mono">jumps</span>
         </button>
       {/if}
-      <button class="chip" class:active={activeFilters.has('confirmed')} onclick={() => toggleFilter('confirmed')} title="Show confirmed facts">
+      <button class="chip" class:active={activeFilters.has('confirmed')} onclick={() => toggleFilter('confirmed')} data-view-param="f" title="Show confirmed facts">
         <span class="num">{visibleConfirmedCount}</span>
         <span class="lbl mono">confirmed</span>
       </button>
-      <button class="chip" class:active={activeFilters.has('pending')} onclick={() => toggleFilter('pending')} title="Show pending facts awaiting your review">
+      <button class="chip" class:active={activeFilters.has('pending')} onclick={() => toggleFilter('pending')} data-view-param="f" title="Show pending facts awaiting your review">
         <span class="num">{visiblePendingCount}</span>
         <span class="lbl mono">pending</span>
       </button>
       <!-- F223.11: proposals and questions, beside confirmed and pending. Shown only when the space holds one. -->
       {#if visibleProposedCount > 0 || activeFilters.has('proposed')}
-        <button class="chip" class:active={activeFilters.has('proposed')} onclick={() => toggleFilter('proposed')} title="Show only facts that belong to a proposal's options">
+        <button class="chip" class:active={activeFilters.has('proposed')} onclick={() => toggleFilter('proposed')} data-view-param="f" title="Show only facts that belong to a proposal's options">
           <span class="num">{visibleProposedCount}</span>
           <span class="lbl mono">proposed</span>
         </button>
       {/if}
       {#if visibleQuestionCount > 0 || activeFilters.has('questions')}
-        <button class="chip" class:active={activeFilters.has('questions')} onclick={() => toggleFilter('questions')} title="Show only open questions: facts whose answer is not known yet">
+        <button class="chip" class:active={activeFilters.has('questions')} onclick={() => toggleFilter('questions')} data-view-param="f" title="Show only open questions: facts whose answer is not known yet">
           <span class="num">{visibleQuestionCount}</span>
           <span class="lbl mono">questions</span>
         </button>
@@ -2609,6 +2934,7 @@
         <button class="chip active" onclick={() => { focusOptionId = null; focusCited = []; }} title="Stop showing one proposal option">
           <span class="lbl mono">option {focusOptionId} ✕</span>
         </button>
+        <OptionDecision optionId={focusOptionId} />
       {/if}
       <!-- Sources filter chip -->
       <Popover.Root bind:open={showSourceFilter} onOpenChange={(o) => { if (o) showTypeFilter = false; }}>
@@ -2628,7 +2954,7 @@
         <Popover.Portal>
           <Popover.Content class="filter-popover" sideOffset={6}>
             {#each sources().filter(s => s.kind !== 'analysis') as src (src.id)}
-              <button class="chip small" class:active={selectedSources.has(src.id)} onclick={() => toggleSource(src.id)}>
+              <button class="chip small" class:active={selectedSources.has(src.id)} data-view-param="src" onclick={() => toggleSource(src.id)}>
                 {src.title.length > 24 ? src.title.slice(0, 24) + '…' : src.title}
               </button>
             {/each}
@@ -2636,14 +2962,14 @@
               <button
                 class="chip small"
                 class:active={activeFilters.has('no-source')}
-                onclick={() => toggleFilter('no-source')}
+                onclick={() => toggleFilter('no-source')} data-view-param="f"
               >
                 <span class="lbl mono">manual</span>
                 <span class="num">{manualStatements.length}</span>
               </button>
             {/if}
             {#if selectedSources.size > 0 || activeFilters.has('no-source')}
-              <button class="chip small chip-clear" onclick={() => { selectedSources = new Set(); activeFilters.delete('no-source'); activeFilters = new Set(activeFilters); }}>clear</button>
+              <button class="chip small chip-clear" data-view-param="src" onclick={() => { selectedSources = new Set(); activeFilters.delete('no-source'); activeFilters = new Set(activeFilters); }}>clear</button>
             {/if}
           </Popover.Content>
         </Popover.Portal>
@@ -2671,7 +2997,7 @@
                 <button
                   class="chip small type-chip"
                   class:active={selectedTypes.has(t.iri)}
-                  onclick={() => toggleType(t.iri)}
+                  onclick={() => toggleType(t.iri)} data-view-param="types"
                   style="--type-color: {t.color}"
                 >
                   <span class="type-dot" style="background: {t.color}"></span>
@@ -2683,14 +3009,14 @@
                 <button
                   class="chip small"
                   class:active={activeFilters.has('no-type')}
-                  onclick={() => toggleFilter('no-type')}
+                  onclick={() => toggleFilter('no-type')} data-view-param="f"
                 >
                   <span class="lbl mono">no type</span>
                   <span class="num">{untypedSubjectIris.size}</span>
                 </button>
               {/if}
               {#if selectedTypes.size > 0 || activeFilters.has('no-type')}
-                <button class="chip small chip-clear" onclick={() => { selectedTypes = new Set(); activeFilters.delete('no-type'); activeFilters = new Set(activeFilters); }}>clear</button>
+                <button class="chip small chip-clear" data-view-param="types" onclick={() => { selectedTypes = new Set(); activeFilters.delete('no-type'); activeFilters = new Set(activeFilters); }}>clear</button>
               {/if}
             </Popover.Content>
           </Popover.Portal>
@@ -2743,7 +3069,7 @@
     <div class="multisel-actions">
       <button class="np-act-btn" disabled={!iriFromNodeKey(nodeA.key) || !iriFromNodeKey(nodeB.key)}
         title={iriFromNodeKey(nodeA.key) && iriFromNodeKey(nodeB.key) ? '' : 'only entities can be merged, not literal values'}
-        onclick={() => {
+        data-view-param="sels" onclick={() => {
         selected = nodeA.key;
         mergeTarget = nodeB.iri;
         multiSelected = new Set();
@@ -2751,13 +3077,15 @@
       }}>⟷ merge</button>
       <button class="np-act-btn np-act-primary" disabled={!iriFromNodeKey(nodeA.key)}
         title={iriFromNodeKey(nodeA.key) ? '' : 'a literal value cannot be the subject of a relation'}
-        onclick={() => {
+        data-view-param="sels" onclick={() => {
         selected = nodeA.key;
         multiSelected = new Set();
         showRelationUI = true;
       }}>+ relate</button>
+      <button class="np-act-btn np-act-primary" onclick={() => reckonWithIris(multiSelectedList.map((n) => n.iri))}
+        title="open the Reckoning page with the statements about these chosen">⚖ Reckon with these</button>
       <button class="np-act-btn np-act-set" onclick={createSetFromSelection} title="group these nodes into a reusable collection">⬡ group as collection</button>
-      <button class="np-act-btn" onclick={() => (multiSelected = new Set())}>✕ clear</button>
+      <button class="np-act-btn" data-view-param="sels" onclick={() => (multiSelected = new Set())}>✕ clear</button>
     </div>
   </div>
 {/if}
@@ -2780,7 +3108,7 @@
     <!-- Under an active filter, "preview all" means all the nodes the filter kept — not all nodes
          in the graph. Filters here DIM rather than remove, so without the dimMode clause every
          preview stayed at full brightness and the filter looked broken. -->
-    {#if (previewsShownFor(n.key) || n.key === selected || highlightedSet.has(n.key)) && n.key !== expandedAssetKey}
+    {#if (previewsShownFor(n.key) || interactableKeys?.has(n.key) || n.key === selected || highlightedSet.has(n.key)) && n.key !== expandedAssetKey}
       {@const a = nodeAssetFor(iriFromNodeKey(n.key))}
       {#if a}
         {@const thumbPx = nodePreviewSize * (n.key === selected ? SELECTED_NODE_SCALE : 1)}
@@ -2790,11 +3118,15 @@
           class="node-preview-thumb"
           class:glb-badge={a.kind === 'glb' || a.kind === 'splat' || a.kind === 'three'}
           style={dims}
-          aria-label={`Open asset for ${n.label}`}
-          onclick={(e) => { e.stopPropagation(); openNodeFromThumb(n.key); }}
+          aria-label={interactiveOn ? interactionLabel(n.key, n.label) : `Open asset for ${n.label}`}
+          title={interactiveOn ? interactionLabel(n.key, n.label) : undefined}
+          data-testid={`asset-open-${(iriFromNodeKey(n.key) ?? n.key).split(/[/#:]/).pop()}`}
+          onclick={(e) => { e.stopPropagation(); if (interactiveOn) void runInteraction(n.key); else openNodeFromThumb(n.key); }}
         >
           {#if a.kind === 'image'}
             <img src={a.url} alt="" loading="lazy" />
+          {:else if a.kind === 'camera'}
+            <CameraStill base={go2rtcBase} name={a.url} />
           {:else if a.kind === 'video'}
             <video src={a.url} muted loop autoplay playsinline></video>
           {:else if a.kind === 'three'}
@@ -2886,19 +3218,25 @@
        measured each time rather than hardcoded to the 360/320 defaults. -->
   <div
     class="asset-large"
+    data-testid="asset-large"
     class:placing-hidden={!!placementMode.iri}
     style="--gutter-left: {assetGutters.left}px; --gutter-right: {assetGutters.right}px;"
     transition:fade={{ duration: 140 }}
   >
     {#if expandedAsset.kind === 'image'}
       <button type="button" class="asset-expand-control" aria-label="View image fullscreen" onclick={() => (assetFullscreen = true)}>
-        <img src={expandedAsset.url} alt="expanded asset" />
+        <img src={expandedAsset.url} alt="expanded asset" data-testid="asset-image" />
       </button>
     {:else if expandedAsset.kind === 'video'}
       <!-- Uploaded video assets do not include a separate caption file. Keep playback user-initiated;
            a fake empty captions track would be more misleading than documenting that limitation. -->
       <!-- svelte-ignore a11y_media_has_caption -->
-      <video class="asset-media" src={expandedAsset.url} controls preload="metadata" playsinline></video>
+      <video class="asset-media" data-testid="asset-video" src={expandedAsset.url} controls preload="metadata" playsinline></video>
+    {:else if expandedAsset.kind === 'camera'}
+      <!-- Live only while open: closing the asset unmounts the player and ends the WebRTC session. -->
+      <div class="asset-camera" data-testid="asset-camera">
+        {#key expandedAsset.url}<CameraPlayer base={go2rtcBase} name={expandedAsset.url} maxHeight="78vh" />{/key}
+      </div>
     {:else if expandedAsset.kind === 'three'}
       <div class="asset-media asset-glb">
         {#key expandedAsset.url}<ThreeExampleViewer url={expandedAsset.url} />{/key}
@@ -2911,9 +3249,9 @@
              intercepted, 2026-10-14). -->
         <div class="asset-bg-action">
           {#if backgroundSplat === expandedAsset.url}
-            <button class="asset-bg-toggle mono" onclick={() => setBackgroundSplat(null)} title="Stop using this splat as the space background">Clear background</button>
+            <button class="asset-bg-toggle mono" data-testid="asset-bg-toggle" onclick={() => setBackgroundSplat(null)} title="Stop using this splat as the space background">Clear background</button>
           {:else}
-            <button class="asset-bg-toggle mono" onclick={() => setBackgroundSplat(expandedAsset!.url)} title="Show this splat behind the graph in this space">Set as background</button>
+            <button class="asset-bg-toggle mono" data-testid="asset-bg-toggle" onclick={() => setBackgroundSplat(expandedAsset!.url)} title="Show this splat behind the graph in this space">Set as background</button>
           {/if}
           {#if expandedAssetKey && iriFromNodeKey(expandedAssetKey)}<SplatPlacementControls iri={iriFromNodeKey(expandedAssetKey)!} />{/if}
         </div>
@@ -2932,7 +3270,7 @@
     {/if}
     <div class="asset-controls">
       <button onclick={() => (assetFullscreen = true)} title="Fullscreen">⛶</button>
-      <button onclick={collapseAsset} title="Close">✕</button>
+      <button onclick={collapseAsset} title="Close" data-testid="asset-large-close">✕</button>
     </div>
   </div>
 {/if}
@@ -2962,6 +3300,10 @@
     {:else if expandedAsset.kind === 'video'}
       <!-- svelte-ignore a11y_media_has_caption -->
       <video class="asset-fs-media" src={expandedAsset.url} controls preload="metadata" playsinline></video>
+    {:else if expandedAsset.kind === 'camera'}
+      <div class="asset-camera asset-camera-fs" data-testid="asset-camera">
+        {#key expandedAsset.url}<CameraPlayer base={go2rtcBase} name={expandedAsset.url} maxHeight="94vh" />{/key}
+      </div>
     {:else if expandedAsset.kind === 'three'}
       <div class="asset-fs-media asset-glb">
         {#key expandedAsset.url}<ThreeExampleViewer url={expandedAsset.url} />{/key}
@@ -3001,7 +3343,12 @@
 {/if}
 
 <!-- Unified node panel — shown when a node is selected -->
-{#if perspective === 'statements' && selected && nodeDetails && !(isCompact() && assetFullscreen && expandedAsset?.kind === 'three')}
+{#if isCompact() && storySelection && activeStoryId() !== null && perspective === 'statements' && selected && nodeDetails}
+  <button class="story-sel-chip mono" onclick={() => (storySelection = false)} aria-label="Show details: {nodeDetails.label}">
+    <span class="story-sel-name">{nodeDetails.label}</span> · details ↑
+  </button>
+{/if}
+{#if perspective === 'statements' && selected && nodeDetails && !(isCompact() && assetFullscreen && (expandedAsset?.kind === 'three' || expandedAsset?.kind === 'camera')) && !(isCompact() && storySelection && activeStoryId() !== null)}
   {@const info = nodeDetails}
   <AdaptivePanel corner="bottom-right" width={320} minWidth={240} maxWidth={800} zIndex={300} title={info.label} open={true} onOpenChange={(o) => { if (!o) { selected = null; editingLabel = false; showMergeUI = false; showRelationUI = false; showMergeReview = false; } }} extraStyle="max-height: calc(100vh - {132 + notificationStackHeight.get()}px)">
     {#snippet header()}
@@ -3128,6 +3475,8 @@
           {#if selectedIri}
             <button class="np-act-btn" onclick={() => (showMergeUI = true)}>⟷ merge</button>
             <button class="np-act-btn np-act-primary" onclick={() => (showRelationUI = true)}>+ relate</button>
+            <button class="np-act-btn" onclick={() => reckonWithIris([selectedIri!])}
+              title="open the Reckoning page with the statements about this chosen">⚖ Reckon with these</button>
           {/if}
           <button class="np-act-btn np-act-danger" onclick={deleteSelected}>✕ delete</button>
         </div>
@@ -3290,7 +3639,8 @@
               📁 choose .glb
               <input type="file" accept=".glb,.gltf" style="display:none"
                 onchange={async (e) => {
-                  const file = (e.currentTarget as HTMLInputElement).files?.[0];
+                  const input = e.currentTarget as HTMLInputElement;
+                  const file = input.files?.[0];
                   if (!file) return;
                   const dataUrl = await new Promise<string>((res) => {
                     const r = new FileReader();
@@ -3299,7 +3649,7 @@
                   });
                   icon3dDraft = dataUrl;
                   await saveEntityIcon3d();
-                  (e.currentTarget as HTMLInputElement).value = '';
+                  input.value = '';
                 }} />
             </label>
             <span class="icon3d-or mono">or</span>
@@ -3309,6 +3659,14 @@
       </div>
     {/if}
 
+    {#if selected?.startsWith('i:') && liveStreamMap.get(iriFromNodeKey(selected) ?? '')}
+      <!-- F115 (kb:camera-wall): on a phone the details sheet covers the marker's still, so the live
+           view needs its own way in here. -->
+      <div class="camera-detail">
+        <span class="camera-detail-label mono">Camera · go2rtc stream {liveStreamMap.get(iriFromNodeKey(selected)!)}</span>
+        <button onclick={() => { expandedAssetKey = selected; assetFullscreen = isCompact(); }}>Watch live</button>
+      </div>
+    {/if}
     {#if selected?.startsWith('i:') && iriFromNodeKey(selected)}
       {@const exampleIri = iriFromNodeKey(selected)!}
       {#key exampleIri}
@@ -3403,7 +3761,7 @@
           class="np-schema-toggle mono"
           onclick={() => (showSchemaFields = !showSchemaFields)}
         >
-          metadata {showSchemaFields ? '▲' : '▼'}
+          {info.typeDef.iri.startsWith('urn:kbase:type/Game') ? 'Game attributes' : 'metadata'} {showSchemaFields ? '▲' : '▼'}
           {#if schemaFieldValues.size > 0}
             <span class="schema-filled-badge">{schemaFieldValues.size}</span>
           {/if}
@@ -3423,11 +3781,12 @@
                   type={inputType}
                   value={currentVal}
                   placeholder="—"
-                  onblur={(e) => setSchemaField(entityIri, predIri, (e.target as HTMLInputElement).value)}
+                  onblur={(e) => saveSchemaField(entityIri, predIri, (e.target as HTMLInputElement).value)}
                   onkeydown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
                 />
               </div>
             {/each}
+            <p class="schema-save-status" role="status">{schemaSaves ? 'Saving…' : schemaSaveMessage}</p>
           </div>
         {/if}
       </div>
@@ -3756,6 +4115,13 @@
   .standing-legend .sw { display: inline-block; width: 1.4rem; height: 0; border-top: 2px solid var(--ink-2); }
   .standing-legend .sw-proposed { border-top: 2px dashed var(--data); }
   .standing-legend .sw-question { border: 1.5px dashed var(--ink-2); border-radius: 50%; width: 0.9rem; height: 0.9rem; line-height: 0.75rem; text-align: center; font-size: 0.6rem; color: var(--ink-2); opacity: 0.8; }
+  .compare-panel { max-width: 22rem; }
+  .compare-pickers { display: flex; flex-direction: column; gap: 0.3rem; }
+  .compare-pick { display: flex; align-items: center; gap: 0.4rem; font-size: 0.6rem; color: var(--muted); }
+  .compare-swatch { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; flex: none; }
+  .compare-legend { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.65rem; color: var(--ink-2); }
+  .compare-legend li { display: flex; align-items: center; gap: 0.4rem; }
+  .compare-note { font-size: 0.6rem; color: var(--muted); margin: 0.35rem 0 0; }
   .chip-row {
     display: flex;
     flex-wrap: wrap;
@@ -3989,6 +4355,14 @@
   }
 
   /* Panel header (drag handle area inside SnapPanel) */
+  .story-sel-chip {
+    position: fixed; z-index: 340; right: 0.75rem; top: calc(env(safe-area-inset-top, 0px) + 5.4rem);
+    max-width: min(70vw, 22rem); display: flex; gap: 0.25rem; align-items: center;
+    padding: 0.45rem 0.75rem; min-height: 44px; border-radius: 999px; cursor: pointer;
+    background: var(--surface); color: var(--accent); border: 1px solid var(--accent); font-size: 0.75rem;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  }
+  .story-sel-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; color: var(--ink); }
   .np-header {
     display: flex;
     justify-content: space-between;
@@ -4677,6 +5051,12 @@
     box-shadow: 0 0 60px rgba(0, 0, 0, 0.7);
     pointer-events: auto;
   }
+  /* A live camera: the player keeps its own aspect ratio; the box only bounds its width. */
+  .asset-camera { width: min(100%, 1100px); pointer-events: auto; }
+  .camera-detail { display: grid; gap: .4rem; margin-top: .75rem; justify-items: start; }
+  .camera-detail-label { font-size: .7rem; color: var(--muted); }
+  .camera-detail button { padding: .35rem .5rem; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); background: var(--surface); cursor: pointer; font-size: .75rem; }
+  .asset-camera-fs { width: 96vw; }
   .asset-fullscreen .asset-glb {
     width: 96vw;
     height: 94vh;

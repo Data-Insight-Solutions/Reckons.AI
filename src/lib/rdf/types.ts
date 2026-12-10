@@ -18,6 +18,21 @@ export type NamedNode = { kind: 'iri'; value: IRI };
 export type BlankNode = { kind: 'bnode'; value: string };
 export type Term = NamedNode | Literal | BlankNode;
 
+/** F217.1: the result of checking a package's signed manifest (src/lib/publish/package-manifest.ts). */
+export type ShareSignature = {
+  state: 'intact' | 'altered' | 'unverifiable' | 'unsigned';
+  /** Full fingerprint of the key that signed it. */
+  fingerprint?: string;
+  signedAt?: string;
+  /** One sentence per thing that differs from what was signed. */
+  problems?: string[];
+  /** Earlier keys that handed over to this one, newest first; each checked. */
+  earlierKeys?: { fingerprint: string; verified: boolean }[];
+  /** Whether the key is this device's own, or one it used before. */
+  relation?: 'mine' | 'my-earlier' | null;
+  files: number;
+};
+
 export type Source = {
   /** Stable id of the source document/URL/note in IndexedDB */
   id: string;
@@ -55,6 +70,12 @@ export type Source = {
   repoHeadSha?: string;
   /** Number of files ingested from the repo */
   repoFileCount?: number;
+  /**
+   * F217.1: what the imported package said about itself when it was imported:
+   * signed and intact, signed but altered, signed but not checkable here, or unsigned. Evidence
+   * only; it never stopped the import. A signature proves a key, not a person.
+   */
+  shareSignature?: ShareSignature;
   /** Merge and prune recommendations stored as actions, NOT as graph statements */
   analysisActions?: {
     merges: Array<{
@@ -196,6 +217,11 @@ export type Statement = {
   confidence: number;
   /** Statement this one supersedes (if a refinement of an earlier one) */
   supersedes?: string;
+  /**
+   * Ids of held statements this one was SEEN to disagree with and the person chose to keep both
+   * (F264.3). The disagreement is recorded, not resolved: neither side is replaced.
+   */
+  knownDisagreement?: string[];
   /** Human-readable rendering produced at extraction time */
   gloss?: string;
   /**
@@ -501,6 +527,14 @@ export const GENERATION_PROVENANCE_PREDICATES = [
   'urn:kbase:predicate/generated-gaussians',
 ] as const;
 
+/** F299.3: the predicates of a CAD part spec (kb:cad-creation). `param-*` mirrors the parameter names in
+ *  scripts/content/cad/spec.ts (a test keeps the two lists in step). */
+export const CAD_PARAM_PREDICATES = [
+  'part-kind', 'origin-label', 'volume-mm3', 'spec-sha256',
+  'param-width-mm', 'param-height-mm', 'param-depth-mm', 'param-thickness-mm', 'param-hole-diameter-mm',
+  'param-hole-count', 'param-fillet-mm', 'param-wall-mm', 'param-corner-radius-mm', 'param-lip-height-mm',
+].map((n) => `urn:kbase:predicate/${n}`);
+
 /** F166.1.2: what a Job entity records about itself. Attributes in the detail panel, never value
  *  vertices (a bare "queued" or "image" floating on the canvas would say nothing). The edges waits-for
  *  and produced stay visible: they are the chain. */
@@ -523,6 +557,8 @@ export const PRESENTATION_IMAGE_PREDICATES = new Set([
   'urn:kbase:predicate/video',
   // A node's Gaussian splat file (F58.9.2): a picture of the thing, never an edge to a literal node.
   'urn:kbase:predicate/splat',
+  // F115 (kb:camera-wall): the go2rtc stream name of a camera entity, shown as its live picture.
+  'urn:kbase:predicate/live-stream',
   // Provenance ABOUT a photo — who made it, where to check the licence. Belongs in the detail
   // panel beside the image, never as an edge to a literal node holding a credit line or a URL.
   'urn:kbase:predicate/photo-credit',
@@ -536,6 +572,9 @@ export const PRESENTATION_IMAGE_PREDICATES = new Set([
   ...['differs-by', 'seconds', 'peak-vram-mib', 'peak-ram-mib', 'output-bytes', 'checks-passed', 'checks-failed', 'fps', 'vision-hint', 'scene-file']
     .map((n) => `urn:kbase:predicate/${n}`),
   ...JOB_ATTRIBUTE_PREDICATES,
+  // F299.3: a CAD part spec's parameters are facts about the spec entity, shown in the detail panel,
+  // never value vertices ("60" or "bracket" floating on the canvas would say nothing).
+  ...CAD_PARAM_PREDICATES,
   'urn:kbase:predicate/spdx-id',
   'urn:kbase:predicate/license-url',
 ]);
@@ -575,6 +614,8 @@ export function isMetaPredicate(predicateIri: string): boolean {
   if (STORY_OFFER_PREDICATES.has(predicateIri)) return true;
   // nav:order and nav:layer are node metadata, not graph edges
   if (predicateIri === `${NAV_PREFIX}order` || predicateIri === `${NAV_PREFIX}layer`) return true;
+  // nav:x and nav:y are where a person placed an entity in the free layout (rdf/node-positions.ts)
+  if (predicateIri === `${NAV_PREFIX}x` || predicateIri === `${NAV_PREFIX}y`) return true;
   // page:* are per-page publishing metadata (literals) — the site tree still renders
   // via skos:broader/related/next/prev, which stay visible edges.
   if (predicateIri.startsWith(PAGE_PREFIX)) return true;

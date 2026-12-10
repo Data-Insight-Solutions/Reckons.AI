@@ -23,6 +23,7 @@ describe('local-data-visual helpers', () => {
     expect(() => parseArgs(['--origin=https://reckons.ai'])).toThrow(/Only local origins/);
     expect(() => parseArgs(['--serve=http://192.168.1.20:5173'])).toThrow(/Only local origins/);
     expect(parseArgs(['--paths=kb,/']).paths).toEqual(['/kb', '/']);
+    expect(parseArgs(['--before=1', '--eval=2'])).toMatchObject({ beforeExpr: '1', evalExpr: '2' });
   });
 
   it('keeps personal screenshots out of any git checkout', () => {

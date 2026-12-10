@@ -53,6 +53,8 @@ function isOptInRuntimeAsset(url: string): boolean {
     'HumeClient',
     'EVIWebAudioPlayer',
     'onnxruntime-web',
+    'spell-canvas-runtime', // Rapier game loads/caches only after entering /interact.
+    'spell-canvas-assets', // Its embedded models and sky follow the same opt-in boundary.
   ].some((marker) => source.includes(marker));
 }
 
@@ -186,6 +188,8 @@ export default defineConfig({
         '**/tests/visual/screenshots/**', '**/test-results/**', '**/playwright-report/**'],
     },
   },
-  optimizeDeps: { exclude: ['@huggingface/transformers', 'onnxruntime-web'] },
+  // kokoro-js is imported only once someone turns voice on, so Vite met it mid-session, re-bundled, and RELOADED
+  // the page on the very click that enabled voice (seen 2026-11-25, dev only). Pre-bundled at start instead.
+  optimizeDeps: { exclude: ['@huggingface/transformers', 'onnxruntime-web'], include: ['kokoro-js'] },
   ssr: { noExternal: ['bits-ui', 'svelte-toolbelt', 'runed'] }
 });

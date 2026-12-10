@@ -20,6 +20,8 @@
   import { hopDistances, adjacencyFromPairs } from '$lib/rdf/n-hop';
   import { icon2dOverrides } from '$lib/stores/icon2d-overrides.svelte';
   import type { GhostGraph, GhostNode } from '$lib/rdf/ghost-graph';
+  import type { CanvasOverlay } from '$lib/rdf/compare-overlay';
+  import { compareAnchorsFor, VENN, type CompareView } from '$lib/rdf/compare-venn';
 
   let {
     statements = [],
@@ -41,9 +43,13 @@
     timelineCenter = null,
     timelineTimeSource = 'event' as 'event' | 'ingested',
     nodeOrder = [] as string[],
+    pinnedPositions = new Map<string, { x: number; y: number }>(),
+    interactiveKeys = null as Set<string> | null,
     ghostGraph = null as GhostGraph | null,
     ghostAnchorKey = null as string | null,
     flyToGhost = false,
+    compareOverlay = null as CanvasOverlay | null,
+    compare = null as CompareView | null,
     podMode = false,
     focusKey = null as string | null,
     highlightedEdges = [] as Array<{ s: string; o: string; p?: string }>,
@@ -57,7 +63,8 @@
     onlabelsmove = () => {},
     onsettledchange = (_settled: boolean) => {},
     ontimelinepan = () => {},
-    onreorder = (_order: string[]) => {}
+    onreorder = (_order: string[]) => {},
+    onnodepin = (_key: string, _x: number, _y: number) => {}
   } = $props<{
     statements?: Statement[];
     /**
@@ -98,7 +105,7 @@
      * spreading; the fix is to aim the camera at the space that is actually free.
      */
     viewportInsets?: { left?: number; right?: number; top?: number; bottom?: number };
-    layout?: 'force' | 'focus' | 'source' | 'type' | 'hub' | 'timeline' | 'order' | 'hierarchy' | 'map';
+    layout?: 'force' | 'focus' | 'source' | 'type' | 'hub' | 'timeline' | 'order' | 'hierarchy' | 'map' | 'compare';
     timelineZoom?: number;
     timelineCenter?: number | null;
     timelineTimeSource?: 'event' | 'ingested';
@@ -106,6 +113,10 @@
     ghostGraph?: GhostGraph | null;
     ghostAnchorKey?: string | null;
     flyToGhost?: boolean;
+    /** F264.2: an incoming note drawn over this canvas (ghosts where they would attach; repeats thicken a held edge). Draws only; changes nothing. */
+    compareOverlay?: CanvasOverlay | null;
+    /** F306.2: a comparison of two provenances drawn as a venn diagram (layout 'compare'). Draws only; changes nothing. */
+    compare?: CompareView | null;
     podMode?: boolean;
     /** When set/changed, the camera flies to center this node (review-item focus). */
     focusKey?: string | null;
@@ -124,6 +135,19 @@
     onsettledchange?: (settled: boolean) => void;
     ontimelinepan?: (center: number) => void;
     onreorder?: (order: string[]) => void;
+    /**
+     * F285.0: where a person placed markers in the free (force) layout, by marker key, in world units.
+     * The force layout holds a placed marker exactly there; every other layout ignores it.
+     */
+    pinnedPositions?: Map<string, { x: number; y: number }>;
+    /** F285.0: a marker was dragged and dropped in the free layout. The caller decides whether to keep it. */
+    onnodepin?: (key: string, x: number, y: number) => void;
+    /**
+     * F285.1: interactive mode. When given, the edges are not drawn and only these markers are
+     * drawn, labelled and clickable. The others stay in the simulation, so turning the mode on or
+     * off changes what is shown, never where anything is.
+     */
+    interactiveKeys?: Set<string> | null;
   }>();
 
   const isHistoryMode = $derived(historyTimestamp !== null);
@@ -380,7 +404,7 @@
 
   // Separate effect for layout/selection changes (nodes don't change, just anchors)
   $effect(() => {
-    layout; selected; timelineZoom; timelineCenter; timelineTimeSource; // reactive deps
+    layout; selected; timelineZoom; timelineCenter; timelineTimeSource; compare; // reactive deps
     reheat(); // anchors moved, so the nodes have somewhere new to go
     rebuildLayout();
   });
@@ -493,6 +517,24 @@
       scheduleStructuredFit2D(activeAnchors, 'map');
       anchorStrength = 0.90;
       nodeColorMap = new Map(); hubNodeKeys = [];
+    } else if (layout === 'compare' && compare) {
+      // F306.2: a venn diagram. Anchors are STATED positions (which side holds the claim), so
+      // markers are seeded at them like the map and hierarchy layouts rather than left to cool toward them.
+      activeAnchors = compareAnchorsFor(compare.model, nodes.map((n) => n.key));
+      for (const node of nodes) {
+        const anchor = activeAnchors.get(node.key);
+        if (!anchor) continue;
+        node.x = anchor.x; node.y = anchor.y; node.vx = 0; node.vy = 0;
+      }
+      scheduleStructuredFit2D(activeAnchors, 'compare');
+      anchorStrength = 0.85;
+      markerData = [
+        { key: 'cmp-a', label: compare.titleA, color: compare.colors.a, x: -VENN.OFFSET - 3, y: -VENN.RADIUS - 1.2 },
+        { key: 'cmp-b', label: compare.titleB, color: compare.colors.b, x: VENN.OFFSET + 3, y: -VENN.RADIUS - 1.2 },
+      ];
+      nodeColorMap = new Map();
+      for (const [k, c] of compare.model.entityCategory) nodeColorMap.set(k, compare.colors[c]);
+      hubNodeKeys = [];
     } else if (layout === 'hierarchy') {
       activeAnchors  = buildHierarchyAnchors(statements as Statement[], nodes, edges);
       // A tree is a stated structure, not a suggestion for a cooling force. Starting every node
@@ -952,7 +994,7 @@
    * fails in the safe direction: a new layout gets the offset by default rather than silently
    * missing out, which is how this gap happened in the first place.
    */
-  const STRUCTURED_FIT_LAYOUTS = new Set(['hub', 'hierarchy', 'map', 'source']);
+  const STRUCTURED_FIT_LAYOUTS = new Set(['hub', 'hierarchy', 'map', 'source', 'compare']);
 
   /**
    * A NEW LAYOUT IS A NEW PICTURE, so the old framing does not carry over.
@@ -982,7 +1024,7 @@
   let _rect = { left: 0, top: 0, width: 0, height: 0 };
 
   /** Frame structured anchors as a whole instead of cropping their outer clusters below overlays. */
-  function scheduleStructuredFit2D(anchors: Map<string, { x: number; y: number }>, expectedLayout: 'hub' | 'hierarchy' | 'map' | 'source') {
+  function scheduleStructuredFit2D(anchors: Map<string, { x: number; y: number }>, expectedLayout: 'hub' | 'hierarchy' | 'map' | 'source' | 'compare') {
     requestAnimationFrame(() => {
       if (layout !== expectedLayout || activeAnchors !== anchors || anchors.size === 0) return;
       const width = canvasEl?.clientWidth ?? _rect.width;
@@ -1226,6 +1268,15 @@
       ctx2d.setLineDash([0.4, 0.4]);
       ctx2d.globalAlpha = 0.45 * baseAlpha; ctx2d.stroke();
       ctx2d.setLineDash([]);
+    } else if (layout === 'compare' && compare) {
+      // The two circles of the venn diagram: translucent fill, a firmer rim, in each side's colour.
+      // The lens where they overlap picks up both fills, so "in both" reads as a place, not a label.
+      for (const [cx, col] of [[-VENN.OFFSET, compare.colors.a], [VENN.OFFSET, compare.colors.b]] as const) {
+        ctx2d.beginPath(); ctx2d.arc(cx, 0, VENN.RADIUS, 0, Math.PI * 2);
+        ctx2d.fillStyle = col; ctx2d.globalAlpha = 0.07 * baseAlpha; ctx2d.fill();
+        ctx2d.strokeStyle = col; ctx2d.lineWidth = 0.06 / camScale * 40;
+        ctx2d.globalAlpha = 0.5 * baseAlpha; ctx2d.stroke();
+      }
     } else if (layout === 'timeline' && markerData.length > 0) {
       // Timeline: axis line + tick marks
       const axisY = markerData[0]?.y ?? -7.5;
@@ -1250,8 +1301,9 @@
       }
     }
 
-    // Edges
+    // Edges (none in interactive mode, F285.1)
     for (const e of edges) {
+      if (interactiveKeys) break;
       const isSel = selected && (e.a.key === selected || e.b.key === selected);
       const isHov = hoveredKey && (e.a.key === hoveredKey || e.b.key === hoveredKey);
       // Specific-triple highlight (e.g. a review card's exact statement) — brighter than plain selection
@@ -1263,6 +1315,9 @@
       if (isEdgeHL) {
         ctx2d.strokeStyle = '#ffd23f';
         ctx2d.lineWidth = 0.10 / camScale * 40;
+      } else if (layout === 'compare' && compare && e.id && compare.model.statementCategory.has(e.id)) {
+        ctx2d.strokeStyle = compare.colors[compare.model.statementCategory.get(e.id)!];
+        ctx2d.lineWidth = (isSel ? 0.09 : 0.06) / camScale * 40;
       } else if (e.isSourceEdge) {
         ctx2d.strokeStyle = isSel ? 'rgba(96,165,250,0.45)' : isHov ? 'rgba(96,165,250,0.30)' : 'rgba(96,165,250,0.08)';
         ctx2d.lineWidth = (isSel ? 0.04 : 0.02) / camScale * 40;
@@ -1274,10 +1329,12 @@
       // is only as loud as its quieter endpoint: unless both ends survive the filter, the edge
       // is scenery — it shows you the graph's shape is still there without competing with the
       // thing you asked to see. Selection and hover always cut through.
+      // Compare layout: statements from neither side stay in the picture, quietly.
+      const cmpQuiet = layout === 'compare' && !!compare && !e.isSourceEdge && !(e.id && compare.model.statementCategory.has(e.id));
       const edgeLive =
-        !dimMode ||
+        !cmpQuiet && (!dimMode ||
         (highlightSet.has(e.a.key) && highlightSet.has(e.b.key)) ||
-        isSel || isHov;
+        isSel || isHov);
       // F223.10: a proposed edge is dashed in the house secondary colour; a question's edge is dashed
       // at half strength. Dimming multiplies on top, so a question never looks like a dimmed fact.
       const eSt = e.standing && !e.isSourceEdge && !isEdgeHL ? standingStyle(e.standing) : null;
@@ -1291,6 +1348,46 @@
       ctx2d.globalAlpha = (isEdgeHL ? 1 : edgeLive ? baseAlpha : GHOST_ALPHA * baseAlpha) * (eSt && eSt.colorVar ? Math.max(strength, 0.85) : strength);
       ctx2d.stroke();
       ctx2d.setLineDash([]);
+    }
+
+    // Compare on the canvas (F264.2): the incoming note over the person's own marks, in the ghost amber.
+    if (compareOverlay) {
+      const AMBER = '#f59e0b';
+      const lw = (v: number) => v / camScale * 40;
+      // A held statement that something repeats or reinforces is drawn thicker (one step per repeat).
+      for (const w of compareOverlay.weighted) {
+        for (const e of edges) {
+          if (!(((e.a.key === w.s && e.b.key === w.o) || (e.a.key === w.o && e.b.key === w.s)) && e.predicate === w.p)) continue;
+          ctx2d.beginPath(); ctx2d.moveTo(e.a.x, e.a.y); ctx2d.lineTo(e.b.x, e.b.y);
+          ctx2d.strokeStyle = AMBER; ctx2d.lineWidth = lw(0.035 + 0.05 * w.weight);
+          ctx2d.globalAlpha = 0.55 * baseAlpha; ctx2d.stroke();
+        }
+      }
+      // Ghosts fan out from the mark they attach to; unattached ones wait in a row at the top-left of it all.
+      const perAnchor = new Map<string, number>();
+      let loose = 0;
+      for (const g of compareOverlay.ghosts) {
+        const anchor = g.attachKey ? nodes.find((n) => n.key === g.attachKey) : null;
+        const idx = g.attachKey ? (perAnchor.get(g.attachKey) ?? 0) : loose++;
+        if (g.attachKey) perAnchor.set(g.attachKey, idx + 1);
+        const theta = -Math.PI / 4 + idx * 0.9;
+        const gx = anchor ? anchor.x + 2.6 * Math.cos(theta) : -8 + idx * 2;
+        const gy = anchor ? anchor.y + 2.6 * Math.sin(theta) : -8;
+        const r = 0.45;
+        const col = g.contradiction ? houseColor('--danger', '#e5484d') : AMBER;
+        if (anchor) {
+          ctx2d.beginPath(); ctx2d.moveTo(anchor.x, anchor.y); ctx2d.lineTo(gx, gy);
+          ctx2d.setLineDash([0.45, 0.3]); ctx2d.strokeStyle = col; ctx2d.lineWidth = lw(0.04);
+          ctx2d.globalAlpha = 0.7 * baseAlpha; ctx2d.stroke(); ctx2d.setLineDash([]);
+        }
+        ctx2d.beginPath(); ctx2d.arc(gx, gy, r, 0, Math.PI * 2);
+        ctx2d.fillStyle = AMBER; ctx2d.globalAlpha = GHOST_ALPHA * baseAlpha; ctx2d.fill();
+        ctx2d.strokeStyle = col; ctx2d.lineWidth = lw(0.05); ctx2d.globalAlpha = 0.85 * baseAlpha; ctx2d.stroke();
+        ctx2d.fillStyle = col; ctx2d.globalAlpha = 0.9 * baseAlpha;
+        ctx2d.font = `${r * 1.6}px sans-serif`; ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'top';
+        ctx2d.fillText(g.label, gx, gy + r * 1.3);
+      }
+      ctx2d.globalAlpha = baseAlpha;
     }
 
     // Ghost graph preview — target KB rendered in the distance, fades in smoothly
@@ -1395,11 +1492,15 @@
     // Nodes
     const tm = nodeTypeMap;
     for (const n of nodes) {
-      const r        = nodeWorldRadius(n);
+      if (interactiveKeys && !interactiveKeys.has(n.key)) continue; // F285.1
+      const outsideCompare = layout === 'compare' && !!compare && !n.key.startsWith('src:') && !compare.model.entityCategory.has(n.key);
+      // F306.2: ghosts drawn at full size stacked into a bright mass under the diagram on real data
+      // (about a hundred of them, 2026-12-02); smaller, they read as the scenery they are.
+      const r        = nodeWorldRadius(n) * (outsideCompare ? 0.45 : 1);
       const isSel    = n.key === selected;
       const isHov    = n.key === hoveredKey;
       const isHL     = highlightSet.has(n.key);
-      const isDimmed = dimMode && !isHL && !isSel;
+      const isDimmed = (dimMode && !isHL && !isSel) || outsideCompare;
       const typeDef  = tm.get(n.key);
       const overrideColor = nodeColorMap.get(n.key);
       const baseColor = overrideColor ?? typeDef?.color ?? (n.kind === 'literal' ? '#3d7cf5' : '#1a9b8e');
@@ -1639,6 +1740,10 @@
         const hierarchyAnchor = activeAnchors.get(n.key);
         if (hierarchyAnchor) { n.y = hierarchyAnchor.y; n.vy = 0; }
       }
+      // F285.0: a placed marker stays where the person put it; its neighbours still move around it.
+      // A marker being dragged is held at the cursor the same way (its pin moves with the pointer).
+      const pin = pinFor(n.key);
+      if (pin) { n.x = pin.x; n.y = pin.y; n.vx = 0; n.vy = 0; }
       nodePositionCache.set(n.key, { x: n.x, y: n.y });
     }
 
@@ -1690,8 +1795,19 @@
           const ly = s.y - lblH - 5;
           const isSel = n.key === selected;
           const isHov = n.key === hoveredKey;
+          // F285.1: interactive mode labels only what it shows, and every one of those stays
+          // visible, because the label carries the marker's preview.
+          if (interactiveKeys && !interactiveKeys.has(n.key)) continue;
+          // F306.2: an entity from neither side of a comparison is drawn as a ghost; its label stays
+          // hidden too, or a hundred other names on real data crowd the diagram (seen 2026-12-02).
+          // Hovering or selecting it still names it.
+          const outsideCompare = layout === 'compare' && !!compare && !n.key.startsWith('src:') && !compare.model.entityCategory.has(n.key);
+          if (outsideCompare && !isSel && !isHov) {
+            labelData.push({ key: n.key, label: n.label, x: s.x, y: s.y, opacity: 0 });
+            continue;
+          }
           // Always show selected/hovered labels
-          if (isSel || isHov || labelPriorityKeys?.has(n.key)) {
+          if (isSel || isHov || labelPriorityKeys?.has(n.key) || interactiveKeys) {
             placed.push({ x: lx, y: ly, w: lblW, h: lblH });
             labelData.push({ key: n.key, label: n.label, x: s.x, y: s.y, opacity: 1.0 });
             continue;
@@ -1748,6 +1864,25 @@
   let dragStart = { x: 0, y: 0, cx: 0, cy: 0 };
   let dragStartHit: Node | null = null; // node under pointer at drag start — suppresses pan
   let orderDragNode: Node | null = null; // node being dragged in order layout
+  /** F285.0: the marker being placed by a drag in the free (force) layout. */
+  let freeDragNode: Node | null = null;
+  /**
+   * F285.0: a drop is held here until the caller's pinnedPositions carries it, so the marker does
+   * not spring back for the moment between the drop and the write landing. A pin the caller has
+   * caught up with is dropped from this map; the caller's copy is the one that persists.
+   */
+  const localPins = new Map<string, { x: number; y: number }>();
+  $effect(() => {
+    for (const [k, p] of pinnedPositions as Map<string, { x: number; y: number }>) {
+      const l = localPins.get(k);
+      if (l && Math.abs(l.x - p.x) < 0.11 && Math.abs(l.y - p.y) < 0.11) localPins.delete(k);
+    }
+  });
+  /** F285.0: the place a person put this marker, in the free layout only. */
+  function pinFor(key: string): { x: number; y: number } | undefined {
+    if (layout !== 'force') return undefined;
+    return localPins.get(key) ?? (pinnedPositions as Map<string, { x: number; y: number }>).get(key);
+  }
 
   function hitTest(clientX: number, clientY: number): Node | null {
     const el = canvasEl;
@@ -1758,6 +1893,7 @@
     const wx = (clientX - rect.left - rect.width  / 2 - camX) / camScale;
     const wy = (clientY - rect.top  - rect.height / 2 - camY) / camScale;
     for (const n of [...nodes].reverse()) {
+      if (interactiveKeys && !interactiveKeys.has(n.key)) continue; // F285.1: hidden is not clickable
       // Visual nodes may be sub-pixel in an all-tree overview; interaction remains a 44px target.
       const r = Math.max(nodeWorldRadius(n) * 2.2, 22 / camScale);
       if ((n.x - wx)**2 + (n.y - wy)**2 <= r*r) return n;
@@ -1832,6 +1968,18 @@
         const wy = (e.clientY - _rect.top - _rect.height / 2 - camY) / camScale;
         orderDragNode.x = wx;
         orderDragNode.y = wy;
+      } else if (layout === 'force' && dragButton === 0 && dragStartHit && !isHistoryMode && Math.hypot(dx, dy) > 6) {
+        // F285.0: in the free layout, dragging a marker places it. A press without movement
+        // still selects; a right-drag still moves the view (the branch below).
+        isDragging = true;
+        freeDragNode = dragStartHit;
+        const at = {
+          x: (e.clientX - _rect.left - _rect.width / 2 - camX) / camScale,
+          y: (e.clientY - _rect.top - _rect.height / 2 - camY) / camScale,
+        };
+        localPins.set(freeDragNode.key, at);
+        freeDragNode.x = at.x; freeDragNode.y = at.y; freeDragNode.vx = 0; freeDragNode.vy = 0;
+        reheat(0.3); // the neighbours settle around the new place
       } else if ((dragButton === 2 || !dragStartHit) && Math.hypot(dx, dy) > 10) {
         // dragButton === 2 bypasses the "did not start on a node" condition: a right-drag is a
         // camera gesture whatever is under the cursor. Left-drag keeps the old rule, so pressing
@@ -1876,6 +2024,12 @@
       }
       orderDragNode = null;
     }
+    // F285.0: dropping a dragged marker in the free layout places it there.
+    if (freeDragNode && layout === 'force') {
+      const placed = localPins.get(freeDragNode.key);
+      if (placed) onnodepin(freeDragNode.key, placed.x, placed.y);
+      freeDragNode = null;
+    }
     // Use the node captured at pointerdown (dragStartHit) for selection — the node may
     // have moved by 1-2 physics frames between press and release, so a fresh hit test
     // at the release position can miss it.
@@ -1906,6 +2060,10 @@
     dragStartHit  = null;
     dragButton    = 0;
     orderDragNode = null;
+    // A free-layout drag that ends here and not in onPointerUp was cancelled: nothing was kept,
+    // so the marker goes back to where it was placed before (or back to the simulation).
+    if (freeDragNode) { localPins.delete(freeDragNode.key); reheat(0.3); }
+    freeDragNode  = null;
     timelineDragging = false;
     if (pointerId !== undefined) {
       try { canvasEl?.releasePointerCapture(pointerId); } catch { /* already released */ }
