@@ -506,7 +506,9 @@
   }
 
   onMount(async () => {
-    applyViewParams(page.url.searchParams);
+    // SvelteKit 3 types $app/state's page.url.searchParams as ReadonlyURLSearchParams (set/append/
+    // delete/sort removed), so a MUTABLE copy is rebuilt from the string before it is handed on.
+    applyViewParams(new URLSearchParams(page.url.searchParams.toString()));
 
     const s = await getSettings();
     if (s.nodeLabelFontSize != null) labelFontSize = s.nodeLabelFontSize;
@@ -2872,7 +2874,7 @@
   <!-- Saved views only: with none saved, a picker with one choice explained nothing (Matt, 2026-10-27). -->
   {#if (settings().researchViews ?? []).length > 0}
     <div class="focused-view-controls">
-      <label>Saved view<select aria-label="Saved view" data-view-param="view" value={activeSpaceView?.id ?? ''} onchange={e => { const params = new URLSearchParams(page.url.searchParams); if (e.currentTarget.value) params.set('view', e.currentTarget.value); else params.delete('view'); replaceState(`?${params}`, page.state); }}>
+      <label>Saved view<select aria-label="Saved view" data-view-param="view" value={activeSpaceView?.id ?? ''} onchange={e => { const params = new URLSearchParams(page.url.searchParams.toString()); if (e.currentTarget.value) params.set('view', e.currentTarget.value); else params.delete('view'); replaceState(`?${params}`, page.state); }}>
         <option value="">Whole space</option>{#each settings().researchViews ?? [] as view}<option value={view.id}>{view.name}</option>{/each}
       </select></label>
       {#if activeSpaceView}

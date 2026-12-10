@@ -108,7 +108,9 @@
       const ok = await saveReckoning(id, chosen, situation, targetChoice);
       if (!ok) { saveNote = 'This data is read-only, so the Reckoning was not saved.'; return; }
       reckoningId = id;
-      await goto(`?r=${id}`, { replaceState: true, keepFocus: true, noScroll: true });
+      // SvelteKit 3 renamed goto's options: replaceState -> replace, and keepFocus/noScroll are
+      // gone, folded into one `reset` flag (true resets scroll AND focus; false leaves both alone).
+      await goto(`?r=${id}`, { replace: true, reset: false });
     } catch (e) {
       saveNote = `The Reckoning could not be saved: ${e instanceof Error ? e.message : String(e)}`;
     }
