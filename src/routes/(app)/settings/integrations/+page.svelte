@@ -400,11 +400,12 @@
   }
 
   // ── Cameras: the go2rtc address (kb:camera-wall) ───────────────────────────
-  let go2rtcBase = $state(settings().go2rtcBaseUrl ?? '');
+  // Read from settings() and save from the input's own value, as the SearXNG field does: a $state copy
+  // seeded once could miss settings that load later, and a one-way value never sees what was typed.
   let go2rtcError = $state('');
 
-  async function saveGo2rtc() {
-    const result = normalizeGo2rtcBase(go2rtcBase);
+  async function saveGo2rtc(typed: string) {
+    const result = normalizeGo2rtcBase(typed);
     if (!result.ok) {
       go2rtcError = result.reason;
       return;
@@ -828,9 +829,9 @@
         type="text"
         class="field-input"
         placeholder={DEFAULT_GO2RTC_BASE}
-        value={go2rtcBase}
+        value={settings().go2rtcBaseUrl ?? ''}
         data-testid="go2rtc-base-input"
-        onchange={saveGo2rtc}
+        onchange={(e) => saveGo2rtc(e.currentTarget.value)}
       />
     </label>
     {#if go2rtcError}
