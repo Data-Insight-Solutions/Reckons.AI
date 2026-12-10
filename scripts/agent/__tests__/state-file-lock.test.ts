@@ -56,11 +56,20 @@ describe('the portable lock', () => {
       }, 30);
     `);
     const tsx = path.resolve('node_modules', 'tsx', 'dist', 'cli.mjs');
-    const codes = await Promise.all([0, 1, 2, 3].map(() => new Promise<number | null>((resolve) => {
-      const p = spawn(process.execPath, [tsx, child], { env: { ...process.env, RECKONS_PORTABLE_LOCK: '1' }, stdio: 'ignore', windowsHide: true });
-      p.on('exit', resolve);
+    // CI run 48443530936 (2026-12-10): one writer process exited 1 on windows-latest and the re-run passed.
+    // With stdio: 'ignore' nobody knew why, so stderr is now piped, collected per writer, and quoted in the
+    // assertion message — the next failure names the writer that died and prints what it said.
+    const writers = await Promise.all([0, 1, 2, 3].map(() => new Promise<{ code: number | null; stderr: string }>((resolve) => {
+      const p = spawn(process.execPath, [tsx, child], { env: { ...process.env, RECKONS_PORTABLE_LOCK: '1' }, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+      let stderr = '';
+      p.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString(); });
+      // 'close', not 'exit': exit can fire before stderr is drained, which would lose the very text this keeps.
+      p.on('close', (code) => resolve({ code, stderr }));
     })));
-    expect(codes).toEqual([0, 0, 0, 0]);
+    const codes = writers.map((w) => w.code);
+    const failed = writers.map((w, i) => ({ i, w })).filter(({ w }) => w.code !== 0)
+      .map(({ i, w }) => `writer ${i} exited ${w.code}; stderr tail: ${w.stderr.slice(-2000)}`);
+    expect(codes, failed.length ? `a writer process failed:\n${failed.join('\n')}` : 'writer exit codes').toEqual([0, 0, 0, 0]);
     expect(readFileSync(counter, 'utf8')).toBe('100');
   }, 120_000);
 });
