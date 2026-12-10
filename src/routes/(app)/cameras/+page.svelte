@@ -91,7 +91,7 @@
   {/if}
 
   <footer class="wall-foot wall-dim">
-    Source URLs are masked for display (passwords never rendered). Streams stay on your network:
+    Camera URLs are masked for display (passwords never rendered). Streams stay on your network:
     go2rtc restreams locally; no frames leave this machine unless you expose go2rtc yourself.
   </footer>
 </main>

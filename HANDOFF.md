@@ -3,6 +3,24 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-09 (evening) — Claude Code (Opus): cameras in a space (`kb:camera-wall`, functional), branch `agent/local-camera-wall`
+
+**Matt: "you work on camera space for the existing rtsp streams"** (while he works on the NAS himself).
+
+- A camera is now an entity carrying `kpred:live-stream "<go2rtc stream name>"`. Its marker shows a still
+  (go2rtc `/api/frame.jpeg`, one module cache in `src/lib/cameras/stills.svelte.ts`); opening it, or **Watch live**
+  in its details, plays it over go2rtc's MSE WebSocket (`CameraPlayer`). Names only: the predicate refuses URLs and `@`.
+- Built on the deputy's 2026-12-08 scaffold (rebased onto dev; its stale HANDOFF entry dropped, the graph entity rewritten).
+- Three defects found on real cameras and fixed: stills were cancelled by every canvas redraw; WebRTC never connects to a
+  loopback-only go2rtc (now MSE); the player said "live" before any frame (now: video playing, 20 s timeout).
+- Verified 2026-12-09: unit tests (25), e2e `tests/e2e/camera-space.test.ts` on desktop Chrome/Safari, Android, iOS,
+  tablet (Firefox not installed here; CI runs it), and headless Chrome Canary against two real cameras (live pixels).
+  Matt has NOT looked at it in his own browser yet. The camera space itself is private and lives in his workspace.
+- Gotcha for the next session: on this host Vite's file watcher stopped seeing edits (stale modules served); restart the
+  dev server after editing rather than trusting HMR.
+- Open: settings field for the go2rtc address; go2rtc as a user service (needs his lingering decision); tailnet viewing
+  (deliberately not done).
+
 ## 2026-12-09 — Claude Code (Opus, council): deputy-build landed after three deputy rounds and an end-to-end run; F221.1 and F306.1 functional
 
 **Correction to the 2026-12-08 (day) entry below:** it says the queue was "NOT resumed by me". This session resumed it

@@ -2,7 +2,7 @@
  * go2rtc integration helpers for the camera wall (agent/local-camera-wall, 2026-12-08).
  *
  * go2rtc is an optional, per-user, LOCAL restreamer: it pulls RTSP from the user's
- * cameras and republishes them as WebRTC/HLS/fMP4 for the browser. Per the integration
+ * cameras and republishes them for the browser (here: fMP4 over a WebSocket, and JPEG stills). Per the integration
  * boundary rules in CLAUDE.md this is never a hard dependency of the core app — the
  * camera page degrades to an honest "go2rtc not reachable" state when it is not running.
  *
@@ -14,14 +14,14 @@ export const DEFAULT_GO2RTC_BASE = 'http://localhost:1984';
 
 /** One named camera stream as go2rtc knows it. */
 export type CameraStream = {
-  /** Stream name (the go2rtc config key), used as ?src= for playback. */
+  /** Stream name (the go2rtc config key), used as ?src= for playback and stills. */
   name: string;
-  /** Source URLs (usually rtsp://…). Credentials are masked for display, never logged. */
+  /** Camera input URLs (usually rtsp://…). Credentials are masked for display, never logged. */
   sources: string[];
 };
 
 /**
- * Mask user:password in a source URL for display. RTSP URLs routinely embed camera
+ * Mask user:password in a camera URL for display. RTSP URLs routinely embed camera
  * credentials; the UI must not render them, and nothing here writes them anywhere.
  * Keeps the user (who identifies the account) but replaces the password with ***.
  */
@@ -60,19 +60,58 @@ export function parseStreams(json: unknown): CameraStream[] {
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Endpoint that accepts an SDP offer (POST body) and returns an SDP answer. */
-export function webrtcEndpoint(base: string, name: string): string {
-  return `${trimBase(base)}/api/webrtc?src=${encodeURIComponent(name)}`;
+/**
+ * Live video over a WebSocket (go2rtc's MSE mode): fMP4 fragments the browser appends to its MSE
+ * buffer. Chosen over WebRTC on 2026-12-09 after measuring both against a loopback-only go2rtc:
+ * WebRTC's browser side gathers candidates on the LAN interface, and a socket bound to 127.0.0.1
+ * cannot answer them, so it never connected (it had only worked through go2rtc's
+ * default public STUN lookup and a temporary socket on every interface). A WebSocket to
+ * localhost needs no ICE, no STUN, and nothing outside this machine.
+ */
+export function wsEndpoint(base: string, name: string): string {
+  return `${trimBase(base).replace(/^http/i, 'ws')}/api/ws?src=${encodeURIComponent(name)}`;
 }
 
-/** HLS playlist endpoint (fallback / debugging in any HLS-capable player). */
-export function hlsEndpoint(base: string, name: string): string {
-  return `${trimBase(base)}/api/stream.m3u8?src=${encodeURIComponent(name)}`;
+/** Codecs offered to go2rtc, best first; it answers with the subset it will send. */
+export const MSE_CODECS = [
+  'avc1.640029', // H.264 High 4.1
+  'avc1.64002A', // H.264 High 4.2
+  'avc1.640033', // H.264 High 5.1
+  'hvc1.1.6.L153.B0', // H.265 Main 5.1: only where the browser can decode it
+  'mp4a.40.2', // AAC LC
+  'mp4a.40.5', // AAC HE
+  'flac',
+  'opus'
+] as const;
+
+/** The comma list go2rtc's `{type:"mse"}` request expects, keeping only what this browser plays. */
+export function mseCodecs(isTypeSupported: (mime: string) => boolean): string {
+  return MSE_CODECS.filter((codec) => isTypeSupported(`video/mp4; codecs="${codec}"`)).join(',');
 }
 
-// NOTE: /api/stream.frame was probed against go2rtc v1.10.0 and returns 404 — this
-// version has no per-frame JPEG endpoint. If a snapshot tile is ever wanted, verify the
-// endpoint empirically first (probe → confirm 200 + content-type → then use it).
+/**
+ * One JPEG still of the stream. Measured against go2rtc v1.10.0 on 2026-12-09: 200 image/jpeg in
+ * 2–4 s for a 1536×576 sub stream (go2rtc opens the camera's RTSP stream and decodes one frame, so it costs
+ * a connection each time; poll it slowly). The earlier note that go2rtc had no still endpoint
+ * probed `/api/stream.frame`, which is the wrong path.
+ */
+export function frameEndpoint(base: string, name: string): string {
+  return `${trimBase(base)}/api/frame.jpeg?src=${encodeURIComponent(name)}`;
+}
+
+/**
+ * Fetch one still as a Blob. The app's Content-Security-Policy allows `connect-src` to localhost
+ * but not `img-src`, so an <img src="http://localhost:1984/…"> would be blocked; the caller shows
+ * the Blob through an object URL instead (img-src allows blob:). Throws on anything that is not
+ * an image, so a go2rtc error page never renders as a picture.
+ */
+export async function fetchFrame(base: string, name: string, signal?: AbortSignal): Promise<Blob> {
+  const res = await fetch(frameEndpoint(base, name), { signal });
+  if (!res.ok) throw new Error(`go2rtc responded ${res.status}`);
+  const type = res.headers.get('content-type') ?? '';
+  if (!type.startsWith('image/')) throw new Error(`go2rtc sent ${type || 'no content type'}, not an image`);
+  return res.blob();
+}
 
 function trimBase(base: string): string {
   return base.replace(/\/+$/, '');
