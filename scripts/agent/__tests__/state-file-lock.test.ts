@@ -63,7 +63,8 @@ describe('the portable lock', () => {
       const p = spawn(process.execPath, [tsx, child], { env: { ...process.env, RECKONS_PORTABLE_LOCK: '1' }, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
       let stderr = '';
       p.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString(); });
-      p.on('exit', (code) => resolve({ code, stderr }));
+      // 'close', not 'exit': exit can fire before stderr is drained, which would lose the very text this keeps.
+      p.on('close', (code) => resolve({ code, stderr }));
     })));
     const codes = writers.map((w) => w.code);
     const failed = writers.map((w, i) => ({ i, w })).filter(({ w }) => w.code !== 0)
