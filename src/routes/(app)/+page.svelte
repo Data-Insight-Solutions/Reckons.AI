@@ -25,6 +25,10 @@
   import ThreeExampleEditor from '$lib/components/ThreeExampleEditor.svelte';
   import { threeExampleMapFrom, THREE_EXAMPLE_PREDICATE, backgroundThreeExampleFrom, BACKGROUND_THREE_EXAMPLE_PREDICATE } from '$lib/3d/three-example';
   import ThreeExampleBackground from '$lib/components/ThreeExampleBackground.svelte';
+  import CameraPlayer from '$lib/components/CameraPlayer.svelte';
+  import CameraStill from '$lib/components/CameraStill.svelte';
+  import { liveStreamMapFrom } from '$lib/cameras/live-stream';
+  import { DEFAULT_GO2RTC_BASE } from '$lib/cameras/go2rtc';
   import BackgroundExampleControls from '$lib/components/BackgroundExampleControls.svelte';
   import type { ThreeExampleSession } from '$lib/3d/three-example-session.svelte';
   import { setMeta } from '$lib/stores/space-room';
@@ -1594,6 +1598,7 @@
     for (const iri of gifOverrides().keys()) add(iri);
     for (const iri of glbModelMap.keys()) add(iri);
     for (const iri of videoMap.keys()) add(iri);
+    for (const iri of liveStreamMap.keys()) add(iri);
     return keys.size > 0 ? keys : null;
   });
   /** F285.2: the action each entity declares for a click in interactive mode (open or leap). */
@@ -1605,7 +1610,7 @@
   const interactableKeys = $derived.by(() => {
     if (!interactiveOn) return null;
     const keys = new Set<string>();
-    for (const m of [previewUrlMap, gifOverrides(), glbModelMap, videoMap, declaredActions]) for (const iri of m.keys()) keys.add('i:' + iri);
+    for (const m of [previewUrlMap, gifOverrides(), glbModelMap, videoMap, liveStreamMap, declaredActions]) for (const iri of m.keys()) keys.add('i:' + iri);
     return keys;
   });
   /**
@@ -1701,9 +1706,14 @@
       && s.status !== 'rejected' && s.status !== 'superseded')) await setStatus(s.id, 'rejected');
     await setSchemaField(iri, THREE_EXAMPLE_PREDICATE, url);
   }
-  type NodeAsset = { kind: 'image' | 'video' | 'glb' | 'splat' | 'three'; url: string };
+  // F115 (kb:camera-wall): a camera entity names its stream in the user's go2rtc; its marker shows a
+  // still frame and the opened asset plays live. For 'camera' the asset url is the stream NAME.
+  const liveStreamMap = $derived(liveStreamMapFrom(statements()));
+  const go2rtcBase = $derived(settings().go2rtcBaseUrl || DEFAULT_GO2RTC_BASE);
+  type NodeAsset = { kind: 'image' | 'video' | 'glb' | 'splat' | 'three' | 'camera'; url: string };
   function nodeAssetFor(iri: string | null): NodeAsset | null {
     if (!iri) return null;
+    const stream = liveStreamMap.get(iri); if (stream) return { kind: 'camera', url: stream };
     const example = threeExampleMap.get(iri); if (example) return { kind: 'three', url: example };
     const glb = glbModelMap.get(iri); if (glb) return { kind: 'glb', url: glb };
     const splat = splatMap.get(iri); if (splat) return { kind: 'splat', url: splat };
@@ -3115,6 +3125,8 @@
         >
           {#if a.kind === 'image'}
             <img src={a.url} alt="" loading="lazy" />
+          {:else if a.kind === 'camera'}
+            <CameraStill base={go2rtcBase} name={a.url} />
           {:else if a.kind === 'video'}
             <video src={a.url} muted loop autoplay playsinline></video>
           {:else if a.kind === 'three'}
@@ -3220,6 +3232,11 @@
            a fake empty captions track would be more misleading than documenting that limitation. -->
       <!-- svelte-ignore a11y_media_has_caption -->
       <video class="asset-media" data-testid="asset-video" src={expandedAsset.url} controls preload="metadata" playsinline></video>
+    {:else if expandedAsset.kind === 'camera'}
+      <!-- Live only while open: closing the asset unmounts the player and ends the WebRTC session. -->
+      <div class="asset-camera" data-testid="asset-camera">
+        {#key expandedAsset.url}<CameraPlayer base={go2rtcBase} name={expandedAsset.url} maxHeight="78vh" />{/key}
+      </div>
     {:else if expandedAsset.kind === 'three'}
       <div class="asset-media asset-glb">
         {#key expandedAsset.url}<ThreeExampleViewer url={expandedAsset.url} />{/key}
@@ -3283,6 +3300,10 @@
     {:else if expandedAsset.kind === 'video'}
       <!-- svelte-ignore a11y_media_has_caption -->
       <video class="asset-fs-media" src={expandedAsset.url} controls preload="metadata" playsinline></video>
+    {:else if expandedAsset.kind === 'camera'}
+      <div class="asset-camera asset-camera-fs" data-testid="asset-camera">
+        {#key expandedAsset.url}<CameraPlayer base={go2rtcBase} name={expandedAsset.url} maxHeight="94vh" />{/key}
+      </div>
     {:else if expandedAsset.kind === 'three'}
       <div class="asset-fs-media asset-glb">
         {#key expandedAsset.url}<ThreeExampleViewer url={expandedAsset.url} />{/key}
@@ -3327,7 +3348,7 @@
     <span class="story-sel-name">{nodeDetails.label}</span> · details ↑
   </button>
 {/if}
-{#if perspective === 'statements' && selected && nodeDetails && !(isCompact() && assetFullscreen && expandedAsset?.kind === 'three') && !(isCompact() && storySelection && activeStoryId() !== null)}
+{#if perspective === 'statements' && selected && nodeDetails && !(isCompact() && assetFullscreen && (expandedAsset?.kind === 'three' || expandedAsset?.kind === 'camera')) && !(isCompact() && storySelection && activeStoryId() !== null)}
   {@const info = nodeDetails}
   <AdaptivePanel corner="bottom-right" width={320} minWidth={240} maxWidth={800} zIndex={300} title={info.label} open={true} onOpenChange={(o) => { if (!o) { selected = null; editingLabel = false; showMergeUI = false; showRelationUI = false; showMergeReview = false; } }} extraStyle="max-height: calc(100vh - {132 + notificationStackHeight.get()}px)">
     {#snippet header()}
@@ -3638,6 +3659,14 @@
       </div>
     {/if}
 
+    {#if selected?.startsWith('i:') && liveStreamMap.get(iriFromNodeKey(selected) ?? '')}
+      <!-- F115 (kb:camera-wall): on a phone the details sheet covers the marker's still, so the live
+           view needs its own way in here. -->
+      <div class="camera-detail">
+        <span class="camera-detail-label mono">Camera · go2rtc stream {liveStreamMap.get(iriFromNodeKey(selected)!)}</span>
+        <button onclick={() => { expandedAssetKey = selected; assetFullscreen = isCompact(); }}>Watch live</button>
+      </div>
+    {/if}
     {#if selected?.startsWith('i:') && iriFromNodeKey(selected)}
       {@const exampleIri = iriFromNodeKey(selected)!}
       {#key exampleIri}
@@ -5022,6 +5051,12 @@
     box-shadow: 0 0 60px rgba(0, 0, 0, 0.7);
     pointer-events: auto;
   }
+  /* A live camera: the player keeps its own aspect ratio; the box only bounds its width. */
+  .asset-camera { width: min(100%, 1100px); pointer-events: auto; }
+  .camera-detail { display: grid; gap: .4rem; margin-top: .75rem; justify-items: start; }
+  .camera-detail-label { font-size: .7rem; color: var(--muted); }
+  .camera-detail button { padding: .35rem .5rem; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); background: var(--surface); cursor: pointer; font-size: .75rem; }
+  .asset-camera-fs { width: 96vw; }
   .asset-fullscreen .asset-glb {
     width: 96vw;
     height: 94vh;
