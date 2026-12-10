@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFile
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { PORTABLE_LOCK_STALE_MS, PORTABLE_LOCK_SUFFIX, acquirePortableLock, usePortableLock, withFileLock } from '../state-file.js';
+import { PORTABLE_LOCK_STALE_MS, PORTABLE_LOCK_SUFFIX, acquirePortableLock, isLockContention, usePortableLock, withFileLock } from '../state-file.js';
 
 // F318.1 — macOS and Windows have no flock command; the queue's lock there is an exclusively created
 // directory. These run on every CI system (queue-platforms), so on macOS and Windows they test the
@@ -36,6 +36,25 @@ describe('the portable lock', () => {
     const release = acquirePortableLock(lock, 1);
     release();
   });
+  it('treats Windows mkdir EPERM, EACCES and EBUSY as a lock being released, and only on Windows', () => {
+    // CI run 48508311550 (2026-12-10): a writer died with EPERM from mkdir of the .excl directory on
+    // windows-latest while another writer was releasing it. On Linux these codes are real errors.
+    expect(isLockContention('EEXIST', 'linux')).toBe(true);
+    expect(isLockContention('EEXIST', 'win32')).toBe(true);
+    for (const code of ['EPERM', 'EACCES', 'EBUSY']) {
+      expect(isLockContention(code, 'win32')).toBe(true);
+      expect(isLockContention(code, 'linux')).toBe(false);
+      expect(isLockContention(code, 'darwin')).toBe(false);
+    }
+    expect(isLockContention('ENOENT', 'win32')).toBe(false);
+    expect(isLockContention(undefined, 'win32')).toBe(false);
+  });
+
+  it('the MCP server copy has the same Windows contention rule', () => {
+    const mcp = readFileSync(path.resolve('mcp-server/src/file-lock.ts'), 'utf8');
+    expect(mcp).toContain("platform === 'win32' && (code === 'EPERM' || code === 'EACCES' || code === 'EBUSY')");
+  });
+
   it('keeps the same suffix and staleness rule as the MCP server copy, which must interoperate with it', () => {
     const mcp = readFileSync('mcp-server/src/file-lock.ts', 'utf8');
     expect(mcp).toContain(`PORTABLE_LOCK_SUFFIX = '${PORTABLE_LOCK_SUFFIX}'`);
