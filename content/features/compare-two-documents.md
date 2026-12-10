@@ -1,7 +1,7 @@
 ---
 title: "Compare two documents side by side as a Venn diagram"
 slug: "compare-two-documents"
-order: 1009
+order: 1010
 section: "Features"
 parent: "compare"
 template: doc

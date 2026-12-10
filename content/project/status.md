@@ -14,7 +14,7 @@ generated: "docs-kb"
 
 Every capability these docs describe, grouped by whether it works today. Nothing on this list is written by hand: each capability's status is read from the project roadmap when the site is built, so this page changes when the roadmap does. Where a capability has no page of its own, the link goes to the page that describes it.
 
-## Works today (53)
+## Works today (54)
 
 <p class="derived">Built and working. Production means also tested and in daily use.</p>
 
@@ -24,6 +24,7 @@ Every capability these docs describe, grouped by whether it works today. Nothing
 - [A reckoning — asking your graph what to do](../learn/reckoning) · production
 - [A showcase whose story plays from a link](../features/showcase-example) · functional
 - [A space file that carries its evidence](../features/space-file-passages) · functional
+- [Cameras in a space](../features/cameras-in-a-space) · functional
 - [Compare — finding out where two people actually disagree](../features/compare) · production
 - [Compare two documents side by side as a Venn diagram](../features/compare-two-documents) · functional
 - [Content Safety](../features/content-safety-features) · production

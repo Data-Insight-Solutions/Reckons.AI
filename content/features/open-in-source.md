@@ -1,7 +1,7 @@
 ---
 title: "Open a fact's source at the exact words"
 slug: "open-in-source"
-order: 1041
+order: 1042
 section: "Features"
 parent: "passage-grounding"
 template: doc
