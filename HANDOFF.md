@@ -3,6 +3,39 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-14 — local deputy (qwen4-160k): VS Code agent sessions were dying on `.mcp.json`, branch `agent/local-mcp-vscode-fix`
+
+**Matt's report:** testing a VS Code agent with the Ollama qwen4 backend failed with
+`Error: (sendFailed) Request session.mcp.listConfigured failed with message: mcpServers.n8n-tools.url: Invalid url`.
+
+- **Diagnosis (complete, evidence in VS Code's own agent-host logs at
+  `~/.config/Code/logs/*/agenthost.log`, sessions 20261124→20261213):** the tracked `.mcp.json`'s
+  `n8n-tools` entry uses `"url": "${N8N_MCP_URL}"`. VS Code's agent host validates the MCP config with
+  zod and does NOT substitute `${NAME}` in HTTP `url` fields (official docs say substitution works in
+  stdio `command`/`args`/`env` and HTTP `header` values, but not `url`), so the literal placeholder
+  fails validation and aborts the whole inventory seeding — every agent session in this workspace
+  dies before the model is ever reached. The qwen4/Ollama backend itself is not implicated; Claude
+  Code substitutes `${NAME}` in url fine, which is why only VS Code broke.
+- **Fix on this branch:** remove the `n8n-tools` entry from the tracked `.mcp.json`. The `n8n-admin`
+  stdio entry stays and covers the same functionality for agent sessions that can spawn processes.
+  This also honors commit 8dde3427 (2026-08-26, "unpublish the host"), which deliberately kept the
+  n8n host out of the public tracked file — a literal URL would reverse that decision.
+- **NOT verified:** that Matt's VS Code session now succeeds. He should retest `test qwen4 agents`.
+- **Open questions for Matt/Opus (not decided here):**
+  1. If VS Code should keep the http n8n-tools endpoint, it belongs in Matt's user-level
+     `~/.copilot/mcp-config.json` (or VS Code's own MCP settings) with a LITERAL url + token — never
+     in the repo. Deputy can write that file (0600) on request.
+  2. Matt asked "could we get reckons.ai mcp from vscode.dev?" — answer given in chat: no, not
+     directly. The reckons MCP server is hand-rolled JSON-RPC over **stdio** (`mcp-server/src/index.ts`),
+     and vscode.dev is a browser sandbox with no process spawning; the n8n endpoint would be
+     CORS-blocked from a browser origin too. Realistic paths: VS Code desktop (this fix), GitHub
+     Codespaces (a real host can spawn the stdio server), or adding an HTTP transport to
+     `mcp-server/` — which is a product/architecture decision to plan in the graph first, not to build here.
+- Local review batch run alongside this (10 items): 0 accepted, 0 rejected, 10 deferred, 3 escalated
+  to Opus (F166-vs-F277 product scoping; "Enhance mode" product shape; a mission/product-identity
+  question quoting Matt). The queue head is dominated by open questions needing human verdicts, not
+  agent defects.
+
 ## 2026-12-09 (evening) — Claude Code (Opus): cameras in a space (`kb:camera-wall`, functional), branch `agent/local-camera-wall`
 
 **Matt: "you work on camera space for the existing rtsp streams"** (while he works on the NAS himself).
