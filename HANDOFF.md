@@ -3,6 +3,33 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-15 (deputy, local qwen4-160k) — cut release v0.3.0, branch `integration/2026-12-15-0-3-0`
+
+One commit, mirroring 02e66d03 (the v0.2.9 cut) file for file: package.json + package-lock 0.3.0;
+release notes `content/releases/v0-3-0.md` + `static/website.ttl` entry (position 97) + the docs search
+index regenerated via `align --fix`; `kb:release-0-3-0` status `functional` with the brief's exact
+`kpred:progress` / `kpred:honest-note` (cut block appended to `static/reckons-roadmap.ttl`);
+`static/review-0.3.0.ttl` generated (0 workflows, 0 steps, 6 parts) and registered unlisted in
+`example-kbs.ts` (entities 8, triples 35 — counted with an N3 parse, not guessed); the example-kbs unit
+test updated (9 unlisted ids, `length - 10`); `graph:review-0-3-0` added to the catalog. This HANDOFF
+entry is the second file beyond the brief's named list (standing deputy rule, as on 2026-12-09).
+
+- **The ratchet forced the notes' wording.** Every ambiguous-token baseline is exactly at max (zero
+  headroom), so `content/releases/v0-3-0.md` was written with zero bare uses of source/graph/node/space/
+  share: the release is called "the interactive release" in the notes, the F285 section is headed
+  "Interactive mode", and the registry sentence names no domain. No ratchet baseline was raised — the
+  brief forbade weakening a check. If Matt wants the literal phrase "interactive spaces release" in the
+  public notes, that is a baseline raise he should make deliberately, not a fix slipped in.
+- **Done-tests passed:** version-align ✓, release-review-space --check ✓, align ✓, graph-lint (0 errors,
+  15 pre-existing warnings on other entities), term-usage --check ✓, example-kbs vitest 6/6 ✓.
+- **Pre-existing, NOT from this cut:** `npm run check` reports 11 errors, identical on clean HEAD and on
+  this tree (routes/spells, routes/(app)/compare, routes/docs, TwoSourceCompare.svelte,
+  settings/plugins, docs layout — merged-in F306/F296.1 code plus missing `$types` generation). Left
+  unfixed: the brief forbids editing other source. Whoever owns those files should run `svelte-kit sync`
+  semantics / the F306+296.1 branches' owners should reconcile.
+- **Unverified:** the full unit suite, CI, `visual:local`, and the combined tree once this merges to dev
+  (ratchets do not compose). Not pushed, per the brief.
+
 ## 2026-12-09 (evening) — Claude Code (Opus): cameras in a space (`kb:camera-wall`, functional), branch `agent/local-camera-wall`
 
 **Matt: "you work on camera space for the existing rtsp streams"** (while he works on the NAS himself).

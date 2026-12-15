@@ -9659,7 +9659,6 @@ kb:registry-in-app rdf:type ktype:Phase ;
 kb:release-0-3-0 rdf:type ktype:Release ;
     rdfs:label "v0.3.0" ;
     kpred:version "0.3.0" ;
-    kpred:has-status "in-progress" ;
     kpred:description "Preparation for the interactive-spaces release, the headline and core chosen by Matt on 2026-11-07. Spell Canvas is a concrete example application whose supported behavior follows editable spaces; the general F285 interactive mode remains planned. Sharing components F217.1-F217.4 remain agent-proposed supporting scope from 2026-10-21. No release date or promotion is implied." ;
     kpred:has-part kb:signed-share-manifest .
 
@@ -15330,3 +15329,8 @@ kb:camera-wall rdf:type ktype:Feature ;
 
 ## 2026-12-09 — Matt cuts 0.3.0 to ship today (AskUserQuestion, four answers); deputy, qwen4-160k.
 kb:release-0-3-0 kpred:decided "MATT, 2026-12-09 (AskUserQuestion), cutting 0.3.0 to ship today: the reckons.space registry parts F217.2, F217.3 and F217.4 move to 0.3.1 ('Move all to 0.3.1'), so the registry goes live as one release once its listing policy is tested and Matt approves the domain going live; Spell Canvas F314 is marked functional now and its next pass moves to 0.3.1; for F306, 'The plugin is required', so the two-source compare ships in 0.3.0 only as a plugin in the plugin library (F296); finished deputy work outside dev (F309, F34.6, F172) joins today's integration if its review and the combined checks pass." .
+
+# ── 2026-12-15 v0.3.0 RELEASE CUT (integration/2026-12-15-0-3-0) ──
+kb:release-0-3-0 kpred:has-status "functional" ;
+    kpred:progress "2026-12-15, CUT AND BUILT, NOT YET IN PRODUCTION. package.json 0.3.0; release notes at content/releases/v0-3-0.md; review space static/review-0.3.0.ttl (unlisted). Cut on integration/2026-12-15-0-3-0, to dev, then staging for Matt's review." ;
+    kpred:honest-note "FUNCTIONAL HERE MEANS built and on its way through dev to staging for Matt's review, not in production." .
