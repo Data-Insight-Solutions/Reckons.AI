@@ -2025,6 +2025,8 @@ kb:work-tiering rdf:type       ktype:Feature ;
                kpred:has-tier     kb:tier-local-agent ;
                kpred:has-tier     kb:tier-claude-code .
 
+kb:work-tiering kpred:decided "MATT, 2026-12-09 (chat): 'Default Claude behavior should be to use [the home server's] reckons.ai jobs with current deputy (qwen4 now) to execute my requests. Claude should be overseer and administrator of my machines and network. Claude is a paid cloud service and should never be the only way, but currently is the best way to centralize my development and maintenance. Direct ssh into [the home server] with npm run local:claude should be a secondary option for all functions.' The deputy executing is now the default for every request, not only when the subscription runs out; AGENTS.md rule 5 states it." .
+
 # The three tiers as first-class entities, so the PROCESS is queryable from the graph
 # rather than only prose in CLAUDE.md. Routing takes the first tier whose
 # kpred:admits-when test the task passes, cheapest first.
@@ -2555,6 +2557,8 @@ kb:async-radio-channel rdf:type ktype:Phase ;
                kpred:open-question "Hardware: which gateway board on USB, and whether the CoreS3 watcher gets its own LoRa module or reports over Wi-Fi to a node that relays." ;
                kpred:depends-on   kb:async-chat-channel ;
                kpred:relates-to   kb:loop-overnight-relay .
+
+kb:async-radio-channel kpred:decided "MATT, 2026-12-09 (chat): 'Meshtastic LORA.' Answers this entity's open question 'Which mesh': Meshtastic, the recommendation it records, over MeshCore and Reticulum. Consistent with the hardware already in use: two Meshtastic boards proved a text round trip through the local bridge on 2026-12-06. A laptop at a remote site relays the radio to the home server over the private network; the answering stays on the home server." .
 
 kb:async-backlog rdf:type      ktype:Phase ;
                rdfs:label   "Phase 6 — one classifier, three channels (the real backlog)" ;
@@ -9611,7 +9615,7 @@ kb:published-space-directory kpred:decided "MATT, 2026-10-21, after registering 
     kpred:proposed "AGENT, 2026-10-21, NOT DECIDED: the registry LISTS and does not STORE. An entry is a publisher, a signed manifest and a pointer to where the publisher hosts the space, pinned by content hash. What was reviewed is the hash; if the bytes at the pointer change, the hash no longer matches, the app refuses to open it as listed, and the entry is suspended until it is reviewed again. A pointer's worst case is a dead or suspended link; a stored copy's worst case is us carrying something criminal. Whether reckons.space ever stores copies (for availability) stays open for Matt." ;
     kpred:constraint "THE REGULATION BOUNDARY. The app never scans, blocks or reports what a person keeps on their own computer or shares through any other channel (email, a USB stick, their own website, another file-sharing service). The registry decides only what IT lists. Refusing a listing does not delete, hide or flag the space anywhere else." ;
     kpred:constraint "A SIGNATURE PROVES A KEY, NOT A PERSON. Provenance of who is sharing has two halves: the manifest is signed by the publisher's key (checkable by anyone, offline), and the key is bound to a real-world identity by a proof the registry verifies (a DNS TXT or .well-known file on a domain they control, or a code-hosting account). Until the second half exists, a listing must say 'signed by key …' and never 'published by <name>'." ;
-    kpred:has-phase kb:signed-share-manifest, kb:registry-listing-policy, kb:registry-root, kb:registry-in-app, kb:registry-backend, kb:space-store, kb:refinement-marketplace, kb:generation-for-hire .
+    kpred:has-phase kb:signed-share-manifest, kb:registry-listing-policy, kb:registry-root, kb:registry-in-app, kb:registry-backend, kb:space-store, kb:refinement-marketplace, kb:generation-for-hire, kb:build-chain .
 
 kb:signed-share-manifest rdf:type ktype:Phase ;
     rdfs:label "Signed share manifest — who shared this space, when, and exactly which bytes" ;
@@ -9655,12 +9659,8 @@ kb:registry-in-app rdf:type ktype:Phase ;
 kb:release-0-3-0 rdf:type ktype:Release ;
     rdfs:label "v0.3.0" ;
     kpred:version "0.3.0" ;
-    kpred:has-status "in-progress" ;
     kpred:description "Preparation for the interactive-spaces release, the headline and core chosen by Matt on 2026-11-07. Spell Canvas is a concrete example application whose supported behavior follows editable spaces; the general F285 interactive mode remains planned. Sharing components F217.1-F217.4 remain agent-proposed supporting scope from 2026-10-21. No release date or promotion is implied." ;
-    kpred:has-part kb:signed-share-manifest ;
-    kpred:has-part kb:registry-listing-policy ;
-    kpred:has-part kb:registry-root ;
-    kpred:has-part kb:registry-in-app .
+    kpred:has-part kb:signed-share-manifest .
 
 # ── F217 future: backend, store, marketplace (Matt, 2026-10-21 — future enhancements, not current work) ──
 
@@ -9714,6 +9714,26 @@ kb:generation-for-hire rdf:type ktype:Phase ;
     kpred:relates-to kb:supervised-compute-sharing ;
     kpred:relates-to kb:generation-coupling ;
     kpred:constraint "A generated asset carries its model's licence and the host's terms. Hosting generation for others makes the host responsible for what it generates: the content checks run on the host's side, before delivery." .
+kb:generation-for-hire kpred:decided "MATT, 2026-12-09 (chat): 'generation for hire should be a marketplace that reckons.ai DIS gets a portion of the transaction.' Generation for hire is a MARKETPLACE between people who have the hardware and people who want assets, not one host's service, and Data Insight Solutions (the company behind Reckons.AI) takes a share of each transaction. This sets the shape only; the status stays speculative because its dependency, the registry backend (F217.5), is speculative and nothing is built." ;
+    kpred:relates-to kb:space-store, kb:refinement-marketplace, kb:build-chain ;
+    kpred:open-question "What share of a transaction, and is it the same for generation, space sales (F217.6) and refinement (F217.7)?" ;
+    kpred:open-question "Who holds the buyer's payment until the assets are delivered and accepted? A platform taking a share and routing payment to hosts is a payment-platform arrangement (for example Stripe Connect), with its own obligations for onboarding hosts, refunds and disputes." .
+
+## 2026-12-09 (Opus) — Matt, on sharing a generated game: build once on a big machine, then let the community add builds.
+kb:build-chain rdf:type ktype:Phase ;
+    rdfs:label "F217.9 — Build chain: a shared prompt is built into assets once, by whoever has the hardware, and community builds co-share it" ;
+    kpred:feature-id   "F217.9" ;
+    kpred:has-status   "speculative" ;
+    kpred:part-of      kb:published-space-directory ;
+    kpred:depends-on   kb:signed-share-manifest ;
+    kpred:relates-to   kb:space-publication, kb:generation-for-hire, kb:nanopub-trusty-ids, kb:nanopub-signing, kb:game-development, kb:spell-canvas, kb:trig-published-side ;
+    kpred:proposed     "MATT, 2026-12-09 (chat): 'I imagine a 'compiler' like share capability so that someone like myself with a large computer that can generate the assets, loads the game the first time from prompt, that it generates all game assets before it runs. Then the share is updated with an option from a community 'compiler', and the share is now co-shared. Share chain should be a standard like TriG or something.'" ;
+    kpred:description  "A share carries its SOURCE (the prompt and the graph that specifies the game) separately from its BUILD (the generated assets, each by content hash, filling a named slot). Opening a share whose slots are not all filled offers to build them on this device when it can (the device measurements and the model routing gate decide), or to choose a build someone else published; the game starts only when every slot is filled. A build is one signed hop: who built it (a key), from which source (its hash), with which models and settings, producing which bytes. A second builder publishes a hop that names the first by hash, so the share becomes a chain with several signers and the person opening it chooses a build. The chain is standards, not a new format: one named graph per hop in TriG, each hop shaped as a nanopublication (assertion: the slot-to-hash table; provenance: PROV-O, prov:wasGeneratedBy an activity that prov:used the source hash and names the model; pubinfo: the Ed25519 signature), identified by a content hash (Trusty URI, F196.1), linked by prov:wasDerivedFrom. F217.1 already signs one publisher's manifest with a key-handover chain; this generalizes that chain to several publishers." ;
+    kpred:constraint   "The compiler analogy stops at verification. Image and model generation are not reproducible across machines and model versions, so a second build cannot prove the first by rebuilding it, the way a reproducible compiler build can. The chain proves who built which bytes from which source; it does not prove the bytes are faithful to the prompt. Builds are alternatives chosen by trust and preview." ;
+    kpred:constraint   "A community build is content from another person. The content checks are text rules today; nothing inspects a generated image or model, and the publishing gate (F66) is not built. Until those exist, a build from another key is shown as unreviewed and opens only when the person chooses it." ;
+    kpred:decided      "MATT, 2026-12-09 (chat): 'Yes designer would need to approve the generations, and any space edits refining the generation details.' A Compiler's build is not listed with the share until the Designer approves it, and an edit that refines the generation details (the prompt, the settings, the slot definitions) is a proposal the Designer approves too. The earlier recommendation, that any signed build attaches and approval only marks it endorsed, was not taken." ;
+    kpred:decided      "MATT, 2026-12-09 (chat): 'Designer and Compiler is a typical setup of dual writers.' A share has TWO WRITER ROLES. The Designer writes the source (the prompt and the graph that specifies the game); a Compiler writes a build (the assets that fill its slots). One person may hold both roles, as when the Designer also has the hardware. This names the roles and replaces the earlier open question about the word." ;
+    kpred:principle    "DUAL WRITERS, SEPARATE GRAPHS. Each writer writes only its own named graph and signs only that graph: the Designer's source graph, and one build graph per Compiler. Co-sharing appends a graph; it never edits another writer's, so two writers cannot overwrite each other and there is nothing to merge. A build graph names the hash of the source it was built from. When the Designer publishes a new version of the source, earlier builds stay valid for the version they name and are shown as built from an earlier design until a Compiler rebuilds, the way a build system marks outputs stale when their input changes." .
 
 # -- F218: The Spaces view — a meta-graph of the whole ecosystem --------------
 kb:meta-graph-view rdf:type ktype:Feature ;
@@ -13378,7 +13398,7 @@ kb:release-0-3-1 rdf:type ktype:Release ;
     kpred:version "0.3.1" ;
     kpred:has-status "planned" ;
     kpred:description "A sharing update after v0.3.0, carrying the first part of collaborative space building. Scope not yet cut; see kb:collaborative-space-building." ;
-    kpred:has-part kb:collaborative-space-building .
+    kpred:has-part kb:collaborative-space-building, kb:registry-listing-policy, kb:registry-root, kb:registry-in-app .
 
 kb:release-0-3-2 rdf:type ktype:Release ;
     rdfs:label "v0.3.2" ;
@@ -13772,6 +13792,17 @@ kb:plugin-library kpred:decided "MATT, 2026-11-13 (model cleanup chat, on uninst
 
 kb:settings-unified-integrations kpred:relates-to kb:plugin-library .
 kb:integration-plugin-sdk kpred:relates-to kb:plugin-library .
+
+kb:plugin-library-first-slice rdf:type ktype:Phase ;
+    rdfs:label "F296.1 — Plugin library, first slice: a filtered library page in Settings, the two-source compare as its first plugin with its own panel" ;
+    kpred:feature-id "F296.1" ;
+    kpred:has-status "functional" ;
+    kpred:part-of kb:plugin-library ;
+    kpred:relates-to kb:two-source-simplified-view ;
+    kpred:description "Settings gains a plugins page: one library with a text filter and kind and locality filters. Five plugins to start: the two-source compare, which opens its two-document form in its own panel, and four that point to the settings pages that exist today. Replacing those pages with plugin panels is later work under F296." ;
+    kpred:touches-file "src/lib/plugins/library.ts", "src/routes/(app)/settings/plugins/+page.svelte" ;
+    kpred:tested-by "src/lib/plugins/__tests__/library.test.ts", "tests/e2e/plugin-library.test.ts" .
+kb:release-0-3-0 kpred:has-part kb:plugin-library-first-slice .
 
 ## 2026-11-13 - v0.2.9 first wave through the local tier (job-queue overseer).
 kb:release-0-2-9 kpred:progress "2026-11-13: first wave queued locally. Script tier: shared-deps, scope-check, tenet-align, dead-weight, status-evidence, codebase-coverage. Local panel: which F296 settings sections are plugins, by Matt's 2026-11-13 rule. Four deputy drafts, each in its own agent/local-0-2-9-* worktree branch (F283 open-in resolver, F259 alert evaluator, F258 forecast baselines, F89.4.5 odd-row lister). MODEL CHOICE, said out loud: qwen3.8 (the 17 GB deputy), not a smaller installed model. The RAM start gate (16 GiB, raised 2026-11-13) is machine-wide and does not look at the model, so no model fits under it while about 14 GiB is available; phi4:14b, lfm2.5 and llama3.2:3b were not used because none has been shown to drive the Claude Code harness. A per-job start requirement by model size is the proper fix and is not built." .
@@ -14260,7 +14291,7 @@ kb:tsl-node-visuals kpred:decided "MATT, 2026-11-19 (chat): 'My sister said spla
 kb:two-source-compare rdf:type ktype:Feature ;
     rdfs:label "F306 — compare two sources against each other: only-in-A blue, only-in-B red, shared purple, on the one shared canvas" ;
     kpred:feature-id   "F306" ;
-    kpred:has-status   "in-progress" ;
+    kpred:has-status   "functional" ;
     kpred:priority     "high" ;
     kpred:depends-on   kb:hub-default-assets ;
     kpred:relates-to   kb:review-compare-overlay-fix ;
@@ -14299,12 +14330,15 @@ kb:split-canvas rdf:type ktype:Phase ;
 
 kb:two-source-simplified-view rdf:type ktype:Phase ;
     rdfs:label "F306.3 — the two-source plugin: easy import of the two sources, then the direct link to the comparison layout" ;
-    kpred:feature-id "F306.3" ; kpred:part-of kb:two-source-compare ; kpred:has-status "planned" ; kpred:order 3 ; kpred:depends-on kb:split-canvas ;
+    kpred:feature-id "F306.3" ; kpred:part-of kb:two-source-compare ; kpred:has-status "functional" ; kpred:order 3 ; kpred:depends-on kb:split-canvas ;
     kpred:relates-to kb:plugin-library ;
     kpred:progress "2026-11-24: until the plugin library (F296) exists, the two-source entry lives on the Ingest page as the 'compare two' tab (F306.1, src/lib/components/TwoSourceCompare.svelte). It already shows per-source progress with elapsed time, names a failed source, and gives the direct link; moving it into a plugin means wrapping that component, not rewriting it. The two-by-two read is not built." ;
+    kpred:progress "2026-12-09 (deputy, qwen4-160k): the two-by-two read is built: twoByTwoRead in src/lib/rdf/compare-venn.ts with unit tests, shown on the compare-two result card above the direct link. Still a tab on the Ingest page, not a plugin: the plugin library (F296) does not exist yet." ;
+    kpred:progress "2026-12-15 (deputy, qwen4-160k, from the overseer's verification): status in-progress -> functional. The two-document compare is a plugin in the plugin library (F296.1: Settings -> plugins, its own panel), the panel runs the existing two-document form with per-document progress, the direct link to the comparison layout, and the two-by-two read (only in A, only in B, in both and where the two disagree, word for word). Verified: compare-venn and plugin-library unit tests, tests/e2e/plugin-library.test.ts on desktop Chrome, and npm run visual:local on a copy of real data (/settings/plugins and /ingest, 0 page errors, 2026-12-15). NOT verified: a run of the full flow from the plugin panel through to the canvas link on real documents; the chips show raw labels (local-service, this-device) that read better as plain words." ;
     kpred:decided "MATT, 2026-11-23 (chat), on what the plugin delivers: 'plugin allows for easy import of the two sources, and then provides a direct link once the sources are added (import/ingest), and then the layout link for comparison will work.'" ;
     kpred:description "The plugin (on the F296 plugin-library track) whose job is to make the small seamless workflow SEAMLESS (Matt, 2026-11-23): it makes starting the two-source import easy — two web pages or two PDFs, named as one comparison — and once the sources are added it provides the DIRECT LINK that opens the comparison layout (F306.2) on the main canvas with that comparison selected. The import runs the existing pipelines (F306.1); the plugin does not re-implement ingest or drawing. The simplified two-by-two read of the results (how many statements each source holds, what they share, where they disagree) is the landing content the link gives before the person walks the venn." ;
     kpred:done-test "The plugin starts the two-source import with minimal input (two pages or two PDFs, a name); while the pipelines run it shows what is happening and for how long (kb:honest-status); once the sources are added it provides the direct link; the link opens the main canvas with the comparison layout and the named comparison selected; a failed source is still shown as failed and the link still works for the source that arrived; the two-by-two read is shown with the fixture from F306.1; verified with npm run visual:local on a copy of real data." .
+kb:two-source-simplified-view kpred:decided "MATT, 2026-12-09 (AskUserQuestion), offered 'the compare-two tab counts as done, plugin later': 'The plugin is required.' F306.3 is done only when the two-source compare is a plugin in the plugin library (F296); a tab on the Ingest page does not count." .
 
 kb:hub-default-assets kpred:decided "MATT, 2026-11-23 (chat, in the F306 two-source comparison context): 'Spaces need to have hubs as 3d objects, generated by Reckons' — a re-affirmation of this feature's priority for the demo." .
 
@@ -14482,6 +14516,21 @@ kb:human-recheck rdf:type ktype:Feature ;
     kpred:touches-file "scripts/offline/human-recheck.ts" ;
     kpred:tested-by "scripts/__tests__/human-recheck.test.ts" ;
     kpred:progress "2026-11-25 (Opus): built the two predicates and the script with 7 unit tests. First requests recorded on kb:kokoro-tts (the real voice, heard) and kb:site-story-improved (the 3D story on a real phone). NOT YET: run by run-all's script tier, and listed on the release review page; until then the script prints the list." .
+
+# F34.7 — Real-device debug recording (Matt, 2026-12-09).
+kb:device-debug-recording rdf:type ktype:Phase ;
+    rdfs:label "F34.7 — Real-device debug recording: record a session on an iPhone or iPad, send it to the person's own machine, reproduce it there" ;
+    kpred:feature-id   "F34.7" ;
+    kpred:has-status   "speculative" ;
+    kpred:part-of      kb:deep-testing ;
+    kpred:relates-to   kb:human-recheck, kb:ios-note-capture, kb:mobile-uiux ;
+    kpred:proposed     "MATT, 2026-12-09 (chat), on testing for iPhone and iPad: 'Yes we need best testing methods on this machine if possible. Otherwise maybe we work out a way to do debug recording on one device and send to [the desktop host] from my iPhone and iPad.'" ;
+    kpred:description  "Emulation stops short of the real device. Playwright's WebKit on Linux is the Safari engine, not iOS Safari, and the device profiles copy only the screen size, touch and user agent; Safari's own Web Inspector needs a Mac. So the real device records the session itself: page errors, console errors and warnings, unhandled promise rejections, failed requests (path and status), the routes visited and the controls tapped (by their accessible label), the screen size, and the app version. Recording is opt-in per session, stays on the device until the person sends it, and is shown to them before it leaves. Sending reuses what exists: the generic capture webhook (kb:ios-note-capture, decided 2026-12-01) to the person's own host, or a file through the share sheet when no host is set up. On the host it lands as a pending finding, and its trail of routes and taps is turned into a Playwright script that replays the session on the WebKit iPhone and iPad profiles, so a bug seen on the device becomes a repeatable test." ;
+    kpred:constraint   "A recording can carry personal data: a space's name in a route, page text in an error message. It is never sent automatically, the person sees what it holds before sending, and it goes only to a destination they configured (F172.1 discipline)." ;
+    kpred:open-question "Before building: does a USB inspector on Linux (ios-webkit-debug-proxy with libimobiledevice) give enough live Safari inspection to make in-app recording unnecessary for debugging at the desk? It needs the device on a cable, so it would not cover play away from the desk." ;
+    kpred:open-question "Chrome on iPad offers a chrome://inspect page that logs the JavaScript console of the device's other tabs on the device itself. Is that enough for now, before any in-app recording is built? (Not yet tried on Matt's iPad.)" ;
+    kpred:done-test    "On a real iPhone, a session that hits a deliberate error is recorded, previewed and sent to the host; it appears there as one pending finding; the generated replay script reproduces the error on the WebKit iPhone profile on the host." .
+kb:spell-canvas kpred:human-checked "2026-12-09: Matt reported in chat that interactive spell casting was played on an iPad in the Chrome app ('Chrome browser app on iPad for now'), with no problem reported; on iPadOS, Chrome runs on Apple's WebKit engine. The day of play was not stated. This covers the tablet width only; phone width on iOS has no human check." .
 
 kb:kokoro-tts kpred:needs-human-recheck "2026-11-25: listen to a story narrated by the real Kokoro voice in Firefox and in Chrome: after 'Enable voice', in a new tab opened from a story link, and after a reload, where '▶ tap to hear' must appear and then play. The browser tests use a silent stand-in voice and a stubbed play(), so they prove the wiring, not the sound. Matt heard no voice on the dev server that morning." ;
     kpred:tested-by "src/lib/integrations/llm/__tests__/kokoro-speak.test.ts", "tests/e2e/story-voice.test.ts" ;
@@ -14734,13 +14783,15 @@ kb:release-0-2-9 kpred:progress "2026-11-26, CUT AND BUILT, NOT YET IN PRODUCTIO
 kb:spell-canvas rdf:type ktype:Feature ;
     rdfs:label "F314 — Spell Canvas: a local-first spell game whose world is linked spaces" ;
     kpred:feature-id "F314" ;
-    kpred:has-status "scaffolded" ;
+    kpred:has-status "functional" ;
     kpred:priority "high" ;
     kpred:relates-to kb:game-development, kb:rapier-physics, kb:theming ;
     kpred:description "2026-11-29 local draft at /interact with /spells redirect, three.js/Rapier and 24 spell effects. Editable Moon Study, Ember Workshop and Glass Grove use stable-id navigation. The current pass replaces cached bitmap scenery with live perspective dioramas, adds a PBR Moon Study and WebXR entry, graph-defined achievement progression, distinct power-ups, custom objects/treasures and a Lumos moonlit-willow discovery. Tap casting defaults on. Scenery remains without selection outlines or colliders until a successful spell. Implemented on feat/spell-canvas-draft for Dev review; delivery and dated validation are tracked in the handoff. Physical mobile, television and headset testing remain outstanding." ;
     kpred:decided "MATT, 2026-11-27: 'iPhone and iPad browser is first goal device.' 'We should place game settings in the 3d space, editable by chat or by hand on the node / entity attributes.' 'We should have a space, listing available spells, demo video of them happening in game, etc.' A game is a set of spaces; each scene is a space. This is a local draft for human review: no push, PR or merge." ;
     kpred:progress "2026-11-27: implementation exists on feat/spell-canvas-draft, based on origin/dev 577d4426. F314 replaces the brief's already-allocated F309. Checkpoint evidence is historical; the current 2026-11-28 validation is recorded below and in HANDOFF.md." ;
     kpred:remaining "2026-11-28: physical iPhone/iPad Safari, microphone permission and energy calibration, and device performance require human testing. A loaded game casts offline, but cold offline reload FAILED in the local production preview: no app service worker is registered. This was recorded as a graph review proposal; app-wide PWA registration is not repaired by this draft. Whisper recognition, hand gestures, scanned rooms and the local-first scene conjurer remain follow-ups, with preset scenes as fallback." .
+
+kb:spell-canvas kpred:progress "2026-12-09 (deputy, qwen4-160k): status scaffolded -> functional by Matt's decision for 0.3.0. Evidence: dev CI at 805956fe green (E2E desktop Chrome, visual, production-build smoke); played on an iPad in the Chrome app (kpred:human-checked 2026-12-09). Not covered: phone width on iOS has no human check, and the WebKit iPad run of 2026-12-09 stopped before the spell tests." .
 
 kb:soccer-diorama rdf:type ktype:Feature ;
     rdfs:label "F315 — Soccer diorama: aim, charge and kick playful objects into a goal" ;
@@ -14845,6 +14896,7 @@ kb:time-series-evaluation kpred:progress "2026-11-30: the baseline functions and
     kpred:has-file "src/lib/rdf/forecast-baselines.ts" ; kpred:tested-by "src/lib/rdf/__tests__/forecast-baselines.test.ts" .
 kb:two-source-compare kpred:progress "2026-11-30 reconciliation: F306.1 two-source ingestion and F306.2 the shared-canvas comparison layout are scaffolded in dev. Parent status corrected to in-progress. The F306.3 plugin entry, representative model/PDF timing and remaining visual acceptance still prevent completion." .
 kb:two-source-compare kpred:progress "2026-12-02 (Opus): F306.2, the venn layout, is functional after its real-data visual check (fixes and remaining weaknesses on kb:split-canvas). Still open: F306.1 has not been timed on real models and PDFs on Matt's machine; F306.3 depends on the plugin library (F296), which is outside v0.3.0, so the 'compare two' tab on Ingest stands in for the plugin. Parent stays in-progress." .
+kb:two-source-compare kpred:progress "2026-12-15 (deputy, qwen4-160k): status in-progress -> functional: all three phases are functional (F306.1 ingest and pairing, F306.2 the venn layout, F306.3 the plugin with the two-by-two read). The minutes bound in its done-test stays a proposed value measured per run, not a claim." .
 kb:two-source-ingest kpred:progress "2026-12-02 (local deputy, brief by Opus): a timing harness exists. npm run timing:compare-two (playwright.timing.config.ts, tests/timing/compare-two.timing.ts) drives the 'compare two' entry with real Ollama reader settings against two synthetic web pages and two synthetic PDFs, and writes a private receipt per run under the local state folder with each document's wall clock against the 5-minute bound. Verified in its mock mode only. NOT yet measured with a real model; the status stays scaffolded until a real run's receipt meets the bound. The PDF pair needs MISTRAL_API_KEY in the environment; without it the receipt says the PDF pair was not measured." .
 kb:two-source-ingest kpred:progress "2026-12-02 (Opus): FIRST REAL-MODEL MEASUREMENT, THE PAGE PAIR ONLY. On Matt's machine (Ryzen 9 3900X, 31 GiB RAM, the benchmark machine the docs already describe), npm run timing:compare-two with Ollama and the app's automatic model choice (mistral-small3.2:24b), app commit 8d1cccce: page A was added 27.0 s after start, which includes loading the model cold; page B 35.1 s after start, 8 s of its own because B runs after A; 4 facts each. Both are far inside the proposed 5-minute bound. WEAK: the two synthetic notes are a few sentences each, so a long real document will take longer, and this run says nothing about one. NOT MEASURED: the PDF pair. A PDF is read only through Mistral OCR and the job had no MISTRAL_API_KEY; local PDF reading with pdf.js is proposed as phase 1 of F221 (kb:source-corpus), not built. The status stays scaffolded until the PDF pair is timed." .
 kb:release-0-3-0 kpred:proposed "2026-11-30 preparation order: first validate space-to-runtime editing on the Spell Canvas example, then implement the general F285 free-layout toggle/actions, finish acceptance for the existing F306 comparison work, and settle the F258 prerequisite before setting a release cut. F217 sharing, F296/F61 plugins, F243/F244 host access and the other carried parts retain their scope and status until Matt decides otherwise." .
@@ -15075,6 +15127,15 @@ kb:spell-canvas-example rdf:type ktype:Phase ;
     kpred:description "One shared example entry (src/lib/storage/example-kbs.ts) that both pages read, so the landing page does not keep a second copy of its text. Unlike the other examples it opens a ROUTE, /interact, instead of importing a file: the game finds its four spaces by stable id and keeps them in step with its bundled definitions (src/lib/game/spells/spaces.ts), so importing a copy would make a space the game never reads, and edits to it would not reach the game, which is the point of F314.1. Its counts are the four spaces together. /about?example=spell-canvas opens the game too." ;
     kpred:done-test "Unit: the entry is listed, opens /interact, and its entity and fact counts equal the four game files together. Browser: the About card and the landing card each open /interact with the game ready to enter." .
 
+## 2026-12-09 — Matt's scope cut (AskUserQuestion): F314.3 moves out of 0.3.0 into 0.3.1; deputy, qwen4-160k.
+kb:spell-canvas-next-pass rdf:type ktype:Phase ;
+    rdfs:label "F314.3 — Spell Canvas next pass: a main-menu hub, achievement-gated levels, per-space mysteries and a difficulty ramp" ;
+    kpred:feature-id "F314.3" ;
+    kpred:has-status "planned" ;
+    kpred:part-of kb:spell-canvas ;
+    kpred:description "The pass the 2026-11-28 notes named as next: a yard and house main-menu hub, levels opened by achievements, a mystery in each space, and difficulty that rises with the level. Moved out of 0.3.0 into 0.3.1 by Matt on 2026-12-09." .
+kb:release-0-3-1 kpred:has-part kb:spell-canvas-next-pass .
+
 ## 2026-12-01 — F285.0 free layout built (v0.3.0 headline, first part).
 kb:free-layout-positions kpred:has-file "src/lib/rdf/node-positions.ts", "src/lib/3d/KnowledgeGraph2D.svelte" ;
     kpred:tested-by "src/lib/rdf/__tests__/node-positions.test.ts", "tests/e2e/free-layout.test.ts" ;
@@ -15195,6 +15256,9 @@ kb:trellis-studio-integration rdf:type ktype:Feature ;
     kpred:done-test "F321.1: a receipt with the time, peak VRAM and disk for one model on this machine. F321.2: on a synthetic image, the job produces a GLB that the app's 3D view loads and one pending fact carrying its provenance; with Studio not running, the request fails within a minute with a message that says so, never a hang; no request from the browser reaches port 7860. F321.3: the visual check (visual:local) shows the action, its status, and the model after review." ;
     kpred:honest-note "NOTHING IS BUILT OR INSTALLED. Everything above is read from the repository on 2026-12-03. Studio is a month old and its Linux path is a contributed installer, so F321.1 may find it does not install cleanly here; that would be a finding, not a failure to hide." .
 kb:asset-generation kpred:proposed "OPUS, 2026-12-03 (a proposed answer to this entity's first open question, NOT decided): the first local 3D path is TRELLIS Studio (F321, kb:trellis-studio-integration), a local Python GPU service exposed like Ollama, with REST and MCP. Matt called it 'a must have integration' the same day." .
+kb:asset-generation kpred:proposed "MATT, 2026-12-09 (chat): 'I heard nano banana 3 is good at 3d generation.'" .
+kb:asset-generation kpred:evidence "OPUS, 2026-12-09, read from press coverage the day after release, NOT tried: Google released Nano Banana 3 on 2026-12-08 as an IMAGE model, not a 3D one. No coverage found mentions 3D output. What it adds is editing: splitting a flat image into layers, isolating and editing one object without regenerating the scene, transparent PNG and SVG output. Where it could fit: the picture step before image-to-3D (TRELLIS Studio, F321, works from one clean object on a plain background), and transparent sprites for the 2D fox adventure (kb:fox-exploration). It is a cloud service, so only ever an optional integration. Unverified: price (reports conflict on paid-only versus free), and the developer model id, seen only on a third-party site. Sources: https://blog.google/innovation-and-ai/products/gemini-app/nano-banana-3-gemini-app/ , https://9to5google.com/2026/12/08/nano-banana-3-launch/ , https://siliconangle.com/2026/12/08/googles-nano-banana-3-launches-with-more-precise-editing-tools/" .
+kb:asset-generation kpred:evidence "MATT, 2026-12-09 (chat): 'I have a Gemini subscription.' So Nano Banana 3 can be tried by hand today in the Gemini app (ask for one object with a transparent background, download the PNG, attach it to an entity) with no integration built. Whether the subscription also lets an app call the model through an API is NOT established: a consumer plan normally covers use inside the vendor's app, and API use is billed separately; Google's current terms were not checked." .
 kb:mvg-3d-gen kpred:proposed "OPUS, 2026-12-03 (a proposed answer to this entity's open question, NOT decided): free-form local 3D is viable from an IMAGE through TRELLIS Studio (F321). Prose to model still needs a picture first, so text-to-3D locally becomes text to image, then image to model." .
 
 ## 2026-12-03 — Matt starred magnitudedev/magnitude; read against F74.11 (Opus).
@@ -15211,6 +15275,23 @@ kb:homelab-docs-site rdf:type ktype:Feature ;
     kpred:description  "Most of the machine already exists and was proven end-to-end on 2026-12-08: the F76 generator (scripts/publish-site.ts) turns a graph TTL into a self-contained static site, and its page contract lives in src/lib/rdf/page.ts — a page is an entity typed ktype:WebPage with page:status published|unlisted, read via buildSitePages (page:slug/section/template/status/nav/excerpt/body/date, skos:broader + hnav:order for the tree). The F27 Sveltia wiring (static/admin/config.yml) and its governing principle apply unchanged: the graph is the source of truth for generated pages; Sveltia captures refinements BACK INTO the graph, never hand-edits generated output. Delivery already has an answer on the desktop: a serve path bound to a private network only. What F323 must add: (a) a deterministic page-marking script (script tier per F74.3 — zero tokens, runs in CI) that marks entities in a private KB as pages with section/slug/order, so page metadata is derived, never hand-authored and never drifting; (b) the PRIVATE publish class defined as a thing: output directory outside every git checkout, serve bound to a private-network interface only (never 0.0.0.0), device identifiers (MACs, SSIDs, IPs, inventories) never entering a git-tracked file — F172.1 discipline applied to a generated site; (c) delivery lifecycle: a systemd user unit or the private-network serve path replacing the bare python http.server that dies at reboot (demonstrated twice now); (d) the Sveltia round-trip for private spaces following the kb:graph-publishing principle. The home-network KB (private workspace) is the first candidate space; the camera fleet entity schema (the digital-twin mockup Matt wants soon) should land in the same generator, not a second one." ;
     kpred:honest-note  "STATUS 2026-12-08: planned, nothing built — the parts above exist, and tonight proved the pipeline end-to-end on a private KB, but the marking script, the private publish class, the delivery unit and the private Sveltia round-trip are all unbuilt. NUMBERING NOTE for Opus: memory records an 'F319' for the first-web-customer (Hostinger Payload) work, but F319 appears nowhere in static/ or content/ and the graph maximum is F308, so F309 was minted here. If F319 is a real reservation somewhere outside this repo, renumber at integration — precedent: kb:model-library was renumbered F304/F305→F307/F308 at integration 2026-11-24." ;
     kpred:done-test    "a deterministic script marks private-KB entities as pages without hand-authored triples; running the F76 generator over the private home-network KB produces a browsable site served ONLY on a private-network interface (verified: no listener on 0.0.0.0 or any LAN-facing interface); editing an entity in the private KB and regenerating updates the site; no device identifier (MAC, SSID, IP, inventory) exists in any git-tracked file; delivery survives a reboot (a systemd unit or the private-network serve path, not a bare background process)." .
+kb:homelab-docs-site kpred:has-phase kb:homelab-portal .
+
+## 2026-12-09 (Opus) — Matt set up a Homepage (gethomepage) dashboard for the apps on his desktop, then asked for the Reckons.AI version beside it.
+kb:homelab-portal rdf:type ktype:Phase ;
+    rdfs:label "F323.1 — Homelab portal: the apps on a home server as a space, generated from the Homepage dashboard people already use" ;
+    kpred:feature-id   "F323.1" ;
+    kpred:has-status   "planned" ;
+    kpred:part-of      kb:homelab-docs-site ;
+    kpred:relates-to   kb:interactive-actions, kb:app-sharing-framework, kb:host-observability ;
+    kpred:decided      "MATT, 2026-12-09 (chat): 'Lets build the reckons.ai home space, [desktop host name withheld] apps included, as well to side by side compare.' Earlier the same morning: 'We will see if there is any advantage over a homepage space, and web page built with reckons.ai instead of the seperate repo/sourcecode.'" ;
+    kpred:proposed     "MATT, 2026-12-09 (chat): 'Plugin for homepage would be the idea, if people are familiar with the tool they usually prefer familiarity.'" ;
+    kpred:description  "Homepage (gethomepage/homepage, a self-hosted dashboard configured in YAML) already does the launcher job: a tile per app, grouped, with a link and optional live status. Familiarity is the reason to keep it rather than replace it, so its services.yaml is the SOURCE and the space is GENERATED from it: each group becomes a hub, each tile an entity with its address as a leap (kpred:interaction 'leap', F285.2), so a click in interactive mode opens the app as a tile would. What the space can add that the dashboard cannot is the comparison under test: relations (which app is part of which, what an app depends on), a leap from the host to its network plan in another space, open questions where an address is missing, and review of changes. What the dashboard has that the space lacks is live status (Homepage checks each app; a space states nothing live). Homepage has no plugin API: its extension points are the customapi and iframe widgets and custom.js/custom.css, or a widget contributed upstream, so 'a plugin' means one of those." ;
+    kpred:progress     "2026-12-09 (Opus): a one-off comparison space was generated in the PRIVATE workspace from a real services.yaml by a converter in the session scratchpad (Python, PyYAML): 27 entities, 143 statements, 8 leaps, parsed with N3. Not yet opened in the app. Nothing in this repository is built: no importer, no YAML dependency, no widget." ;
+    kpred:open-question "Which direction comes first: the space IMPORTS services.yaml (Reckons reads the dashboard people keep), or the dashboard SHOWS the space (a customapi or iframe widget in Homepage)? The importer needs no server; a widget needs an address that answers JSON or HTML, which a local-first app without a backend does not have yet." ;
+    kpred:open-question "Adding a YAML parser is a dependency decision (none is installed today). In the browser, the importer needs one; as a script it could stay outside the app." ;
+    kpred:constraint   "Home-network details (addresses, host and service names) stay in the private workspace; the public repository gets the generic importer and a synthetic services.yaml fixture only (F172.1 discipline, as F323 states)." ;
+    kpred:done-test    "From a synthetic services.yaml with three groups, one tile without an address and one loopback-only address: the importer writes a space whose groups are hubs and tiles are entities; in interactive mode a click on a tile opens its address in a new tab; the tile without an address carries an open question instead of a leap; re-importing after a tile is renamed produces one pending change, not a duplicate entity." .
 
 
 # Owner-ordered work, recorded before implementation, 2026-12-05.
@@ -15245,3 +15326,11 @@ kb:camera-wall rdf:type ktype:Feature ;
     kpred:measured "2026-12-09, two real cameras, go2rtc v1.10.0 bound to loopback, Chrome Canary headless: both markers showed a still (200 image/jpeg in about 2 s each) and both played live with decoded pixels, playback advancing, each at its own aspect ratio. Two defects found and fixed on the way: (1) the canvas redraws a marker's thumbnail faster than a still arrives, and a fetch per component was cancelled on every redraw, so no still ever appeared; stills now live in one module cache. (2) WebRTC never connected to a loopback-only go2rtc (the browser gathers candidates on the LAN interface and a socket bound to 127.0.0.1 cannot answer them); it had seemed to work only through go2rtc's default public STUN lookup and a temporary socket on every interface. The player now uses go2rtc's MSE WebSocket mode, which needs no ICE and no STUN. Also measured: the player reported live as soon as a track was negotiated, before any frame; live now means the video is playing, with a 20 s no-picture timeout." ;
     kpred:honest-note "Verified headless on real cameras and by an e2e on five browser projects (desktop Chrome and Safari, Android, iOS, tablet; Firefox was not installed on the host and runs in CI). The e2e stubs go2rtc, because Playwright's own Chromium has no H.264, so live pixels in CI are not tested; they were checked by hand. Matt has not yet looked at it in his own browser. The go2rtc address is set in Settings, Integrations (since 2026-12-10). MSE does not exist in iPhone Safari before ManagedMediaSource, so a phone says it cannot play rather than showing video. go2rtc on the host is started by hand, not as a service." ;
     kpred:remaining "Running go2rtc as a user service (needs Matt's decision on lingering); viewing from outside the house over the tailnet (deliberately not done: go2rtc is loopback-only); an option to open the full-resolution stream; the battery cameras' FTP clips arriving as events in the same space (F115's FTP track, receiver on the NAS, waiting on the NAS)." .
+
+## 2026-12-09 — Matt cuts 0.3.0 to ship today (AskUserQuestion, four answers); deputy, qwen4-160k.
+kb:release-0-3-0 kpred:decided "MATT, 2026-12-09 (AskUserQuestion), cutting 0.3.0 to ship today: the reckons.space registry parts F217.2, F217.3 and F217.4 move to 0.3.1 ('Move all to 0.3.1'), so the registry goes live as one release once its listing policy is tested and Matt approves the domain going live; Spell Canvas F314 is marked functional now and its next pass moves to 0.3.1; for F306, 'The plugin is required', so the two-source compare ships in 0.3.0 only as a plugin in the plugin library (F296); finished deputy work outside dev (F309, F34.6, F172) joins today's integration if its review and the combined checks pass." .
+
+# ── 2026-12-15 v0.3.0 RELEASE CUT (integration/2026-12-15-0-3-0) ──
+kb:release-0-3-0 kpred:has-status "functional" ;
+    kpred:progress "2026-12-15, CUT AND BUILT, NOT YET IN PRODUCTION. package.json 0.3.0; release notes at content/releases/v0-3-0.md; review space static/review-0.3.0.ttl (unlisted). Cut on integration/2026-12-15-0-3-0, to dev, then staging for Matt's review." ;
+    kpred:honest-note "FUNCTIONAL HERE MEANS built and on its way through dev to staging for Matt's review, not in production." .

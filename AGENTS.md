@@ -26,13 +26,17 @@ If you are an agent and you are reading this, these rules apply to you.
    build it, and its status must be updated in the same branch as the code.
 4. **Say what is not true.** Report failures as loudly as successes, and date any claim that can
    go stale ("3042 tests passed" is true for about a day). See "Honest status" below.
-5. **Route maintenance to the local deputy when subscription is exhausted or credits are metered.**
-   The deputy (qwen4-160k via `npm run local:claude`) handles: maintenance, benchmarking, test
-   triage, TTL writing, stale-statement detection, batch analysis, and anything that produces a
-   *proposal* waiting for human review. Opus **triages** the deputy's pending queue; it does not
-   redo what the deputy already did. The routing ladder (F74.3) is the default path — script → local
-   model → Sonnet/Haiku subagent → Opus (a rule a script can check never goes to a model at all). Escalating a maintenance task directly to Opus is the
-   failure mode that burns cloud tokens on work the deputy can propose correctly.
+5. **The local deputy executes; Claude oversees.** (Matt, 2026-12-09.) The default path for any
+   request is a Reckons.AI job on the home server, run by the current local deputy (qwen4-160k via
+   `npm run local:claude`) and queued with `scripts/agent/queue.ts add` or `kb_job_enqueue`. Claude
+   is the overseer and administrator of the machines and network: it designs the work, writes the
+   brief and its done-tests, reviews what the deputy returns, and operates the services. Claude is a
+   paid cloud service and must never be the only way to do something: every function needs a path
+   that works over SSH on the home server with `npm run local:claude` alone, so nothing Claude sets
+   up lives only in its own session. Claude does work itself only where the deputy cannot (cross-file
+   architecture, deciding process, security-sensitive changes), and says so. The routing ladder
+   (F74.3) still decides the tier: a rule a script can check never goes to a model at all. Opus
+   **triages** the deputy's output; it does not redo what the deputy already did.
 
 ## Project
 

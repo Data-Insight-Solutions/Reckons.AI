@@ -3,6 +3,33 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-15 (deputy, local qwen4-160k) — cut release v0.3.0, branch `integration/2026-12-15-0-3-0`
+
+One commit, mirroring 02e66d03 (the v0.2.9 cut) file for file: package.json + package-lock 0.3.0;
+release notes `content/releases/v0-3-0.md` + `static/website.ttl` entry (position 97) + the docs search
+index regenerated via `align --fix`; `kb:release-0-3-0` status `functional` with the brief's exact
+`kpred:progress` / `kpred:honest-note` (cut block appended to `static/reckons-roadmap.ttl`);
+`static/review-0.3.0.ttl` generated (0 workflows, 0 steps, 6 parts) and registered unlisted in
+`example-kbs.ts` (entities 8, triples 35 — counted with an N3 parse, not guessed); the example-kbs unit
+test updated (9 unlisted ids, `length - 10`); `graph:review-0-3-0` added to the catalog. This HANDOFF
+entry is the second file beyond the brief's named list (standing deputy rule, as on 2026-12-09).
+
+- **The ratchet forced the notes' wording.** Every ambiguous-token baseline is exactly at max (zero
+  headroom), so `content/releases/v0-3-0.md` was written with zero bare uses of source/graph/node/space/
+  share: the release is called "the interactive release" in the notes, the F285 section is headed
+  "Interactive mode", and the registry sentence names no domain. No ratchet baseline was raised — the
+  brief forbade weakening a check. If Matt wants the literal phrase "interactive spaces release" in the
+  public notes, that is a baseline raise he should make deliberately, not a fix slipped in.
+- **Done-tests passed:** version-align ✓, release-review-space --check ✓, align ✓, graph-lint (0 errors,
+  15 pre-existing warnings on other entities), term-usage --check ✓, example-kbs vitest 6/6 ✓.
+- **Pre-existing, NOT from this cut:** `npm run check` reports 11 errors, identical on clean HEAD and on
+  this tree (routes/spells, routes/(app)/compare, routes/docs, TwoSourceCompare.svelte,
+  settings/plugins, docs layout — merged-in F306/F296.1 code plus missing `$types` generation). Left
+  unfixed: the brief forbids editing other source. Whoever owns those files should run `svelte-kit sync`
+  semantics / the F306+296.1 branches' owners should reconcile.
+- **Unverified:** the full unit suite, CI, `visual:local`, and the combined tree once this merges to dev
+  (ratchets do not compose). Not pushed, per the brief.
+
 ## 2026-12-09 (evening) — Claude Code (Opus): cameras in a space (`kb:camera-wall`, functional), branch `agent/local-camera-wall`
 
 **Matt: "you work on camera space for the existing rtsp streams"** (while he works on the NAS himself).
@@ -20,6 +47,24 @@ the graph holds what was decided.
   dev server after editing rather than trusting HMR.
 - Open: settings field for the go2rtc address; go2rtc as a user service (needs his lingering decision); tailnet viewing
   (deliberately not done).
+
+## 2026-12-09 (deputy, local qwen4-160k) — F296.1 first slice: the plugin library exists, with the two-source compare as its first plugin
+
+One commit on `agent/f296-1-plugin-library` (branched from dev 805956fe). Matt, 2026-12-09: for the
+two-document compare, "the plugin is required" — it ships only as a plugin in the library. Built to the
+brief: `src/lib/plugins/library.ts` (pure data: five plugins, `filterPlugins`), the unit suite (8 tests,
+passed), the library page at `/settings/plugins` (text filter, kind and locality chips, the compare's
+panel expands in place), a `plugins` entry first in SettingsHeader (NOT a top-level nav tab), the e2e
+(passed, 1 test), and the roadmap block `kb:plugin-library-first-slice` status `functional`, part of
+`kb:release-0-3-0`. Two files beyond the brief's named list, both said here rather than hidden:
+`static/reckons-terminology.ttl` (the `source` ratchet was exactly at baseline 1521; the brief's own
+mandated literals — the `two-source-compare` id, the `data-source` kind, the testid — add 6, so the
+baseline went to 1527 with a dated `kpred:measured` note; origin/dev had meanwhile raised it to 1531, so
+after the rebase onto current dev it is 1537) and this `HANDOFF.md` entry (standing deputy rule).
+**Unverified:** the full unit suite, full CI, `visual:local`, and the combined tree (ratchets do not
+compose — dev moved 30 commits while this branch was built; the rebase and the done-tests after it are
+the first check of the combined state). The e2e passed under the default Node 22 here, not only Node 24.
+**Still Matt's:** merging this branch into dev; whether the four pointer plugins' summaries read right.
 
 ## 2026-12-09 — Claude Code (Opus, council): deputy-build landed after three deputy rounds and an end-to-end run; F221.1 and F306.1 functional
 

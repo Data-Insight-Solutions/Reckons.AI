@@ -13,6 +13,7 @@
   let { aside, toc }: { aside?: Snippet; toc?: Snippet } = $props();
 
   const SETTINGS_PAGES = [
+    { href: '/settings/plugins', label: 'plugins' },
     { href: '/settings', label: 'backends' },
     { href: '/settings/integrations', label: 'integrations' },
     { href: '/settings/triple-check', label: 'triple check' },
