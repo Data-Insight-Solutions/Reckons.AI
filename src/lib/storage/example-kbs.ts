@@ -183,6 +183,22 @@ export const EXAMPLE_KBS: ExampleKb[] = [
     space: 'Multi-device pipelines',
     entities: 64,
     triples: 309
+  },
+  {
+    // UNLISTED (Matt, 2026-12-14: "a new Reckons.AI private (not listed) space shared (public
+    // link)" describing the community-calendar topic). Unlisted is not private (F304): this file
+    // is a public example. The two sample sources are FICTIONAL claim sets — a Chamber of Commerce
+    // and an "Ava Citizen Action League" — whose four shared claims are the purple centre of the
+    // compare layout: /?layout=compare&a=coc-newsletter&b=ava-proposals.
+    id: 'community-calendar',
+    unlisted: true,
+    icon: '📅',
+    title: 'Community calendar',
+    body: 'The community-calendar topic: free fun events and volunteering opportunities, open suggestions with moderation, one coordinator gathering announcements from community channels — and the Venn overlap between Chamber of Commerce activity and citizen action. It opens by itself, apart from your own.',
+    file: '/starter-community-calendar.ttl',
+    space: 'Community calendar',
+    entities: 18,
+    triples: 94
   }
 ];
 
