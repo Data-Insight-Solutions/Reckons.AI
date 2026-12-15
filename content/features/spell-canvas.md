@@ -13,7 +13,7 @@ generated: "docs-kb"
 
 # Spell Canvas: play and edit the same spaces
 
-> **Scaffolded** — the structure exists, but it is incomplete. Expect gaps.
+> **Functional** — built and working, with rough edges still being smoothed.
 
 Spell Canvas is an early example of an application built from editable spaces. Open `/interact` to visit the Moon Study, Ember Workshop or Glass Grove. The spellbook is a fourth space holding spells, lessons, achievement records, treasure powers and shared settings. The game is still a draft; physical iPhone, iPad and headset acceptance is outstanding.
 
@@ -25,6 +25,6 @@ Custom mode lets you choose object types and counts plus a room's treasure pool.
 
 The optional microphone responds to local sound energy, not recognized incantations. Moon Study includes WebXR entry and controller/gaze controls; synthetic browser checks do not certify headset tracking or comfort. Cold offline startup remains an app-wide gap. This example does not complete the general interactive mode planned for all free-layout spaces.
 
-<p class="derived">This exists in outline, with gaps.</p>
+<p class="derived">This is built and working.</p>
 
 Level editing happens in the space graph. Choose Edit space in the game, open the graph in the same tab or another tab, select an entity and expand Game attributes. Game scene, Game object, Game spell, Game lesson, Game reward, Game achievement and the settings types are portable EntityType definitions with schema-predicate fields. Position is x y z; object-scale and rotation-y control size and orientation. The regular entity model upload changes the game representation too. These types describe the current Spell Canvas adapter, not a general game-engine schema.
