@@ -104,7 +104,7 @@ export const EXAMPLE_KBS: ExampleKb[] = [
   },
   {
     // F34.5: the release's visual tests, for manual review.
-    // Unlisted 2026-12-15 (Matt: review examples are not public); still opened by /about?example=review-0.3.0 for the F34.5 release review.
+    // Unlisted (Matt, 2026-11-12: review examples are not public); still opened by /about?example=review-0.3.0 for the F34.5 release review.
     id: 'review-0.3.0',
     unlisted: true,
     icon: '✓',
