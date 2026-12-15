@@ -37,7 +37,7 @@ describe('example entries (F292.3)', () => {
     expect(quads.some((q) => q.predicate.value === RDF + 'type' && q.object.value === 'urn:kbase:type/Person')).toBe(true);
   });
 
-  it('the community-calendar example: counts match the file, and the Venn needs both sample sources', () => {
+  it('the community-calendar example: counts match the file, and the Venn needs both sample documents', () => {
     const kb = findExampleKb('community-calendar')!;
     const quads: any[] = new Parser().parse(readFileSync(`static${kb.file}`, 'utf8'));
     const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
@@ -46,7 +46,7 @@ describe('example entries (F292.3)', () => {
     expect(facts.length).toBe(kb.triples);
     expect(subjects.size).toBe(kb.entities);
     // The compare layout (/?layout=compare&a=coc-newsletter&b=ava-proposals) only draws a purple
-    // centre if BOTH sample sources are declared and hold identical claims; if either source loses
+    // center if BOTH sample documents are declared and hold identical claims; if either one loses
     // its claims this test fails rather than the Venn silently showing two disjoint lobes.
     const sources = quads.filter((q) => q.predicate.value === 'urn:kbase:meta/sourceKind' || q.subject.value.startsWith('urn:kbase:source/'));
     expect(sources.length).toBeGreaterThan(0);

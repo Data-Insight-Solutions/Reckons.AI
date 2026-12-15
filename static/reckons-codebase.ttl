@@ -1279,7 +1279,7 @@ code:components kpred:has-file "src/lib/components/PurposeAnalysis.svelte" .
 code:routes kpred:has-file "src/routes/(app)/settings/triple-check/+page.svelte", "src/routes/(app)/compare/repositories/+page.svelte" .
 code:routes kpred:has-file "src/routes/(app)/settings/plugins/+page.svelte" .
 code:integrations kpred:has-file "src/lib/plugins/library.ts" .
-code:scripts kpred:has-file "scripts/research/github-stars.ts", "scripts/starter/build-research.ts", "scripts/starter/research-fixture.ts", "scripts/starter/triple-check-walkthrough.ts" .
+code:scripts kpred:has-file "scripts/research/github-stars.ts", "scripts/starter/build-research.ts", "scripts/starter/research-fixture.ts", "scripts/starter/triple-check-walkthrough.ts", "scripts/starter/build-community-calendar.ts" .
 code:test-bench kpred:has-file "tests/bench/run-statement-comparison-bench.ts" .
 code:static kpred:has-file "static/starter-triple-check.ttl", "static/starter-triple-check-reference.ttl" .
 code:rdf kpred:tested-by "src/lib/rdf/__tests__/research-validation.test.ts" .
@@ -1327,7 +1327,7 @@ code:test-e2e kpred:has-file "tests/e2e/two-source-ingest.test.ts", "playwright.
 
 # F304 — Matt's personal showcase (2026-11-24, branch feat/f304-showcase): the two unlisted spaces,
 # the measured Claude-share script and its tests, the example entries, and the walk e2e.
-code:static kpred:has-file "static/starter-matthew-roe.ttl", "static/starter-matthew-roe-personal.ttl" .
+code:static kpred:has-file "static/starter-matthew-roe.ttl", "static/starter-matthew-roe-personal.ttl", "static/starter-community-calendar.ttl" .
 code:scripts kpred:has-file "scripts/showcase/claude-share.ts", "scripts/showcase/__tests__/claude-share.test.ts", "scripts/showcase/__tests__/showcase-content.test.ts" .
 code:storage kpred:has-file "src/lib/storage/example-kbs.ts", "src/lib/storage/__tests__/example-kbs.test.ts" .
 code:test-e2e kpred:has-file "tests/e2e/showcase-walk.test.ts" .

@@ -185,11 +185,11 @@ export const EXAMPLE_KBS: ExampleKb[] = [
     triples: 309
   },
   {
-    // UNLISTED (Matt, 2026-12-14: "a new Reckons.AI private (not listed) space shared (public
-    // link)" describing the community-calendar topic). Unlisted is not private (F304): this file
-    // is a public example. The two sample sources are FICTIONAL claim sets — a Chamber of Commerce
-    // and an "Ava Citizen Action League" — whose four shared claims are the purple centre of the
-    // compare layout: /?layout=compare&a=coc-newsletter&b=ava-proposals.
+    // UNLISTED, reachable by a public link (Matt, 2026-12-14; his request is quoted in HANDOFF.md
+    // and the commit that added it). Unlisted is not private (F304): this file is a public example.
+    // Its two sample documents are FICTIONAL — a Chamber of Commerce newsletter and an "Ava Citizen
+    // Action League" proposal packet — and the five claims both hold identically are the purple
+    // center of the compare layout: /?layout=compare&a=coc-newsletter&b=ava-proposals.
     id: 'community-calendar',
     unlisted: true,
     icon: '📅',
