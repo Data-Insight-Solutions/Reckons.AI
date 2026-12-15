@@ -34,6 +34,17 @@ UNVERIFIED / what Matt should look at:
   in four route files (`$types` resolution); the main checkout on dev reports 0, and an untouched sibling
   worktree reproduces the same 7. Known class from the worktree/node_modules memory.
 
+**Opus review, 2026-12-15 (correcting the line above that says all gates were green):** rebased onto dev at #749
+(two conflicts: this entry, and the unlisted count, which dev's review-0.3.0 and this space each raised to 10 — the
+combined count is 11). On the combined tree `align` failed (graph-catalog: the space had no catalog entry), and the
+pre-push hook refused the branch on two BLOCKING ratchets the deputy had not run: codebase-coverage (the generator
+was named by no graph) and term-ratchet (six bare "source"/"set"/"space" in comments and a test title). All fixed in
+two commits; `run-all --blocking --ci` 10/10, align aligned, example-kbs 7/7. Verified in headless Chrome on a dev
+server from this worktree: the about link opens the space and the compare link draws 13 / 5 / 7 with 63 outside.
+Why Matt's link failed: localhost:5173 serves the MAIN checkout (dev), which does not have this branch — not a stale
+service worker. Pushed, NOT merged: dev is frozen behind the v0.3.0 promotion PR #748. A done-test for a deputy
+example space must include `npx tsx scripts/offline/run-all.ts --blocking --ci`, not only vitest, graph-lint and align.
+
 Still open from earlier requests (not touched by this branch): turbine-blade sim hand-check 2 (systemic
 energy creation, P/loss ≈ 2–2.6), forging-lineage TTL space, `kb:aerostat-rotor` up-level, and Matt's
 "archify" message (unresolved — needs him to say what it refers to).
