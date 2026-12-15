@@ -9,6 +9,7 @@ import { describe, it, expect } from 'vitest';
 import {
   buildCompareModel, computeCompare, findSharedPairs, compareAnchors, compareLegend, vennAnchor,
   resolveCompareColors, DEFAULT_COMPARE_COLORS, VENN, OUTSIDE, outsideAnchor, compareAnchorsFor,
+  twoByTwoRead,
 } from '../compare-venn';
 import { termKey, type Statement } from '../types';
 
@@ -183,6 +184,58 @@ describe('venn geometry and legend', () => {
     expect(resolveCompareColors(undefined)).toEqual(DEFAULT_COMPARE_COLORS);
     expect(resolveCompareColors({ a: '#112233' })).toEqual({ ...DEFAULT_COMPARE_COLORS, a: '#112233' });
     expect(resolveCompareColors({ b: 'red', shared: '#xyz' })).toEqual(DEFAULT_COMPARE_COLORS);
+  });
+});
+
+describe('twoByTwoRead — the two-by-two read (F306.3)', () => {
+  const row = (sourceId: string, s: string, p: string, o: string, id: string, extra: Partial<Statement> = {}) =>
+    st(sourceId, s, p, o, { id, ...extra });
+
+  it('counts the statements only document A holds and only document B holds', () => {
+    const rows = [
+      row('A', 'co-op', 'press-day', 'Thursday', 'urn:test-two-by-two/a1'),
+      row('A', 'shed', 'roof', 'slate', 'urn:test-two-by-two/a2'),
+      row('B', 'cellar', 'type', 'stone', 'urn:test-two-by-two/b1'),
+    ];
+    expect(twoByTwoRead(rows, 'A', 'B')).toEqual({ onlyA: 2, onlyB: 1, both: 0, disagree: 0 });
+  });
+
+  it('counts a claim both documents hold once, in "both", however many times either states it', () => {
+    const rows = [
+      row('A', 'co-op', 'press-day', 'Thursday', 'urn:test-two-by-two/a1'),
+      row('B', 'co-op', 'press-day', 'Thursday', 'urn:test-two-by-two/b1'),
+      row('B', 'co-op', 'press-day', 'Thursday', 'urn:test-two-by-two/b2'),
+    ];
+    expect(twoByTwoRead(rows, 'A', 'B')).toEqual({ onlyA: 0, onlyB: 0, both: 1, disagree: 0 });
+  });
+
+  it('counts a disagreement once even with two differing objects on one side', () => {
+    const rows = [
+      row('A', 'co-op', 'members', 'forty', 'urn:test-two-by-two/a1'),
+      row('A', 'co-op', 'members', 'fifty', 'urn:test-two-by-two/a2'),
+      row('B', 'co-op', 'members', 'ninety', 'urn:test-two-by-two/b1'),
+    ];
+    expect(twoByTwoRead(rows, 'A', 'B')).toEqual({ onlyA: 2, onlyB: 1, both: 0, disagree: 1 });
+  });
+
+  it('a pair with one object in common and another that differs is not a disagreement', () => {
+    const rows = [
+      row('A', 'co-op', 'members', 'forty', 'urn:test-two-by-two/a1'),
+      row('A', 'co-op', 'members', 'fifty', 'urn:test-two-by-two/a2'),
+      row('B', 'co-op', 'members', 'forty', 'urn:test-two-by-two/b1'),
+    ];
+    // The shared object is one shared claim (its two statements leave the lobes); the differing
+    // object is an A-only statement and NOT a disagreement.
+    expect(twoByTwoRead(rows, 'A', 'B')).toEqual({ onlyA: 1, onlyB: 0, both: 1, disagree: 0 });
+  });
+
+  it('ignores rejected and superseded statements in all four numbers', () => {
+    const rows = [
+      row('A', 'ghost', 'was', 'rejected', 'urn:test-two-by-two/a1', { status: 'rejected' }),
+      row('B', 'ghost', 'was', 'superseded', 'urn:test-two-by-two/b1', { status: 'superseded' }),
+      row('B', 'cellar', 'type', 'stone', 'urn:test-two-by-two/b2'),
+    ];
+    expect(twoByTwoRead(rows, 'A', 'B')).toEqual({ onlyA: 0, onlyB: 1, both: 0, disagree: 0 });
   });
 });
 
