@@ -3,6 +3,41 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-15 — local deputy (qwen4-160k): community-calendar unlisted example space, branch `agent/local-community-calendar` (c31dfd95)
+
+**Matt, 2026-12-14: a new "private (not listed) space shared (public link)" describing the community-calendar
+topic** — MissoulaEvents.net-shaped: free fun events, volunteering opportunities, open suggestions with
+moderation, one coordinator gathering from Facebook pages, chamber-of-commerce paid adverts vs a free
+not-for-profit calendar, legacy channels losing participation, and "a venn diagram layout for overlap in
+Chamber of Commerce activity vs Ava Citizen Action League proposal."
+
+What was done:
+- `scripts/starter/build-community-calendar.ts` (new generator, deterministic, `--check` mode, import
+  round-trip self-check) → `static/starter-community-calendar.ttl`: 94 statements (82 confirmed, 12
+  pending), 3 sources, 18 entities. The 12 pending ARE the moderation queue (three suggested events
+  awaiting review) — that is intended, not a defect.
+- The Venn is real by construction: `src:coc-newsletter` and `src:ava-proposals` are two FICTIONAL,
+  labelled sample sources; five claims are held identically by both (verified headlessly through
+  `buildCompareModel`: `{shared: 5, a: 13, b: 7, outside: 63}`), so `/?layout=compare&a=coc-newsletter&b=ava-proposals`
+  draws the purple centre. `space-curated` is "outside" the comparison by design.
+- Registry: unlisted entry in `example-kbs.ts` (F304: **unlisted is not private — this file is public**);
+  `example-kbs.test.ts` updated (-9 → -10) plus a new test guarding the counts and the three sources.
+- Gates run, all green: vitest (example-kbs, 7 passed), graph-lint (0 errors), `npm run align` (aligned).
+
+UNVERIFIED / what Matt should look at:
+- The Venn **in a real browser**. The compare model is exercised only at unit level here.
+- Whether "Ava Citizen Action League" as a sample name is what he wants visible publicly (it is labelled
+  FICTIONAL in the file header and in each source title, but unlisted ≠ private).
+- Whether this topic should also get a roadmap entity (it currently has none; kb_search 2026-12-14 found
+  only personal calendar integrations). That is a product-shape decision, so it is left as a question, not done.
+- Environment note, not this change: `npm run check` in ANY symlinked-node_modules worktree reports 7 errors
+  in four route files (`$types` resolution); the main checkout on dev reports 0, and an untouched sibling
+  worktree reproduces the same 7. Known class from the worktree/node_modules memory.
+
+Still open from earlier requests (not touched by this branch): turbine-blade sim hand-check 2 (systemic
+energy creation, P/loss ≈ 2–2.6), forging-lineage TTL space, `kb:aerostat-rotor` up-level, and Matt's
+"archify" message (unresolved — needs him to say what it refers to).
+
 ## 2026-12-15 (deputy, local qwen4-160k) — cut release v0.3.0, branch `integration/2026-12-15-0-3-0`
 
 One commit, mirroring 02e66d03 (the v0.2.9 cut) file for file: package.json + package-lock 0.3.0;
