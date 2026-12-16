@@ -14,12 +14,20 @@
  * TIER: script. Zero tokens, zero GPU — a rule over three small files. It runs while a session is
  * active (the session-worker harness), on a 10-minute cadence, for exactly the "token-less" window.
  *
- * FORMAT: the app's annotated export (rdf:Statement reification), because the importer
- * (src/lib/rdf/import-ttl.ts) drops plain triples from a file that also carries reification —
- * every fact here is a reification block with status "confirmed", confidence 1, derived from the
- * source urn:kbase:source/local-job-queue. Deterministic: the only variable line is `# generated`;
- * statement ids are the sha1 of (subject, predicate, object), so two runs over the same queue are
- * byte-identical apart from that line.
+ * FORMAT: the app's annotated export (rdf:Statement reification). The importer
+ * (src/lib/rdf/import-ttl.ts) does not drop plain triples from a file that also carries
+ * reification — they import as PENDING review statements (the 2026-11-03 data-loss fix) — so every
+ * fact here is a reification block with status "confirmed", confidence 1, derived from the source
+ * urn:kbase:source/local-job-queue; nothing lands in the review queue. Deterministic: the only
+ * variable line is `# generated`; statement ids are the sha1 of (subject, predicate, object), so two
+ * runs over the same queue are byte-identical apart from that line.
+ *
+ * NAV LAYER (Matt, 2026-12-12, "they look like blobs"): a few hundred flat job nodes render as an
+ * undifferentiated cloud, so buildSpaceText also emits the same HNSW nav vocabulary the app's
+ * hierarchy builder reads — one Concept group node per non-empty JobStatus (emoji icon2d,
+ * nav:order in fixed status order), and per job a skos:broader edge to its group plus nav:order
+ * within the group. The groups are NOT a new type; they are Concept nodes the hierarchy builder
+ * turns into roots, sorted by their nav:order.
  *
  * Usage:
  *   npx tsx scripts/agent/queue-to-space.ts [--dir=<queue dir>] [--out=<path>]
@@ -61,8 +69,41 @@ const KB_STABLE_ID = 'b1b1b1b1-2c2c-4d3d-8e4e-5f6f708192a3';
 /** A schema declaration has no real "created at"; a fixed value keeps the file deterministic. */
 const SCHEMA_CREATED = '1970-01-01T00:00:00.000Z';
 
+// ── nav vocabulary (the HNSW hierarchy builder's own constants, src/lib/rdf/hierarchy.ts) ──
+const SKOS_BROADER = 'http://www.w3.org/2004/02/skos/core#broader';
+const NAV_ORDER = 'urn:reckons:nav/order';
+const CONCEPT_TYPE = 'urn:kbase:type/Concept';
+const GROUP_NS = 'urn:kbase:concept/job-group/';
+
 /** The statuses the app's review vocabulary will understand, mapped from the queue's own words. */
 export type JobStatus = 'queued' | 'running' | 'passed' | 'failed' | 'no-commit' | 'blocked' | 'dropped';
+
+/**
+ * The nav groups, in the order the hierarchy builder will show them (their nav:order values follow
+ * this table). Only non-empty groups are emitted, so a quiet queue does not advertise empty rooms.
+ */
+const STATUS_GROUPS: { status: JobStatus; label: string; icon: string }[] = [
+  { status: 'running', label: 'Running', icon: '▶️' },
+  { status: 'queued', label: 'Queued', icon: '⏳' },
+  { status: 'passed', label: 'Passed', icon: '✅' },
+  { status: 'failed', label: 'Failed', icon: '❌' },
+  { status: 'blocked', label: 'Blocked', icon: '🚧' },
+  { status: 'no-commit', label: 'No commit', icon: '🚫' },
+  { status: 'dropped', label: 'Dropped', icon: '🗑️' },
+];
+
+/** Display order within a status group: the order a person would look for them in. */
+function withinGroupOrder(status: JobStatus, members: JobRecord[]): JobRecord[] {
+  const byName = (a: JobRecord, b: JobRecord): number => a.name.localeCompare(b.name);
+  if (status === 'queued')
+    return [...members].sort((a, b) =>
+      (a.priority ?? Number.MAX_SAFE_INTEGER) - (b.priority ?? Number.MAX_SAFE_INTEGER) ||
+      (a.addedAt ?? '').localeCompare(b.addedAt ?? '') || byName(a, b));
+  if (status === 'running')
+    return [...members].sort((a, b) => (a.started ?? '').localeCompare(b.started ?? '') || byName(a, b));
+  // Outcomes (passed/failed/blocked/no-commit/dropped): newest first.
+  return [...members].sort((a, b) => (b.finished ?? '').localeCompare(a.finished ?? '') || byName(a, b));
+}
 
 export type JobRecord = {
   /** The id used in the node IRI (urn:kbase:concept/job-<key>). */
@@ -153,6 +194,32 @@ function factsFor(r: JobRecord, resolve: Resolver): Fact[] {
 }
 
 /**
+ * The nav layer: one Concept group node per non-empty status (emoji icon2d, nav:order from the
+ * STATUS_GROUPS table) and, per job, a skos:broader edge to its group plus nav:order within the
+ * group. All reified facts through the same pipeline, so determinism and the header count hold.
+ */
+export function navFacts(records: JobRecord[]): Fact[] {
+  const out: Fact[] = [];
+  let gi = 0;
+  for (const g of STATUS_GROUPS) {
+    const members = records.filter((r) => r.status === g.status);
+    if (!members.length) continue;
+    gi += 1;
+    const groupIri = `${GROUP_NS}${g.status}`;
+    const schema = (p: string, o: string): Fact => ({ s: groupIri, p, o, created: SCHEMA_CREATED });
+    out.push(schema(RDF_TYPE, CONCEPT_TYPE), schema(RDFS_LABEL, g.label), schema(`${P}icon2d`, g.icon), schema(NAV_ORDER, String(gi)));
+    const sorted = withinGroupOrder(g.status, members);
+    sorted.forEach((r, i) => {
+      const iri = `urn:kbase:concept/job-${r.key}`;
+      const created = r.started ?? r.finished ?? r.addedAt ?? SCHEMA_CREATED;
+      const F = (p: string, o: string): Fact => ({ s: iri, p, o, created });
+      out.push(F(SKOS_BROADER, groupIri), F(NAV_ORDER, String(i + 1)));
+    });
+  }
+  return out;
+}
+
+/**
  * Render the job-plan space as an annotated .ttl the app imports. Pure: given the same records and
  * the same now, the same bytes — except the `# generated` line, which is the only variable.
  */
@@ -180,6 +247,7 @@ export function buildSpaceText(records: JobRecord[], nowMs: number): string {
   const ordered = [...records].sort((a, b) => a.name.localeCompare(b.name) || a.key.localeCompare(b.key));
   const facts: Fact[] = [...typeFacts];
   for (const r of ordered) facts.push(...factsFor(r, resolve));
+  facts.push(...navFacts(ordered));
 
   return renderSpace(facts, nowMs, { stableId: KB_STABLE_ID, sourceIri: SOURCE_IRI, sourceTitle: SOURCE_TITLE });
 }
