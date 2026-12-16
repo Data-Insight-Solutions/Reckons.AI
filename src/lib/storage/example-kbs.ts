@@ -183,6 +183,22 @@ export const EXAMPLE_KBS: ExampleKb[] = [
     space: 'Multi-device pipelines',
     entities: 64,
     triples: 309
+  },
+  {
+    // UNLISTED, reachable by a public link (Matt, 2026-12-14; his request is quoted in HANDOFF.md
+    // and the commit that added it). Unlisted is not private (F304): this file is a public example.
+    // Its two sample documents are FICTIONAL — a Chamber of Commerce newsletter and an "Ava Citizen
+    // Action League" proposal packet — and the five claims both hold identically are the purple
+    // center of the compare layout: /?layout=compare&a=coc-newsletter&b=ava-proposals.
+    id: 'community-calendar',
+    unlisted: true,
+    icon: '📅',
+    title: 'Community calendar',
+    body: 'The community-calendar topic: free fun events and volunteering opportunities, open suggestions with moderation, one coordinator gathering announcements from community channels — and the Venn overlap between Chamber of Commerce activity and citizen action. It opens by itself, apart from your own.',
+    file: '/starter-community-calendar.ttl',
+    space: 'Community calendar',
+    entities: 18,
+    triples: 94
   }
 ];
 
