@@ -1,0 +1,115 @@
+## ─────────────────────────────────────────────────────────────────────────────
+## Reckons.AI — Airframe Designs (tethered balloon / wing-VTOL / aerostat)
+## ─────────────────────────────────────────────────────────────────────────────
+## A dedicated SPACE for an airframe design fork and its physics analysis.
+## Each design is a node; the design under active study (tethered balloon) carries
+## its physics visual as a node asset (asset:preview -> a looping GIF of the Blender
+## physics render). This is the "visual summary of the design physics" Matt asked for.
+##
+## HONEST STATUS: the tethered balloon and the wing-VTOL each have a running physics
+## sim (scripts/sim/) and a Blender GIF. The aerostat is still PLANNED — no sim, no
+## visual; do not describe it as simulated. Which airframe the relay USES remains
+## Matt's open decision (kb:airframe-fork-open), not made here.
+##
+## Generated-from-graph policy: this file is the source of truth; app pages follow it.
+## ─────────────────────────────────────────────────────────────────────────────
+
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix kb:     <urn:kbase:concept/> .
+@prefix kpred:  <urn:kbase:predicate/> .
+@prefix kmeta:  <urn:kbase:meta/> .
+@prefix ktype:  <urn:kbase:type/> .
+@prefix kasset: <urn:kbase:asset/> .
+@prefix hnav:   <urn:reckons:nav/> .
+
+## ═════════════════════════════════════════════════════════════════════════════
+## The space
+## ═════════════════════════════════════════════════════════════════════════════
+
+kb:airframe-designs
+    rdf:type            ktype:KnowledgeBase ;
+    rdfs:label          "Airframe Designs" ;
+    kmeta:description   "An airframe design fork for an eye-in-the-sky relay: tethered balloon vs wing-VTOL vs aerostat/rotor, compared by physics. The designs under study carry their Blender physics renders as node GIFs." ;
+    kpred:has-status    "in-progress" ;
+    hnav:order          1 .
+
+## ═════════════════════════════════════════════════════════════════════════════
+## Design 1 — tethered balloon (THE design under active study)
+## ═════════════════════════════════════════════════════════════════════════════
+
+kb:tethered-balloon
+    rdf:type            ktype:Design ;
+    rdfs:label          "Tethered balloon" ;
+    kmeta:description   "Helium-lift balloon tethered from a ground station, <400 ft AGL, carrying IMU + weather + mesh-node payload. Raised/lowered on a reel. The physics is a scripted force integrator (scripts/sim/tether_balloon_sim.py), rendered in Blender." ;
+    kpred:has-status    "in-progress" ;
+    hnav:order          1 ;
+    ## the physics visual: a looping GIF of the Blender render, attached to the node.
+    ## Predicate is kmeta:gifPreview on purpose: that is the one the app's preview map
+    ## reads for graph-declared image URLs (rooted path / http / data:). The new
+    ## urn:kbase:asset/preview predicate feeds the folder-binary asset system, which
+    ## a static example space does not carry.
+    kmeta:gifPreview    "/assets/previews/balloon-physics.gif" ;
+    kmeta:physics-source "scripts/sim/tether_balloon_sim.py" ;
+    kmeta:physics-visual "static/assets/previews/balloon-physics.gif" .
+
+## Verified physics of the baseline tethered balloon (V=0.15 m^3 He, 100 g payload,
+## 122 m tether, 3 m/s wind). Numbers are from the committed integrator, not estimated.
+kb:tethered-balloon
+    kmeta:net-lift-per-m3   "1.0465 kg/m^3 (rho_air 1.225 - rho_He 0.1785)" ;
+    kmeta:baseline-volume    "0.15 m^3 helium -> ~157 g displaced air, ~27 g He, ~34 g excess lift over a 123 g suspended mass" ;
+    kmeta:tether-length      "122 m (400 ft) pins the balloon at radial 122 m" ;
+    kmeta:steady-drift       "~114 m downwind at 3 m/s mean wind; drift+altitude combine to sqrt(x^2+z^2)~122 m" ;
+    kmeta:radio-horizon      "4.12*sqrt(h) ~ 45.5 km line-of-sight at 122 m" ;
+    kmeta:peak-tension       "~6.2 N at baseline" .
+
+## ═════════════════════════════════════════════════════════════════════════════
+## Design 2 — tethered wing-shaped VTOL (in-progress: sim + GIF)
+## ═════════════════════════════════════════════════════════════════════════════
+
+kb:wing-vtol
+    rdf:type            ktype:Design ;
+    rdfs:label          "Tethered wing VTOL" ;
+    kmeta:description   "The alternative: a wing-shaped VTOL on the tether, downward camera to hold tether control, land in high wind. Physics sim (scripts/sim/wing_vtol_sim.py) and a Blender GIF exist; the design fork itself is still open." ;
+    kpred:has-status    "in-progress" ;
+    hnav:order          2 ;
+    ## same predicate split as the balloon: kmeta:gifPreview is the one the app's
+    ## preview map reads for graph-declared image URLs (rooted path).
+    kmeta:gifPreview    "/assets/previews/wing-vtol-physics.gif" ;
+    kmeta:physics-source "scripts/sim/wing_vtol_sim.py" ;
+    kmeta:physics-visual "static/assets/previews/wing-vtol-physics.gif" .
+
+## Verified physics of the baseline wing (m=0.400 kg, S=0.5 m^2, Cl=0.9, Cd=0.50,
+## VTOL thrust 1.5 N, 122 m tether, 3 m/s mean wind + 2 m/s gusts). Numbers are from
+## the committed integrator, not estimated. The foil to the balloon: wing lift is
+## DYNAMIC (L = 0.5*rho*U^2*S*Cl, zero at zero airspeed), not constant buoyancy.
+kb:wing-vtol
+    kmeta:lift-law         "L = 0.5*rho*U^2*S*Cl; zero airspeed -> zero lift (the balloon's lift is constant buoyancy)" ;
+    kmeta:lift-at-mean-wind "2.4806 N at 3 m/s mean wind, lift/weight 0.63; the 1.5 N VTOL thrust covers the rest" ;
+    kmeta:peak-tension     "22.55 N at baseline; ~301 N at 12 m/s wind — the gust-pumping case to design for" ;
+    kmeta:max-altitude      "58.66 m peak, 40.90 m steady, 113.6 m downwind drift at 3 m/s mean wind" ;
+    kmeta:aero-damping      "cd=0.50 is deliberate: a clean wing (~0.05) lets the U^2 lift law pump the gusts (Jensen) instead of damping them" .
+
+## ═════════════════════════════════════════════════════════════════════════════
+## Design 3 — aerostat / one-big-rotor (SPECULATIVE, no sim yet)
+## ═════════════════════════════════════════════════════════════════════════════
+
+kb:aerostat-rotor
+    rdf:type            ktype:Design ;
+    rdfs:label          "Aerostat / big-rotor wind generation" ;
+    kmeta:description   "A kite/aerostat idea: one big rotor that generates wind power AND provides wing flight control. SPECULATIVE — no physics sim or visual exists yet." ;
+    kpred:has-status    "speculative" ;
+    hnav:order          3 .
+
+## ═════════════════════════════════════════════════════════════════════════════
+## The open decision (Matt's, not the agent's)
+## ═════════════════════════════════════════════════════════════════════════════
+
+kb:airframe-fork-open
+    rdf:type            ktype:Question ;
+    rdfs:label          "Which airframe? balloon vs wing-VTOL vs aerostat" ;
+    kmeta:description   "OPEN decision: which airframe the relay uses. The physics sims are the comparison instrument; the fork is not decided." ;
+    kpred:has-status    "planned" ;
+    hnav:order          4 .

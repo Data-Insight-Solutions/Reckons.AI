@@ -51,3 +51,15 @@ mp:swimming
     rdfs:comment "Seventeen years of competitive swimming; top 100 in the United States for the 1650 yard freestyle; three conference champion wins." ;
     hnav:order "5"^^xsd:integer ;
     hnav:layer "2"^^xsd:integer .
+
+# ---------------------------------------------------------------------------
+# 3D library models on hubs — added 2026-12-11 by local deputy (qwen4-160k).
+# Kenney CC0 kits (Nature/Furniture/Pirate), files in static/assets/models/,
+# served from the site root as /assets/models/…. The 3D view reads
+# urn:kbase:meta/glbModel per entity IRI. Library stand-ins, not bespoke art.
+# ---------------------------------------------------------------------------
+
+<urn:reckons:matthew-roe-personal/matthew-roe-personal> <urn:kbase:meta/glbModel> "/assets/models/spell-bookcase.glb" .
+<urn:reckons:matthew-roe-personal/archery> <urn:kbase:meta/glbModel> "/assets/models/spell-crate.glb" .
+<urn:reckons:matthew-roe-personal/bows-and-arrows> <urn:kbase:meta/glbModel> "/assets/models/spell-barrel.glb" .
+<urn:reckons:matthew-roe-personal/animals> <urn:kbase:meta/glbModel> "/assets/models/spell-oak.glb" .

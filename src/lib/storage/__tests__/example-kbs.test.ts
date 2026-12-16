@@ -7,8 +7,8 @@ describe('example entries (F292.3)', () => {
   it('the ring is unlisted: resolvable by id, absent from the list', () => {
     expect(findExampleKb('ring-scan')?.file).toBe('/starter-ring-scan.ttl');
     expect(listedExampleKbs().some((k) => k.id === 'ring-scan')).toBe(false);
-    expect(listedExampleKbs().length).toBe(EXAMPLE_KBS.length - 10);
-    for (const id of ['review-0.2.6', 'review-0.2.7', 'review-0.2.8', 'review-0.2.9', 'review-0.3.0', 'getting-started', 'matthew-roe', 'matthew-roe-personal', 'multi-device']) {
+    expect(listedExampleKbs().length).toBe(EXAMPLE_KBS.length - 12);
+    for (const id of ['review-0.2.6', 'review-0.2.7', 'review-0.2.8', 'review-0.2.9', 'review-0.3.0', 'getting-started', 'matthew-roe', 'matthew-roe-personal', 'multi-device', 'community-calendar', 'airframe-designs']) {
       expect(findExampleKb(id)).toBeDefined();
       expect(listedExampleKbs().some((k) => k.id === id)).toBe(false);
     }
@@ -35,6 +35,23 @@ describe('example entries (F292.3)', () => {
     expect(facts.length).toBe(kb.triples);
     expect(subjects.size).toBe(kb.entities);
     expect(quads.some((q) => q.predicate.value === RDF + 'type' && q.object.value === 'urn:kbase:type/Person')).toBe(true);
+  });
+
+  it('the community-calendar example: counts match the file, and the Venn needs both sample documents', () => {
+    const kb = findExampleKb('community-calendar')!;
+    const quads: any[] = new Parser().parse(readFileSync(`static${kb.file}`, 'utf8'));
+    const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
+    const facts = quads.filter((q) => q.predicate.value === RDF + 'type' && q.object.value === RDF + 'Statement');
+    const subjects = new Set(quads.filter((q) => q.predicate.value === RDF + 'subject').map((q) => q.object.value));
+    expect(facts.length).toBe(kb.triples);
+    expect(subjects.size).toBe(kb.entities);
+    // The compare layout (/?layout=compare&a=coc-newsletter&b=ava-proposals) only draws a purple
+    // center if BOTH sample documents are declared and hold identical claims; if either one loses
+    // its claims this test fails rather than the Venn silently showing two disjoint lobes.
+    const sources = quads.filter((q) => q.predicate.value === 'urn:kbase:meta/sourceKind' || q.subject.value.startsWith('urn:kbase:source/'));
+    expect(sources.length).toBeGreaterThan(0);
+    const derived = quads.filter((q) => q.predicate.value === 'http://www.w3.org/ns/prov#wasDerivedFrom').map((q) => q.object.value);
+    expect(new Set(derived)).toEqual(new Set(['urn:kbase:source/space-curated', 'urn:kbase:source/coc-newsletter', 'urn:kbase:source/ava-proposals']));
   });
 
   it('the ring splat is reconstructed, exists, and is a story of ten ordered steps that resolve', () => {

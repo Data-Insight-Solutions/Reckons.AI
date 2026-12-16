@@ -73,3 +73,12 @@ src:forum
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"forum\",\"updatedAt\":1}}" ;
     prov:wasDerivedFrom src:forum ;
     dc:created "1970-01-01T00:00:00.001Z"^^xsd:dateTime .
+
+# ---------------------------------------------------------------------------
+# 3D library models on hubs — added 2026-12-11 by local deputy (qwen4-160k).
+# Kenney CC0 kits (Nature/Furniture/Pirate), files in static/assets/models/,
+# served from the site root as /assets/models/…. The 3D view reads
+# urn:kbase:meta/glbModel per entity IRI. Library stand-ins, not bespoke art.
+# ---------------------------------------------------------------------------
+
+<urn:kbase:source/forum> <urn:kbase:meta/glbModel> "/assets/models/spell-bookcase.glb" .

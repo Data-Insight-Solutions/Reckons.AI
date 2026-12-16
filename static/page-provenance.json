@@ -1067,8 +1067,8 @@
       "path": "guide/what-is-reckons-ai",
       "entity": "urn:reckons:guide/WhatIsReckonsAI",
       "graph": "starter-guide.ttl",
-      "factHash": "e6132748e97861b7",
-      "factCount": 2,
+      "factHash": "5ed0b11c43405c28",
+      "factCount": 3,
       "floor": "evidence",
       "pageHash": "9aa168683ebf86e8"
     },

@@ -3990,3 +3990,14 @@ src:sample-route-notes
     meta:excerpt "- Alex leaves San Francisco at 1:00 pm on Friday and expects to arrive at about 6:40 pm." ;
     prov:wasDerivedFrom src:sample-route-notes ;
     dc:created "2026-07-07T12:00:00.000Z"^^xsd:dateTime .
+
+# ---------------------------------------------------------------------------
+# 3D library models on hubs — added 2026-12-11 by local deputy (qwen4-160k).
+# Kenney CC0 kits (Nature/Furniture/Pirate), files in static/assets/models/,
+# served from the site root as /assets/models/…. The 3D view reads
+# urn:kbase:meta/glbModel per entity IRI. Library stand-ins, not bespoke art.
+# ---------------------------------------------------------------------------
+
+<urn:kbase:concept/lake-george> <urn:kbase:meta/glbModel> "/assets/models/spell-flowers.glb" .
+<urn:kbase:concept/oh-ridge> <urn:kbase:meta/glbModel> "/assets/models/spell-pine.glb" .
+<urn:kbase:concept/ev-sunrise-shoot> <urn:kbase:meta/glbModel> "/assets/models/spell-rock.glb" .

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buildRecords, buildSpaceText, type JobRecord } from '../queue-to-space.js';
+import { buildRecords, buildSpaceText, navFacts, type JobRecord } from '../queue-to-space.js';
 import { importTurtleFull } from '../../../src/lib/rdf/import-ttl.js';
 
 /**
@@ -18,6 +18,9 @@ const RDFS_LABEL = 'http://www.w3.org/2000/01/rdf-schema#label';
 const JOB_TYPE = 'urn:kbase:type/Job';
 const ENTITY_TYPE = 'urn:kbase:type/EntityType';
 const P = 'urn:kbase:predicate/';
+const SKOS_BROADER = 'http://www.w3.org/2004/02/skos/core#broader';
+const NAV_ORDER = 'urn:reckons:nav/order';
+const CONCEPT_TYPE = 'urn:kbase:type/Concept';
 
 let dir: string;
 let logPath: string;
@@ -119,6 +122,69 @@ describe('the space, through the app importer', () => {
     // The header's statement count agrees with what actually imported.
     const n = Number(text.match(/# (\d+) statements/)?.[1]);
     expect(result.statements.length).toBe(n);
+  });
+
+  it('imports the nav layer: one group per non-empty status, jobs filed under it, empty groups absent', async () => {
+    const text = buildSpaceText(records(), NOW);
+    const result = await importTurtleFull(text);
+
+    const factsOf = (s: string): [string, string][] =>
+      result.statements.filter((st) => st.s.value === s).map((st) => [st.p.value, (st.o as { value: string }).value]);
+    const has = (s: string, p: string, o: string): boolean => factsOf(s).some(([pp, oo]) => pp === p && oo === o);
+
+    // The fixture's four jobs span four statuses: running, queued, passed, blocked.
+    // Groups appear in the STATUS_GROUPS order (running first), and each is a labelled Concept.
+    expect(has('urn:kbase:concept/job-group/running', RDF_TYPE, CONCEPT_TYPE)).toBe(true);
+    expect(has('urn:kbase:concept/job-group/running', RDFS_LABEL, 'Running')).toBe(true);
+    expect(has('urn:kbase:concept/job-group/running', `${P}icon2d`, '▶️')).toBe(true);
+    expect(has('urn:kbase:concept/job-group/running', NAV_ORDER, '1')).toBe(true);
+    expect(has('urn:kbase:concept/job-group/queued', NAV_ORDER, '2')).toBe(true);
+    expect(has('urn:kbase:concept/job-group/passed', NAV_ORDER, '3')).toBe(true);
+    expect(has('urn:kbase:concept/job-group/blocked', NAV_ORDER, '4')).toBe(true);
+
+    // Empty groups are not advertised: no fact in the file mentions them.
+    expect(text).not.toContain('job-group/no-commit');
+    expect(text).not.toContain('job-group/dropped');
+
+    // Every job belongs to its status group, with a within-group order.
+    expect(has('urn:kbase:concept/job-bbb222', SKOS_BROADER, 'urn:kbase:concept/job-group/running')).toBe(true);
+    expect(has('urn:kbase:concept/job-aaa111', SKOS_BROADER, 'urn:kbase:concept/job-group/queued')).toBe(true);
+    expect(has('urn:kbase:concept/job-ccc333', SKOS_BROADER, 'urn:kbase:concept/job-group/passed')).toBe(true);
+    expect(has('urn:kbase:concept/job-ddd444', SKOS_BROADER, 'urn:kbase:concept/job-group/blocked')).toBe(true);
+    expect(has('urn:kbase:concept/job-aaa111', NAV_ORDER, '1')).toBe(true);
+
+    // The nav facts are confirmed like every other fact: nothing new lands in the review queue.
+    for (const st of result.statements) {
+      expect(st.status).toBe('confirmed');
+      expect(st.confidence).toBe(1);
+    }
+
+    // The header count still agrees with what imported.
+    const n = Number(text.match(/# (\d+) statements/)?.[1]);
+    expect(result.statements.length).toBe(n);
+  });
+
+  it('navFacts orders members within a group the way a person would read them', () => {
+    const recs: JobRecord[] = [
+      { key: 'k1', name: 'low', status: 'queued', cwd: '/x', priority: 5, addedAt: '2026-11-04T10:00:00.000Z' },
+      { key: 'k2', name: 'no-priority', status: 'queued', cwd: '/x', addedAt: '2026-11-04T09:00:00.000Z' },
+      { key: 'k3', name: 'high', status: 'queued', cwd: '/x', priority: 1, addedAt: '2026-11-04T11:00:00.000Z' },
+      { key: 'k4', name: 'old-run', status: 'running', cwd: '/x', started: '2026-11-04T08:00:00.000Z' },
+      { key: 'k5', name: 'new-run', status: 'running', cwd: '/x', started: '2026-11-04T09:00:00.000Z' },
+      { key: 'k6', name: 'early-done', status: 'passed', cwd: '/x', finished: '2026-11-04T08:00:00.000Z' },
+      { key: 'k7', name: 'late-done', status: 'passed', cwd: '/x', finished: '2026-11-04T10:00:00.000Z' },
+    ];
+    const facts = navFacts(recs);
+    const orderOf = (iri: string): string => facts.find((f) => f.s === iri && f.p === NAV_ORDER)!.o;
+    // Queued: priority ascending first (high=1, low=5), then the one without a priority.
+    expect(orderOf('urn:kbase:concept/job-k3')).toBe('1');
+    expect(orderOf('urn:kbase:concept/job-k1')).toBe('2');
+    expect(orderOf('urn:kbase:concept/job-k2')).toBe('3');
+    // Running: started ascending. Passed: finished descending (newest first).
+    expect(orderOf('urn:kbase:concept/job-k4')).toBe('1');
+    expect(orderOf('urn:kbase:concept/job-k5')).toBe('2');
+    expect(orderOf('urn:kbase:concept/job-k7')).toBe('1');
+    expect(orderOf('urn:kbase:concept/job-k6')).toBe('2');
   });
 
   it('is deterministic: two runs over the same input differ only in the generated-at line', () => {
