@@ -35,7 +35,23 @@ export type RawMeasurements = {
   models?: string[];
   /** Tool name -> found. Only tools the probe actually looked for. */
   tools?: Record<string, boolean>;
+  /** Which operating system, from the running platform (F303.7). */
+  os?: 'linux' | 'windows' | 'macos';
+  /** Which processor architecture, from the running process. */
+  arch?: 'x86_64' | 'arm64';
+  /** The macOS major version; only ever measured on a Mac. */
+  macosVersion?: number;
+  /** Lower-case GPU makers the probes identified; undefined when no probe could look. */
+  gpuVendors?: string[];
+  /** Lower-case compute interfaces that exist on this device (cuda, rocm, metal, directml). */
+  computeApis?: string[];
 };
+
+// The members of each open family, in one place so the probe, the match and the tests share them.
+export const OS_NAMES = ['linux', 'windows', 'macos'] as const;
+export const ARCH_NAMES = ['x86_64', 'arm64'] as const;
+export const GPU_VENDORS = ['nvidia', 'amd', 'apple', 'intel'] as const;
+export const COMPUTE_APIS = ['cuda', 'rocm', 'metal', 'directml'] as const;
 
 const GIB = 1024 ** 3;
 const round1 = (n: number): number => Math.round(n * 10) / 10;
@@ -57,6 +73,19 @@ export function measurementsToValues(raw: RawMeasurements): Measured {
   if (raw.diskFreeBytes !== undefined) v['disk-free-gib'] = round1(raw.diskFreeBytes / GIB);
   for (const m of raw.models ?? []) v[modelTerm(m)] = true;
   for (const [t, found] of Object.entries(raw.tools ?? {})) v[toolTerm(t)] = found;
+  // Open families (F303.7): measuring one member records the other members as measured absent, so a
+  // refusal reads 'os:windows: measured absent' rather than 'not measured'. An unprobed family gets no terms.
+  if (raw.os !== undefined) for (const n of OS_NAMES) v[`os:${n}`] = n === raw.os;
+  if (raw.arch !== undefined) for (const n of ARCH_NAMES) v[`arch:${n}`] = n === raw.arch;
+  if (raw.gpuVendors !== undefined) {
+    const found = new Set(raw.gpuVendors.map((g) => g.trim().toLowerCase()));
+    for (const g of GPU_VENDORS) v[`gpu:${g}`] = found.has(g);
+  }
+  if (raw.computeApis !== undefined) {
+    const found = new Set(raw.computeApis.map((a) => a.trim().toLowerCase()));
+    for (const a of COMPUTE_APIS) v[`api:${a}`] = found.has(a);
+  }
+  if (raw.macosVersion !== undefined) v['macos-version'] = raw.macosVersion;
   return { measuredAt: raw.measuredAt, values: v };
 }
 
@@ -128,4 +157,33 @@ export function matchCapabilities(needs: Need[], measured: Measured | undefined)
     else if (typeof v === 'number' && v <= 0) reasons.push(`${n.term}: measured as ${v}`);
   }
   return reasons.length ? { verdict: 'cannot-run', reasons } : { verdict: 'can-run' };
+}
+
+// ── routing a pipeline across devices (F303.7) ─────────────────────────────
+
+/** One step of a worked pipeline: a defined job kind (by id), its label, and what it needs. */
+export type PipelineStep = { id: string; label: string; needs: Need[] };
+/** A device the pipeline may be routed to: its measured capabilities and whether it runs jobs at all. */
+export type DeviceProfile = { id: string; label: string; measured: Measured; runsJobs: boolean };
+/** Where the step landed: every device's verdict, and the first device in the given order that can run it. */
+export type RoutedStep = { step: PipelineStep; verdicts: { device: string; result: MatchResult }[]; chosen?: string };
+
+/** The reason a device that requests jobs but runs none gives for every step (the phone, F303). */
+export const NO_RUN_REASON = 'this device requests jobs and runs none';
+
+/**
+ * Route each step to the devices that can run it. Pure: every device gets a verdict from the same
+ * matchCapabilities the runner uses, so an example generated from this says exactly what the matcher
+ * would say on a real machine. `chosen` is the FIRST device in the given order that can run the step,
+ * and is undefined when none can.
+ */
+export function routePipeline(steps: PipelineStep[], devices: DeviceProfile[]): RoutedStep[] {
+  return steps.map((step) => {
+    const verdicts = devices.map((d) => ({
+      device: d.id,
+      result: (d.runsJobs ? matchCapabilities(step.needs, d.measured) : { verdict: 'cannot-run' as const, reasons: [NO_RUN_REASON] }),
+    }));
+    const chosen = verdicts.find((v) => v.result.verdict === 'can-run')?.device;
+    return chosen === undefined ? { step, verdicts } : { step, verdicts, chosen };
+  });
 }

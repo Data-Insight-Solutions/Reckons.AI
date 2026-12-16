@@ -32,7 +32,7 @@ Reckons.AI connects to external tools and data sources while keeping your graph 
 <a class="card" href="../integrations-tech/mcp-server"><span class="card-title">MCP Server</span><span class="card-text">Standalone Node.js MCP server exposing your graph to AI agents (Claude Desktop, Cursor, Claude Code).</span></a>
 <a class="card" href="#model-cache-integrations-tech"><span class="card-title">Model Cache Management</span><span class="card-text">Inspect, sideload, and purge locally cached WASM models via Cache API.</span></a>
 <a class="card" href="../integrations-tech/n8n-cloud-sync"><span class="card-title">n8n Cloud Sync</span><span class="card-text">Private, self-hosted cloud sync via n8n workflow automation on a self-hosted VPS.</span></a>
-<a class="card" href="#pdf-import"><span class="card-title">PDF / Image Import (Mistral OCR)</span><span class="card-text">Upload PDFs or images.</span></a>
+<a class="card" href="../integrations-tech/pdf-import"><span class="card-title">PDF / Image Import (read on your device; Mistral OCR for scans)</span><span class="card-text">Upload PDFs or images.</span></a>
 <a class="card" href="#vs-code-extension"><span class="card-title">VS Code Extension (Planned)</span><span class="card-text">Auto-inject graph into coding sessions via MCP bridge.</span></a>
 <a class="card" href="#web-scraping"><span class="card-title">Web Scraping (Jina / Firecrawl)</span><span class="card-text">Extract content from URLs.</span></a>
 <a class="card" href="#workspace-sync"><span class="card-title">Workspace Folder Sync</span><span class="card-text">Auto-exports knowledge.ttl to a local folder on each mutation.</span></a>
@@ -75,10 +75,6 @@ Import scientific conference programs from Indico (CERN's event management syste
 <h3 id="model-cache-integrations-tech">Model Cache Management</h3>
 
 Inspect, sideload, and purge locally cached WASM models via Cache API. Manifests track SmolLM2-360M (370MB), MiniLM-L6-v2 (22MB), Kokoro 82M (88MB), Whisper Tiny (42MB). Service worker caches HuggingFace downloads with CacheFirst strategy.
-
-<h3 id="pdf-import">PDF / Image Import (Mistral OCR)</h3>
-
-Upload PDFs or images. Mistral OCR extracts text, then the LLM extracts triples. Contracts, invoices, academic papers -- all become structured knowledge.
 
 <h3 id="vs-code-extension">VS Code Extension (Planned)</h3>
 

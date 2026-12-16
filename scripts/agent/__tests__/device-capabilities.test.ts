@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Parser } from 'n3';
-import { iriTerm, matchCapabilities, measurementsToValues, readMeasuredSpace, termIri, type Measured } from '../device-capabilities';
+import { iriTerm, matchCapabilities, measurementsToValues, NO_RUN_REASON, readMeasuredSpace, routePipeline, termIri, type Measured } from '../device-capabilities';
 import { buildMeasuredSpaceText } from '../device-space-build';
-import { parseGpuMemory, parseMemAvailable, parseModelNames } from '../measure-device';
+import { parseChipsetVendors, parseGpuMemory, parseMemAvailable, parseModelNames, parseVideoControllerVendors } from '../measure-device';
+import { PIPELINES, PROFILES } from '../fixtures/multi-device-pipelines';
 
 // SYNTHETIC records only: no value here describes a real machine.
 const RAW = {
@@ -104,5 +105,79 @@ describe('probe parsers', () => {
   it('reads model names, or undefined for a body that is not a model list', () => {
     expect(parseModelNames({ models: [{ name: 'a' }, { name: 'b:1' }, {}] })).toEqual(['a', 'b:1']);
     expect(parseModelNames({ error: 'x' })).toBeUndefined();
+  });
+  it('reads GPU makers from hand-written controller text, not from a real machine', () => {
+    expect(parseChipsetVendors('Graphics/Displays:\n\n    Chipset Model: Apple M2\n    Total Number of Cores: 10\n    Chipset Model: AMD Radeon Pro 5500M\n')).toEqual(['apple', 'amd']);
+    expect(parseChipsetVendors('Nothing here names a GPU.\n')).toEqual([]);
+    expect(parseVideoControllerVendors('AMD Radeon RX 6600 XT\nNVIDIA GeForce RTX 3060\nAMD Radeon RX 6600 XT\n')).toEqual(['amd', 'nvidia']);
+    expect(parseVideoControllerVendors('Basic Render Driver\n')).toEqual([]);
+  });
+});
+
+describe('the open families (F303.7)', () => {
+  it('measuring a member records the other members as measured absent', () => {
+    const v = measurementsToValues({
+      measuredAt: RAW.measuredAt, os: 'linux', arch: 'x86_64', gpuVendors: ['nvidia'], computeApis: ['cuda'], macosVersion: undefined,
+    }).values;
+    expect(v['os:linux']).toBe(true);
+    expect(v['os:windows']).toBe(false);
+    expect(v['os:macos']).toBe(false);
+    expect(v['arch:x86_64']).toBe(true);
+    expect(v['arch:arm64']).toBe(false);
+    expect(v['gpu:nvidia']).toBe(true);
+    expect(v['gpu:amd']).toBe(false);
+    expect(v['gpu:apple']).toBe(false);
+    expect(v['gpu:intel']).toBe(false);
+    expect(v['api:cuda']).toBe(true);
+    expect(v['api:rocm']).toBe(false);
+    expect(v['api:metal']).toBe(false);
+    expect(v['api:directml']).toBe(false);
+  });
+  it('an unmeasured family gets no terms at all, never false', () => {
+    const v = measurementsToValues({ measuredAt: RAW.measuredAt, os: 'macos', arch: 'arm64', macosVersion: 26 }).values;
+    expect(Object.keys(v).filter((t) => t.startsWith('gpu:'))).toEqual([]);
+    expect(Object.keys(v).filter((t) => t.startsWith('api:'))).toEqual([]);
+    expect(v['macos-version']).toBe(26);
+  });
+  it('macos-version appears only when a Mac measured it', () => {
+    expect(measurementsToValues({ measuredAt: RAW.measuredAt, os: 'windows' }).values['macos-version']).toBeUndefined();
+    expect(measurementsToValues({ measuredAt: RAW.measuredAt, os: 'macos', macosVersion: 10 }).values['macos-version']).toBe(10);
+  });
+});
+
+describe('routePipeline over the synthetic multi-device example', () => {
+  const routed = new Map(PIPELINES.flatMap((p) => routePipeline(p.steps, PROFILES).map((r) => [r.step.id, r] as const)));
+  const verdict = (stepId: string, deviceId: string) => routed.get(stepId)!.verdicts.find((v) => v.device === deviceId)!.result;
+
+  it('the splat step chooses the Linux desktop, the only CUDA machine', () => {
+    expect(routed.get('triposplat')!.chosen).toBe('linux-nvidia');
+  });
+  it('the old iMac refuses the splat step with the matcher naming api:cuda', () => {
+    const r = verdict('triposplat', 'old-imac');
+    expect(r.verdict).toBe('cannot-run');
+    expect(r.verdict === 'cannot-run' && r.reasons.join('; ')).toContain('api:cuda: measured absent');
+  });
+  it('the CAD step chooses the Windows PC, pinned by the CAD program, not the GPU', () => {
+    expect(routed.get('cad-model-export')!.chosen).toBe('windows-amd');
+    expect(routed.get('export-step')!.chosen).toBe('windows-amd');
+  });
+  it('Object Capture chooses the Apple Silicon Mac and refuses the old iMac on its macOS version', () => {
+    expect(routed.get('object-capture')!.chosen).toBe('apple-silicon');
+    const r = verdict('object-capture', 'old-imac');
+    expect(r.verdict).toBe('cannot-run');
+    expect(r.verdict === 'cannot-run' && r.reasons.join('; ')).toContain('macos-version: needs at least 12, measured 10');
+  });
+  it('the phone refuses every step with the one reason that applies to all of them', () => {
+    const all = PIPELINES.flatMap((p) => routePipeline(p.steps, PROFILES));
+    expect(all.length).toBe(PIPELINES.reduce((n, p) => n + p.steps.length, 0));
+    for (const r of all) {
+      const phone = r.verdicts.find((v) => v.device === 'phone')!;
+      expect(phone.result).toEqual({ verdict: 'cannot-run', reasons: [NO_RUN_REASON] });
+    }
+  });
+  it('a step with no needs beyond running a job goes to the first device that runs jobs', () => {
+    expect(routed.get('view-result')!.chosen).toBe('linux-nvidia');
+    expect(routed.get('correlate-decide')!.chosen).toBe('linux-nvidia');
+    expect(routed.get('speech-narration')!.chosen).toBe('apple-silicon');
   });
 });

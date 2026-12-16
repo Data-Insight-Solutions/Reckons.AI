@@ -18,6 +18,21 @@ export type NamedNode = { kind: 'iri'; value: IRI };
 export type BlankNode = { kind: 'bnode'; value: string };
 export type Term = NamedNode | Literal | BlankNode;
 
+/** F217.1: the result of checking a package's signed manifest (src/lib/publish/package-manifest.ts). */
+export type ShareSignature = {
+  state: 'intact' | 'altered' | 'unverifiable' | 'unsigned';
+  /** Full fingerprint of the key that signed it. */
+  fingerprint?: string;
+  signedAt?: string;
+  /** One sentence per thing that differs from what was signed. */
+  problems?: string[];
+  /** Earlier keys that handed over to this one, newest first; each checked. */
+  earlierKeys?: { fingerprint: string; verified: boolean }[];
+  /** Whether the key is this device's own, or one it used before. */
+  relation?: 'mine' | 'my-earlier' | null;
+  files: number;
+};
+
 export type Source = {
   /** Stable id of the source document/URL/note in IndexedDB */
   id: string;
@@ -55,6 +70,12 @@ export type Source = {
   repoHeadSha?: string;
   /** Number of files ingested from the repo */
   repoFileCount?: number;
+  /**
+   * F217.1: what the imported package said about itself when it was imported:
+   * signed and intact, signed but altered, signed but not checkable here, or unsigned. Evidence
+   * only; it never stopped the import. A signature proves a key, not a person.
+   */
+  shareSignature?: ShareSignature;
   /** Merge and prune recommendations stored as actions, NOT as graph statements */
   analysisActions?: {
     merges: Array<{
@@ -536,6 +557,11 @@ export const PRESENTATION_IMAGE_PREDICATES = new Set([
   'urn:kbase:predicate/video',
   // A node's Gaussian splat file (F58.9.2): a picture of the thing, never an edge to a literal node.
   'urn:kbase:predicate/splat',
+  // F115 (kb:camera-wall): the go2rtc stream name of a camera entity, shown as its live picture.
+  'urn:kbase:predicate/live-stream',
+  // F115.4 (kb:listener-trigger-action): a trigger rule's conditions and action are attributes of the
+  // rule entity, read in its details panel; as edges they would draw "chicken" or "22:00-06:00" as markers.
+  ...['object', 'camera', 'zone', 'hours', 'home', 'label', 'action', 'channel', 'priority'].map((n) => `urn:kbase:predicate/rule-${n}`),
   // Provenance ABOUT a photo — who made it, where to check the licence. Belongs in the detail
   // panel beside the image, never as an edge to a literal node holding a credit line or a URL.
   'urn:kbase:predicate/photo-credit',
@@ -591,6 +617,8 @@ export function isMetaPredicate(predicateIri: string): boolean {
   if (STORY_OFFER_PREDICATES.has(predicateIri)) return true;
   // nav:order and nav:layer are node metadata, not graph edges
   if (predicateIri === `${NAV_PREFIX}order` || predicateIri === `${NAV_PREFIX}layer`) return true;
+  // nav:x and nav:y are where a person placed an entity in the free layout (rdf/node-positions.ts)
+  if (predicateIri === `${NAV_PREFIX}x` || predicateIri === `${NAV_PREFIX}y`) return true;
   // page:* are per-page publishing metadata (literals) — the site tree still renders
   // via skos:broader/related/next/prev, which stay visible edges.
   if (predicateIri.startsWith(PAGE_PREFIX)) return true;

@@ -71,6 +71,24 @@ describe('kb_job_enqueue', () => {
     expect(lines).toHaveLength(1);
     expect(JSON.parse(lines[0]).gpu).toBeUndefined();
   });
+
+  it('queues the same job twice when the args differ, and refuses only an identical repeat (F80.9)', () => {
+    const qfile = path.join(jobsDir(), 'queue.jsonl');
+    const queued = () => readFileSync(qfile, 'utf8').trim().split('\n');
+    // Same name + same args → "Already queued" (the old name+cwd test would also catch this).
+    expect(jobEnqueue(ctx, { name: 'alpha', args: ['--slug=one'] }).ok).toBe(true);
+    expect(jobEnqueue(ctx, { name: 'alpha', args: ['--slug=one'] }).text).toContain('Already queued');
+    expect(queued()).toHaveLength(1);
+    // Same name + DIFFERENT args → queued twice: deputy-build takes a brief per request, and a
+    // second brief must not be turned away as a duplicate of the first.
+    const second = jobEnqueue(ctx, { name: 'alpha', args: ['--slug=two'] });
+    expect(second.ok).toBe(true);
+    expect(second.text).not.toContain('Already queued');
+    expect(queued()).toHaveLength(2);
+    // The two queued jobs really differ in argv, not just in the request.
+    const argvs = queued().map((l) => JSON.stringify(JSON.parse(l).argv));
+    expect(argvs[0]).not.toBe(argvs[1]);
+  });
 });
 
 describe('kb_job_status', () => {

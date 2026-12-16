@@ -1,5 +1,6 @@
 <script lang="ts">
   import SettingsHeader from '$lib/components/SettingsHeader.svelte';
+  import SigningKeyCard from '$lib/components/SigningKeyCard.svelte';
   import { settings, updateSettings } from '$lib/stores/settings.svelte';
   import { resolveCompareColors, DEFAULT_COMPARE_COLORS } from '$lib/rdf/compare-venn';
   import { copyText } from '$lib/utils/clipboard';
@@ -104,7 +105,7 @@
   let mistralApiKey = $state(settings().mistralApiKey ?? '');
   let meshyApiKey = $state(settings().meshyApiKey ?? '');
   let uiScale = $state<'sm' | 'md' | 'lg'>(settings().uiScale ?? 'md');
-  let nodeLabelFontSize = $state(settings().nodeLabelFontSize ?? 11);
+  let nodeLabelFontSize = $state(settings().nodeLabelFontSize ?? 14);
   let prefer2D = $state(settings().prefer2D ?? false);
 
   async function saveDisplaySettings() {
@@ -577,7 +578,7 @@
     autoRefreshOnOpen          = ud.autoRefreshOnOpen          ?? false;
     autoRefreshIntervalMinutes = ud.autoRefreshIntervalMinutes ?? 0;
     uiScale                    = ud.uiScale                   ?? 'md';
-    nodeLabelFontSize          = ud.nodeLabelFontSize          ?? 11;
+    nodeLabelFontSize          = ud.nodeLabelFontSize          ?? 14;
     prefer2D                   = ud.prefer2D                   ?? false;
     if (ud.extensionHighlight) {
       const hl = { ...DEFAULT_HIGHLIGHT_SETTINGS, ...ud.extensionHighlight };
@@ -771,6 +772,7 @@
     <a href="#s-identity">identity</a>
     <a href="#s-extension">extension</a>
     <a href="#s-backup">backup</a>
+    <a href="#s-signing">signing key</a>
     <a href="#s-workspace">workspace</a>
   </nav>
   {/snippet}
@@ -1603,6 +1605,8 @@
     </div>
   </div>
 </section>
+
+<SigningKeyCard />
 
 <!-- ── Workspace ──────────────────────────────────────────────────────────── -->
 <section id="s-workspace" class="card">

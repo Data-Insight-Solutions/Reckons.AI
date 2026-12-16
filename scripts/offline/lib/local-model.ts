@@ -20,9 +20,11 @@ import { loadDeviceConfig } from '../../agent/device-config.js';
  * five scripts hardcoded qwen3.6:latest or qwen3:32b, both removed from this machine by hand on
  * 2026-10-26 when the deputy moved to qwen3.8, and each then failed at its first call with an unknown
  * model while the deputy's handoff blamed an Ollama API change. RECKONS_LOCAL_MODEL overrides it
- * per host. qwen3.8 is NOT yet re-measured on the panel or docs tasks that qwen3.6 was scored on.
+ * per host. 2026-12-06: Matt removed every qwen3.8 variant by hand and installed qwen4 (56.4B
+ * Q4_K_M, 37 GB, native context 1,048,576, vision+tools+thinking). qwen4 is NOT yet measured on
+ * the panel or docs tasks — the same unmeasured-default debt qwen3.8 arrived with, under a new name.
  */
-export const DEFAULT_REASONING_MODEL = process.env.RECKONS_LOCAL_MODEL || 'qwen3.8:latest';
+export const DEFAULT_REASONING_MODEL = process.env.RECKONS_LOCAL_MODEL || 'qwen4:latest';
 
 export const DEFAULT_NUM_BATCH = 256;
 export const RETRY_WAIT_MS = 15_000;

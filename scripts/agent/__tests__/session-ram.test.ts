@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_RAM_LIMITS, mergeRamLimits, parseAnonMiB, parseMeminfo, ramStartVerdict, ramWatchVerdict } from '../session-ram.js';
+import { DEFAULT_RAM_LIMITS, mergeRamLimits, parseAnonMiB, parseMeminfo, parseVmStat, ramStartVerdict, ramWatchVerdict, readMemInfo } from '../session-ram.js';
 import { newJob, parseQueue } from '../session-queue.js';
 import { resolveThresholds } from '../device-config.js';
 import { readFileSync } from 'node:fs';
@@ -30,9 +30,45 @@ describe('ramStartVerdict', () => {
     const v = ramStartVerdict({ totalMiB: 32000, availMiB: 4000 });
     expect(v).toMatchObject({ ok: false, kind: 'low' });
   });
-  it('passes with room, and passes when memory is unknown (non-Linux)', () => {
+  it('passes with room', () => {
     expect(ramStartVerdict({ totalMiB: 32000, availMiB: 17000 }).ok).toBe(true);
-    expect(ramStartVerdict(null).ok).toBe(true);
+  });
+  it('F318.2: holds, with the platform named, when memory cannot be read (it used to pass, which turned the guard off on Macs and PCs)', () => {
+    const v = ramStartVerdict(null, DEFAULT_RAM_LIMITS, 'win32');
+    expect(v).toMatchObject({ ok: false, kind: 'low' });
+    expect(!v.ok && v.reason).toContain('win32');
+  });
+});
+
+describe('F318.2 system memory on every platform', () => {
+  const GiB = 1024 ** 3;
+  const VM_STAT = [
+    'Mach Virtual Memory Statistics: (page size of 16384 bytes)',
+    'Pages free:                               65536.',
+    'Pages active:                            400000.',
+    'Pages inactive:                          131072.',
+    'Pages speculative:                        65536.',
+    'Pages wired down:                        150000.',
+  ].join('\n');
+  it('macOS: free + inactive + speculative pages at the stated page size, not the plain free count', () => {
+    const m = parseVmStat(VM_STAT, 16 * GiB)!;
+    expect(m.totalMiB).toBe(16 * 1024);
+    expect(m.availMiB).toBe(((65536 + 131072 + 65536) * 16384) / 1024 / 1024); // 4096 MiB
+    expect(parseVmStat('no header', GiB)).toBeNull();
+  });
+  it('reads each platform through its own source, and null where none exists', () => {
+    expect(readMemInfo('linux', { file: () => 'MemTotal:       16384000 kB\nMemAvailable:    8192000 kB\n' })).toEqual({ totalMiB: 16000, availMiB: 8000 });
+    expect(readMemInfo('linux', { file: () => null })).toBeNull();
+    expect(readMemInfo('darwin', { vmStat: () => VM_STAT, total: () => 16 * GiB })?.availMiB).toBe(4096);
+    expect(readMemInfo('darwin', { vmStat: () => null })).toBeNull();
+    expect(readMemInfo('win32', { total: () => 32 * GiB, free: () => 12 * GiB })).toEqual({ totalMiB: 32768, availMiB: 12288 });
+    expect(readMemInfo('freebsd')).toBeNull();
+  });
+  it('on the machine running this test, memory is readable (CI runs it on Linux, macOS and Windows)', () => {
+    const m = readMemInfo();
+    expect(m).not.toBeNull();
+    expect(m!.totalMiB).toBeGreaterThan(0);
+    expect(m!.availMiB).toBeGreaterThan(0);
   });
 });
 

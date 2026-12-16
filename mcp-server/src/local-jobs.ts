@@ -18,13 +18,14 @@
  * changes its format this file must change with it; local-jobs.test.ts pins the format only as far
  * as this file reads and writes it.
  */
-import { spawnSync, execFileSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Parser } from 'n3';
+import { lockWith } from './file-lock.js';
 
 export const START_HINT = 'npm run agent:watch';
 
@@ -213,19 +214,18 @@ function readWorker(c: JobCtx): WorkerRec | undefined {
   } catch { return undefined; }
 }
 
-/** Same kernel flock the worker takes (state-file.ts), so an enqueue never interleaves with its rewrite. */
+/** The same lock the worker takes (state-file.ts: flock on Linux, the portable lock elsewhere), so an enqueue never interleaves with its rewrite. */
 function withQueueLock<T>(c: JobCtx, action: () => T): T {
   mkdirSync(jobsDir(c), { recursive: true });
   const fd = openSync(lockFile(c), 'a', 0o600);
+  let release: (() => void) | undefined;
   try {
-    const r = spawnSync('flock', ['-x', '-w', '10', '3'], { stdio: ['ignore', 'ignore', 'pipe', fd], encoding: 'utf8' });
-    if (r.error) throw new Error(`could not start flock: ${r.error.message}`);
-    if (r.status !== 0) throw new Error(`could not lock the queue: ${(r.stderr ?? '').trim() || `flock exited ${r.status}`}`);
+    release = lockWith(lockFile(c), fd);
     const active = `${lockFile(c)}.active`;
     const now = Date.now();
     writeFileSync(active, JSON.stringify({ version: 1, pid: process.pid, acquiredAt: now, expiresAt: now + 60_000 }) + '\n');
     try { return action(); } finally { try { rmSync(active, { force: true }); } catch { /* lease expires */ } }
-  } finally { closeSync(fd); }
+  } finally { release?.(); closeSync(fd); }
 }
 
 // ── status ─────────────────────────────────────────────────────────────────
@@ -285,7 +285,9 @@ export function jobEnqueue(c: JobCtx, args: { name?: string; args?: string[] }):
   const cmd = extra.length ? `${def.cmd} ${extra.map(shq).join(' ')}` : def.cmd;
   const job: QJob = { id: randomUUID().slice(0, 8), name: def.name, cwd: c.root, argv: ['/bin/bash', '-c', cmd], addedAt: new Date().toISOString(), ...(def.tier === 'script' ? { gpu: false } : {}) };
   const r = withQueueLock(c, () => {
-    const existing = readQueue(c).find((j) => j.name === job.name && j.cwd === job.cwd);
+    // Duplicate test: name AND cwd AND the full argv. Comparing only name+cwd would refuse a second
+    // deputy-build with a DIFFERENT brief (F80.9), so only an identical request is "Already queued".
+    const existing = readQueue(c).find((j) => j.name === job.name && j.cwd === job.cwd && JSON.stringify(j.argv) === JSON.stringify(job.argv));
     if (existing) return { dup: existing };
     const tmp = `${queueFile(c)}.${process.pid}.tmp`;
     const all = [...readQueue(c), job];

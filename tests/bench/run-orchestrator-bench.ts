@@ -14,18 +14,27 @@
  *
  * Metrics: overall score, per-task pass rate, per-expectation pass rate, tokens, latency.
  *
- * SAFETY: runs against LOCAL Ollama models only. No network access, no file editing.
+ * SAFETY: default models are LOCAL Ollama only. Model names matching /^(claude|opus|sonnet|
+ * haiku|fable)/i route to the CLOUD executor: `claude -p` headless, spawned with every
+ * ANTHROPIC- and CLAUDE-prefixed env var stripped and cwd in an empty temp dir, so the child uses Matt's
+ * default ~/.claude login instead of this deputy session's Ollama-pointing env (which would
+ * silently make the "cloud side" qwen4). If that login is out of quota, the cloud rows fail
+ * loudly and are reported as failures — they are never silently served by Ollama. Cloud output
+ * is scored by the SAME parse-based predicates as local output.
  *
  * Usage:
  *   npx tsx tests/bench/run-orchestrator-bench.ts
- *   npx tsx tests/bench/run-orchestrator-bench.ts --models qwen3.8,qwen3:32b,mistral-small3.2:24b
- *   npx tsx tests/bench/run-orchestrator-bench.ts --save
- *   npx tsx tests/bench/run-orchestrator-bench.ts --models qwen3.8 --tasks t2-write-schedule-ttl --save
+ *   npx tsx tests/bench/run-orchestrator-bench.ts --models qwen4,qwen3-coder,mistral-small3.2:24b
+ *   npx tsx tests/bench/run-orchestrator-bench.ts --models claude-opus-5-5 --save
+ *   npx tsx tests/bench/run-orchestrator-bench.ts --models qwen4,claude-opus-5-5 --save
+ *   npx tsx tests/bench/run-orchestrator-bench.ts --models qwen4 --tasks t2-write-schedule-ttl --save
  */
 
-import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { writeFileSync, mkdirSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { ORCHESTRATION_TASKS, TOTAL } from './orchestration-tasks.js';
 import { scoreOutput, type ExpectationResult, type ScoredTask } from './orchestration-scoring.js';
 
@@ -40,12 +49,18 @@ const NUM_CTX = parseInt(getArg('--ctx', '16384'), 10);
 const TEMPERATURE = parseFloat(getArg('--temp', '0') as string);
 const TASK_FILTER = getArg('--tasks', '').split(',').map((s) => s.trim()).filter(Boolean);
 const TASKS = TASK_FILTER.length ? ORCHESTRATION_TASKS.filter((t) => TASK_FILTER.includes(t.id)) : ORCHESTRATION_TASKS;
-const DEFAULT_MODELS = ['qwen3.6-160k', 'qwen3.8', 'qwen3:32b', 'mistral-small3.2:24b'];
+const DEFAULT_MODELS = ['qwen4', 'qwen3-coder', 'mistral-small3.2:24b'];
 const MODELS = getArg('--models', DEFAULT_MODELS.join(',')).split(',').map((s) => s.trim()).filter(Boolean);
+const CLOUD_TIMEOUT_MS = parseInt(getArg('--cloud-timeout', '600000'), 10);
+
+// ── Executor routing: which side of the comparison a model name belongs to ───────
+
+const CLOUD_RE = /^(claude|opus|sonnet|haiku|fable)([-:].*)?$/i;
+export const isCloudModel = (name: string) => CLOUD_RE.test(name);
 
 // ── Ollama chat (single-shot, no tools) ──────────────────────────────────────────
 
-interface ChatResult { content: string; tokens: number; ms: number; }
+interface ChatResult { content: string; tokens: number; ms: number; inputTokens?: number; costUsd?: number; }
 
 async function chat(model: string, systemPrompt: string, userPrompt: string): Promise<ChatResult> {
   const t0 = Date.now();
@@ -78,10 +93,64 @@ async function unload(model: string) {
   } catch { /* best effort */ }
 }
 
+// ── Cloud chat (claude CLI headless, Matt's default ~/.claude login) ────────────
+//
+// The deputy session exports ANTHROPIC_BASE_URL/ANTHROPIC_AUTH_TOKEN pointing at local
+// Ollama, plus CLAUDE_CONFIG_DIR pointing at the deputy's own config. A `claude -p` child
+// that inherited those would answer the "Opus side" with qwen4. So we strip EVERY
+// ANTHROPIC_*/CLAUDE* var, run with cwd in an empty temp dir (no project context, no
+// tool permission prompts against this repo), and let the CLI use the user's real login.
+// An exhausted/unauthenticated subscription surfaces as a non-zero exit — reported as a
+// failed model row, never papered over.
+
+function cleanEnv(): NodeJS.ProcessEnv {
+  const env: Record<string, string | undefined> = { ...process.env };
+  for (const k of Object.keys(env)) {
+    if (/^(ANTHROPIC_|CLAUDE)/i.test(k)) delete env[k];
+  }
+  return env;
+}
+
+function chatCloud(model: string, systemPrompt: string, userPrompt: string): ChatResult {
+  const t0 = Date.now();
+  const scratch = mkdtempSync(join(tmpdir(), 'orchbench-'));
+  try {
+    const res = spawnSync(
+      'claude',
+      ['-p', `${systemPrompt}\n\n${userPrompt}`, '--model', model, '--output-format', 'json'],
+      { cwd: scratch, env: cleanEnv(), encoding: 'utf8', timeout: CLOUD_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 },
+    );
+    if (res.error) throw new Error(`claude CLI spawn failed: ${(res.error as Error).message}`);
+    if (res.status !== 0) {
+      throw new Error(`claude CLI exit ${res.status}: ${(res.stderr || res.stdout || '').slice(0, 300)}`);
+    }
+    let j: Record<string, unknown>;
+    try {
+      j = JSON.parse(res.stdout.trim());
+    } catch {
+      throw new Error(`claude CLI stdout is not JSON: ${res.stdout.slice(0, 200)}`);
+    }
+    if (j.type !== 'result' || j.is_error) {
+      throw new Error(`claude CLI result error: ${JSON.stringify(j).slice(0, 300)}`);
+    }
+    const usage = (j.usage ?? {}) as Record<string, number>;
+    return {
+      content: (j.result as string) ?? '',
+      tokens: usage.output_tokens ?? 0,
+      ms: (j.duration_ms as number) ?? Date.now() - t0,
+      inputTokens: (usage.input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0),
+      costUsd: (j.total_cost_usd as number) ?? undefined,
+    };
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 // ── Task scoring (parsing + per-expectation predicates live in orchestration-scoring.ts) ──
 
 type TaskOutcome = ScoredTask & {
   taskId: string; taskLabel: string; tokens: number; ms: number; contentLength: number; content: string;
+  inputTokens?: number; costUsd?: number;
 };
 
 function scoreTask(task: typeof ORCHESTRATION_TASKS[number], result: ChatResult): TaskOutcome {
@@ -111,21 +180,29 @@ function printReport(modelResults: Map<string, TaskOutcome[]>) {
     })
     .sort((a, b) => b.totalPassed / b.totalExpectations - a.totalPassed / a.totalExpectations);
 
-  // Leaderboard
+  // Leaderboard. tokens column = generated (output) tokens on BOTH sides, so it is
+  // comparable; cloud rows also carry input tokens (prompt side) which local Ollama
+  // bills separately as prompt_eval_count — not shown here to keep the table honest.
   console.log('\nLEADERBOARD (ranked by overall expectation score)\n');
-  const hdr = 'model'.padEnd(22) + 'exp✓'.padStart(7) + '%'.padStart(6) + 'tasks'.padStart(7) +
-    'tokens'.padStart(9) + 'ms'.padStart(8);
+  const hdr = 'model'.padEnd(22) + 'side'.padStart(6) + 'exp✓'.padStart(7) + '%'.padStart(6) + 'tasks'.padStart(7) +
+    'out tok'.padStart(9) + 'in tok'.padStart(9) + 'cost$'.padStart(8) + 'ms'.padStart(8);
   console.log(hdr);
   console.log('─'.repeat(hdr.length));
 
   for (const r of ranked) {
     const pct = ((r.totalPassed / r.totalExpectations) * 100).toFixed(0);
+    const cloud = isCloudModel(r.model);
+    const inTok = r.outcomes.reduce((s, o) => s + (o.inputTokens ?? 0), 0);
+    const cost = r.outcomes.reduce((s, o) => s + (o.costUsd ?? 0), 0);
     console.log(
       r.model.padEnd(22) +
+      (cloud ? 'cloud' : 'local').padStart(6) +
       `${r.totalPassed}/${r.totalExpectations}`.padStart(7) +
       `${pct}%`.padStart(6) +
       `${r.outcomes.length}/${ORCHESTRATION_TASKS.length}`.padStart(7) +
       String(r.outcomes.reduce((s, o) => s + o.tokens, 0)).padStart(9) +
+      (cloud ? inTok.toLocaleString() : '—').padStart(9) +
+      (cloud && cost > 0 ? cost.toFixed(4) : '—').padStart(8) +
       `${Math.round(r.outcomes.reduce((s, o) => s + o.ms, 0))}`.padStart(8),
     );
   }
@@ -204,19 +281,36 @@ async function main() {
   const allResults = new Map<string, TaskOutcome[]>();
 
   for (const model of MODELS) {
-    // Check if model is installed (exact match or prefix match)
-    const isInstalled = installed.some((n) => n === model || n.startsWith(`${model}:`));
-    if (!isInstalled) {
-      console.log(`\n⊘ ${model} — NOT INSTALLED, skipping`);
-      continue;
+    const cloud = isCloudModel(model);
+    if (!cloud) {
+      // Check if model is installed (exact match or prefix match)
+      const isInstalled = installed.some((n) => n === model || n.startsWith(`${model}:`));
+      if (!isInstalled) {
+        console.log(`\n⊘ ${model} — NOT INSTALLED, skipping`);
+        continue;
+      }
     }
 
-    console.log(`\n◇ ${model} — ${TASKS.length} tasks…`);
-    await unload(model);
+    console.log(`\n◇ ${model} (${cloud ? 'cloud: claude CLI' : 'local: Ollama'}) — ${TASKS.length} tasks…`);
+    if (!cloud) await unload(model);
 
     const outcomes: TaskOutcome[] = [];
     for (const task of TASKS) {
-      const result = await chat(model, 'You are an offline orchestrator for Reckons.AI. You decompose pending queue entries into sub-agent jobs, write TTL space statements, route findings through the tiering ladder, and triage batches of related items.', task.prompt);
+      let result: ChatResult;
+      try {
+        result = cloud
+          ? chatCloud(model, 'You are an offline orchestrator for Reckons.AI. You decompose pending queue entries into sub-agent jobs, write TTL space statements, route findings through the tiering ladder, and triage batches of related items.', task.prompt)
+          : await chat(model, 'You are an offline orchestrator for Reckons.AI. You decompose pending queue entries into sub-agent jobs, write TTL space statements, route findings through the tiering ladder, and triage batches of related items.', task.prompt);
+      } catch (e) {
+        // A failed side is a finding, not a crash: record it and keep the run going.
+        console.log(`  ERROR ${task.id}: ${(e as Error).message.slice(0, 200)}`);
+        outcomes.push({
+          ...scoreOutput(task, `ERROR: ${(e as Error).message}`),
+          taskId: task.id, taskLabel: task.label, tokens: 0, ms: 0,
+          contentLength: 0, content: `ERROR: ${(e as Error).message}`,
+        });
+        continue;
+      }
 
       const outcome = scoreTask(task, result);
       const status = outcome.score === outcome.maxScore ? '✓' : `${outcome.score}/${outcome.maxScore}`;
@@ -231,7 +325,7 @@ async function main() {
     }
 
     allResults.set(model, outcomes);
-    await unload(model);
+    if (!cloud) await unload(model);
   }
 
   printReport(allResults);
@@ -242,6 +336,7 @@ async function main() {
     const out = join(RESULTS, `orchestrator-bench_${stamp}.json`);
     const data = Array.from(allResults.entries()).map(([model, outcomes]) => ({
       model,
+      side: isCloudModel(model) ? 'cloud' : 'local',
       tasks: outcomes.map((o) => ({
         id: o.taskId,
         label: o.taskLabel,
@@ -249,6 +344,8 @@ async function main() {
         failed: o.expectations.filter((e) => !e.pass).map((e) => e.n),
         parseNote: o.parseNote,
         tokens: o.tokens,
+        inputTokens: o.inputTokens,
+        costUsd: o.costUsd,
         ms: o.ms,
         content: o.content,
       })),

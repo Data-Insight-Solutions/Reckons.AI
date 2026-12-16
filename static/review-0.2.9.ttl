@@ -293,7 +293,7 @@ rev:gap-f58-9-19 rdf:type ktype:Concept ;
 
 rev:gap-f299 rdf:type ktype:Concept ;
     rdfs:label "F299 F299 — CAD creation: exact parametric parts from a spec in the graph (build123d, then Blender), in the Generated assets example" ;
-    rdfs:comment "Status in the roadmap: scaffolded. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists scripts/content/cad/__tests__/cad.test.ts)." .
+    rdfs:comment "Status in the roadmap: scaffolded. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists scripts/content/cad/__tests__/cad.test.ts, mcp-server/src/__tests__/content-tools.test.ts)." .
 
 rev:gap-f74-14 rdf:type ktype:Concept ;
     rdfs:label "F74.14 F74.14 — one channel between a local job and a space: the workspace folder, one writer per file" ;
@@ -321,11 +321,11 @@ rev:gap-f309 rdf:type ktype:Concept ;
 
 rev:gap-f306-1 rdf:type ktype:Concept ;
     rdfs:label "F306.1 F306.1 — two sources into one space as a named comparison, through the pipelines that exist" ;
-    rdfs:comment "Status in the roadmap: scaffolded. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists src/lib/rdf/__tests__/source-comparison.test.ts, src/lib/ingest/__tests__/two-source.test.ts, tests/e2e/two-source-ingest.test.ts)." .
+    rdfs:comment "Status in the roadmap: functional. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists src/lib/rdf/__tests__/source-comparison.test.ts, src/lib/ingest/__tests__/two-source.test.ts, tests/e2e/two-source-ingest.test.ts)." .
 
 rev:gap-f306-2 rdf:type ktype:Concept ;
     rdfs:label "F306.2 F306.2 — the comparison layout: a venn diagram on the main graph canvas — A-lobe blue, B-lobe red, shared purple at the centre" ;
-    rdfs:comment "Status in the roadmap: scaffolded. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists src/lib/rdf/__tests__/compare-venn.test.ts, tests/e2e/compare-venn.test.ts)." .
+    rdfs:comment "Status in the roadmap: functional. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists src/lib/rdf/__tests__/compare-venn.test.ts, tests/e2e/compare-venn.test.ts)." .
 
 rev:gap-f310 rdf:type ktype:Concept ;
     rdfs:label "F310 F310 — open a .ttl file from a public GitHub repository as its own space, from a link" ;

@@ -10,7 +10,7 @@
  *
  * Usage:
  *   npx tsx tests/bench/run-capacity-bench.ts
- *   npx tsx tests/bench/run-capacity-bench.ts --models qwen3.8,qwen3-coder,nuextract
+ *   npx tsx tests/bench/run-capacity-bench.ts --models qwen4,qwen3-coder,nuextract
  */
 
 import { execFileSync, spawn } from 'node:child_process';
@@ -28,7 +28,7 @@ const save = args.includes('--save');
 const getArg = (n: string, d: string) => { const i = args.indexOf(n); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
 
 const OLLAMA_URL = getArg('--url', process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434');
-const DEFAULT_MODELS = getArg('--models', 'qwen3.8,qwen3-coder,nuextract').split(',').map((s) => s.trim()).filter(Boolean);
+const DEFAULT_MODELS = getArg('--models', 'qwen4,qwen3-coder,nuextract').split(',').map((s) => s.trim()).filter(Boolean);
 
 // ── GPU VRAM detection ───────────────────────────────────────────────────────────
 
@@ -360,9 +360,9 @@ function printReport(systemInfo: Record<string, string>, vramResults: Awaited<Re
   }
 
   // Capacity recommendation
-  const avgReasoning = throughput.find((t) => t.model === 'qwen3.8')?.msPerTask ?? 99999;
+  const avgReasoning = throughput.find((t) => t.model === 'qwen4')?.msPerTask ?? 99999;
   console.log('\nRECOMMENDATION:');
-  console.log(`  Single deputy (qwen3.8): ~${Math.round(avgReasoning / 1000)}s/task for reasoning work`);
+  console.log(`  Single deputy (qwen4): ~${Math.round(avgReasoning / 1000)}s/task for reasoning work`);
 
   if (vramResults.concurrent > 1) {
     const concurrentRate = avgReasoning / concurrent.speedup;
@@ -410,7 +410,7 @@ async function main() {
   console.log('\n🔄 Measuring concurrent vs serial tradeoff...\n');
   const concurrent = await measureConcurrentWorkload(models.slice(0, Math.min(2, models.length)));
 
-  const queueProjections = projectQueueDrain(readPendingQueue(), allThroughput.find((t) => t.model === 'qwen3.8' && t.jobType === 'reasoning')?.msPerTask ?? 99999);
+  const queueProjections = projectQueueDrain(readPendingQueue(), allThroughput.find((t) => t.model === 'qwen4' && t.jobType === 'reasoning')?.msPerTask ?? 99999);
 
   // Print report
   printReport(systemInfo, vramResults, allThroughput, concurrent, queueProjections);

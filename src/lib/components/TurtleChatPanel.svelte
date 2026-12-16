@@ -7,7 +7,8 @@
    *  • "chat"         — free-form Claude conversation that can propose KB changes
    */
   import { onDestroy, onMount, tick } from 'svelte';
-  import { goto, replaceState } from '$app/navigation';
+  import { goto } from '$app/navigation';
+  import { updateQuery } from '$lib/view-state/url-writer';
   import { isCompact } from '$lib/stores/viewport.svelte';
   import { confirmedStatements, statements, sources, addStatements, addSource, updateStatement, setStatus } from '$lib/stores/kb.svelte';
   import { typeMap } from '$lib/stores/entity-types.svelte';
@@ -722,12 +723,12 @@
   /** Keep `?story=<iri>&step=<n>` in the address so a reload (or a copied link) returns to this step. */
   function syncStoryUrl(storyIri: string | null, step: number) {
     if (typeof window === 'undefined') return;
-    try {
-      const u = new URL(window.location.href);
-      if (storyIri) { u.searchParams.set('story', storyIri); u.searchParams.set('step', String(step)); }
-      else { u.searchParams.delete('story'); u.searchParams.delete('step'); }
-      replaceState(u, {});
-    } catch { /* the router is not ready yet; the link simply is not updated */ }
+    // Queued with every other address write (SvelteKit 3's replaceState is async; a parallel write from
+    // the page's view parameters used to drop step=). A failed write is logged by the queue.
+    void updateQuery((params) => {
+      if (storyIri) { params.set('story', storyIri); params.set('step', String(step)); }
+      else { params.delete('story'); params.delete('step'); }
+    }, () => ({}));
   }
 
   /** Left and right arrows step the story, unless the person is typing or holding a modifier. */

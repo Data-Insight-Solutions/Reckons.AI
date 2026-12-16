@@ -98,8 +98,8 @@ int:WebScraping
 
 int:PDFImport
     rdf:type            ktype:Concept ;
-    rdfs:label          "PDF / Image Import (Mistral OCR)" ;
-    skos:definition     "Upload PDFs or images. Mistral OCR extracts text, then the LLM extracts triples. Contracts, invoices, academic papers -- all become structured knowledge." ;
+    rdfs:label          "PDF / Image Import (read on your device; Mistral OCR for scans)" ;
+    skos:definition     "Upload PDFs or images. A PDF that carries its own text, one made by a word processor, a browser or a typesetter, is read on your device by pdf.js: no key, no upload, no cost. A scanned PDF is pictures of pages with no text in them, so it needs OCR: Mistral OCR reads it once you add a Mistral key on a plan with an API budget; without one, the app says the PDF looks scanned. Images are read on your device with local OCR, or by Mistral once you add a key. The model then pulls facts out of the text. Contracts, invoices, academic papers -- all become structured knowledge." ;
     skos:broader        int:Integrations .
 
 int:WhisperSTT

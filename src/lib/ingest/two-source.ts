@@ -63,18 +63,22 @@ export function blankSide(label: 'A' | 'B', spec: SourceSpec): SideState {
 }
 
 /**
- * Default file reader: plain text is read directly; a PDF goes through the existing Mistral OCR
- * parser, so without a key it fails with the same sentence the Document tab shows.
+ * Default file reader: plain text is read directly; a PDF follows the same reading order as the
+ * Document tab (src/lib/ingest/pdf-text.ts): its own text layer on this device first, Mistral OCR
+ * only for pages with no text layer when a key is saved, and a sentence saying what is missing
+ * otherwise. A partly scanned PDF fails here rather than becoming a silently partial document,
+ * because this side has nowhere to show a notice.
  */
 export async function readFileForIngest(file: File): Promise<IngestInput> {
   const title = file.name.replace(/\.[^.]+$/, '');
   const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
   if (!isPdf) return { kind: 'document', title, text: await file.text(), filename: file.name };
   const { settings } = await import('../stores/settings.svelte');
-  const key = settings().mistralApiKey;
-  if (!key) throw new Error('PDF text extraction needs a Mistral API key (Settings → Integrations).');
-  const { parsePdfWithMistralOCR } = await import('../integrations/parsers/mistral-ocr');
-  const text = await parsePdfWithMistralOCR(file, key);
+  const { readPdfText, appPdfReaders, unreadPagesNotice } = await import('./pdf-text');
+  const read = await readPdfText(file, appPdfReaders(settings().mistralApiKey));
+  const notice = unreadPagesNotice(read);
+  if (notice) throw new Error(notice);
+  const text = read.text;
   const bytes = new Uint8Array(await file.arrayBuffer());
   return {
     kind: 'document', title, text, filename: file.name,

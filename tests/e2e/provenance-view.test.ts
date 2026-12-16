@@ -60,6 +60,12 @@ for (const width of [1280, 390]) {
       const runtimeImport = (path: string) => import(/* @vite-ignore */ path);
       const { notifications, dismissNotification } = await runtimeImport('/src/lib/stores/notifications.svelte.ts') as typeof import('../../src/lib/stores/notifications.svelte');
       for (const notification of notifications()) dismissNotification(notification.id);
+      // The extra statements below take the space past 10 confirmed, so the reload that follows raises
+      // the one-time "Protect your graph" nudge AFTER this dismissal; at 390px it covers the panel's close
+      // button. Mark it seen, as a person who had dismissed it would have (PR #704 CI, 2026-12-01: 3 of 3).
+      const seen = new Set<string>(JSON.parse(localStorage.getItem('reckons:dismissed-tips') ?? '[]'));
+      seen.add('setup-local-folder');
+      localStorage.setItem('reckons:dismissed-tips', JSON.stringify([...seen]));
       const { db } = await runtimeImport('/src/lib/storage/db.ts') as typeof import('../../src/lib/storage/db');
       const { iri } = await runtimeImport('/src/lib/rdf/types.ts') as typeof import('../../src/lib/rdf/types');
       const template = (await db.statements.get('alice-role'))!;
