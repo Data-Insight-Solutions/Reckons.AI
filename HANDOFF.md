@@ -3,6 +3,29 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-16 — Claude Code (Opus): the deputy's work integrated, branch `integration/2026-12-16-deputy`
+
+- **Integrated, each reviewed by Opus:** merged as they were: the community-calendar example, the lint fix that
+  prints unscoped findings instead of crashing, and the `.mcp.json` fix for VS Code agent sessions. Squashed from
+  the deputy's branches, so their commit history stays out of the repository: the balloon and wing-VTOL physics
+  sims with Blender GIFs, the job-plan generator's status nav layer, 3D library models on the hubs of 20 public
+  examples, and the airframe-designs unlisted example, written generically (no owner, no site) on Matt's direction.
+- **Held out of the repository:** the deputy's three handoff entries of 2026-12-11..13 named private workspace
+  contents and hardware; they are in the private workspace now. `agent/local-mesh-handoff` is not integrated.
+- **Found on the combined tree and fixed here:** four example cards recorded triple counts the hub models had
+  changed. The airframe card's copy put one bare term each over two ratchets; it was reworded, and no baseline
+  was raised. The airframe file had a second prefix spelling for the asset namespace; it now matches.
+- **Checks run 2026-12-16 on this tree:** commit-trailers, the lint (0 errors, 15 warnings as on dev), align,
+  term-usage `--check`, `secret:scan` and 363 targeted unit tests all pass. `npm run check` reports 7 errors, all in
+  route files this branch does not touch; they are already on dev. **Not run:** the full unit suite,
+  `visual:local`, CI.
+- **Usage, 2026-12-15:** unattended resumes (unsnooze, Claude Code's auto-continue, background monitors) used up
+  every 5-hour window, on sessions holding 0.7–0.9M tokens of context. The local deputy used none of it.
+  unsnooze's hooks were removed and auto-resume turned off at 22:03 that night; checked again 2026-12-16, still off.
+- **Matt decided, 2026-12-16:** the airframe example ships, genericized; the community-calendar text keeps naming the
+  real events site it is shaped after; `n8n-tools` (now gone from the tracked `.mcp.json`) was added back at local scope
+  for his own Claude Code sessions, outside the repository.
+
 ## 2026-12-15 — local deputy (qwen4-160k): community-calendar unlisted example space, branch `agent/local-community-calendar` (c31dfd95)
 
 **Matt, 2026-12-14: a new "private (not listed) space shared (public link)" describing the community-calendar
