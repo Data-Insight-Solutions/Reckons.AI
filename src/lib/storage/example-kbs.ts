@@ -16,7 +16,7 @@ export const EXAMPLE_KBS: ExampleKb[] = [
   { id: 'data-insight-solutions', icon: '◆', title: 'Data Insight Solutions', label: 'Built with Reckons.AI', body: 'A real website published by Data Insight Solutions LLC: the person and company behind it, its services, credentials and posts as connected nodes, a scanned ring, and a link to the live site.', file: '/starter-data-insight-solutions.ttl', space: 'Data Insight Solutions', entities: 73, triples: 572 },
   // F314.2: /interact creates the game's four linked databases and keeps them in step itself, so this
   // opens the game rather than importing a copy. Counts cover all four files (SPELL_CANVAS_FILES).
-  { id: 'spell-canvas', icon: '✶', title: 'Spell Canvas', label: 'Interactive', body: 'A small spell game whose rooms, objects, spells and lessons are four linked spaces. Play it, then choose Edit space to change a room and watch the game follow.', file: SPELL_CANVAS_FILES[0], href: '/interact', entities: 130, triples: 1520 },
+  { id: 'spell-canvas', icon: '✶', title: 'Spell Canvas', label: 'Interactive', body: 'A small spell game whose rooms, objects, spells and lessons are four linked spaces. Play it, then choose Edit space to change a room and watch the game follow.', file: SPELL_CANVAS_FILES[0], href: '/interact', entities: 130, triples: 1538 },
   { id: 'triple-check', icon: '✓', title: 'Triple Check walkthrough', body: 'Four documents disagree about a fictional home battery, and an owners\' forum space comes with them. A guided story shows how Triple Check brings what it finds into Review.', file: '/starter-triple-check.ttl', space: 'Triple Check walkthrough', entities: 3, triples: 14 },
   {
     id: 'quickstart',
@@ -139,7 +139,7 @@ export const EXAMPLE_KBS: ExampleKb[] = [
     space: 'The ring',
     unlisted: true,
     entities: 41,
-    triples: 256
+    triples: 257
   },
   {
     // F304.1: UNLISTED (Matt, 2026-11-19, recorded on kb:personal-showcase: an unlisted example is a public
@@ -168,7 +168,7 @@ export const EXAMPLE_KBS: ExampleKb[] = [
     space: 'Matthew Roe — personal',
     unlisted: true,
     entities: 5,
-    triples: 29
+    triples: 33
   },
   {
     // F303.7: UNLISTED until Matt decides whether it is shown publicly; opens only by
@@ -182,7 +182,7 @@ export const EXAMPLE_KBS: ExampleKb[] = [
     file: '/starter-multi-device-pipelines.ttl',
     space: 'Multi-device pipelines',
     entities: 64,
-    triples: 309
+    triples: 311
   },
   {
     // UNLISTED, reachable by a public link (Matt, 2026-12-14; his request is quoted in HANDOFF.md
