@@ -421,3 +421,14 @@ story:quickstart-reckoning-7
     story:expect        '{"kind":"text","target":"proposal-status","contains":"Completed"}' ;
     story:media         "/workflows/reckoning-v029/07-answer-missing-input.webp" ;
     story:assertion     "After Answer the proposal's standing reads Completed and the number of queued job requests is unchanged." .
+
+# ---------------------------------------------------------------------------
+# 3D library models on hubs — added 2026-12-11 by local deputy (qwen4-160k).
+# Kenney CC0 kits (Nature/Furniture/Pirate), files in static/assets/models/,
+# served from the site root as /assets/models/…. The 3D view reads
+# urn:kbase:meta/glbModel per entity IRI. Library stand-ins, not bespoke art.
+# ---------------------------------------------------------------------------
+
+<urn:kbase:concept/recommendation-systems> <urn:kbase:meta/glbModel> "/assets/models/spell-books.glb" .
+<urn:kbase:concept/data-pipeline> <urn:kbase:meta/glbModel> "/assets/models/spell-table.glb" .
+<urn:kbase:concept/project-phoenix> <urn:kbase:meta/glbModel> "/assets/models/spell-chest.glb" .

@@ -44,3 +44,12 @@ kb:demo-model
     rdfs:label     "3D model (GLB)" ;
     rdfs:comment   "A Meshy.ai-generated turtle. Renders in the graph and orbit-viewable fullscreen." ;
     kmeta:glbModel "/glb/Meshy_AI_Turtle_1.glb" .
+
+# ---------------------------------------------------------------------------
+# 3D library models on hubs — added 2026-12-11 by local deputy (qwen4-160k).
+# Kenney CC0 kits (Nature/Furniture/Pirate), files in static/assets/models/,
+# served from the site root as /assets/models/…. The 3D view reads
+# urn:kbase:meta/glbModel per entity IRI. Library stand-ins, not bespoke art.
+# ---------------------------------------------------------------------------
+
+<urn:kbase:concept/asset-demo> <urn:kbase:meta/glbModel> "/assets/models/spell-chest.glb" .
