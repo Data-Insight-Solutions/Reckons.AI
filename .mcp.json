@@ -19,13 +19,6 @@
         "LOG_LEVEL": "error",
         "DISABLE_CONSOLE_OUTPUT": "true"
       }
-    },
-    "n8n-tools": {
-      "type": "http",
-      "url": "${N8N_MCP_URL}",
-      "headers": {
-        "Authorization": "Bearer ${N8N_MCP_TOKEN}"
-      }
     }
   }
 }
