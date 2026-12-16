@@ -199,6 +199,21 @@ export const EXAMPLE_KBS: ExampleKb[] = [
     space: 'Community calendar',
     entities: 18,
     triples: 94
+  },
+  {
+    // Airframe design fork (a tethered-relay design comparison, 2026-12-11). UNLISTED: opened by
+    // /about?example=airframe-designs, not rendered in the public examples list — a link, not a
+    // product-shape addition. Honest status: the balloon and wing-VTOL have running sims + GIFs;
+    // the aerostat is still speculative. Which airframe the relay uses is still an open decision.
+    id: 'airframe-designs',
+    unlisted: true,
+    icon: '🎈',
+    title: 'Airframe designs',
+    body: 'An airframe design fork for an eye-in-the-sky relay: tethered balloon vs wing-VTOL vs aerostat, compared by physics. The balloon and wing-VTOL designs each carry their Blender physics GIF.',
+    file: '/starter-airframe-designs.ttl',
+    space: 'Airframe Designs',
+    entities: 5,
+    triples: 42
   }
 ];
 
