@@ -162,6 +162,19 @@ export function validateSvg(svg: string, maxBytes: number = MAX_SVG_BYTES): SvgV
   return { valid: issues.length === 0, issues, elementCount, bytes };
 }
 
+/**
+ * Encode an SVG as a base64 `data:image/svg+xml` URL. SVG is text, so the asset
+ * rides inside the proposal's object value with no binary sidecar: the review
+ * queue (F58.4) and the 2D graph both render it from this URL via an <img>,
+ * where the browser can neither execute script nor fetch external resources.
+ * That isolation is why no sanitizer is needed to show it — and the whole
+ * "compact the resource requirement" point: no image model, no blob store, no
+ * asset-upload pipeline, just text that travels in the queue we already have.
+ */
+export function svgToDataUrl(svg: string): string {
+  return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
+}
+
 function buildUserPrompt(params: GenerateSvgParams, graphContext: string): string {
   const diagram = params.mode === 'diagram';
   const size = params.size && params.size > 0 ? params.size : diagram ? 360 : 128;
@@ -245,13 +258,18 @@ export async function generateSvg(
   const result: GenerateSvgResult = { svg, slug, validation };
   // icon mode maps cleanly to kpred:icon2d; diagram placement is an open question, so no proposal yet.
   if (params.entity && !diagram) {
+    // A valid SVG travels inline as a self-contained data URL so the review queue renders it
+    // immediately (F58.4) and the 2D graph renders it on accept; an invalid one has no asset
+    // worth inlining, so it falls back to the suggested file path. The path stays in the note
+    // either way, for the human who moves an accepted asset into static/svg/.
+    const object = validation.valid ? svgToDataUrl(svg) : `/svg/${slug}.svg`;
     result.proposal = {
       subject: params.entity,
       predicate: ICON2D_PREDICATE,
-      object: `/svg/${slug}.svg`,
+      object,
       type: 'suggestion',
       agent: 'qwen4-svg',
-      note: params.prompt,
+      note: `${params.prompt} — asset: /svg/${slug}.svg`,
     };
   }
   return result;

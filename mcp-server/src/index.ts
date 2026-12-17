@@ -1795,7 +1795,17 @@ async function handleSvgGenerate(params: SvgGenerateToolParams): Promise<object>
       result.svg || '(no <svg> extracted from the model output)',
     ];
     if (result.proposal) {
-      parts.push('', '--- PENDING PROPOSAL (kpred:icon2d) ---', JSON.stringify(result.proposal, null, 2));
+      // The object is usually a long inline data: URL (the SVG itself) — show its shape,
+      // not its bytes, so the proposal stays readable. The SVG is already printed above.
+      const p = result.proposal;
+      const objDisplay = p.object.startsWith('data:')
+        ? `<inline data:image/svg+xml, ${p.object.length} chars — the SVG shown above>`
+        : p.object;
+      parts.push(
+        '',
+        '--- PENDING PROPOSAL (kpred:icon2d) ---',
+        JSON.stringify({ ...p, object: objDisplay }, null, 2),
+      );
     }
     return { content: [{ type: 'text', text: parts.join('\n') }], ...(result.validation.valid ? {} : { isError: true }) };
   } catch (e) {

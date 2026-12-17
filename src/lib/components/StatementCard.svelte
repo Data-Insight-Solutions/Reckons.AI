@@ -2,6 +2,7 @@
   import type { Statement } from '$lib/rdf/types';
   import { isIRI, isLit, termKey } from '$lib/rdf/types';
   import { sources } from '$lib/stores/kb.svelte';
+  import { svgImageSrc } from '$lib/svg/svg-object';
 
   let {
     statement,
@@ -32,6 +33,17 @@
     if (isLit(t)) return `"${t.value}"`;
     return `_:${t.value}`;
   }
+
+  // When the object value carries an SVG (e.g. a pending kpred:icon2d proposal from
+  // the local generator — F58.11), show it. Rendered via <img>, so the browser
+  // isolates it: no script, no external fetch — safe for an untrusted queue row.
+  let svgPreviewSrc = $derived(svgImageSrc(statement.o?.value));
+  let svgBroken = $state(false);
+  $effect(() => {
+    // reset the broken flag when the object value changes
+    svgPreviewSrc;
+    svgBroken = false;
+  });
 </script>
 
 {#snippet contents()}
@@ -78,6 +90,11 @@
       <span class="term obj">{termLabel(statement.o)}</span>
     {/if}
   </div>
+  {#if svgPreviewSrc && !svgBroken}
+    <div class="svg-preview" class:compact>
+      <img src={svgPreviewSrc} alt="proposed vector asset" loading="lazy" onerror={() => (svgBroken = true)} />
+    </div>
+  {/if}
   <div class="meta">
     {#if showGraph}
       <!-- The source's NAME: its graph IRI ends in an internal id ("d5bcd700-…"), which told a reviewer nothing. -->
@@ -188,6 +205,32 @@
   }
   .term-action.obj:hover {
     background: var(--data-soft);
+  }
+  .svg-preview {
+    margin-top: 0.6rem;
+    display: inline-flex;
+    padding: 0.4rem;
+    border: 1px solid var(--line);
+    border-radius: var(--rad-sm);
+    background: var(--surface-2);
+    /* A faint checker so a transparent SVG reads as a transparent asset, not a blank box. */
+    background-image:
+      linear-gradient(45deg, var(--line) 25%, transparent 25%),
+      linear-gradient(-45deg, var(--line) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, var(--line) 75%),
+      linear-gradient(-45deg, transparent 75%, var(--line) 75%);
+    background-size: 10px 10px;
+    background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+  }
+  .svg-preview img {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    display: block;
+  }
+  .svg-preview.compact img {
+    width: 48px;
+    height: 48px;
   }
   .meta {
     display: flex;

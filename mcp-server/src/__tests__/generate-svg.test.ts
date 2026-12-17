@@ -9,6 +9,7 @@ vi.mock('../ollama-client.js', () => ({
 import {
   extractSvg,
   validateSvg,
+  svgToDataUrl,
   generateSvg,
   SVG_SYSTEM_PROMPT,
   SVG_DIAGRAM_SYSTEM_PROMPT,
@@ -119,6 +120,15 @@ describe('validateSvg', () => {
   });
 });
 
+describe('svgToDataUrl', () => {
+  it('produces a base64 image/svg+xml data URL that round-trips to the SVG', () => {
+    const url = svgToDataUrl(GOOD);
+    expect(url).toMatch(/^data:image\/svg\+xml;base64,/);
+    const decoded = Buffer.from(url.split(',')[1], 'base64').toString('utf8');
+    expect(decoded).toBe(GOOD);
+  });
+});
+
 describe('generateSvg', () => {
   it('returns a valid result and an icon2d proposal when an entity is named', async () => {
     ollamaChatMock.mockResolvedValueOnce('```svg\n' + GOOD + '\n```');
@@ -128,7 +138,12 @@ describe('generateSvg', () => {
     expect(r.slug).toBe('alpha');
     expect(r.proposal).toBeDefined();
     expect(r.proposal?.predicate).toBe('urn:kbase:predicate/icon2d');
-    expect(r.proposal?.object).toBe('/svg/alpha.svg');
+    // The valid SVG rides inline as a self-contained data URL (F58.4 preview channel),
+    // and decodes back to exactly the generated markup.
+    expect(r.proposal?.object).toMatch(/^data:image\/svg\+xml;base64,/);
+    expect(Buffer.from(r.proposal!.object.split(',')[1], 'base64').toString('utf8')).toBe(GOOD);
+    // the suggested file path is preserved in the note for the human who accepts it
+    expect(r.proposal?.note).toContain('/svg/alpha.svg');
     expect(r.proposal?.agent).toBe('qwen4-svg');
     // thinking disabled + budget raised
     expect(ollamaChatMock).toHaveBeenCalledWith(
@@ -142,6 +157,15 @@ describe('generateSvg', () => {
     const r = await generateSvg({ prompt: 'a lone icon' }, '');
     expect(r.proposal).toBeUndefined();
     expect(r.slug).toBe('a-lone-icon');
+  });
+
+  it('falls back to the file-path object when the SVG is invalid even after a retry', async () => {
+    const bad = '<svg><script>x</script></svg>'; // no viewBox + script, invalid both tries
+    ollamaChatMock.mockResolvedValueOnce(bad).mockResolvedValueOnce(bad);
+    const r = await generateSvg({ prompt: 'broken', entity: 'urn:kbase:concept/alpha' }, '');
+    expect(r.validation.valid).toBe(false);
+    expect(r.proposal).toBeDefined();
+    expect(r.proposal?.object).toBe('/svg/alpha.svg'); // no inline data URL for a broken asset
   });
 
   it('retries once when the first output is invalid and keeps the better result', async () => {

@@ -140,8 +140,12 @@ async function main(): Promise<void> {
       ],
       { kb },
     );
-    console.log(`[gen-svg] proposal queued -> ${PENDING} (${result.proposal.subject} kpred:icon2d ${result.proposal.object})`);
-    console.log('[gen-svg] a human reviews the proposal and moves the asset into static/svg/ on accept.');
+    // The object is usually a long inline data: URL — log its shape, not its bytes.
+    const objShape = result.proposal.object.startsWith('data:')
+      ? `inline data:image/svg+xml (${result.proposal.object.length} chars)`
+      : result.proposal.object;
+    console.log(`[gen-svg] proposal queued -> ${PENDING} (${result.proposal.subject} kpred:icon2d ${objShape})`);
+    console.log(`[gen-svg] SVG file also at ${svgPath}; a human reviews the inline preview and moves the asset into static/svg/ on accept.`);
   } else {
     console.log('[gen-svg] no entity named — SVG written, no icon2d proposal emitted.');
   }

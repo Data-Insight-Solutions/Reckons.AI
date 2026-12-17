@@ -347,6 +347,8 @@ code:components  rdf:type     ktype:Concept ;
                  kpred:has-file "src/lib/components/GraphNode.svelte" ;
                  kpred:has-file "src/lib/components/SnapPanel.svelte" ;
                  kpred:has-file "src/lib/components/StatementCard.svelte" ;
+                 kpred:has-file "src/lib/svg/svg-object.ts" ;
+                 kpred:has-file "src/lib/svg/__tests__/svg-object.test.ts" ;
                  kpred:has-file "src/lib/components/DiffEntry.svelte" ;
                  kpred:has-file "src/lib/components/MergeReview.svelte" ;
                  kpred:has-file "src/lib/components/TurtleChatPanel.svelte" ;
