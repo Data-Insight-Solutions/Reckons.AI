@@ -75,21 +75,23 @@ async function main(): Promise<void> {
   }
   const prompt = arg('prompt');
   if (!prompt) {
-    console.error('Usage: gen-svg --prompt="…" [--entity=IRI --kb=space] [--slug=…] [--size=128] [--facts="…"] [--out=dir]');
+    console.error('Usage: gen-svg --prompt="…" [--mode=icon|diagram] [--entity=IRI --kb=space] [--slug=…] [--size=N] [--facts="…"] [--out=dir]');
     process.exit(2);
   }
   const entity = arg('entity') || undefined;
   const kb = arg('kb') || undefined;
   const slug = arg('slug') || undefined;
-  const size = Number(arg('size', '128')) || 128;
+  const modeArg = arg('mode', 'icon');
+  const mode: 'icon' | 'diagram' = modeArg === 'diagram' ? 'diagram' : 'icon';
+  const size = Number(arg('size', '')) || undefined;
   const facts = arg('facts', '');
   const outDir = arg('out', DEFAULT_OUT);
 
   // Dynamic import so OLLAMA_BASE_URL (read at module load in ollama-client) is already set.
   const { generateSvg } = await import('../../mcp-server/src/generate-svg.js');
 
-  console.log(`[gen-svg] generating via local qwen4${entity ? ` for ${entity}` : ''}…`);
-  const result = await generateSvg({ prompt, entity, slug, size }, facts);
+  console.log(`[gen-svg] generating ${mode} via local qwen4${entity ? ` for ${entity}` : ''}…`);
+  const result = await generateSvg({ prompt, entity, slug, size, mode }, facts);
 
   if (!result.validation.valid) {
     console.error(`[gen-svg] REJECTED (structural): ${result.validation.issues.join('; ')}`);

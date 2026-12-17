@@ -25,8 +25,16 @@ import { slugify } from './page-markdown.js';
 /** Default generation model: qwen4 is the measured leader at local SVG emission. */
 export const OLLAMA_SVG_MODEL = process.env.OLLAMA_SVG_MODEL ?? 'qwen4:latest';
 
-/** Reject anything larger than this — an icon is small; big output means the model ran away. */
+/** Reject an icon larger than this — an icon is small; big output means the model ran away. */
 export const MAX_SVG_BYTES = 24_000;
+/** Diagrams legitimately carry more (labels, many nodes/edges), so they get a higher ceiling. */
+export const MAX_DIAGRAM_BYTES = 48_000;
+
+/** Shared safety clause — identical in both modes; this is the injection boundary. */
+const SVG_SAFETY_RULES =
+  `NO <script>, <foreignObject>, <iframe>, <image>, event handlers (onload=, onclick=, …),
+external references (href/xlink:href to http(s)/data/javascript), or embedded raster data.
+Internal references (url(#id), href="#id") are allowed for gradients and defs.`;
 
 export const SVG_SYSTEM_PROMPT =
   ETHICS_PREAMBLE +
@@ -34,13 +42,25 @@ export const SVG_SYSTEM_PROMPT =
 self-contained SVG document and NOTHING else — no markdown fences, no prose, no explanation.
 Hard rules:
 1. Exactly one root <svg> element with a viewBox and width/height attributes.
-2. NO <script>, <foreignObject>, <iframe>, <image>, event handlers (onload=, onclick=, …),
-   external references (href/xlink:href to http(s)/data/javascript), or embedded raster data.
-   Internal references (url(#id), href="#id") are allowed for gradients and defs.
+2. ${SVG_SAFETY_RULES}
 3. Flat, clean vector shapes — a small palette of solid colors, rounded forms, legible at 32px.
 4. When GRAPH CONTEXT is given, let the facts and relationships shape the imagery; never invent
    facts, but you may invent visual form freely (making an asset is expression, not a claim).
 5. Keep it compact — an icon, not an illustration.`;
+
+export const SVG_DIAGRAM_SYSTEM_PROMPT =
+  ETHICS_PREAMBLE +
+  `You are an expert information designer. You render a knowledge subgraph as ONE self-contained
+SVG node-link diagram and output NOTHING else — no markdown fences, no prose.
+Hard rules:
+1. Exactly one root <svg> element with a viewBox and width/height attributes.
+2. ${SVG_SAFETY_RULES}
+3. Draw the entities in GRAPH CONTEXT as labelled nodes (a shape plus its NAME as readable <text>),
+   and the relationships between them as connecting lines or arrows. Prefer short, legible labels.
+4. Lay nodes out so edges cross as little as possible; keep text inside the viewBox and non-overlapping.
+5. Use ONLY the entities and relationships present in GRAPH CONTEXT — never invent nodes or edges.
+   Visual form (positions, colors, shapes) is yours to choose.
+6. A clean, flat diagram with a small palette — not an illustration, not a decorative scene.`;
 
 export interface GenerateSvgParams {
   prompt: string;
@@ -48,10 +68,17 @@ export interface GenerateSvgParams {
   entity?: string;
   /** Asset slug (defaults to a slug of the entity or the prompt). */
   slug?: string;
-  /** Canvas size hint passed to the model; default 128. */
+  /** Canvas size hint passed to the model; default 128 (icon) / 360 (diagram). */
   size?: number;
   /** Override the generation model (default qwen4). */
   model?: string;
+  /**
+   * 'icon' (default): a compact entity icon; carries a kpred:icon2d proposal.
+   * 'diagram': render the GRAPH CONTEXT subgraph as a labelled node-link diagram.
+   * Diagram placement predicate is still an open question, so diagram mode emits
+   * no proposal yet — it returns the validated SVG for a human to place.
+   */
+  mode?: 'icon' | 'diagram';
 }
 
 export interface SvgValidation {
@@ -108,7 +135,7 @@ export function extractSvg(raw: string): string {
  * True well-formedness and non-blank rendering are confirmed downstream by the
  * rasterizer in the harness; this gate catches structure and injection.
  */
-export function validateSvg(svg: string): SvgValidation {
+export function validateSvg(svg: string, maxBytes: number = MAX_SVG_BYTES): SvgValidation {
   const issues: string[] = [];
   const bytes = Buffer.byteLength(svg, 'utf8');
   const trimmed = svg.trim();
@@ -127,7 +154,7 @@ export function validateSvg(svg: string): SvgValidation {
   for (const [re, msg] of UNSAFE_PATTERNS) {
     if (re.test(trimmed)) issues.push(msg);
   }
-  if (bytes > MAX_SVG_BYTES) issues.push(`too large (${bytes} > ${MAX_SVG_BYTES} bytes)`);
+  if (bytes > maxBytes) issues.push(`too large (${bytes} > ${maxBytes} bytes)`);
 
   const elementCount = (trimmed.match(/<[a-zA-Z][\w:-]*/g) ?? []).length;
   if (elementCount < 2) issues.push('suspiciously few elements (likely truncated)');
@@ -136,7 +163,19 @@ export function validateSvg(svg: string): SvgValidation {
 }
 
 function buildUserPrompt(params: GenerateSvgParams, graphContext: string): string {
-  const size = params.size && params.size > 0 ? params.size : 128;
+  const diagram = params.mode === 'diagram';
+  const size = params.size && params.size > 0 ? params.size : diagram ? 360 : 128;
+  if (diagram) {
+    return [
+      `TASK: ${params.prompt || 'Render this subgraph as a labelled node-link diagram.'}`,
+      `CANVAS: about ${size} wide, transparent background.`,
+      '',
+      'GRAPH CONTEXT (the entities and relationships to draw):',
+      graphContext || '(no subgraph provided — nothing to diagram)',
+      '',
+      'Output the diagram SVG now. One <svg> element, nothing else.',
+    ].join('\n');
+  }
   return [
     `PROMPT: ${params.prompt}`,
     `CANVAS: ${size}x${size}, transparent background.`,
@@ -159,15 +198,21 @@ export async function generateSvg(
   graphContext: string,
 ): Promise<GenerateSvgResult> {
   const model = params.model ?? OLLAMA_SVG_MODEL;
+  const diagram = params.mode === 'diagram';
+  const maxBytes = diagram ? MAX_DIAGRAM_BYTES : MAX_SVG_BYTES;
   const messages: OllamaChatMessage[] = [
-    { role: 'system', content: SVG_SYSTEM_PROMPT },
+    { role: 'system', content: diagram ? SVG_DIAGRAM_SYSTEM_PROMPT : SVG_SYSTEM_PROMPT },
     { role: 'user', content: buildUserPrompt(params, graphContext) },
   ];
-  const chatOpts = { model, think: false, options: { num_ctx: 8192, num_predict: 4000, temperature: 0.6 } };
+  const chatOpts = {
+    model,
+    think: false,
+    options: { num_ctx: 8192, num_predict: diagram ? 6000 : 4000, temperature: 0.6 },
+  };
 
   let raw = await ollamaChat(messages, chatOpts);
   let svg = extractSvg(raw);
-  let validation = validateSvg(svg);
+  let validation = validateSvg(svg, maxBytes);
 
   if (!validation.valid) {
     const retryMessages: OllamaChatMessage[] = [
@@ -183,7 +228,7 @@ export async function generateSvg(
     ];
     raw = await ollamaChat(retryMessages, chatOpts);
     const retrySvg = extractSvg(raw);
-    const retryValidation = validateSvg(retrySvg);
+    const retryValidation = validateSvg(retrySvg, maxBytes);
     // keep the retry only if it is at least as good
     if (retryValidation.valid || retryValidation.issues.length < validation.issues.length) {
       svg = retrySvg;
@@ -198,7 +243,8 @@ export async function generateSvg(
     'icon';
 
   const result: GenerateSvgResult = { svg, slug, validation };
-  if (params.entity) {
+  // icon mode maps cleanly to kpred:icon2d; diagram placement is an open question, so no proposal yet.
+  if (params.entity && !diagram) {
     result.proposal = {
       subject: params.entity,
       predicate: ICON2D_PREDICATE,

@@ -11,6 +11,7 @@ import {
   validateSvg,
   generateSvg,
   SVG_SYSTEM_PROMPT,
+  SVG_DIAGRAM_SYSTEM_PROMPT,
   MAX_SVG_BYTES,
 } from '../generate-svg.js';
 
@@ -105,6 +106,12 @@ describe('validateSvg', () => {
     expect(v.issues.join(' ')).toMatch(/too large/);
   });
 
+  it('honors a custom maxBytes (diagrams get a higher ceiling)', () => {
+    const mid = '<svg viewBox="0 0 1 1" width="1" height="1">' + '<rect/>'.repeat(5000) + '</svg>';
+    expect(validateSvg(mid).valid).toBe(false); // over the icon ceiling
+    expect(validateSvg(mid, 48_000).valid).toBe(true); // under the diagram ceiling
+  });
+
   it('flags more than one root <svg>', () => {
     const two = GOOD + GOOD;
     // extractSvg would collapse these; validate the raw concatenation directly
@@ -145,5 +152,27 @@ describe('generateSvg', () => {
     expect(ollamaChatMock).toHaveBeenCalledTimes(2);
     expect(r.validation.valid).toBe(true);
     expect(r.svg).toBe(GOOD);
+  });
+
+  it('diagram mode uses the diagram prompt, a bigger budget, and emits no proposal even with an entity', async () => {
+    ollamaChatMock.mockResolvedValueOnce(GOOD);
+    const r = await generateSvg(
+      { prompt: 'draw it', entity: 'urn:kbase:concept/alpha', mode: 'diagram' },
+      'alpha -> beta; beta -> gamma',
+    );
+    expect(r.validation.valid).toBe(true);
+    expect(r.proposal).toBeUndefined(); // diagram placement is an open question
+    const [messages, opts] = ollamaChatMock.mock.calls[0];
+    expect((messages as Array<{ content: string }>)[0].content).toBe(SVG_DIAGRAM_SYSTEM_PROMPT);
+    expect((opts as { options: { num_predict: number } }).options.num_predict).toBe(6000);
+  });
+});
+
+describe('SVG_DIAGRAM_SYSTEM_PROMPT', () => {
+  it('carries the ethics preamble, the node-link instruction, and the same safety clause', () => {
+    expect(SVG_DIAGRAM_SYSTEM_PROMPT).toContain('CONTENT ETHICS');
+    expect(SVG_DIAGRAM_SYSTEM_PROMPT).toMatch(/node-link diagram/i);
+    expect(SVG_DIAGRAM_SYSTEM_PROMPT).toMatch(/NO <script>/);
+    expect(SVG_DIAGRAM_SYSTEM_PROMPT).toMatch(/never invent nodes or edges/i);
   });
 });

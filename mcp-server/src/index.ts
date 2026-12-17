@@ -423,14 +423,15 @@ const TOOLS = [
   },
   {
     name: 'svg_generate',
-    description: 'PROPOSAL ONLY — generate a self-contained SVG asset (entity icon first) from a prompt, grounded in the graph, using a LOCAL Ollama model (qwen4 by default; opt-in via OLLAMA_BASE_URL, disabled otherwise). F58\'s local generation backend: a text model cannot paint a raster but can emit SVG, so vector assets generate offline with no cloud call. The output passes a deterministic structural+safety gate (one <svg> root, viewBox, no <script>/<image>/external refs); the returned text includes the SVG, the validation verdict, and — when an entity is named — a pending kpred:icon2d proposal. Never writes any file or KB; a human reviews the proposal and saves the asset.',
+    description: 'PROPOSAL ONLY — generate a self-contained SVG asset from a prompt, grounded in the graph, using a LOCAL Ollama model (qwen4 by default; opt-in via OLLAMA_BASE_URL, disabled otherwise). F58\'s local generation backend: a text model cannot paint a raster but can emit SVG, so vector assets generate offline with no cloud call. mode "icon" (default) draws a compact entity icon; mode "diagram" renders the entity\'s subgraph as a labelled node-link diagram. The output passes a deterministic structural+safety gate (one <svg> root, viewBox, no <script>/<image>/external refs); the returned text includes the SVG, the validation verdict, and — for an icon of a named entity — a pending kpred:icon2d proposal. Never writes any file or KB; a human reviews the proposal and saves the asset.',
     inputSchema: {
       type: 'object',
       properties: {
-        prompt: { type: 'string', description: 'What the icon/asset should depict' },
-        entity: { type: 'string', description: 'Entity IRI or name/slug the icon is for; when set, the result carries a kpred:icon2d proposal and grounds on that entity\'s subgraph' },
+        prompt: { type: 'string', description: 'What the icon should depict, or the instruction for the diagram' },
+        entity: { type: 'string', description: 'Entity IRI or name/slug; grounds on that entity\'s subgraph. In icon mode a named entity adds a kpred:icon2d proposal' },
+        mode: { type: 'string', enum: ['icon', 'diagram'], description: 'icon (default): a compact entity icon. diagram: the entity subgraph as a labelled node-link diagram (no proposal — placement is an open question)' },
         slug: { type: 'string', description: 'Asset slug (default: slug of the entity or prompt) — the asset path is /svg/<slug>.svg' },
-        size: { type: 'number', description: 'Canvas size hint passed to the model (default 128)' },
+        size: { type: 'number', description: 'Canvas size hint passed to the model (default 128 icon / 360 diagram)' },
         budget: { type: 'number', description: 'Approximate token budget for the grounding context pulled from the graph (default 1500, max 8000)', default: 1500 },
         ...KB_PARAM
       },
@@ -1714,6 +1715,7 @@ async function handleKbGeneratePage(params: GeneratePageToolParams): Promise<obj
 type SvgGenerateToolParams = {
   prompt?: string;
   entity?: string;
+  mode?: 'icon' | 'diagram';
   slug?: string;
   size?: number;
   budget?: number;
@@ -1739,7 +1741,10 @@ async function handleSvgGenerate(params: SvgGenerateToolParams): Promise<object>
   }
 
   // Grounding: an entity's own subgraph if named, else a prompt search — same
-  // search → subgraph → compress pipeline as kb_compress.
+  // search → subgraph → compress pipeline as kb_compress. A diagram needs the
+  // relationships, so it grounds one hop wider than an icon.
+  const diagram = params.mode === 'diagram';
+  const hops = diagram ? 2 : 1;
   let graphContext = '';
   if (allTriples.length > 0) {
     const entityOrder: string[] = [];
@@ -1757,7 +1762,7 @@ async function handleSvgGenerate(params: SvgGenerateToolParams): Promise<object>
     const expandedTriples: Triple[] = [];
     const seen = new Set<string>();
     for (const iriStr of entityOrder) {
-      for (const t of kb.subgraph(iriStr, 1, params.kb)) {
+      for (const t of kb.subgraph(iriStr, hops, params.kb)) {
         const key = `${t.subject}\t${t.predicate}\t${t.object}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -1775,6 +1780,7 @@ async function handleSvgGenerate(params: SvgGenerateToolParams): Promise<object>
       entity: entityIri,
       slug: params.slug,
       size: params.size,
+      mode: params.mode,
     };
     const result = await generateSvg(genParams, graphContext);
     const verdict = result.validation.valid
