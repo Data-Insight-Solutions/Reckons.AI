@@ -4244,7 +4244,8 @@ kb:meta-visual-generation rdf:type ktype:Feature ;
                kpred:depends-on   kb:review-anchored-generation ;
                kpred:relates-to   kb:wf-reckon ;
                kpred:relates-to   kb:entity-types ;
-               kpred:relates-to   kb:int-meshy .
+               kpred:relates-to   kb:int-meshy ;
+               kpred:progress     "2026-12-16: the first LOCAL generation backend landed (kb:mvg-svg-gen). The description above said no text/image->image capability exists; that is still true for raster, but a text model CAN emit SVG, so vector assets (entity icons) now generate offline on local qwen4 with no cloud call and no image model. Proven end-to-end; see the child feature for the honest BUILT-vs-remaining split." .
 
 kb:mvg-prompt-box rdf:type ktype:Feature ;
                rdfs:label    "\"What do you reckon?\" generation box" ;
@@ -4278,6 +4279,19 @@ kb:mvg-3d-gen rdf:type ktype:Feature ;
                kpred:progress     "ANSWERED 2026-07-23: local 3D generation IS viable — not via a local text-to-3D model, but via headless Blender driven by a deterministic script generated FROM the graph (kb:blender-mcp, GLB export proven against Blender 5.2). The honest limit: this is PARAMETRIC generation from presets and entity facts, not free-form text-to-3D. Prose like 'a weathered brass diving helmet' still needs Meshy. Presets keyed off the existing entity-type geometry vocabulary cover the node-shape case, which is the common one." ;
                kpred:depends-on   kb:blender-mcp ;
                kpred:open-question "Is a free-form local text-to-3D model (not preset-parametric) viable in-browser or via a sidecar, or is Meshy (cloud) the only path for arbitrary prose prompts?" .
+
+kb:mvg-svg-gen rdf:type ktype:Feature ;
+               rdfs:label    "SVG asset generation (local qwen4)" ;
+               kpred:feature-id   "F58.11" ;
+               kpred:has-status   "in-progress" ;
+               hnav:order         "11"^^xsd:integer ;
+               kpred:part-of      kb:meta-visual-generation ;
+               kpred:relates-to   kb:asset-generation ;
+               kpred:description  "The LOCAL generation backend F58 lacked. A text model cannot paint a raster, but it CAN emit SVG, so vector assets generate offline with no image model and no cloud call. Entity icons first (kpred:icon2d). Agent tier (F74.3): ground -> prompt -> VALIDATE -> emit a proposal. The validator is what makes a local model trustworthy: a deterministic structural+safety gate (one <svg> root, viewBox, no <script>/<image>/external references) plus an Inkscape render gate that rejects a blank frame. PROPOSAL ONLY: never writes source or TTL; the SVG lands in an output dir (like cad_generate) and a kpred:icon2d proposal queues for human review." ;
+               kpred:decided      "MATT, 2026-12-16 (chat): 'We need to incorporate Qwen SVG ASAP' and 'use local compute and qwen4 to help, hopefully qwen-svg works locally!' It does: qwen4 (thinking disabled) emits a valid, safe, non-blank SVG icon in ~10s warm, fully offline." ;
+               kpred:principle    "SVG is the one visual format a local text model produces natively, which is why this is the cheapest-tier generation backend: offline, free, and deterministically VALIDATABLE where a raster model is neither. The validate gate is the feature, not a detail." ;
+               kpred:progress     "2026-12-16 BUILT and proven end-to-end: the shared Ollama client gained think/options passthrough; generate-svg.ts (extractSvg + deterministic validateSvg + generateSvg, proposal-only, 18 unit tests); the svg_generate MCP tool (graph-grounded, proposal-only); the deputy job scripts/content/gen-svg.ts (adds the Inkscape render gate + emits the icon2d proposal); and job:svg-icon-gen in reckons-jobs.ttl. Generated two real icons on local qwen4 (a Shelly turtle, a knowledge-graph node icon), both validated and rendered. REMAINING: no app UI surface yet (generation runs via the MCP tool or the deputy queue, not the Reckoning box); grounding is 1-hop subgraph compress; no automatic acceptance into static/svg (a human moves the asset on review). Not in production." ;
+               kpred:open-question "Should SVG icon generation be offered in the in-app Reckoning generation box (F58.1 mvg-prompt-box), or stay a deputy/MCP capability until the pending-asset preview surface (F58.4 scope-decision) exists to review binary assets?" .
 
 kb:mvg-video-gen rdf:type  ktype:Feature ;
                rdfs:label    "Video generation — deterministic render first, synthesis second" ;
