@@ -64,6 +64,7 @@ LONG JOBS GO TO THE LOCAL QUEUE. An e2e suite, a benchmark, a research or batch-
 
 POLICY: never push to main (feature branch → PR → dev). Do NOT create docs/*.md — add entities to the TTL KBs. Surface findings/proposals as pending graph entries (kb_add_note), not chat.`;
 import { generatePageMarkdown, type GeneratePageParams } from './generate-page.js';
+import { generateSvg, OLLAMA_SVG_MODEL, type GenerateSvgParams } from './generate-svg.js';
 import type { PageTemplate } from './page-markdown.js';
 import { loadLayerMap, renderLayered } from './layers.js';
 import { readPendingRows, renderReviewLinks, resolveBase, reviewGroups } from './review-links.js';
@@ -415,6 +416,23 @@ const TOOLS = [
         title: { type: 'string', description: 'Page title (default: model-generated from the prompt)' },
         template: { type: 'string', enum: ['landing', 'doc', 'full', 'sidebar', 'post'], description: 'Page template (default "doc"; "post" adds a date: today)' },
         budget: { type: 'number', description: 'Approximate token budget for the grounding context pulled from the graph (default 2000, max 8000)', default: 2000 },
+        ...KB_PARAM
+      },
+      required: ['prompt']
+    }
+  },
+  {
+    name: 'svg_generate',
+    description: 'PROPOSAL ONLY — generate a self-contained SVG asset from a prompt, grounded in the graph, using a LOCAL Ollama model (qwen4 by default; opt-in via OLLAMA_BASE_URL, disabled otherwise). F58\'s local generation backend: a text model cannot paint a raster but can emit SVG, so vector assets generate offline with no cloud call. mode "icon" (default) draws a compact entity icon; mode "diagram" renders the entity\'s subgraph as a labelled node-link diagram. The output passes a deterministic structural+safety gate (one <svg> root, viewBox, no <script>/<image>/external refs); the returned text includes the SVG, the validation verdict, and — for an icon of a named entity — a pending kpred:icon2d proposal. Never writes any file or KB; a human reviews the proposal and saves the asset.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        prompt: { type: 'string', description: 'What the icon should depict, or the instruction for the diagram' },
+        entity: { type: 'string', description: 'Entity IRI or name/slug; grounds on that entity\'s subgraph. In icon mode a named entity adds a kpred:icon2d proposal' },
+        mode: { type: 'string', enum: ['icon', 'diagram'], description: 'icon (default): a compact entity icon. diagram: the entity subgraph as a labelled node-link diagram (no proposal — placement is an open question)' },
+        slug: { type: 'string', description: 'Asset slug (default: slug of the entity or prompt) — the asset path is /svg/<slug>.svg' },
+        size: { type: 'number', description: 'Canvas size hint passed to the model (default 128 icon / 360 diagram)' },
+        budget: { type: 'number', description: 'Approximate token budget for the grounding context pulled from the graph (default 1500, max 8000)', default: 1500 },
         ...KB_PARAM
       },
       required: ['prompt']
@@ -1694,6 +1712,107 @@ async function handleKbGeneratePage(params: GeneratePageToolParams): Promise<obj
   }
 }
 
+type SvgGenerateToolParams = {
+  prompt?: string;
+  entity?: string;
+  mode?: 'icon' | 'diagram';
+  slug?: string;
+  size?: number;
+  budget?: number;
+  kb?: string;
+};
+
+async function handleSvgGenerate(params: SvgGenerateToolParams): Promise<object> {
+  if (!ollamaEnabled()) {
+    return { content: [{ type: 'text', text: OLLAMA_DISABLED_MESSAGE }] };
+  }
+  if (!params.prompt || !params.prompt.trim()) {
+    return { content: [{ type: 'text', text: 'prompt is required and must be non-empty.' }] };
+  }
+
+  kb.reload();
+  const budget = Math.min(params.budget ?? 1500, 8000);
+  const allTriples = kb.allTriples(params.kb);
+
+  // Resolve a named entity so the proposal and grounding use its canonical IRI.
+  let entityIri = params.entity;
+  if (entityIri && !entityIri.startsWith('urn:') && !entityIri.startsWith('http')) {
+    entityIri = kb.resolveLabel(entityIri, params.kb) ?? entityIri;
+  }
+
+  // Grounding: an entity's own subgraph if named, else a prompt search — same
+  // search → subgraph → compress pipeline as kb_compress. A diagram needs the
+  // relationships, so it grounds one hop wider than an icon.
+  const diagram = params.mode === 'diagram';
+  const hops = diagram ? 2 : 1;
+  let graphContext = '';
+  if (allTriples.length > 0) {
+    const entityOrder: string[] = [];
+    if (entityIri) {
+      entityOrder.push(entityIri);
+    } else {
+      const entitySet = new Set<string>();
+      for (const hit of bm25Search(allTriples, params.prompt, 12)) {
+        if (!entitySet.has(hit.triple.subject)) {
+          entitySet.add(hit.triple.subject);
+          entityOrder.push(hit.triple.subject);
+        }
+      }
+    }
+    const expandedTriples: Triple[] = [];
+    const seen = new Set<string>();
+    for (const iriStr of entityOrder) {
+      for (const t of kb.subgraph(iriStr, hops, params.kb)) {
+        const key = `${t.subject}\t${t.predicate}\t${t.object}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        expandedTriples.push(t);
+      }
+    }
+    if (expandedTriples.length > 0) {
+      graphContext = compressTriples(expandedTriples, entityOrder, budget).text;
+    }
+  }
+
+  try {
+    const genParams: GenerateSvgParams = {
+      prompt: params.prompt,
+      entity: entityIri,
+      slug: params.slug,
+      size: params.size,
+      mode: params.mode,
+    };
+    const result = await generateSvg(genParams, graphContext);
+    const verdict = result.validation.valid
+      ? `VALID (${result.validation.elementCount} elements, ${result.validation.bytes} bytes)`
+      : `INVALID — ${result.validation.issues.join('; ')}`;
+    const parts = [
+      `PROPOSAL ONLY — not written to any KB or file. Generated with local model "${OLLAMA_SVG_MODEL}".`,
+      `Validation: ${verdict}`,
+      `Suggested asset path: /svg/${result.slug}.svg`,
+      '',
+      '--- SVG ---',
+      result.svg || '(no <svg> extracted from the model output)',
+    ];
+    if (result.proposal) {
+      // The object is usually a long inline data: URL (the SVG itself) — show its shape,
+      // not its bytes, so the proposal stays readable. The SVG is already printed above.
+      const p = result.proposal;
+      const objDisplay = p.object.startsWith('data:')
+        ? `<inline data:image/svg+xml, ${p.object.length} chars — the SVG shown above>`
+        : p.object;
+      parts.push(
+        '',
+        '--- PENDING PROPOSAL (kpred:icon2d) ---',
+        JSON.stringify({ ...p, object: objDisplay }, null, 2),
+      );
+    }
+    return { content: [{ type: 'text', text: parts.join('\n') }], ...(result.validation.valid ? {} : { isError: true }) };
+  } catch (e) {
+    return { content: [{ type: 'text', text: `SVG generation failed: ${e instanceof Error ? e.message : String(e)}` }] };
+  }
+}
+
 function handleKbEntityMarkdown(params: { entity: string; kb?: string }): object {
   kb.reload();
   let iriStr = params.entity;
@@ -1803,6 +1922,11 @@ rl.on('line', (line) => {
             break;
           case 'kb_generate_page':
             handleKbGeneratePage(toolArgs as GeneratePageToolParams)
+              .then(result => respond(id ?? null, result))
+              .catch(e => respondError(id ?? null, -32603, `Internal error: ${e instanceof Error ? e.message : String(e)}`));
+            break;
+          case 'svg_generate':
+            handleSvgGenerate(toolArgs as SvgGenerateToolParams)
               .then(result => respond(id ?? null, result))
               .catch(e => respondError(id ?? null, -32603, `Internal error: ${e instanceof Error ? e.message : String(e)}`));
             break;
