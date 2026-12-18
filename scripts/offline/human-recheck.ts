@@ -16,7 +16,10 @@
  *
  *   npx tsx scripts/offline/human-recheck.ts            the list (advisory, exits 0)
  *   npx tsx scripts/offline/human-recheck.ts --json
- *   npx tsx scripts/offline/human-recheck.ts --check    exits 1 when anything is OPEN or STALE
+ *   npx tsx scripts/offline/human-recheck.ts --check    exits 1 when anything is OPEN, STALE or MALFORMED
+ *
+ * FORMAT RULE: every checked or asked value must read "YYYY-MM-DD: " followed by at least 12 more
+ * characters of text. A date alone says nothing to look at; the value IS the provenance record.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -65,6 +68,13 @@ export function readEntities(quads: { subject: { value: string }; predicate: { v
   return [...by.values()].filter((e) => e.checked.length || e.asked.length);
 }
 
+/** Pure: every checked or asked value that breaks the format rule — "YYYY-MM-DD: " plus at least
+ * 12 more characters of text. A date alone says nothing to look at, so it is a finding, not a record. */
+const FORMAT = /^\d{4}-\d{2}-\d{2}: \S[\s\S]{11,}$/;
+export function malformed(e: Entity): string[] {
+  return [...e.checked, ...e.asked].filter((v) => !FORMAT.test(v));
+}
+
 function main() {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
   const args = process.argv.slice(2);
@@ -81,16 +91,19 @@ function main() {
     }
     return cache.get(file)!;
   };
-  const verdicts = readEntities(quads).map((e) => assess(e, lastChange)).filter((v): v is Verdict => v !== null);
+  const entities = readEntities(quads);
+  const bad = entities.flatMap((ent) => malformed(ent).map((value) => `MALFORMED ${ent.iri.replace('urn:kbase:concept/', 'kb:')} ${value}`));
+  const verdicts = entities.map((e) => assess(e, lastChange)).filter((v): v is Verdict => v !== null);
   const order = { OPEN: 0, STALE: 1, CURRENT: 2 } as const;
   verdicts.sort((a, b) => order[a.state] - order[b.state] || a.iri.localeCompare(b.iri));
   if (args.includes('--json')) console.log(JSON.stringify(verdicts, null, 2));
   else {
+    for (const line of bad) console.log(line);
     for (const v of verdicts) console.log(`${v.state.padEnd(7)} ${v.iri.replace('urn:kbase:concept/', 'kb:')}${v.label ? ` (${v.label})` : ''}\n        ${v.why}`);
     const n = (s: Verdict['state']) => verdicts.filter((v) => v.state === s).length;
-    console.log(`\n${n('OPEN')} open, ${n('STALE')} stale, ${n('CURRENT')} current. A past human check is not a current one.`);
+    console.log(`\n${n('OPEN')} open, ${n('STALE')} stale, ${n('CURRENT')} current, ${bad.length} malformed. A past human check is not a current one.`);
   }
-  if (args.includes('--check') && verdicts.some((v) => v.state !== 'CURRENT')) process.exit(1);
+  if (args.includes('--check') && (bad.length > 0 || verdicts.some((v) => v.state !== 'CURRENT'))) process.exit(1);
 }
 
 if (process.argv[1]?.endsWith('human-recheck.ts')) main();

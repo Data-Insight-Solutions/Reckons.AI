@@ -1,0 +1,88 @@
+@prefix kb: <urn:kbase:concept/> .
+@prefix kpred: <urn:kbase:predicate/> .
+@prefix ktype: <urn:kbase:type/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<urn:reckons:kb> <urn:reckons:meta/kbStableId> "b0314000-0000-4000-8000-000000000001" .
+kb:spell-game rdf:type ktype:Concept ; rdfs:label "Spell Canvas" ;
+    kpred:description "A game is a set of spaces. The Moon Study, Ember Workshop, Glass Grove and spellbook form this game; scene changes use stable-id leaps." ;
+    kpred:has-part kb:spell-room, kb:spellbook-door, kb:spell-workshop-door .
+kb:spell-room rdf:type ktype:GameScene ; rdfs:label "The Moon Study" ;
+    kpred:description "A purpose-built wizardly study with receding architecture, an arched night window, books, bottles, candles and a cauldron. Balloons belong to this scene; boxes fall in a separate workshop space." ;
+    kpred:scene-kind "procedural-room" ;
+    kpred:objective "keepy-uppy" ;
+    kpred:settings-space "b0314000-0000-4000-8000-000000000002" ;
+    kpred:has-file "src/lib/game/engine/spell-poc.ts" .
+kb:spellbook-door rdf:type ktype:Concept ; rdfs:label "Open the spellbook space" ;
+    <urn:reckons:leap> "b0314000-0000-4000-8000-000000000002" ;
+    kpred:description "The spellbook lists available spells, their representations, queued demonstrations and the editable settings. Those setting attributes are the source of truth." .
+kb:spell-play rdf:type ktype:Concept ; rdfs:label "Play in the space" ; <urn:reckons:leap> "/interact" .
+
+kb:spell-room-potion rdf:type ktype:GameObject ; rdfs:label "Study potion" ;
+    kpred:object-id "room-potion" ; kpred:object-kind "potion" ; kpred:position "-2.65 2.95 -2.7" ;
+    kpred:description "A solid selectable potion in the environment. Accio brings this same object into the playable space; levitate, freeze, blast or transfigure it." .
+kb:spell-room kpred:has-part kb:spell-room-potion .
+
+kb:spell-room-book rdf:type ktype:GameObject ; rdfs:label "Study book" ;
+    kpred:object-id "room-book" ; kpred:object-kind "book" ; kpred:position "-1.9 2.95 -2.7" ;
+    kpred:description "A solid selectable book in the environment. Accio brings this same object into the playable space; levitate, freeze, blast or transfigure it." .
+kb:spell-room kpred:has-part kb:spell-room-book .
+
+kb:spell-room-lantern rdf:type ktype:GameObject ; rdfs:label "Study lantern" ;
+    kpred:object-id "room-lantern" ; kpred:object-kind "lantern" ; kpred:position "2.5 2.95 -2.7" ;
+    kpred:description "A solid selectable lantern in the environment. Accio brings this same object into the playable space; levitate, freeze, blast or transfigure it." .
+kb:spell-room kpred:has-part kb:spell-room-lantern .
+
+kb:spell-room kpred:scene-id "study" ; kpred:scene-mood "moonlit" .
+kb:spell-room kpred:moon-achievement "moonwatcher" ;
+    kpred:moon-hint "Something stirs beneath the willow. Aim Lumos through the moonlit window." ;
+    kpred:moon-message "Moonwatcher: your wandlight catches a werewolf beneath the weeping willow. It lifts its head toward the full moon." .
+
+kb:spell-room-door rdf:type ktype:GameObject ; rdfs:label "To Ember Workshop" ; kpred:object-id "room-door" ; kpred:object-kind "door" ; kpred:position "-7.4 1.7 -0.8" ; kpred:rotation-y 90 ; kpred:object-scale 1.4 ; kpred:locked true ; kpred:description "The left-side doorway leads to Ember Workshop. Alohomora unlocks it; Liberacorpus releases held objects instead." .
+kb:spell-room kpred:has-part kb:spell-room-door .
+kb:spell-room-door <urn:reckons:leap> "b0314000-0000-4000-8000-000000000003" .
+
+kb:spell-workshop-door rdf:type ktype:Concept ; rdfs:label "To the workshop" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000003" .
+
+kb:spell-room kpred:wall-color "#302e4c" ; kpred:floor-color "#555167" ; kpred:sky-color "#11172c" ; kpred:light-color "#c9b7ff" .
+
+@prefix story: <urn:reckons:story/> .
+@prefix kasset: <urn:kbase:asset/> .
+kb:spell-room kpred:scene-width 14 ; kpred:scene-depth 16 ; kpred:gravity 4.5 ; kpred:light-intensity 12 .
+kb:spell-room-potion kasset:model "assets/models/spell-bottle.glb" .
+kb:spell-room-book kasset:model "assets/models/spell-books.glb" .
+kb:spell-room-chest rdf:type ktype:GameObject ; rdfs:label "Study chest" ; kpred:object-id "room-chest" ; kpred:object-kind "chest" ; kpred:position "-2.7 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-chest.glb" ; kpred:description "A solid selectable chest. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-room kpred:has-part kb:spell-room-chest .
+kb:spell-room-plant rdf:type ktype:GameObject ; rdfs:label "Study plant" ; kpred:object-id "room-plant" ; kpred:object-kind "plant" ; kpred:position "3 0.7 -1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-plant.glb" ; kpred:description "A solid selectable plant. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-room kpred:has-part kb:spell-room-plant .
+story:spell-study-story rdf:type story:Story ; rdfs:label "Study story" ; story:description "A short guide to exploring this game space." ; story:autoplay "false" ; story:pace "12" .
+story:spell-study-welcome rdf:type story:Step ; story:partOf story:spell-study-story ; story:order 1 ; story:title "A little lift." ; story:content "Moonlight falls across the spellbook. Begin with Wingardium Leviosa, then earn the key to the secrets behind these doors." ; story:highlight kb:spell-room .
+story:spell-study-explore rdf:type story:Step ; story:partOf story:spell-study-story ; story:order 2 ; story:title "Make it your own" ; story:content "Explore the solid objects. Choose Edit space to open the graph. Select an entity and change its Game attributes; each edit updates the playable room." ; story:highlight kb:spell-room-potion, kb:spell-room-book .
+
+kb:spell-room-grove-door rdf:type ktype:GameObject ; rdfs:label "To Glass Grove" ; kpred:object-id "room-grove-door" ; kpred:object-kind "door" ; kpred:position "7.4 1.7 -0.8" ; kpred:rotation-y -90 ; kpred:object-scale 1.4 ; kpred:locked true ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000004" ; kpred:description "The right-side doorway leads to the Glass Grove. Alohomora opens it after level five." .
+
+kb:spell-room kpred:treasure-pool "ward keep-aloft" ; kpred:custom-mode false ;
+    kpred:near-miss-height 0.9 ; kpred:near-miss-text "Close one! Lift it before it touches down." ;
+    kpred:success-text "Beautifully done. Stay and explore, or choose your next lesson." .
+
+kb:spell-room kpred:custom-guide "The Owl opens an empty workbench: choose your objects, hide a few gifts in the chest, and try your creation. Save to apply the edits and begin a fresh practice attempt. Turn custom mode off to return to the achievement lessons." .
+
+# The example teaches the same edit-to-play contract used by the application.
+story:spell-study-edit-live rdf:type story:Step ;
+    story:partOf story:spell-study-story ; story:order 3 ;
+    story:title "Edit it, then play it" ;
+    story:content "Open this space from Edit in another tab in the game. Select an object in the graph, open Game attributes, and edit its object-kind, position or object-scale. Click its name to rename it. Accepted values update the open game; room changes start a new practice attempt. Pending suggestions wait for review. Use the spellbook for shared settings, spell effects and treasures." ;
+    story:highlight kb:spell-room .
+
+# Portable types expose supported attributes in the existing graph node panel.
+ktype:GameScene rdf:type ktype:EntityType ; rdfs:label "Game scene" ;
+    kpred:icon "box" ; kpred:color "#8b79ce" ;
+    kpred:description "A playable room. Width 10–20, depth 10–24, gravity 1–12, light intensity 1–30. Colours are hex values; custom-mode is true or false. Accepted edits rebuild the current practice attempt." ;
+    kpred:schema-predicate kpred:scene-width, kpred:scene-depth, kpred:gravity, kpred:light-intensity, kpred:wall-color, kpred:floor-color, kpred:sky-color, kpred:light-color, kpred:scene-mood, kpred:objective, kpred:treasure-pool, kpred:custom-mode, kpred:custom-balloon-count, kpred:custom-box-count, kpred:custom-rabbit-count, kpred:custom-bird-count, kpred:custom-bubble-count, kpred:custom-potion-count, kpred:custom-book-count, kpred:custom-lantern-count, kpred:custom-barrel-count, kpred:custom-plant-count, kpred:custom-chair-count, kpred:custom-rock-count, kpred:custom-flowers-count .
+
+ktype:GameObject rdf:type ktype:EntityType ; rdfs:label "Game object" ;
+    kpred:icon "octahedron" ; kpred:color "#79c6b6" ;
+    kpred:description "An addressable object in a playable room. Position is x y z, each between -10 and 10; scale is 0.3–2 and rotation-y is degrees between -180 and 180. The kind chooses a supported behavior; the entity model attachment chooses its appearance." ;
+    kpred:schema-predicate kpred:object-kind, kpred:position, kpred:object-scale, kpred:rotation-y .

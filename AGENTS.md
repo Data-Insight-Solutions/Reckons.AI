@@ -26,13 +26,17 @@ If you are an agent and you are reading this, these rules apply to you.
    build it, and its status must be updated in the same branch as the code.
 4. **Say what is not true.** Report failures as loudly as successes, and date any claim that can
    go stale ("3042 tests passed" is true for about a day). See "Honest status" below.
-5. **Route maintenance to the local deputy when subscription is exhausted or credits are metered.**
-   The deputy (qwen3.8-160k via `npm run claude:local`) handles: maintenance, benchmarking, test
-   triage, TTL writing, stale-statement detection, batch analysis, and anything that produces a
-   *proposal* waiting for human review. Opus **triages** the deputy's pending queue; it does not
-   redo what the deputy already did. The routing ladder (F74.3) is the default path — script → local
-   model → Sonnet/Haiku subagent → Opus (a rule a script can check never goes to a model at all). Escalating a maintenance task directly to Opus is the
-   failure mode that burns cloud tokens on work the deputy can propose correctly.
+5. **The local deputy executes; Claude oversees.** (Matt, 2026-12-09.) The default path for any
+   request is a Reckons.AI job on the home server, run by the current local deputy (qwen4-160k via
+   `npm run local:claude`) and queued with `scripts/agent/queue.ts add` or `kb_job_enqueue`. Claude
+   is the overseer and administrator of the machines and network: it designs the work, writes the
+   brief and its done-tests, reviews what the deputy returns, and operates the services. Claude is a
+   paid cloud service and must never be the only way to do something: every function needs a path
+   that works over SSH on the home server with `npm run local:claude` alone, so nothing Claude sets
+   up lives only in its own session. Claude does work itself only where the deputy cannot (cross-file
+   architecture, deciding process, security-sensitive changes), and says so. The routing ladder
+   (F74.3) still decides the tier: a rule a script can check never goes to a model at all. Opus
+   **triages** the deputy's output; it does not redo what the deputy already did.
 
 ## Project
 
@@ -88,6 +92,8 @@ The KBs are symlinked from `static/*.ttl` files in this repo. When you complete 
 - `kb_job_list` — The local jobs that can be queued (`static/reckons-jobs.ttl` + schedules file): tier, purpose, last run, state. **Check here before running any long job (e2e, benchmark, research, batch analysis) inline.**
 - `kb_job_enqueue(name, args?)` — Queue one defined local job by name (never a command); returns the queue id. Works with no worker running; it waits until `npm run agent:watch` starts one.
 - `kb_job_status(id? | name?)` — queued / running / done / failed, exit code, last 40 log lines, and the full log path
+- `cad_generate(spec, out?, kb?)` — F299.4: build a part-spec entity (`p:part-kind` + `p:param-*`) into STEP/STL/GLB + a receipt via the F299 chain — build123d geometry, Blender render; origin "modelled from parameters"
+- `blender_render(glb, resolution?, azimuth_deg?, elevation_deg?, distance_factor?, out?)` — Render a GLB model headlessly to a verified PNG + `render-receipt.json`; the black-frame guard decides the image is an image; the receipt hashes the input and output
 
 ### Git analysis workflow
 
@@ -209,11 +215,17 @@ graph-wipe path, now guarded and tested), while two other findings on the same f
 deliberate design and were rejected.
 
 Local models installed here (2026-11-13, after Matt uninstalled command-r:35b, devstral-small-2, phi4:14b,
-lfm2.5 and llama3.2:3b): `qwen3.8` (+ the `qwen3.8-160k` alias, the deputy until the deputy benchmark decides),
-`qwen3-coder` for code, `mistral-small3.2:24b` general, `gemma3:27b` prose, `qwen2.5vl:7b` visual, `nuextract`
-extraction, `nomic-embed-text` embeddings. `qwen3.6` is NOT installed. Pick by job kind, not by name: the table is
-data in `static/reckons-jobs.ttl` (`ktype:ModelRoute`) and `scripts/agent/model-routing.ts` applies it with a
-per-model RAM gate. No small general model remains (the smallest is 15.2 GB).
+lfm2.5 and llama3.2:3b; **2026-12-06, after Matt uninstalled every qwen3.8 variant and installed qwen4**):
+`qwen4` (56.4B Q4_K_M, 37 GB, native context 1,048,576, vision+tools+thinking; + the `qwen4-160k` alias, the
+deputy until the deputy benchmark decides), `qwen3-coder` for code, `mistral-small3.2:24b` general, `gemma3:27b`
+prose, `qwen2.5vl:7b` visual, `nuextract` extraction, `nomic-embed-text` embeddings. `qwen3.6` and `qwen3.8` are
+NOT installed. Pick by job kind, not by name: the table is data in `static/reckons-jobs.ttl` (`ktype:ModelRoute`)
+and `scripts/agent/model-routing.ts` applies it with a per-model RAM gate. No small general model remains (the
+smallest is 15.2 GB). **Gate consequence, measured 2026-12-06, decided the same day (Matt):** qwen4 at 37 GB
+exceeds this host's 31 GiB of system RAM, so the size-based gate can never pass a routed job naming qwen4 on the
+system-RAM path — the gate now counts free VRAM (nvidia-smi, summed over GPUs) as well, so the deputy enters
+only through GPU memory and can never become a system-RAM-only load (the 2026-11-04 OOM class). Short VRAM
+means the job waits; it never falls back.
 
 ### Reusable local security checks (F172.1)
 

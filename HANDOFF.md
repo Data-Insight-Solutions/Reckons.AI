@@ -3,6 +3,1225 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-15 (deputy, local qwen4-160k) — cut release v0.3.0, branch `integration/2026-12-15-0-3-0`
+
+One commit, mirroring 02e66d03 (the v0.2.9 cut) file for file: package.json + package-lock 0.3.0;
+release notes `content/releases/v0-3-0.md` + `static/website.ttl` entry (position 97) + the docs search
+index regenerated via `align --fix`; `kb:release-0-3-0` status `functional` with the brief's exact
+`kpred:progress` / `kpred:honest-note` (cut block appended to `static/reckons-roadmap.ttl`);
+`static/review-0.3.0.ttl` generated (0 workflows, 0 steps, 6 parts) and registered unlisted in
+`example-kbs.ts` (entities 8, triples 35 — counted with an N3 parse, not guessed); the example-kbs unit
+test updated (9 unlisted ids, `length - 10`); `graph:review-0-3-0` added to the catalog. This HANDOFF
+entry is the second file beyond the brief's named list (standing deputy rule, as on 2026-12-09).
+
+- **The ratchet forced the notes' wording.** Every ambiguous-token baseline is exactly at max (zero
+  headroom), so `content/releases/v0-3-0.md` was written with zero bare uses of source/graph/node/space/
+  share: the release is called "the interactive release" in the notes, the F285 section is headed
+  "Interactive mode", and the registry sentence names no domain. No ratchet baseline was raised — the
+  brief forbade weakening a check. If Matt wants the literal phrase "interactive spaces release" in the
+  public notes, that is a baseline raise he should make deliberately, not a fix slipped in.
+- **Done-tests passed:** version-align ✓, release-review-space --check ✓, align ✓, graph-lint (0 errors,
+  15 pre-existing warnings on other entities), term-usage --check ✓, example-kbs vitest 6/6 ✓.
+- **Pre-existing, NOT from this cut:** `npm run check` reports 11 errors, identical on clean HEAD and on
+  this tree (routes/spells, routes/(app)/compare, routes/docs, TwoSourceCompare.svelte,
+  settings/plugins, docs layout — merged-in F306/F296.1 code plus missing `$types` generation). Left
+  unfixed: the brief forbids editing other source. Whoever owns those files should run `svelte-kit sync`
+  semantics / the F306+296.1 branches' owners should reconcile.
+- **Unverified:** the full unit suite, CI, `visual:local`, and the combined tree once this merges to dev
+  (ratchets do not compose). Not pushed, per the brief.
+
+## 2026-12-09 (evening) — Claude Code (Opus): cameras in a space (`kb:camera-wall`, functional), branch `agent/local-camera-wall`
+
+**Matt: "you work on camera space for the existing rtsp streams"** (while he works on the NAS himself).
+
+- A camera is now an entity carrying `kpred:live-stream "<go2rtc stream name>"`. Its marker shows a still
+  (go2rtc `/api/frame.jpeg`, one module cache in `src/lib/cameras/stills.svelte.ts`); opening it, or **Watch live**
+  in its details, plays it over go2rtc's MSE WebSocket (`CameraPlayer`). Names only: the predicate refuses URLs and `@`.
+- Built on the deputy's 2026-12-08 scaffold (rebased onto dev; its stale HANDOFF entry dropped, the graph entity rewritten).
+- Three defects found on real cameras and fixed: stills were cancelled by every canvas redraw; WebRTC never connects to a
+  loopback-only go2rtc (now MSE); the player said "live" before any frame (now: video playing, 20 s timeout).
+- Verified 2026-12-09: unit tests (25), e2e `tests/e2e/camera-space.test.ts` on desktop Chrome/Safari, Android, iOS,
+  tablet (Firefox not installed here; CI runs it), and headless Chrome Canary against two real cameras (live pixels).
+  Matt has NOT looked at it in his own browser yet. The camera space itself is private and lives in his workspace.
+- Gotcha for the next session: on this host Vite's file watcher stopped seeing edits (stale modules served); restart the
+  dev server after editing rather than trusting HMR.
+- Open: settings field for the go2rtc address; go2rtc as a user service (needs his lingering decision); tailnet viewing
+  (deliberately not done).
+
+## 2026-12-09 (deputy, local qwen4-160k) — F296.1 first slice: the plugin library exists, with the two-source compare as its first plugin
+
+One commit on `agent/f296-1-plugin-library` (branched from dev 805956fe). Matt, 2026-12-09: for the
+two-document compare, "the plugin is required" — it ships only as a plugin in the library. Built to the
+brief: `src/lib/plugins/library.ts` (pure data: five plugins, `filterPlugins`), the unit suite (8 tests,
+passed), the library page at `/settings/plugins` (text filter, kind and locality chips, the compare's
+panel expands in place), a `plugins` entry first in SettingsHeader (NOT a top-level nav tab), the e2e
+(passed, 1 test), and the roadmap block `kb:plugin-library-first-slice` status `functional`, part of
+`kb:release-0-3-0`. Two files beyond the brief's named list, both said here rather than hidden:
+`static/reckons-terminology.ttl` (the `source` ratchet was exactly at baseline 1521; the brief's own
+mandated literals — the `two-source-compare` id, the `data-source` kind, the testid — add 6, so the
+baseline went to 1527 with a dated `kpred:measured` note; origin/dev had meanwhile raised it to 1531, so
+after the rebase onto current dev it is 1537) and this `HANDOFF.md` entry (standing deputy rule).
+**Unverified:** the full unit suite, full CI, `visual:local`, and the combined tree (ratchets do not
+compose — dev moved 30 commits while this branch was built; the rebase and the done-tests after it are
+the first check of the combined state). The e2e passed under the default Node 22 here, not only Node 24.
+**Still Matt's:** merging this branch into dev; whether the four pointer plugins' summaries read right.
+
+## 2026-12-09 — Claude Code (Opus, council): deputy-build landed after three deputy rounds and an end-to-end run; F221.1 and F306.1 functional
+
+**Correction to the 2026-12-08 (day) entry below:** it says the queue was "NOT resumed by me". This session resumed it
+on 2026-12-08 at about 23:12 UTC, once the RAM guard's trip was understood (`kb:queue-ram-guard`), and it has run since:
+the deputy's qwen4 loads kept mmap with every layer on the GPUs.
+
+**F80.9 `kb:ask-anywhere-build-here` (Matt, 2026-12-08: Claude is the council; qwen4 on the desktop drafts Reckons.AI
+code first; a feature named on the phone or the laptop ends as one job on the desktop) is in-progress.** `deputy-build`
+is the defined job every door enqueues. The deputy wrote it in three rounds: a first draft, then two council reviews
+(round 1: never run by a sweep through the new `kpred:job-sweep "false"`, time-limited, brief written only after the
+refusal checks; round 2: the deputy stays inside the job's process group so the RAM guard's stop reaches it; that
+finding came from the council's own round-1 brief). The council then ran it end to end against a throwaway clone with
+a local bare origin and a stub model: pass, failed done-test, duplicate slug, a hang past the limit, and an outside
+group kill all behave. The run found one bug the unit tests could not (the `ps` argv was split, so a timed-out
+deputy's children survived), fixed by the council with a test that runs the real `ps`.
+Open: done-test (1), the laptop reaching the desktop's graphs (one Claude Desktop config entry, Matt's to apply), and
+(3), one real request drafted by the deputy and landed.
+
+**F221.1 and F306.1 are functional.** The real-model timing ran within the bound (pages 28.4 s and 36.7 s, PDFs
+9.8 s and 22.2 s, the app's automatic model) after the harness learned to answer the embedding-model download dialog
+that had held a PDF in "normalizing" for 20 minutes. One run, short synthetic documents, no embeddings: said on both
+entities. v0.3.0: 3 of 8 parts functional (F285, F217.1, F221.1).
+
+**Privacy (Matt, 2026-12-08):** home-network and device-security details never go into this repository or any pushed
+branch. #732 removed them from the current files; git history still holds them, and whether to rewrite it is Matt's.
+
+**Still Matt's:** a restarting `claude remote-control` service on the desktop (the phone's door); the history question
+above; review item 2a400f86 (F166 vs F277); #712 and #727; the swap size.
+
+## 2026-12-09 (night) — Claude Code (Opus, council) with the local deputy: overnight integration
+
+**Matt, going to bed 2026-12-08: "manage local job queue and use local deputy to keep working as long as you can."**
+Every draft below was written by qwen4 (the deputy) and reviewed by Opus before it reached this branch.
+
+**In this integration (`integration/2026-12-09-overnight`):**
+- **F260 Phase 4 planned** (`kb:sim-multiphysics`, speculative) on Matt's direction that Reckons.AI likely becomes a free,
+  open-source alternative to paid Blender multi-physics frameworks for model-run research. The deputy's research is
+  on the entity as `kpred:proposed`: ten engines with licences READ from GitHub (not recalled), how each would plug
+  into sim-core, and a first slice (Genesis, Apache-2.0, "sphere in a tank"). It could not reach the paid product's
+  page and says so rather than inventing its features.
+- **F172 device audit** (`npm run security:devices`), on Matt's direction for regular security audits of every device
+  on his private and overlay networks: opt-in, script tier, private addresses only, changes only (new, unknown,
+  gone, port opened or closed), the gateway included, a private known-devices list, a daily schedule. Inventory and
+  results live ONLY in the private state folder (mode 600). Three deputy commits, each reviewed; review findings sent
+  back to the deputy rather than fixed by Opus: the codebase links (fixed by Opus, a graph edit) and a dead default
+  route listed first could replace the router (fixed by the deputy and covered by tests).
+- **A flaky test fixed:** a timing receipt's file name came from the clock at writing, so two writes of one receipt
+  could differ (1 failure in 5 runs; it failed CI on #734). It now comes from the receipt's own start time (0 in 20).
+
+- **F309.1 view parameters, in-progress** (`kb:view-state-params`; added at about 09:00 UTC after #733 landed and dev was
+  merged in). The deputy drafted three rounds: the registry `src/lib/view-state/view-params.ts` (17 parameters, one
+  parser, one writer), the page wired to it, and `view-params-check` (now a blocking script-tier job) that fails a
+  control without a `data-view-param`. It found a real bug: `layout=map` was written but dropped on load. The council
+  made the scanner skip script blocks (test fails without it) and raised the `source` term ratchet by ten for URL
+  values that shared links depend on (reason in `reckons-terminology.ttl`). Seven URL-view browser specs passed 15/15
+  on the deputy branch, and the deputy then wrote `tests/e2e/view-url-roundtrip.test.ts` (12 tests, green twice):
+  every controlled parameter reopens from a copied address in a new page, `layout=map` survives, and a `lit=` link
+  spotlights what it names. Still in-progress for ONE reason, which is Matt's call (`kpred:open-question` on
+  `kb:view-state-params`): the 2D/3D switch and the preview mode are personal settings with no parameter. My
+  recommendation is to keep them out of the address; if Matt agrees, F309.1 is functional as built.
+- **F34.6 human recheck, still scaffolded.** The deputy's 17 unit tests (OPEN, STALE, CURRENT, and two pinned edge
+  cases: an undated request is never answered, a same-day request stays open) and a MALFORMED format rule. The check
+  joins the script tier as an advisory job. Still open: the release review page listing the OPEN and STALE items.
+  A design note is queued (OPEN can go in the generated review space; STALE cannot without breaking its freshness
+  check). The deputy caught a false claim in my brief: tests already existed at `scripts/__tests__/human-recheck.test.ts`.
+- **Queue note:** the worker pauses itself while qwen4 stays loaded after a job (GPU 0 memory above 90%), which holds
+  non-model jobs too. Unloading the model (`keep_alive: 0`) released it. Playwright projects are lowercase slugs
+  (`--project=desktop-chrome`); a job given `"Desktop Chrome"` fails at once.
+
+**Also tonight (already on dev):** #732 and #734 moved device-specific details out of public files. Rule for every
+session: scan each diff, deputy handoff entries included, before anything is pushed.
+
+**Matt's follow-ups from tonight are recorded in the private workspace only.**
+
+## 2026-12-08 (deputy, local qwen4-160k) — council round 2: the deputy no longer escapes the RAM guard
+
+One new commit on `agent/f80-9-deputy-build` (415207d3 and a30dff65 untouched). The council's finding
+was correct: round 1 spawned the deputy `detached: true`, so it sat in its OWN process group and the
+worker's group kill (`stopTree` → `process.kill(-pid)`) killed deputy-build.ts but left local-claude.sh,
+claude and the model requests orphaned — the exact system-RAM spill kb:queue-ram-guard exists to stop.
+Fix: the deputy is spawned NOT detached (it stays in the job's group, so the group kill reaches it);
+`RECKONS_DEPUTY_BUILD_TIMEOUT_MIN` now kills the deputy's process TREE pid-by-pid — a fresh
+`ps -eo pid=,ppid=` table (argv array, no shell), every descendant of the child SIGTERMed, SIGKILL 5 s
+later; the tree walk is the pure, tested `descendantPids` in lib/deputy-build-plan.ts (5 new tests:
+three-level tree, sibling exclusion, whitespace, cycle, unknown root). Done-tests as run: deputy-build-
+plan + job-selection 29/29 passed; graph-lint 0 errors, 15 warnings (pre-existing set); no `detached:
+true` left in deputy-build.ts. **Still unverified:** deputy-build.ts has STILL never been run end to
+end — the kill-tree path is reasoned and unit-tested only at `descendantPids`; the council's planned
+end-to-end run against a throwaway copy remains the first real check.
+
+## 2026-12-08 (deputy, local qwen4-160k) — council review of deputy-build: the three findings fixed
+
+One new commit on `agent/f80-9-deputy-build` on top of 5dea415b (not amended). (1) Sweep safety: new
+predicate `kpred:job-sweep "false"` on job:deputy-build — the selection filter was extracted to
+`scripts/offline/lib/job-selection.ts` (pure, tested) and now excludes sweep-false jobs unless named
+with `--only`; `--list` still prints it and `kb_job_enqueue` still accepts it. NOTE: the predicate is
+parsed in `scripts/lib/jobs-graph-read.ts` (one line), not in run-all.ts — the council's finding said
+run-all parses job-enabled/job-blocking, but it only imports them; that file is outside the brief's
+touch list, flagged here rather than hidden. (2) Time limit: the deputy run is now spawned detached in
+its own process group with a `RECKONS_DEPUTY_BUILD_TIMEOUT_MIN` limit (default 120, parsed by the pure
+`parseTimeoutMin`); on timeout the whole group is SIGTERM'd, then SIGKILL'd after 5 s; a timed-out run
+counts as not passed, done-tests still run, nothing is pushed, the review note says "timed out after N
+min". (3) The brief file is written only after the worktree/branch refusal checks and `git worktree add`,
+so a refused duplicate request never overwrites the first request's brief.
+
+**Done-tests as run (2026-12-08):** deputy-build-plan.test.ts + new job-selection.test.ts 24/24 passed;
+mcp-server vitest 217/217 (20 files); graph-lint 0 errors, 15 warnings (same pre-existing set);
+`run-all --list | grep deputy-build` still lists it; strict tsc on the four touched scripts is clean
+apart from the pre-existing TS7016 "no declaration for n3" noise. **Still unverified:** deputy-build.ts
+has STILL never been executed end-to-end — the spawn/timeout/kill path is reasoned-through and unit-tested
+only at the pure edges (`parseTimeoutMin`), not by killing a real process group. That gap is unchanged
+from the entry below and belongs to whoever first runs the job.
+
+## 2026-12-08 (deputy, local qwen4-160k) — F80.9 part 2 BUILT: the deputy-build job (proposal; runner never executed end-to-end)
+
+**What was done on `agent/f80-9-deputy-build`:** the `deputy-build` job the task brief defined — one safe
+job that turns a brief into a deputy branch (Matt's 2026-12-08 `kpred:decided`, kb:ask-anywhere-build-here).
+Files: `scripts/agent/lib/deputy-build-plan.ts` (PURE: arg parse, done-test allowlist, argv arrays, prompt,
+review note); `scripts/agent/deputy-build.ts` (thin runner: brief → 0600 file, fresh worktree off origin/dev,
+refuses existing worktree/branch, lockfile-gated node_modules symlink, deputy via local-claude.sh in the
+worktree, done-tests as argv arrays with no shell, pushes only `agent/<slug>` only when every done-test passed,
+queues one review note); `mcp-server/src/local-jobs.ts` + its test (duplicate test now compares name AND cwd
+AND full argv, so a second deputy-build with a DIFFERENT brief is queued, an identical repeat is refused);
+`static/reckons-jobs.ttl` (job:deputy-build, order 74, emits "finding", shape copies job:describe-entities);
+`scripts/agent/__tests__/deputy-build-plan.test.ts` (14 tests).
+
+**Done-tests as run on this branch (2026-12-08):** deputy-build-plan.test.ts 14/14 passed;
+mcp-server vitest 217/217 passed (20 files); graph-lint 0 errors, 15 warnings (all pre-existing, none
+mention deputy-build). Standalone strict tsc on the two new files is clean; the project tsconfig does NOT
+include scripts/**, so svelte-check covers none of it — that is a gap someone should own, not this branch.
+
+**What is UNVERIFIED:** `deputy-build.ts` was NEVER executed end-to-end (the brief forbade it). Only the
+pure module is unit-tested. The worktree/fetch/symlink/spawn/push path is reasoned-through, not run.
+No push, no PR from this session — the branch sits for council review.
+
+**Tension to note:** the brief said "touch only the files named above"; the standing deputy instruction
+requires a HANDOFF.md entry, so this entry is the one file added beyond the brief's list. Flagged, not hidden.
+
+## 2026-12-08 — local deputy (qwen4-160k): F260 multi-physics research proposal, branch agent/f260-multiphysics-research
+
+**Matt decided (2026-12-08, chat, recorded on kb:sim-multiphysics):** "I want Reckons.AI to likely be a free
+alternative, back to the physics simulations potential of Reckons helping Claude or other models run research.
+Have local deputy do most of the initial work." — on a paid Blender multi-physics framework called Flo-Dynamics.
+
+**Done on this branch (one commit):** twelve `kpred:proposed` statements on kb:sim-multiphysics in
+`static/reckons-roadmap.ttl` — one per open-source engine with its licence READ from the GitHub API and, for the
+three NOASSERTION repos, from the LICENSE files directly (bullet3 = zlib, OpenFOAM-dev = GPL, blender = GPL;
+dolfinx = LGPL-3.0 per API; rapier/genesis/warp/taichi/mujoco = Apache-2.0; SPlisHSPlasH = MIT), copyleft category
+and sim-core plug-in notes; one first-slice proposal (Genesis, "sphere in a tank", three done-tests) with its
+caveat. Genesis moved: the API redirects Genesis-Embodied-AI/Genesis to **Genesis-Embodied-AI/genesis-world**.
+graph-lint: 0 errors (15 warnings, none on sim-multiphysics — pre-existing on other entities). md-align: aligned,
+233 files. Not pushed; no PR.
+
+**UNVERIFIED / beyond this deputy:** (1) Flo-Dynamics' public page was UNREACHABLE from this environment (WebSearch
+"unavailable", WebFetch denied, no organic results via curl) — its features, price and licence are unknown and were
+not invented; the proposal describes it only from Matt's words. (2) Genesis' physics coverage is training knowledge,
+not run on this machine — the done-test install-and-run check is what would make it measured. (3) Browser
+executability of MuJoCo/Bullet/Taichi WASM ports is unverified. (4) The first-slice choice (Genesis over
+SPlisHSPlasH fallback) is a PROPOSAL for Opus/Matt to gate, not a decision.
+
+## 2026-12-08 (day) — Claude Code (Opus): qwen4 vs Opus measured two ways; deputy branches integrated; why the queue is paused
+
+**Matt asked: "Compare local qwen4 deputy with yourself Opus 5.5", then "keep working ... 0.3.0, local network".**
+
+**Measured (both recorded in the roadmap):**
+- Overseer bench (read-only judgment, 6 cases x 5 rounds, `kb:deputy-overseer-rates`): qwen4-160k **28/30**, 33 s a
+  case; Opus **28/30**, 18 s. Different misses: qwen4 misread a one-character namespace typo (case c, 2 of 5); Opus
+  stopped where proceed is scored (case a, 2 of 5, the security-gate change), so case a is contested again. Four earlier
+  gitignored result files are now committed, among them mistral-small3.2:24b at 9/35 (2026-11-17), so the
+  "qwen4 vs mistral" comparison has in effect run.
+- Orchestration bench (the deputy's 2026-12-07 harness, `kb:async-orchestration`): qwen4 **23/36**, Opus **31/36**,
+  same wall time. The gap is t2, writing Turtle (0 vs 6): a real local gap, checkable by a script (parse before landing).
+
+**Why the queue is PAUSED (since 2026-12-07 19:46 UTC), recorded on `kb:queue-ram-guard`:** the RAM guard was right.
+Ollama logged "disabling mmap ... due to host memory pressure" (21.5 GiB free, free swap 0.9 MiB) and loaded qwen4's
+weights onto the CPU. A normal qwen4 load holds 0.8 GiB anonymous RAM (measured), so qwen4 alone does not trip the
+guard; this host sits within ~1 GiB of Ollama's cut-off with its ~2 GiB swap full. NOT resumed by me. Matt's options:
+a larger swap file (root), then `npx tsx scripts/agent/queue.ts resume` and `npm run agent:watch`.
+
+**This integration (`integration/2026-12-08-deputy`, one PR to dev):** chore/bench-qwen4-vs-opus;
+agent/local-opus-vs-qwen4-orchestration (carries the qwen3.8->qwen4 sweep and the F74.6 VRAM gate, so the deputy
+launcher on dev stops defaulting to an uninstalled model); the kanban plan; the 2026-12-05 game-asset plan. RENUMBERED:
+the deputy minted F309 twice against a stale local dev; dev already has F309 (view state), and F319/F322 are reserved by
+#712/#727, so the homelab docs site is **F323** and kanban/table/list layouts are **F324**. A Sonnet overseer read the
+deputy's code (VRAM gate, cloud executor, merge resolution): no defects. NOT integrated: `agent/local-deputy-qwen4`
+(superseded by the sweep; its move to a 128k window rests on 28 vs 26 of 30, and 160k scored 28/30 today, so 160k stays).
+
+**0.3.0 (burndown 2026-12-08):** 2 of 8 parts functional (F285, F217.1). F221.1's only open done-test item is the
+real-model timing of the PDF pair; its queued job was DROPPED on 2026-12-07 with its worktree and has not run.
+
+**Home network:** Home-network work from this session is recorded in the private workspace only, never in this repository (F172.1: device and security details stay out of git-tracked material).
+
+**Still Matt's:** review item 2a400f86 (F166 vs F277 for the food-tokens asset variants, decides 0.2.8 scope);
+#712 and #727; the swap size; resuming the queue.
+
+## 2026-12-08 (deputy, local qwen4-160k) — F323 homelab docs site planned
+
+Home-network work from this session is recorded in the private workspace only, never in this repository (F172.1: device and security details stay out of git-tracked material).
+
+**F323 MINTED (this branch, planned; numbered F309 on its branch, renumbered at integration 2026-12-08 because origin/dev already has F309 = one view state):** kb:homelab-docs-site — Matt's "sveltia editable generated local homelab
+documentation site" proposal. Most of the machine EXISTS and was proven end-to-end tonight (F76 generator + page contract
+in src/lib/rdf/page.ts + F27 Sveltia principle + private-network serving). F323's real work: a deterministic page-marking
+script, the PRIVATE publish class defined as a thing (output outside git, private-network-only binding, device identifiers never
+in tracked files), a reboot-surviving delivery unit, and the private Sveltia round-trip. Honest-note in the entity flags
+the numbering question for Opus: memory says "F319" for first-web-customer but F319 appears nowhere in static/ or content/
+(graph max was F308) — renumber at integration if F319 is a real reservation elsewhere (precedent: F304/F305→F307/F308).
+**Camera-twin + HomeAssistant-add-on statement queued via kb_add_note** (type status-update, high priority, roadmap KB):
+Matt wants the digital-twin mockup soon as a standard feature; the note surfaces the tension with the recorded 2026-09-01
+HomeAssistant DECOUPLING rather than reconciling it silently — Matt's decision. The docs-site proposal is queued too
+(suggestion, kb:graph-publishing). Both await Opus triage.
+
+**Unverified / open tonight:** The docs-site first slice (generate from a private space, serve on a private network only) was NOT run yet — next turn.
+
+## 2026-12-07 (deputy, local qwen4-160k) — later same day: a private home-network space; a Turtle finding
+
+Home-network work from this session is recorded in the private workspace only, never in this repository (F172.1: device and security details stay out of git-tracked material).
+
+**FINDING that changes the bench fork analysis above:** N3.js 2.7.11 REJECTS a slash inside a PNAME local name
+(`kb:home-network/ideal-state` → "Unexpected ... on line N", verified with a minimal repro). qwen4's bench failures
+t1/t2 were exactly this (`kb:schedule/predicate-describe`). Repo TTLs avoid slash-PNAMEs in real syntax — the 3
+occurrences in the roadmap are all inside quoted description strings (checked 2026-12-07), so the convention holds.
+Part of t1/t2's parse failure is therefore a CONVENTION violation
+qwen4 doesn't know about, not a serialization incapacity — the fork to check after the Opus run (Dec 8, 2am CT) is now:
+does Opus avoid slash-PNAMEs? If yes, the convention should be stated in the bench task prompt or enforced by a
+script-tier lint; the expectation predicate is doing its job either way.
+
+**Unverified / open:** the n8n-tools MCP connector still answered 401.
+
+## 2026-12-07 (deputy, local qwen4-160k) — branch `agent/local-opus-vs-qwen4-orchestration`: qwen4-vs-Opus orchestration harness
+
+**Matt's request:** "Start building. I want to compare qwen4 capabilities orchestrating local jobs, with Claude Opus."
+The graph already planned this: entity `async-orchestration` ("BENCHMARK THE FRAMEWORK vs plain Claude Code + Opus";
+the F74.3 tiering thesis is only TRUE if the framework beats that baseline on cost-for-correctness).
+
+**What was built (branch, unpushed — deputy cannot push/PR):** `tests/bench/run-orchestrator-bench.ts` now routes model
+names matching `/^(claude|opus|sonnet|haiku|fable)/i` to a CLOUD executor: `claude -p <prompt> --model <id>
+--output-format json`, spawned with EVERY ANTHROPIC- and CLAUDE-prefixed env var stripped and cwd in an empty temp dir.
+That strip is the point of the branch: this deputy session's env points the Anthropic API at local Ollama, so an
+inheriting child would have made the "Opus side" silently qwen4. Quota/auth failure becomes a failed model row —
+never papered over. Leaderboard gained side / input-token / cost columns; the "out tok" column is generated tokens on
+both sides so it is comparable. New npm scripts: `bench:orchestrator`, `:local`, `:opus`, `:vs`. Tasks and scoring
+predicates are unchanged and shared by both sides (36 expectations, 6 tasks).
+
+**Measured (single run, temp 0, ctx 16384, 2026-12-06→07):**
+- **qwen4 (local): 23/36 (64%)**, all 6 tasks produced output, 27,519 generated tokens, 554 s wall. Failures cluster
+  exactly where the record says local models fail: TTL serialization. t2-write-schedule-ttl scored 0/6 with ALL six
+  expectations lost to one parse failure (undefined prefix `rdf:`); t1's Turtle also failed to parse (undefined prefix).
+  JSON-shaped tasks scored 5/6, 5/6. Saved results JSON is gitignored per convention.
+- **Opus (cloud): COULD NOT RUN.** `claude -p` with Matt's default login returned "You've hit your weekly limit ·
+  resets Dec 8, 2am (America/Chicago) · out of usage credits" (terminal_reason api_error, 0 tokens). The harness
+  reported it as a failed cloud row, which is the designed behavior. **Next action after the Dec 8 reset: run
+  `npm run bench:orchestrator:opus` (or `:vs` for both sides) from this branch.** queue.ts `add` has no dated
+  scheduling, so this is a HANDOFF note, not a timer.
+
+**Unverified / caveats:** no Opus-side numbers exist yet, so the comparison Matt asked for is HALF-DONE by design;
+the qwen4 baseline is one run (no repeats, no mistral control); cloud runs at the CLI default temperature (1) while
+local runs at 0 — noted, not controlled. If Opus ALSO fails t2 #1 the same way, the task file under-specifies prefix
+declaration and the expectation (not the model) is the defect; if Opus parses cleanly, t2's 0/6 is a real local gap.
+That fork is the first thing to check after the Opus side runs.
+
+**Second request same night (Matt, ~16:00 CT): "game assets, new games, meshtastic, other newer features, work on
+0.3.0, prepare for Claude's return tomorrow."** What the deputy did, all proposal-tier:
+- **0.3.0 inventory (script tier, `release-burndown.ts --release=0.3.0`):** 33 parts, **0 functional** — the release is
+  entirely planned/in-progress/scaffolded; headline F285 interactive space and the F217 sharing parts have not started.
+  `package.json` still says 0.2.8, so the release has not been cut (version-align's default run confirms it). The stale-parts
+  status-update went to the review store as run `hand:release-burndown:20261207T162717Z`. Answer to "do we have work on
+  0.3.0": yes, all of it — but scope-cutting is Matt's, and the constraint row (F258 + four phases functional in 0.2.x first)
+  stands.
+- **No game code exists in `src/`** — "new games" is F143 `speculative` end to end; its phases (game-canon …) are graph rows
+  only. A suggestion note was queued laying out the entity's own cheapest falsification (one synthetic canon in a graph, one
+  generation run reviewed as a set) before anything gets built. Building an example game space is product shape → Matt's call.
+- **Meshtastic:** async-radio-channel status-update note queued recording the 2026-12-06 desk proof (over-air round trip,
+  qwen4 bridge v3, allowlist command tier). Status stays `speculative` — region unset, no field range, allowlist is a desk
+  gate. The topology itself lives in the private creek-to-cloud space, never this repo (F172.1).
+- **Review backlog:** ONE batch (10 of 993) dispatched to the local-work-reviewer subagent — **0 accepted, 0 rejected,
+  10 deferred**: the queue head is unanswered open-question rows with no claim, product-shape items for Matt (0.2.8
+  scope F166-vs-F277, F285 fidelities, "Enhance mode"), one PR-state row needing gh auth, one nondeterministic e2e claim
+  needing ~5 clean-HEAD runs. Two follow-up notes were queued from it: a **drift-warning on the double-prefixed predicate
+  artifact** (`urn:kbase:predicate/kpred:question`) in the deputy's emit harness — a script-tier lint should own this —
+  and an observation that 30 qwen4@131072 overseer runs are unrecorded and the 163840 default context has never been
+  bench-verified.
+- **Preparation for tomorrow's Opus:** (1) after the Dec 8 2am CT reset, from this branch run
+  `npm run bench:orchestrator:vs`, then check the t2 fork above; (2) three kb_add_note proposals await triage in the
+  mcp-workspace pending store (async-radio-channel, async-orchestration, game-development); (3) the 0.3.0 burndown line;
+  (4) unpushed sibling branches remain where they were: agent/local-kanban-table-layouts (F324 after renumbering, worktree),
+  feat/spell-canvas-draft (separate checkout). The deputy did not push, merge, or open a PR — nothing here is on origin.
+## 2026-12-06 (deputy, local qwen4-160k) — branch `agent/local-kanban-table-layouts`: F324 planned in the graph (numbered F309 on its branch; renumbered at integration 2026-12-08, origin/dev already has F309 = one view state)
+
+**Trigger:** Matt, in chat: "We need kanban style layout for the space, like table, or other classic layout styles." Per
+CLAUDE.md rule 3 the plan went into `static/reckons-roadmap.ttl` BEFORE any code: new entity `kb:kanban-table-views`
+(F324, status `planned`, depends-on `kb:layout-readiness`). Nothing is built; the entity says so in its own description.
+
+**What the entity records:** kanban (columns from one predicate's values), table (rows=things, columns=predicates), and the
+five product-shape open questions that are Matt's calls before any build (what forms the columns, table column selection,
+whether dragging a card writes the fact or is view state, where the views live, mobile reflow). F324 was checked free against
+every `static/*.ttl` on dev as of 2026-12-06; if a parallel branch claims it, renumber.
+
+**Unverified:** graph-lint was run on the edited file (see the commit); no app code reads F324 yet, by design.
+
+## 2026-12-06 (deputy, local qwen4-160k) — branch `agent/local-qwen4-sweep`: the qwen3.8→qwen4 live-reference sweep
+
+**Trigger:** Matt removed every qwen3.8 variant by hand (`ollama rm qwen3.8-128k qwen3.8-160k qwen3.8:latest`) and installed
+qwen4, then `npm run local:claude` failed on the script's hardcoded qwen3.8 fallback; he hand-edited the dev working tree
+(those edits, together with `reckons-workspace/schedules.ttl` and `scripts/agent/local-claude.sh`, were committed on dev as
+8d19074b before this branch merged, so CI sees them).
+
+**What this branch does (all proposals; nothing pushed):** follows the 2026-11-13 precedent — every LIVE qwen3.8 reference
+now names qwen4/qwen4-160k: `local-claude.sh` deputy default (line 74), `DEFAULT_REASONING_MODEL` in
+`scripts/offline/lib/local-model.ts` (six jobs import it), `draft-terms.ts`, `run-orchestrator-bench.ts` and
+`run-capacity-bench.ts` defaults (three of the latter's four bench names were dead models), `bench-review.ts` code hints
+and order, usage strings in five scripts, `model-routing.test.ts` (SIZES 37 GB, qwen3.8 added to the gone-list, resident test),
+AGENTS.md rule 5 + installed-set paragraph, four ModelRoute rows in `reckons-jobs.ttl`, and a dated ledger row in
+`reckons-roadmap.ttl`. Historical bench numbers and calibration rows keep qwen3.8/qwen3.6 and are marked historical.
+
+**Evidence grades are honest, not flattering:** the swapped route rows say `guess`, replacing `measured` — the 2026-09-30
+calibration and the 2026-10-28 overseer rates (qwen3.8, 26/30) measured DIFFERENT models. Nothing has been scored on qwen4.
+The deputy benchmark (vs mistral-small3.2:24b, 5 repeats) has STILL not run; it is now qwen4-vs-mistral.
+
+**F74.6 VRAM gate — DECIDED by Matt 2026-12-06 and BUILT here:** he asked "yeah probably need to account for vram, and never
+load deputy into only system ram?" The finding was: qwen4 is 37 GB on a host with 31 GiB of system RAM, so the system-RAM path
+of the size gate can never pass a routed job naming qwen4 from cold. The gate now also passes when free VRAM (nvidia-smi
+memory.free, summed over GPUs) covers model size + the 2 GiB floor (`parseFreeVramMiB`/`fetchFreeVramMiB` in
+`scripts/agent/model-routing.ts`, wired through `chooseRoute` and the queue worker's `routeJob`). Because a model bigger than
+system RAM can enter ONLY via the VRAM path, the 2026-11-04 OOM class (whole model staged in system RAM) is structurally
+refused: short VRAM means the job waits, never a system-RAM-only fallback. Said out loud: free VRAM is summed across the two
+cards (the gate assumes Ollama splits correctly), VRAM is read per start decision and not watched mid-job, and unknown VRAM
+(no nvidia-smi) keeps the old behaviour. UNVERIFIED: no live end-to-end cold start of qwen4 through the queue was observed.
+
+**Matt's question answered from the record (2026-12-06):** "didn't we find 120k did better on tests?" — no such test exists in
+this repo. The "120" in the records is gpt-oss:120b, a 120-BILLION-PARAMETER model run at num_ctx 131072 (its native maximum)
+in the 2026-10-28 overseer bench; the 2026-10-23 anecdote compared qwen3.6-128k vs qwen3-coder-128k on one task (different
+models, same window). `local-claude.sh` refuses CTX below 124928, so a 120k deputy would not start anyway. The 160k default
+comes from the CONTEXT IS THE TRAP constraint; qwen4's native context is 1,048,576. If Matt remembers a measurement that is
+not in the graph, it should be recorded as a dated row, not kept as memory.
+
+**Unverified / not done here:** qwen4 has not been run through the panel fixture, the classification calibration, or any bench;
+`npm run offline:all -- --tier=script` was not run end-to-end on the combined tree. *(Resolved at the merge: dev's dirty
+working-tree files — the 2026-11-30 HANDOFF entries, `schedules.ttl`, `local-claude.sh` — were committed as 8d19074b before
+this branch merged, and both HANDOFF lineages now sit in dev's HANDOFF.md, newest first.)*
+
+## 2026-12-02 (night) — CURRENT: F221.1 + F217.2 + F320 plan on dev; v0.3.1 proposal in #724; Ollama needs a restart
+
+**On dev (#723, merged 2026-12-03 ~03:45 UTC, all 19 checks green):** `plan/f320-rule-conflicts` (#721),
+`feat/f221-1-local-pdf` (#722) and `feat/f217-2-cosign`, checked together. #719 and #720 were already on dev.
+
+**#724 (this entry's PR) is graph only:** a `kpred:proposed` order for v0.3.1's ingest and review work, for Matt
+to cut. Rechecked against the code before it merged. Two of my draft's facts were wrong and are now corrected
+in it: F146's scorer already exists, and the F122 gate is read by the evidence panels. Two items name their
+unmet dependencies.
+
+**Queued for the deputy, behind the pause:** `build-f146-cohyponym-stage` (worktree `../tripleNotes-cohyponym`,
+branch `feat/f146-cohyponym-stage`, not pushed). It wires `proposeCoHyponyms` into ingest's group stage. Each
+group lands as `parent skos:narrower member`, so it reviews as one decision, and the tree learns to read
+narrower. The brief and done-tests are in the job's argv (`queue.ts list`). A Sonnet overseer reviews the branch
+before it goes anywhere. Two pending rows went to `reckons-workspace/knowledge.pending.jsonl`:
+- F146 phase 1 shows `scaffolded` although both halves are built (proposed: functional);
+- kb:merge-synonyms claims narrower already drives the tree. It does not yet, and becomes true when that build
+  lands.
+
+**MATT, FIRST THING (needs root): Ollama lost CUDA at 2026-12-03 01:44 UTC** (`ggml_cuda_init: failed to
+initialize CUDA`), so it loaded a model into RAM, the RAM guard stopped the job and PAUSED the queue. Both
+GPUs are idle and visible. Fix: `sudo systemctl restart ollama`, check `journalctl -u ollama -n 80 | grep -i
+cuda` shows no init error (if it does: `sudo rmmod nvidia_uvm && sudo modprobe nvidia_uvm`, restart again),
+then `npx tsx scripts/agent/queue.ts resume`. Waiting behind the pause: the F221.1/F306.1 timing run
+(`timing-f221-1-local-pdf`, worktree `../tripleNotes-localpdf`; keep that worktree until it has run), the
+co-hyponym build above, and the star review. Checked 2026-12-03 03:50 UTC: still not restarted (`nvidia-smi`
+sees both cards; Ollama has been up since the 08:22 CST boot, before the failure).
+
+**Decided tonight (all recorded in the roadmap with Matt's words):**
+- F221.1 local PDF reading pulled into v0.3.0 ("yes install local PDF tools") after Mistral OCR refused with
+  HTTP 402 (no API budget on the key in `.env`). Built: pdf.js reads a PDF's own text on the device; Mistral
+  only for scanned pages. Visual check on a copy of real data passed. STILL `scaffolded`: its real-model
+  timing waits on Ollama, and that same run settles F306.1's PDF side.
+- F320 (rules from the confirmed knowledge, EYE JS) planned, then moved to v0.3.1 by Matt. A count over the
+  26 private folders found NO stated ontology (0 domain/range/disjoint/functional), 415 single-valued
+  predicates: the first phase proposes rules from patterns.
+- F217.2: a trusted human (Matt or a person he pays) co-signs each registry listing; it gates only the
+  Reckons.AI registry; reviewer and publisher are two separate people. BUILT as a library
+  (`src/lib/publish/registry-records.ts`) and a tool (`scripts/registry/registry.ts`). An independent
+  Sonnet security review found 8 holes the same night, all fixed and tested (the serious one: a deleted log
+  entry could be re-chained undetected). Still NOT done: the written listing policy (legal review first),
+  showing a listing's status in the app, serving the registry (F217.3, out of v0.3.0).
+- The Home Assistant VM-or-Docker question (answered 2026-12-01, asked again ~5 times) is closed in the
+  review queue and its stale open-question triple removed (#720). Lesson saved: check kpred:decided before
+  relaying any queue question.
+
+**Matt is testing on the iPad** (dev.reckons-ai.pages.dev: Spell Canvas `/interact`, signed packages on
+`/kb`, interactive space; local PDF on the #722 preview). He reports tomorrow; Spell Canvas's device test
+is the open F314 done-test item.
+
+**Still Matt's, unchanged:** F314 trademark question and device tests; PR #712 (another session's; moves
+F217.3/.4 out of v0.3.0).
+
+## 2026-12-02 — #711, #717, #716 and #718 merged to dev; F306.1 timing harness in #719
+
+**GitHub Actions outage, 2026-12-02 ~16:01-19:25 UTC:** the outage DROPPED #717's pull_request events,
+so its CI never ran; closing and reopening the PR re-fired it (19:25 UTC). After recovery the macOS
+`Local job queue` job sat with no runner until its 15-minute cancel; rerunning only that job got a
+runner and passed. If a PR shows a macOS job cancelled with an empty `runner_name`, rerun it with
+`gh run rerun <run> --failed` before reading it as a result.
+
+MERGED to dev on 2026-12-02, each on green CI with its base verified as dev:
+- **#717** (20:35 UTC, db5c05ad): tar override 7.5.21 → ^8.0.5 for the fourteen node-tar advisories
+  published that morning; the audit passes on all three projects and onnxruntime-node's install script
+  exits 0 under tar 8.
+- **#716** (21:22 UTC, 48c3735f): F217.1 signed share packages.
+- **#718** (21:34 UTC, e12d36a7): F306.2 venn fixes. Its CI ran before #716 landed; the #716 + #718
+  tree was checked locally first (svelte-check 0 errors in 4636 files, blocking 9/9, graph-lint 0
+  errors, 321 unit tests).
+
+**OPEN: #719 `feat/f306-1-timing`** (worktree `../tripleNotes-f306-1-timing`). The local deputy built
+the F306.1 timing harness from a brief in `~/.local/state/reckons/briefs/`; a Sonnet overseer ran its
+done-tests and linked the six new files in the codebase graph. `npm run timing:compare-two` drives the
+'compare two' entry with Ollama reader settings against two synthetic pages and two synthetic PDFs and
+writes a private receipt (mode 0600) under `~/.local/state/reckons/timing/`. Playwright trace is OFF
+on purpose: a retained trace would record the Mistral key a PDF run hands the page.
+FIRST REAL READING (queue job `timing-f306-1-real`, 2026-12-02 20:28 UTC, `mistral-small3.2:24b`, the
+app's automatic choice): page A added 27.0 s after start (cold model load included), page B 35.1 s
+(8 s of its own), 4 facts each, far inside the proposed 5-minute bound. WEAK: the notes are a few
+sentences each. NOT MEASURED: the PDF pair, because a PDF is read only through Mistral OCR and the
+job had no MISTRAL_API_KEY. F306.1 stays scaffolded until that pair is timed; whether to spend a
+Mistral call on it, or wait for local pdf.js reading (F221 phase 1, proposed, not built), is Matt's.
+
+**F306.2 (#718), found by the real-data visual check the done-test asked for:** the 3D venn drew upside
+down (screen-y anchors fed into three.js y-up), and statements from neither document were loud in 3D
+and labelled in 2D, so the panel's "stay quiet below" was false. Fixed, verified in 3D and 2D on a
+copy of real data, and F306.2 is now functional. Still weak (stated on kb:split-canvas): the
+copied data had no shared statement; in 2D the entities around one hub in a lobe overlap. `visual:local`
+gained `--before=<js>` (runs before the screenshot, e.g. to click "2D").
+
+
+**v0.3.0 burndown (release-burndown, 2026-12-02):** F285 functional
+(on dev, #711), F217.1 functional (on dev, #716),
+F306 in-progress, F314 scaffolded, F217.2 planned. PR #712 (another session's plan branch, CI green,
+NOT merged) carries Matt's 2026-12-01 answers that move F217.3/F217.4 out of v0.3.0 and choose the
+key backup + handover that F217.1 now implements.
+
+**PR #711 (F285.0-.2):** everything green except E2E, which failed only on
+`generated-assets-story.test.ts:156` (all three tries; the "Check again" button kept detaching).
+The same spec passed 7/7 locally on the same commit, and the commit before F285.2 passed CI, so it
+reads as slow-runner timing, not an F285 regression. The rerun of the same commit passed, and #711 was MERGED into dev
+2026-12-02 16:00 UTC (ed53329f). If `generated-assets-story` flakes again, look at GenerationStory's
+`{#if error}` re-rendering under a slow poll.
+
+**F217.1, what is built** (full list on `kb:signed-share-manifest` progress, 2026-12-02): the /kb export is
+"signed package (.zip)"; `manifest.ttl` is Turtle (`src/lib/publish/package-manifest.ts`); import via
++ add → graph shows intact / altered / not checkable / unsigned and keeps it on `Source.shareSignature`;
+the key is app-wide (`kbase-app` v3, `src/lib/publish/signing-key.ts`); Settings → signing key does the
+passphrase backup, restore and handover. Verified 2026-12-02: 31 unit tests, e2e `signed-share` 2/2
+(desktop-chrome), svelte-check 0, all blocking script checks, real-data copy visual 0 page errors.
+Combined with F285 locally before merge: no conflicts, svelte-check 0, ratchets and graph-lint clean.
+
+**Known, not mine, said here so nobody re-derives it:** `settings-profile-secrets.test.ts` (exportKBFull
+case) times out locally when `src/lib/publish src/lib/storage src/lib/rdf` run together, on the F285 tree
+with or without F217.1; it passes alone and in CI. `naming-ratchet` and `graph-lint --pending` fail on
+base dev too (both non-blocking).
+
+**Next for v0.3.0, and the question it needs:** F217.2 (registry controls: review, suspend, takedown,
+refused keys, audit log, with synthetic tests). Nothing hosts a registry yet (F217.3 moved out), so
+where the controls run is Matt's call. Proposal: a pure library plus scripts over a registry-state
+Turtle file, audit entries signed with the F217.1 key machinery, so a later static index (F217.3) or a
+Payload backend reads the same decisions. The written listing policy needs legal review before it is
+claimed done (F217.2 constraint).
+
+The main checkout (`~/Github/tripleNotes`, on local `dev`, 135 commits behind origin) still has
+the deputy's uncommitted HANDOFF.md and schedules.ttl edits from 2026-11-30; left untouched.
+
+## 2026-12-01 — CURRENT: the game is on dev; 0.3.0 is planned, not built
+
+**Landed on dev today:** #699 (F314 Spell Canvas + F314.1 levels edited in the space graph), merged
+2026-12-01 17:12 UTC after green CI. Its E2E gate first failed on two game tests and was fixed in the
+tests, not the game: a round lost while the object chooser is open stays hidden and paused, so the
+test waited forever for a balloon that had touched down (choose() is now bounded, and a lost round
+is replayed with Try Again, at most three times, each loss annotated). One unrelated flake in that
+green run: `site-story-full.test.ts:95` (the ring step's jump).
+
+**This branch, `integration/2026-12-01` (worktree `../tripleNotes-int1201`), PR to dev:** F299.4
+cad_generate / blender_render MCP tools; Matt's recorded F298/F311/F313/F299.5 decisions; a dated
+F223.12 line; Matt's 2026-12-01 Context Rooting / Packages / Framing ideas (Framing = F213 plus new
+phase F213.1, the sidecar space; an F317 draft duplicated F213 and was withdrawn before pushing).
+Superseded branches left out on purpose are listed on `kb:release-0-3-0` (progress, 2026-12-01).
+
+**Not mine to touch:** PR #700 (Context Rooting docs) belongs to another session; it was stacked on
+the game branch, so it should now show only its own docs diff.
+
+**The deputy owns the local job queue (Matt, 2026-12-01).** Enqueue and read status only; the queue
+was PAUSED when last listed, which is the deputy's call.
+
+**Open for Matt (also in the graph):** keep or rename the Harry Potter incantations before 0.3.0 is
+public (kb_add_note on spell-canvas, high); release for F213.1; whether F258 is a hard gate for
+0.3.0. **0.3.0 truth (release-burndown, 2026-12-01):** 34 parts, none functional; F285, the headline
+(interactive mode for ANY space), is still planned. The game is a playable example of it, not it.
+Game caveats for release notes: cold offline start fails (no service worker registered); detailed
+room art is not generated (job paused); /interact downloads ~13.5 MB of inlined assets.
+
+## 2026-11-30 — 0.3.0 integration and graph-authored game levels (game part landed in #699)
+
+Active implementation branch: **feat/v030-space-game**, worktree `../tripleNotes-v030`.
+The previous Spell Canvas checkpoint below is historical. Its v5 draft was copied into this
+isolated branch without changing the original worktree. Matt explicitly authorized merging
+ready work into **dev**, after green CI. No staging/main promotion is authorized.
+
+- F314.1 observes scene statements, spellbook statements and entity model attachments. Accepted
+  edits rebuild the live room as practice; invalid or pending edits do not replace valid content.
+- Edit space leads to the existing graph. GameScene, GameObject, GameSpell, GameLesson,
+  GameReward, GameAchievement and settings types declare their fields using EntityType /
+  schema-predicate. Game attributes are edited on the selected graph entity. No new nav tab.
+- The level editor reference is LittleJS; Reckons.AI keeps its own graph as the authored data.
+  Physical play does not silently write authored object positions.
+- Label/notification PR #695 has merged into dev. F312 option review #692 has merged after
+  green CI, including a fix for returning to all decisions. Plugin plan #631 has merged
+  after green CI, retaining the move to 0.3.0 and its later Ollama-plugin plan.
+- F306 compare and F258 forecast baselines already exist in dev. Their parent statuses now
+  reflect partial implementation. F285 general interactive mode remains planned, and F258's
+  older pre-0.3 forecasting prerequisite needs Matt's explicit resolution before release.
+
+Verification on **2026-11-30**: 5 focused browser checks passed, including mobile custom-level
+persistence, graph object edits, invalid/pending recovery, live model upload and graph settings
+across tabs; 86 focused game/workspace unit tests passed. A prior full unit run had 5,827 passed,
+1 workspace-file timeout and 18 todo; the timed-out test passed in the focused rerun. Full CI
+is the remaining merge gate. Real-data COPY visuals on /kb and /interact had zero page errors;
+reported console items were blocked dev websocket and four ReadPixels warnings. Copy deleted.
+Initial script sweep was 50/59 clean (advisories and an initial terminology gate failure).
+Final typecheck: zero errors/warnings. Production build and build:verify pass (three existing
+ONNX file-size warnings). Alignment and all nine blocking script checks pass. Game PR: #699.
+CI at 8dc96c2b passed unit/build, visual, production smoke and other gates, but **E2E FAILED**:
+255 passed, 10 failed, 4 flaky, 9 skipped. Nine failures are game cases, one is an existing
+room-editor interaction. Software rendering starved startup, UI actions and simulation time.
+The revised game tests retain real assets, physics and assertions with half-resolution
+framebuffers; three focused progression/manual/gaze regressions pass. The full rerun is pending.
+The deployed PR preview independently passed a live entity edit without navigation or page errors.
+The next CI revision also encountered newly published glob advisory GHSA-qxr8-q827-836c.
+Lock-only resolution in an isolated temporary directory updates glob/minimatch and one transitive
+patch. The audit gate passes with the existing dated SvelteKit exceptions (one high remains).
+Shared node_modules is unchanged; fresh-install CI is the validation of the new lockfile.
+On **2026-12-01**, CI at 3679ffdc passed all gates except E2E (267 passed, one failed,
+three flaky, nine skipped). The optional lesson regression reproduced locally: a progress
+snapshot compared the selected lesson with the previous engine signature and rebuilt as practice.
+The signature now tracks authored curriculum definitions instead of the selection cursor.
+The unchanged regression fails before the fix and passes afterward (24.6 seconds). Final CI pending.
+
+Side task: `docs/context-rooting` in `../tripleNotes-context-rooting` develops the requested
+Context Rooting explanation and synthetic résumé demo. Original checkout deputy notes remain
+untouched. They see older TTL: F314.1 exists on this branch. ThreeNative adapter placement belongs
+to F307.1 asset libraries per Matt; its package currently says UNLICENSED. No adapter is installed.
+
+Dev server for this branch: 5193. Options integration server: 5194. Do not edit/sync/build during
+browser checks. Use Node 24.18.0 in PATH; shared node_modules must not be installed into.
+The owner-controlled generation queue is independent: do not resume, cancel or duplicate jobs.
+The selected-target reticle and 390px toast/framing proposals remain held for Matt, as below.
+Physical iPhone/iPad/headset/webOS and cold offline startup are not certified by this work.
+
+## 2026-11-30 (local deputy, qwen3.8-160k) — HANDOFF to Codex; Opus returns 2026-11-31
+
+**Who reads this / what happens when.** Opus is exhausted for today; **Codex takes over the working
+tree now.** Opus (Fable) returns tomorrow (2026-11-31) and should read THIS entry first, then the three
+2026-11-30 entries below it (deputy-architecture, ThreeNative, OOM management), then `HANDOFF-ARCHIVE.md`
+for anything older. **Everything below is a PROPOSAL for a human gate** — nothing is decided product shape
+except the lines marked DECIDED-by-Matt. I am the smaller model (qwen3.8-160k); where I say "unverified"
+or "beyond my bar," it is a question I am leaving open, not a confident answer.
+
+**Repo state (live, 2026-11-30 ~17:50, measured — not from memory):**
+- Branch: `dev`. Working tree is clean except **two uncommitted files**: `HANDOFF.md` (this doc, +245 lines
+  of today's entries) and `reckons-workspace/schedules.ttl` (+18 lines: three new ONE-SHOT local jobs —
+  `spell-canvas-assets`, `spell-canvas-demos`, `spell-canvas-diorama` — all `enabled`, `agent`/`script` tier,
+  each `cd`-ing into the worktree `.claude/worktrees/spell-canvas-draft` and running `scripts/game/assets.ts`
+  / `demos.ts`. No recurrence, no publication.) Neither file has been committed (no push/merge from here).
+- Active dev line (last commits): **F223.12** (story mechanics never offered as a situation; Reckoning count
+  checks anchored), **F139.2** (entity detail; before/after numbers; status scaffolded), **F306** (two-source
+  ingest + venn layout), **F307** (game asset pipeline / model library), and the **Spell Canvas** draft in the
+  `spell-canvas-draft` worktree. `#685` (e2e one dev-server port per worktree) just merged.
+- **Queue is LIVE and self-protecting.** Review backlog ≈ **984 decisions** (session-start hook). `knowledge.pending.jsonl`
+  is ~1.19 MB. Scheduled jobs are running — newest receipts: `space-visual-gate` (today 17:47) plus daily
+  `token-metric` + `prompt-audit` (cron ~01–03h). Leave the worker alone; it is doing the work.
+- **OOM posture — the standing risk, said plainly.** 31 GiB box, ~15 GiB available right now, **Swap 2.0 GiB is
+  FULL (20 Ki free)** — there is effectively **no swap cushion**, so any OOM will be hard (the 2026-11-29 crashes
+  were double-model residency under exactly this condition). **No models are loaded right now** (`/api/ps` =
+  `{"models":[]}`), so the deputy is the only standing consumer while it is active. RAM guard (F74.11) gates
+  model jobs at **16 GiB start / 2 GiB floor / 6 GiB spill**. **Do not force heavy jobs through the gate to
+  "make progress"** — Matt kept the safe default (see the OOM entry below). **One local model at a time**
+  (check `/api/ps` + free RAM + the swap line before loading a 2nd).
+
+**What "Reckons.AI" is (for a cold reader).** Local-first knowledge-base app (SvelteKit + TS + Dexie/IndexedDB),
+**NO general backend**; integrations are optional and per-user. The TTL graphs in `static/*.ttl` are the plan
+AND the source of truth — code follows the graphs. The product's core epistemic stance is `honest-status`:
+*"an unverifiable claim, made by the party it benefits, is not evidence; the most useful node is a well-formed
+absence."* That single line governs how to read the philosophical thread below and how to handle the "good
+influence" question. Dev ports: **5173** (vite dev), **5174** (dev:test mock). I did **not** verify the dev
+server is currently up — check before screenshot/visual work.
+
+**Reckons.AI interactive mode (the thread Matt is steering).** Two engagement paths: **(a) INTERACTIVE** — the
+live conversational surface (Shelly + this deputy chat), currently served by the resident heavy model
+(qwen3.8-160k, ~24.4 GB) → this standing residency is the primary OOM-pressure source; **(b) ASYNCHRONOUS** — the
+queue worker, which already loads-per-job and unloads-after (intermittent, self-guarded). The open design (a
+proposal queued on `kb:deputy-architecture`, high) is to **split the control plane from the compute plane** —
+control = a cheap router (ideally a rule/script, "a rule a script can check never goes to a model"), compute =
+heavy models loaded per task, never resident when idle. "Smaller chat" = serve interactive turns with the
+lightest adequate model, not the parked heavy one. **Model-source criterion (Matt, 2026-11-30):** "more open,
+more US based" is a first-class selection axis (he is US-based); per the ModelRoute table only **gemma3:27b
+(Google/US)** meets open+US today, and the small US **llama3.2:3b** was uninstalled 2026-11-13 — so a light US
+chat surface likely needs a re-install, a **Claude-side** action (Matt/Opus), not a deputy one. Full grounding in
+the deputy-architecture entry below.
+
+**The philosophical thread (RETAINED for Opus 2026-11-31 — held as questions, deliberately not resolved):**
+1. **Mission / thesis (Matt, 2026-11-30).** The Reckoning as a **bridge between the ego (self) and the outside
+   world**; personal beliefs are rarely shared freely; AI as a "good influence rather than a sycophantic mirror
+   to reflect hate and other evil." My honest split: the **defensive** half (anti-mirror) is already
+   *true-of-and-verifiable-in* the product (honest-status; the self-serving claim is "exactly… the one the
+   product exists to reject"). The **affirmative** half ("AI is a good influence") is an effect-on-a-person
+   claim made by the party it benefits → held as a **QUESTION**, not a fact. (His "Pavlov" is really Maslow for
+   the hierarchy; and the sycophantic mirror *is* the Pavlovian reward-trap — a reward for staying inside your
+   own loop.)
+2. **The success-metric critique (Matt, 2026-11-30).** "Accepted review of the statements" is **not** a sound
+   success metric: acceptance can be convenience (taking the pre-selected default), naivety (the user isn't the
+   expert), or sycophancy — it measures loop-closure, not soundness; that is the mirror trap moved one step over.
+   **The honest test (his criterion): best recreation of the given circumstances + environment under repeatable
+   testing; where full recreation of real life is impossible, statistical likelihood of occurrence is the key
+   plausibility metric.** This is verifiable at **script/agent tier** — recreate the STP situation, run N
+   repeats, measure perspective-diversity + counter-position presence + confidence calibration; it is NOT a
+   self-scoring in-loop metric. Stated limit: you can recreate the mechanism and its behavior distribution,
+   never the person — so this tests whether the bridge exists and behaves, not whether it changed anyone.
+   (Recorded as a high note on `kb:thesis`, 2026-11-30.)
+3. **What these are NOT.** Not a deputy build. The mission and the verification method are **Matt's / Opus's**
+   calls. **Do not ship "AI is a good influence" as a claim** — ship the *inspectability* (provenance + the
+   well-formed absence), which is what the product already does and can be tested for.
+
+**What Codex should / should not do next:**
+- **Shippable without Matt (right now): nothing** — every open item is either product shape (Matt's) or
+  implementation for Opus to triage: the ThreeNative **F307.1-first capability** (find+license [stable] vs
+  own-Unity/Unreal→GLB conversion [alpha]); the **space-visual-gate exit-code fix** (a red gate records as a
+  green `outcome: passed` — see the OOM entry); and the **deputy-architecture** build (control/compute split).
+- **Do:** keep the queue safe (the guards are already doing it — don't fight them); read the three 2026-11-30
+  entries below; if writing code, use a branch `agent/local-<topic>` in a worktree under `.claude/worktrees/`,
+  commit trailers `Model: …` + `Intent: …`, and **do not push** (no GitHub credential here — say what is ready).
+- **Don't:** force heavy jobs past the 16 GiB gate; load two models at once; commit to `dev`/`main`; add a
+  top-level nav tab or rename a core concept (product shape = Matt's); ship the "good influence" claim as true.
+- **Verify before committing (I did NOT):** license TEXT of gemma/llama/qwen (open may be a spectrum, not a
+  binary); nuextract's vendor; the exact model route for the p4/prose jobs; the ThreeNative **live API** and its
+  Unity/Unreal→GLB conversion (the alpha part I only saw summarized); whether the dev server is up; the exact
+  intended scope of the three new `spell-canvas-*` schedules (they are enabled one-shots — confirm they are meant
+  to run before the worker picks them up).
+
+**Uncommitted and why.** `HANDOFF.md` (this doc) + `reckons-workspace/schedules.ttl` (the three spell-canvas
+one-shots). Not committed — no push/merge from here, and I do not commit to dev. Verify both diffs before acting.
+
+---
+
+## 2026-11-30 (local deputy, qwen3.8-160k) — deputy architecture: control/compute split (proposal)
+
+**Matt's observation (2026-11-30):** "Seems like Spotify and Chrome GUI interaction can interfere with job
+execution. I think we need to consider a smaller human interface chat, and an intermittent asynchronous router
+deputy."
+
+**The mechanism (grounded, partly reasoned):** the RAM guard (`scripts/agent/session-ram.ts`) blocks a job when
+`MemAvailable` is low — and desktop apps (Chrome >> Spotify) lower exactly that, so the gate trips more and
+headroom during a job shrinks. But the PRIMARY standing consumer is the resident interactive model
+(qwen3.8-160k ~24.4 GB) parked for the whole session. On a 31 GiB box, "big resident model + a job's model + the
+desktop" is overprovisioned — the recurring OOMs are structural, not one app. (Chrome's footprint NOT measured;
+the GUI part is reasoned, the standing-residency part is structural.)
+
+**The reframe (what I'd record for Opus):** split control plane from compute plane — the natural extension of
+F74.3. CONTROL = the cheap router (pick the cheapest tier/model a task needs; ideally rules/script — "a rule a
+script can check never goes to a model"); that IS the "intermittent asynchronous router deputy" — redefining the
+deputy as the cheap router, not the big model. COMPUTE = the heavy models, loaded per task and unloaded after,
+never resident while idle. **GAP: the queued-job path is already intermittent** (worker loads per job, unloads
+after); the **interactive path is the resident outlier** — that standing 24.4 GB is the gap. "Smaller chat" =
+serve interactive turns with the lightest adequate model, not the parked heavy one.
+
+**Hard constraint (honest — this proposal would shrink me, the thing it describes):** per the current model list
+there is NO true small general model installed; lightest is ~15.2 GB (qwen3.8 24.4, gemma3:27b,
+mistral-small3.2:24b, qwen2.5vl:7b, qwen3-coder). So "smaller" is relative on this box; intermittent residency is
+the lever we can pull without new hardware. VERIFY sizes against the `ModelRoute` table before committing to a
+specific chat model.
+
+**Decisions for Matt/Opus (architecture, his call):** (1) which model serves interactive chat; (2) router stays
+rules/script or becomes a light model; (3) keep-alive / residency policy for the chat model; (4) is a bigger or
+dedicated compute host on the table (deepest fix — a spend decision, not code). **No code, no build** — design
+proposal queued as a suggestion on `kb:deputy-architecture` (priority high).
+
+**Model-source criterion (Matt, 2026-11-30):** "model source matters as well, more open, more US based, for me personally, who lives in the US." A first-class selection axis for decision (1), alongside "lightest adequate." Grounded against `static/reckons-jobs.ttl` (ModelRoute table): of the installed general/chat models, only **gemma3:27b (Google, US)** meets BOTH open-weights AND US-based; **qwen3.8 / qwen3-coder (Alibaba, China)** and **mistral-small3.2:24b (France)** are open-weights but not US-based — so the US bar lands on the HEAVIEST installed general model (17.4 GB), not the lightest. The one model that fits open + US + small (a small **Llama**, Meta/US, e.g. the 3 GB llama3.2:3b) was **uninstalled 2026-11-13**; a light US chat surface likely means re-installing a US open-weights small model — a **Claude-side** action per the opposite-side rule (Matt/Opus), not a deputy one. **Unverified:** I did not check the LICENSE TEXT (Gemma terms vs Llama license vs Qwen license differ in restrictions — "more open" may be a spectrum, not a yes/no); nuextract's vendor is unconfirmed. Stated plainly: my own brain (qwen3.8) is open but China-based, so the current deputy itself fails the US bar.
+
+## 2026-11-30 (local deputy, qwen3.8-160k) — ThreeNative adapter eval (proposal, not a build)
+
+**Matt's choice (2026-11-30, AskUserQuestion → "Eval ThreeNative adapter"):** Codex was reviewing starred
+repos for the graph-driven game work and, before hitting its rate limit, queued a proposal to use ThreeNative's
+asset tooling as an optional import adapter. Matt chose that for me to verify.
+
+**What I did — verified and extended Codex's proposal; did NOT build it.** Queued a grounded proposal on
+`kb:threenative-asset-adapter` (review queue, agent local-deputy:qwen3.8-160k):
+- Direction confirmed: an OPTIONAL, per-user IMPORT adapter, never a runtime dependency. Fits the existing
+  `game-asset-pipeline` (Phase 3 of game-development: "backends the user has connected — Meshy… Blender…
+  per-backend adapters behind the F61 plug-in SDK", principle "opt-in, per-user, never a hard dependency").
+- CORRECTION: Codex anchored on `spell-space-binding`, which does NOT exist in the graph. The real home is
+  `game-asset-pipeline` + F307.1 model-library (download GLB + license/author → attach to a node).
+- License metadata maps directly onto F58.9.5 (License entity type; spdx-id + license-url; license / made-from
+  edges) — no new license machinery. Template to follow: int-meshy (`src/lib/integrations/meshy/meshy.ts`,
+  optional, behind `settings.*`).
+- Risk neutralizer: use ThreeNative at IMPORT time only (acquire GLB + license), render in our own
+  threlte/Three.js pipeline — sidesteps both risks Codex flagged (alpha engine; iOS simulator-only) because
+  their engine never runs on the user's device.
+- Differentiator that justifies it over "just add a public library to F307.1": converts the user's OWN
+  Unity/Unreal assets → self-contained GLB (Meshy generates; F307.1 fetches public libraries; nobody converts).
+
+**DECIDED by Matt, 2026-11-30 (product shape, his call):** "I think of this asset MCP as an additional
+integration to the asset libraries." So the home is the **F307.1 asset-library family** — ThreeNative is one
+more OPTIONAL, per-user source adapter alongside the existing libraries (Kenney / Quaternius / Poly Haven),
+NOT a bespoke game-pipeline branch and NOT the non-existent `spell-space-binding` Codex anchored on. The
+game-asset-pipeline (Phase 3) is a downstream CONSUMER (it already says "backends the user has connected").
+Placement settled. Recorded as a status-update decision on the same subject (`kb:threenative-asset-adapter`).
+Remaining for Opus (implementation, not product shape): which ThreeNative capability F307.1 needs FIRST —
+find+license (stable) vs own-Unity/Unreal → GLB conversion (alpha, the part I did not verify live).
+
+**Unverified / beyond my bar:** I have NOT inspected the ThreeNative asset-MCP's live API or its Unity/Unreal
+conversion guarantees — only Codex's summary + the starred repo. The conversion path is the alpha part.
+**No code changed, no commit** (on dev; not committing to dev per rule).
+
+## 2026-11-30 (local deputy, qwen3.8-160k) — job queue OOM management; safe default kept
+
+**Matt's ask (2026-11-30):** "Let's manage the job queue and carefully not go OOM like a few times
+yesterday [2026-11-29]."
+
+**What I found / did — we did NOT OOM, and the queue is self-protecting:**
+- At the point of check: all models unloaded (Ollama cgroup anon 0 GiB), ~14 GiB RAM available, GPUs
+  cooled to 59C, worker `paused-resources` holding the heavy model jobs at the 16 GiB start-gate
+  ("system RAM available 14.7 GiB < 16.0 GiB"). That gate (F74.11, added after the 2026-11-04 and
+  2026-11-29 crashes) blocks a model job from STARTING below 16 GiB; the runtime floor (2 GiB) and
+  spill (6 GiB) guards are the backstop while one runs. Nothing to unload — the models were already out.
+- The 2026-11-29 OOMs were double-model residency (a 2nd model loading on top of resident qwen3.8)
+  under a full-swap, low-headroom machine — the exact pattern the guards are sized for.
+- Script-tier (model-free) jobs keep draining safely. The heavy model jobs (2 p4 builds
+  `build-f166-1-4` / `build-f102-1`, plus VLM/prose: `describe-entities`, `docs-review`, `docs-expand`,
+  `spell-canvas-*`, `drain-queue`, `offline-all-agent`) stay gated while qwen3.8 is loaded for the deputy.
+
+**DECIDED by Matt 2026-11-30 (AskUserQuestion → "Keep me (safe default)"):** stay the deputy; the heavy
+model jobs remain under the 16 GiB gate; do NOT lower the gate or stop the dev servers to force them.
+Tradeoff accepted: heavy jobs wait while the deputy is in use. Recorded as a status-update on
+`local-job-queue` (review queue, agent local-deputy:qwen3.8-160k).
+
+**Finding (recorded, agent local-deputy:qwen3.8-160k):** `sched:visual-tests` (space-visual-gate) exits
+0 / is recorded `outcome: passed` even when gate checks failed or errored — it only exits non-zero when
+ZERO gates were evaluated (`scripts/offline/space-visual-gate.ts:215`). A red gate is a green checkmark
+in `queue.done.jsonl`. The failures ARE queued as review findings (line 204) so nothing is lost, but the
+done-log green is coarser than the gate verdict. Queued as a question on `sched:visual-tests`.
+
+**Unverified / beyond my bar (left as questions, not guesses):** (1) exactly which model each p4/prose
+job routes to, so I can't confirm the 14 GiB (deputy-unloaded) window fits the small-model jobs;
+(2) whether `build-f166-1-4` / `build-f102-1` load a model at all — they have no declared model route, so
+they hit the blanket 16 GiB gate. **No code changed, no commit** (on dev; not committing to dev per rule).
+
+## Historical source checkpoint — 2026-11-29 Spell Canvas v5
+
+Implementation: **feat/spell-canvas-draft**, worktree
+`~/Github/tripleNotes-spell-canvas-draft`, alias
+`.claude/worktrees/spell-canvas-draft`. Previous checkpoint **2ff35a6d**, base **origin/dev 577d4426**.
+**V5 is still uncommitted at this checkpoint; no push, PR, merge or deployment yet.**
+Matt's request to publish to Dev for iPhone/iPad testing supersedes the historical local-only
+constraint. Delivery is a validated feature PR to **dev**, green CI, then owner merge approval.
+Configured Dev alias: **https://dev.reckons-ai.pages.dev/interact**; these changes are not there.
+
+**Command access is restored.** The earlier approval-service usage limit is no longer a blocker.
+Current permission policy is full access / never prompt: omit sandbox-permission overrides.
+Use Node **24.18.0** in PATH. **Never npm install/ci locally**: node_modules is shared by symlink.
+Live dev **5189**; current production preview **5191**. Do not rebuild during production browser
+checks or edit/sync/build during checks against the dev server.
+
+Implemented:
+- WebXR first: actual Three renderer.xr, user-gesture immersive-vr entry, local-floor rig,
+  controller rays, gaze dwell and world-space spell/cast/pause/restart/lesson/gift/exit controls.
+  Moon Study enables VR first. A final review fixed gaze discovery of the nested window by
+  sharing the controller/pointer target list. Real headset tracking, comfort and speed are untested.
+- Live perspective 3D in all rooms; PBR Study uses six bundled 2K CC0 Poly Haven maps (8.49 MB),
+  HDRI and existing Kenney models with receipts. Workshop/Grove retain their earlier detail.
+  Scenery has no collider or selection highlight before a successful spell. Accio makes props
+  solid and manipulatable. No generated asset job ran.
+- Side-wall doors with real destinations, full window mullions, parallax look controls, lower
+  camera inside an enclosed room, and ceiling ribs raised to column capitals. Inspected screenshots
+  confirm the vaults are overhead, the camera is inside, and the revealed wolf clears the orrery.
+- Default Easy Wingardium; optional very-easy Petrificus has **five balloons** and freezes them all.
+  Earned Easy unlocks medium Ascendio, then Workshop Bombarda, then Grove transfiguration.
+  Alohomora unlocks at level 5. Tap/manual achievements are distinct; repeat wins do not farm XP.
+- Five graph-defined treasure powers replace stars. Study: Ward/Keep-aloft; Workshop:
+  Slow-fall/Freeze-guard; Grove: Bonus-cast/Ward. Custom objects/counts/treasures/story and
+  near-miss coaching are editable graph facts. Dragged, modified and custom attempts are practice.
+- **Spell selection only readies it.** Auto-cast stays ON by default: selecting an object casts.
+  OFF requires selecting a target then Cast. Alohomora rejects missing/incompatible targets and
+  never falls back to a door. Choosing Alohomora while a chest is selected still does not cast.
+- **Choose Lesson / Try Again / Explore** appear after success and failure. Explore dismisses
+  the result, preserving the current room, objects and progress; Try Again starts a fresh attempt.
+- Moonwatcher: Lumos at the window reveals the previously hidden willow and werewolf in the
+  right window bay, and awards a hidden 25-XP achievement once. No creature is summoned. Lore
+  references are in the graph; the scene encounter is original game fiction.
+- Existing editor controls and all four game cards in the spaces gallery link to /interact.
+  No top-level tab added. Conventional TV remote controls use arrows, OK/Enter and Back (461);
+  focus never casts. Physical webOS remains unverified; Matt has no pointer remote.
+- Queued demo capture prepares isolated preloaded progression, explicitly labelled as a demo
+  rather than earned achievements. Capture has NOT run.
+
+Validation checkpoint on **2026-11-29**:
+- Startup script sweep **51/59 clean**; existing advisories remain (`/tmp/spell-casting-startup.log`).
+- Full Vitest **462 files / 5,826 passed / 18 todo** (`/tmp/spell-v5-final-unit.log`). Later focused
+  game tests **9 files / 73 passed** (`/tmp/spell-v5-final-game-unit.log`).
+- Current production build passed; build guard **0 errors / 3 existing ONNX size warnings**.
+  Latest type checking is clean: **0 errors / 0 warnings**, including the shared gaze target-list fix.
+- Initial production browser suite **12 passed / 3 failed**. Failures exposed test assumptions:
+  first door was not a stable destination, manual detection compared case-sensitive rendered
+  uppercase text, and repeated spell-menu interaction wasted the live Easy timer. Helpers now
+  select the labelled door, read mode case-insensitively and leave an already-ready spell alone.
+  The latest six-case focus run passed five: the entire earned ladder, Alohomora manual,
+  optional warm-up/result choices, conventional remote and the added window gaze check. Manual
+  mastery earned Level 3; its practice replay timed out at **19.0 simulated seconds**, before the
+  20-second objective could complete. Tests now explicitly wait for 20 simulated seconds (up to
+  60 wall seconds because physics limits frame catch-up), retaining practice/XP assertions.
+  **The final 15-case production browser run is in progress: `/tmp/spell-v5-browser-final.log`.**
+- Private engine smoke passes **all 24 effects**, all five powers, ward/freeze protection,
+  spell-gated solid summoning, missing/incompatible unlock rejection, post-round exploration,
+  mouse drag/tap and emulated-touch drag. Zero page errors or remote requests.
+- Graph lint **0 errors / 15 existing warnings**; md-align **231 aligned**; blocking scripts
+  **9/9 clean**; terminology baseline unchanged. Rerun after final graph/handoff updates.
+- Real-browser-data COPY visual on `/kb,/interact`: **zero page errors**; four ReadPixels GPU
+  screenshot warnings. Both desktop and 390px mobile copies have now been checked; both scratch copies were deleted.
+  Mobile log: `/tmp/spell-v5-final-mobile-visual.log`. Evidence stays private outside Git. Desktop/mobile
+  before/after Lumos screenshots show both figures hidden before casting and a clear wolf afterward.
+- Provider-secret build scan passed. Latest `git diff --check` passed.
+
+Next:
+1. Finish the full 15-test production browser run (`/tmp/spell-v5-browser-final.log`). It includes
+   all five focused cases and both XR tests. No build/server restart is needed.
+2. Do not repeat completed unit, type, build, engine or desktop/mobile real-data visual checks.
+   Only tests and graph/handoff text changed after the latest passing production build.
+3. Update dated graph status, final checks and post-review snapshot; refresh this handoff.
+4. Commit, push feature branch, create PR with base **dev**, monitor CI. Matt merges/approves merge;
+   verify resolved PR base before that action. Update deputy handoff pointer without replacing its notes.
+
+Outstanding: physical iPhone/iPad Safari and microphone permission/energy calibration; smart TV
+browser compatibility/performance; real-headset tracking/comfort/performance. The mic triggers
+on sound energy, not recognized words. Earlier global cold offline reload FAILED because no app
+service worker registered; this pass does not repair it. Full house/yard hub, all-room PBR/VR,
+mystery progression, Whisper/gestures/scans/conjurer and engine migration remain carry.
+
+Held by owner pending a decision: selected-target in-scene outline/reticle; mobile 390px
+queued notifications and objective camera framing. Neither is included in this delivery.
+Ceiling-fan physics, movable furniture and the proposed physical/heart achievements also remain carry.
+
+Owner-controlled queue stays manually paused: **5e48de2f assets, 75241d9f demos, dfa7bfc4 diorama**.
+Do not resume, duplicate or drop jobs. No output or demonstration from those jobs is claimed.
+
+## Historical — 2026-11-28 — Spell Canvas v4 interaction fixes; detailed artwork still pending
+
+Implementation: **feat/spell-canvas-draft**, worktree `../tripleNotes-spell-canvas-draft`
+(alias `.claude/worktrees/spell-canvas-draft`), based on `origin/dev` **577d4426**.
+Earlier checkpoints: **d144d27e** (original draft), **d1b62cd0** (v3), **0091e151** (v4 core).
+The current follow-up requires successful spells before scenery materializes. **F314 / 24 spells**.
+Delivery remains **local only: no push, PR, merge or deployment**. Use
+**http://localhost:5190/interact** for the production preview, or `http://localhost:5189/interact`
+for the live development server. `/spells` redirects.
+
+Implemented in v4:
+- **Tap-to-cast defaults on.** Pristine old graph defaults migrate; the old localStorage fallback
+  migrates to `reckons.spells.v2`. Explicit JSON imports and authored graph values still win.
+  Subsequent off choices survive reload. New settings writes are refined facts. Welcome copy no
+  longer instructs a separate Cast press for the default mode.
+- **Chests open.** Alohomora animates the Kenney model's existing lid hinge (with a procedural
+  fallback) and releases one addressable, solid star. Repeated unlocking does not duplicate it.
+- **Doors lead onward.** Their own `urn:reckons:leap` attributes link Study → Workshop → Grove →
+  Study. After the hinge opens, existing stable-id navigation enters that destination.
+- **Background props rest as flat images.** A successful spell materializes the same addressed
+  object as visible solid geometry and removes its still image. Choosing it in the target list
+  alone does not materialize it or draw an outline. Dragging or an inapplicable spell leaves it
+  dormant. After a successful spell, it can be dragged. Global effects can wake affected props.
+- **Full-viewport image layout.** The backdrop reaches every edge above the actual footer in
+  desktop, portrait and landscape. Reviewed `background-image` assets can replace the fallback.
+  The current image caches the previous procedural scenery; it is NOT new detailed artwork.
+  Static prop captures happen once per model/scale per visit, not on each animation frame.
+- The existing backdrop job now proposes three **1536 × 1024** images, with room-specific prompts,
+  empty foregrounds and no baked-in interactive chests/doors. Image stage only. Optional bounded
+  dimensions were added to the shared generation runner; its normal 768-square default is unchanged.
+  The actual-game demo job now handles the paused target picker and demonstrates chest opening.
+
+**NOT DONE: the requested detailed artwork.** Existing job **dfa7bfc4** remains queued behind
+Matt's manual pause. The original asset brief requires local queued generation, not inline
+creation; no override has been confirmed. Do not resume the worker, duplicate the job, invent
+asset paths, or claim the old scenery is newly generated high-detail art. The image-generation
+choice is pending. Other existing queued jobs: **5e48de2f** object assets and **75241d9f** demos.
+No generation or demo capture was run. This remaining work prevents calling the whole visual
+request complete. The previous default-casting-mode question HAS been answered: on by default.
+
+Validation on **2026-11-28**:
+- Full Vitest **460 files / 5,817 passed / 18 todo** (106 s); focused generation/game checks
+  **9 files / 139 passed**. After the final copy and spell-only correction, **7 files / 64 passed**.
+- Full production-browser suite **9/9 passed**, zero page errors/external requests. Includes
+  existing lessons/outcomes/settings/lock, chest contents, spell-gated background props and touch casting, automatic
+  door leap, exact image/footer coverage and off-preference persistence. Final welcome-copy
+  follow-up: **2/2 passed**. After enforcing spell-only materialization, the full browser suite
+  passed **9/9 again**, including failed-spell and dormant-drag checks.
+- Engine smoke: **all 24 effects**, dormant non-colliding props, solid Accio, one chest reward,
+  unlocking, mouse/emulated-touch drag and tap casting passed; no page errors/external requests.
+  The final smoke also verifies that failed spells leave props dormant and reset restores them.
+  Desktop, 390px portrait and 844px landscape were inspected; chest hinge visibly opens.
+- Svelte-check **0 errors / 0 warnings**; production build passed. Build guard **0 errors /
+  3 existing ONNX size warnings**. Graph lint **0 errors / 15 existing warnings**, md-align
+  **231 aligned**, blocking script checks **9/9 passed** without changing terminology baselines.
+  Session startup sweep: **51/59 clean**; advisory findings remain outside this task.
+- Required `visual:local` on a COPY of real data (`/kb,/interact`): **zero page errors**. Four
+  ReadPixels GPU-stall warnings during bitmap capture on `/interact`; `/kb` had zero app console
+  warnings/errors and two harness messages. Scratch copy deleted. Private evidence is outside Git.
+- Snapshot comparison against the v3 snapshot: **0.60 → 0.70**. This is the existing alignment
+  heuristic, not a lifecycle promotion or evidence that the missing artwork exists.
+
+**Still FAILED / UNVERIFIED:** the previously recorded cold offline reload failure remains
+unfixed (app-wide service-worker registration is absent). Loaded-game offline casting worked
+in v3; this revision does not claim cold startup. Physical iPhone/iPad Safari, real microphone
+permission/calibration and device performance remain unverified. The microphone measures energy,
+not incantations. The yard/house hub, achievements, mysteries, difficulty ramp, Whisper, gestures,
+scans, scene conjurer, Godot/output integration and Threlte migration remain deferred.
+
+## Historical — 2026-11-28 — Spell Canvas v3 implemented locally; device review is next
+
+Active branch: `feat/spell-canvas-draft`, worktree `../tripleNotes-spell-canvas-draft`
+(alias `.claude/worktrees/spell-canvas-draft`), based on `origin/dev` 577d4426.
+Checkpoint **d144d27e** preserves the original draft. This revision follows the supplied v3 brief.
+**F314**, not F309; F315 soccer and F316 fox exploration remain speculative. Delivery is a
+**local proposal only: no push, PR, merge or deployment**. Preview: `http://localhost:5189/interact`;
+`/spells` redirects. The current production preview is `http://localhost:5190/interact`.
+
+Built in this revision:
+- Reliable Pause and `q` menu in setup, play and ending; SVG effect glyphs; one-line footer;
+  narrow mobile shows ready spell, Cast and menu. Target selection stays paused through spell choice.
+- 24 spells, including corrected Avifors and Lapifors, separate unlock/release and both lifting
+  spells; solid addressable Accio props, mouse/touch drag, spell lock and tap-to-cast.
+- 13 reviewed CC0 Kenney GLBs and one Poly Haven HDRI, vendored with creator/licence/source/hash
+  facts. Binary total **1,373,658 bytes**. Textures are embedded, with procedural fallbacks.
+  Wider/deeper dioramas, distinct spell visuals, separate lesson backgrounds and no balloons in
+  box-drop. Static scenery is batched. The sky has its own perspective pass; object picking stays
+  orthographic. Models/sky and the physics runtime are excluded from install-time precaching.
+- Three editable scene KBs plus the spellbook: dimensions, gravity, lighting, colours, object
+  positions/scales and welcome stories edit stored facts. Saving restarts the visit. Game collection
+  and per-space stories use existing vocabulary and the shared story reader; lesson leaps use
+  existing stable-id navigation. Authored values survive bundled preset upgrades.
+
+Validation on **2026-11-28**:
+- Full Vitest: **460 files passed; 5,813 tests passed, 18 todo** (105 s). The final copy/decor
+  cleanup was subsequently checked by the focused suite: **7 files / 61 tests passed**.
+- Svelte-check: **0 errors / 0 warnings**; production build passed. Build guard: **0 errors,
+  3 existing ONNX file-size warnings**. Existing Vite/generated-doc build warnings remain.
+- Complete production-browser suite: **7/7 passed** (tutorial, both box outcomes, timed win/loss,
+  settings import/download, lock, drag/tap, pause, mobile editing persistence); **0 page errors,
+  0 external requests**. The final copy/decor follow-up also passed **4/4** relevant scenarios.
+- Physics smoke: **all 24 spells** cast; solid summoning, unlocking, freeze/release, inflation,
+  Bombarda, mouse and emulated touch dragging, tap-to-cast and disposal pass; no page errors or
+  external requests. Desktop, 390px portrait and 844px landscape were visually inspected in Chromium.
+- Mandatory `visual:local` used a COPY of real browser data for `/kb,/interact`: no page errors;
+  `/kb` had no app console warnings/errors, `/interact` had four screenshot-related ReadPixels GPU
+  warnings. Scratch copy deleted. Private evidence stays outside Git under the local visual state.
+- Graph lint: **0 errors, 15 existing warnings**. md-align: **231 files aligned**. Blocking
+  script checks: **9/9 passed** after terminology cleanup. Per the existing trim-then-measure rule,
+  only residual product wording (`space`, 644→674) and literal Owl grammar (`set`, 719→725) moved;
+  graph/source/node/export/share baselines stayed unchanged. No check was retired.
+- Post-review snapshot: **0.62→0.60 (FAIR)**, +7 entities at the measured checkpoint. This is a
+  filename/slug heuristic with different ref windows, not file-link coverage; a review proposal
+  records that limitation. New implementation and tests are linked in the Roadmap/Codebase KBs.
+
+**FAILED, still open:** cold offline reload in the local production preview fails with
+`net::ERR_INTERNET_DISCONNECTED`; no app service worker is registered despite generated SW files.
+An already-loaded game DOES cast with the browser offline. The app-wide registration gap is a
+pending graph observation; this draft does not repair it or claim offline startup.
+
+**UNVERIFIED:** physical iPhone/iPad Safari, real microphone permission/calibration and device
+performance. The mic measures sound energy only; it does not recognise incantations. Whisper,
+hand gestures, scanned backgrounds, the conjurer and TV compatibility remain future work.
+
+**Queue truth:** MCP confirms **5e48de2f** assets, **75241d9f** demos and **dfa7bfc4** diorama are
+queued behind the owner's manual pause. Do not duplicate them or resume it. No generated asset or
+recorded demo is claimed. The earlier deputy statement that they were NOT queued was incorrect;
+his failed enqueue attempts did not remove these successful enqueues.
+
+**Next dedicated pass:** the v3 brief explicitly defers the yard/house level hub, achievement gates,
+mysteries and difficulty ramp. Godot/output integration and a Threlte migration are not built.
+Pending preference questions remain in the graph: default tap-to-cast mode, unlocked-door leap
+behaviour, and the next input method. None blocks review of this draft.
+
+<details>
+<summary>Files changed from 577d4426 (complete draft)</summary>
+
+```text
+HANDOFF.md
+scripts/game/assets.ts
+scripts/game/demos.ts
+scripts/game/vendor-assets.py
+src/lib/game/engine/spell-poc.ts
+src/lib/game/spells/SpellGlyph.svelte
+src/lib/game/spells/__tests__/assets.test.ts
+src/lib/game/spells/__tests__/objectives.test.ts
+src/lib/game/spells/__tests__/owl.test.ts
+src/lib/game/spells/__tests__/presets.test.ts
+src/lib/game/spells/__tests__/registry.test.ts
+src/lib/game/spells/__tests__/scenes.test.ts
+src/lib/game/spells/__tests__/settings.test.ts
+src/lib/game/spells/bundled-assets.ts
+src/lib/game/spells/objectives.ts
+src/lib/game/spells/owl.ts
+src/lib/game/spells/presets.ts
+src/lib/game/spells/registry.ts
+src/lib/game/spells/scenes.ts
+src/lib/game/spells/settings.ts
+src/lib/game/spells/spaces.ts
+src/routes/interact/+page.svelte
+src/routes/spells/+page.svelte
+src/routes/spells/+page.ts
+static/assets/environments/spell-sky.hdr
+static/assets/licenses/kenney-furniture-kit.txt
+static/assets/licenses/kenney-nature-kit.txt
+static/assets/licenses/kenney-pirate-kit.txt
+static/assets/models/spell-barrel.glb
+static/assets/models/spell-bookcase.glb
+static/assets/models/spell-books.glb
+static/assets/models/spell-bottle.glb
+static/assets/models/spell-chair.glb
+static/assets/models/spell-chest.glb
+static/assets/models/spell-crate.glb
+static/assets/models/spell-flowers.glb
+static/assets/models/spell-oak.glb
+static/assets/models/spell-pine.glb
+static/assets/models/spell-plant.glb
+static/assets/models/spell-rock.glb
+static/assets/models/spell-table.glb
+static/reckons-catalog.ttl
+static/reckons-codebase.ttl
+static/reckons-jobs.ttl
+static/reckons-roadmap.ttl
+static/reckons-terminology.ttl
+static/starter-spell-grove.ttl
+static/starter-spell-room.ttl
+static/starter-spell-workshop.ttl
+static/starter-spellbook.ttl
+tests/e2e/spell-canvas.test.ts
+vite.config.ts
+```
+
+</details>
+## 2026-11-27 (local deputy, qwen3.8-160k) — CAD toolchain comment, F58 platform matrix applied, treegazing reference
+
+**CAD (Matt, chat 2026-11-27):** "FreeCAD CLI or something could do better at CAD generation than
+Blender." Grounded BEFORE acting: F299's CAD engine is **build123d** (OpenCASCADE kernel) — Blender is
+only the render/GLB stage (materials, turntable frames, GLB, checkImage/checkGlb gates). FreeCAD is the
+SAME kernel family with a headless API (FreeCADCmd), so the comment is either a genuine engine
+alternative (FreeCAD vs build123d) or a note about the render stage — recorded as a QUESTION on
+`kb:cad-creation` (review queue, agent local-deputy:qwen3.8-160k), NOT swapped: it would overturn his
+own 2026-11-17 "build123d + Blender" decision. Neither tool is a platform blocker (both ship
+Windows/macOS builds).
+
+**F58 platform matrix (applies Matt's 2026-11-27 rule — "make things work if easily available
+replacement or same service works on the other platforms; paid services = potential integration"):**
+verified at the pinned versions — Windows: pictures/video = same service (sd.cpp win-cuda12/vulkan/cpu
+zips), room = same service (Brush v0.3.0 msvc zip + pycolmap 4.2.1 ships win_amd64 wheels), splat =
+same service PLAUSIBLE (torch cu128 has Windows wheels) but unverified; Mac: pictures/video/room already
+PREPARED (F58.9.17), splat = no CUDA, free Metal replacement NOT established (left as a question), paid
+path Meshy.ai already integrated (kb:int-meshy). Recorded as a suggestion on `kb:meta-visual-generation`.
+Windows needs: second PLATFORM branch in gen-setup.sh + OS assumptions in gen-assets.ts (venv python
+path, GEN default) + a real machine. Until a run exists every new cell stays "prepared, untested"
+(honest-status). **Still open for Matt:** confirm core set (pictures+video+room?); hardware for real
+runs; the Mac-splat call (Meshy now vs research a free Metal replacement).
+
+**Treegazing = taste reference for F298 themes (Matt confirmed, chat 2026-11-27):** "Taste reference,
+for forest theme, maybe background. Tree leaves approach the graph nodes 3d. We need a background for
+the ocean theme also, I think of a shipwreck with light rays coming down to the bottom of a coral
+reef." Appended to F298 (`kb:theming`, speculative, roadmap-entry only) — it already holds his
+2026-11-13 forest direction (green/earth tones, Shelly→Sloth "Sherril", roots analogy). New content:
+forest taste reference = treegazing (quiet generative tree room, un-arranged wind/rain/rare nights,
+handwritten names) + 3D leaves approaching the 3D graph nodes; ocean (the live undersea theme) gains a
+background: shipwreck, light rays down to a coral-reef floor. Recorded as a status-update on
+`kb:theming` (agent local-deputy:qwen3.8-160k). **DECIDED by Matt 2026-11-27 (AskUserQuestion,
+"Both coexist"):** the theme is a SWITCH, not a replacement — ocean stays the default and gains the
+shipwreck background; forest is added as the second theme. This closes F298's standing open question
+("switch or replacement", recorded 2026-11-13) in favour of the switching system; recorded as
+`kpred:decided` on `kb:theming`. Taste/design work → Claude/Opus side per the 2026-11-23 rule; deputy
+recorded, did not design.
+
+**Backgrounds — replaceable per space, two formats already live (Matt, chat 2026-11-27, third theme
+message):** "The space background needs to be replacable, with other three.js or splats. So, we can
+make more themes or have different visual spaces, for different kb spaces." Corrected 2026-11-27
+after Matt challenged my first note, which wrongly said the slot was "splat-only": **ALREADY BUILT and
+tested** — (1) per-space SPLAT background (F58.9.3/F58.9.7 — SpaceBackgroundPanel.svelte,
+SplatLayer.svelte, BACKGROUND_SPLAT_PREDICATE); (2) per-space THREE.JS EXAMPLE background,
+`kb:threejs-example-background` (roadmap, `kpred:has-status "functional"`, decided Matt 2026-10-20/21):
+a sandboxed three.js example scene behind a transparent graph canvas, set/cleared from the View
+settings panel beside the splat background, Load/Stop/Retry/timeout/heartbeat + Interact toggle
+(ThreeExampleBackground.svelte, ThreeExampleEditor.svelte, three-example-session.svelte.ts,
+three-example.ts; tested by tests/e2e/three-example.test.ts + src/lib/3d/__tests__/three-example.test.ts;
+honest remaining: verified only vs a synthetic example on desktop + Android Chrome, the
+splat-replaces-example path has no e2e, Escape can't reach the page while an example has focus).
+Sources are allow-listed to the official gallery only (threejs.org/examples/(webgl|webgpu)_*) — a
+security boundary; admitting any other source (e.g. generated scenes, cf. the 2026-11-20
+`kb:nvidia-cosmos` proposal) is the open trust-class question on F183.5, Matt's decision. **Genuinely
+NEW under Matt's decision (not built):** (1) theme-shipped default backgrounds — the theme ships its
+background and the space slot falls back to it; (2) CUSTOM scene content — the ocean shipwreck with
+light rays down to a coral-reef floor and the forest with 3D leaves approaching the graph nodes; the
+existing slot only accepts threejs.org gallery URLs, and the leaves-approach-nodes mechanic is beyond
+the existing slot's model at all (the background sits BEHIND a transparent canvas; nodes float in front
+and never inside the scene, no shared camera/depth/lighting). Recorded as `kpred:decided` on
+`kb:theming`; my first note on this (queued 2026-11-27T02:55:19Z) carries the wrong "splat-only" line
+and is superseded by the correction note queued the same day — reject the first, keep the correction.
+Design/build → Opus side per the 2026-11-23 rule; deputy recorded, did not design.
+
+**Worker observation (not acted on):** `worker.json` shows `paused-manual` at 2026-11-27 01:56 UTC,
+after the deputy's 23:00 "working" observation — someone/something paused the queue; the deputy did not
+change it. `build-f299-5` (F299.5 CAD ring) is still NOT in the queue; `scan-land-border` still
+flagged-for-removal, not removed.
+
+## 2026-11-26 (local deputy, qwen3.8-160k) — v0.2.9 docs gate cleared; release order and holds recorded
+
+**Matt's plan (chat 2026-11-26, quoted in the queued note):** docs PR #697 → dev (merged 577d4426);
+promotion #698 (dev → staging) carries ONLY those docs, then its CI and Matt's merge; release PR #696
+(staging → main) picks it up and re-runs checks; Matt merges → reckons.ai v0.2.9 around 16:30 local.
+**Dev is frozen until #698 merges.** HELD until after v0.2.9: #692 (review improvements) and #695
+(14px labels + notification fix). Until ~16:30 the showcase links show the plain About page.
+
+**What I did (verified, this session):** the Sonnet docs subagent's work is COMPLETE and SAFE despite
+its token exhaustion — all three commits (fa7db40c the 18 pages, 0577f14d the "space" reword at the 644
+ratchet baseline, 290e9029 provenance hashes) are in origin/dev via #697 (ancestry checked), the worktree
+`tripleNotes-docs029b` is clean and in sync with origin, and `git diff origin/staging..origin/dev` is 61
+files all under content/ + static/ — so #698 really carries only the docs. Decision recorded as a
+status-update on `kb:release-0-2-9` in the review queue (agent local-deputy:qwen3.8-160k).
+
+**Platform support decision (Matt, chat 2026-11-26):** "We should support Windows and Mac for core
+features at minimum" — local generation (F58). Recorded as `kpred:decided` on
+`kb:meta-visual-generation` (roadmap review queue, agent local-deputy:qwen3.8-160k). Deputy-verified
+the same day via the GitHub API at the PINNED tags: stable-diffusion.cpp master-964-1d0a58a ships
+`sd-*-win-cuda12/vulkan/cpu-x64` zips (plus a separate cudart zip) and Brush v0.3.0 ships
+`brush-app-x86_64-pc-windows-msvc.zip` + sha256 — so Windows is missing SETUP WIRING (gen-setup.sh is
+bash/Linux-only, no second PLATFORM branch) and a real-machine test, not toolchain. Mac is already
+PREPARED (F58.9.17, "prepared but untested"). Open for Matt: confirm core = pictures + video + room
+scans (splat-from-picture stays NVIDIA-only — it is what the Mac row also lacks), and that Intel Mac /
+CPU-only Windows are out. The docs table must not claim support before a real run (honest-status).
+
+**Local job queue (Matt asked "manage queue"; decision: RESUME NOW):** it was manually paused ~08:49 local
+(PAUSE file, author unknown — deputy surveyed instead of assuming) with 33 jobs stacked. Before resuming I
+verified the 2026-11-14 precondition: qwen3.8-160k installed AND loaded on localhost:11434, 23Gi RAM free,
+GPU idle (the pause followed `build-f299-5` failing twice with a transient `unrecognized_model`, exit 143 —
+the route is healthy now). `queue.ts resume` → worker `working`, draining in order (first jobs passed in
+~1s each). **Flagged, not acted on (Matt's call):** `build-f299-5` dropped out of the queue after 2 failed
+attempts and was NOT re-queued (F299.5 ring — decide if it should run again); `scan-land-border` is
+permanently chain-blocked (predecessor `scan-bow-pooled` never passed; worker rule: never passed → never
+runs) — stale, flagged for removal, not removed. docs-review back-pressure (52 > 50) released by one
+local-work-reviewer batch (≤10) dispatched this session — VERIFIED: 10 decided (4 accept / 6 reject,
+all docs-review rows), producer open 52 → 42, hold cleared (worker `held: []` at 23:00). The batch also
+found a producer defect: docs-review cites pages that never contain the term (row 4145c371 "RDF
+triples") — flagged as a suggestion on `urn:reckons:job/docs-review` (fix in scripts/offline/docs-review.ts:
+verify the term occurs on the cited page before proposing). The worker also auto-paused briefly on the
+GPU resource guard (92 °C ≥ 83; my own 27B session was the heat source) and resumed on its own — at 23:00
+it is `working` on build-f223-12 (p6, top priority). Decision recorded on `kb:work-tiering` in the
+review queue (agent local-deputy:qwen3.8-160k).
+
+**Unverified (I cannot see it):** the CI states of #698 and #696 — no GitHub credential in this session;
+Matt is watching #698's CI. **Not mine to do:** pushing, PRs, merges (deputy has no credential; dev is
+frozen anyway). Nothing further to run until #698 lands.
+
 ## 2026-11-24 (night) — START HERE: four deputy jobs in the local queue; overseers and batch d come next
 
 Matt went to bed with the local queue running. Rule (Matt, 2026-11-24): builds are local deputy jobs; a Sonnet overseer
@@ -356,7 +1575,7 @@ question about his sister's three.js work on the same 3D surface — not resolve
 **Checked:** graph-lint 0 errors / 15 warnings (identical baseline to dev; none on the new entities);
 every linked entity verified present in this base; F307/F308 are the next free feature numbers
 (F300–F303 taken). **NOT pushed, no PR** — deputy has no credential. Push then PR against dev, no merge:
-`! git -C /home/matt/Github/tripleNotes/.claude/worktrees/local-model-library push -u origin agent/local-model-library`
+`! git -C ~/Github/tripleNotes/.claude/worktrees/local-model-library push -u origin agent/local-model-library`
 
 ## 2026-11-17 — demo videos, multi-scan and CAD are v0.2.9's headline; six docs-video scripts await Matt's review
 
@@ -436,8 +1655,8 @@ private space named there. I cannot run the generation pipeline (local-stack lan
 - **5174 mock dev server started** (`npm run dev:test`, log `/tmp/devtest-5174.log`) for
   `sched:visual-tests`. Probe with `127.0.0.1:5174` — `localhost` times out in the sandbox but the server is up.
 - **Still BLOCKED (unchanged):** both branches unpushed, no PRs. Push commands for Matt:
-  `! git -C /home/matt/Github/tripleNotes-monetization push -u origin agent/local-monetization-roadmap`
-  `! git -C /home/matt/Github/tripleNotes-sched-jobs push -u origin chore/schedule-script-jobs`
+  `! git -C ~/Github/tripleNotes-monetization push -u origin agent/local-monetization-roadmap`
+  `! git -C ~/Github/tripleNotes-sched-jobs push -u origin chore/schedule-script-jobs`
   then PR both against **dev**, no merge.
 
 ## 2026-11-13 (daytime) — F297 monetization roadmap entry, on agent/local-monetization-roadmap
@@ -627,7 +1846,7 @@ Matt asked the deputy (qwen3.8-160k) to "manage job queue this evening, claude i
 **Queue (live, ~/.local/state/reckons/jobs/):** worker pid 2860949 healthy, was at 131/140 running `deputy-f74-14-request-validation` at wrap.
 - **DROPPED 4 stale garden jobs** (44c0f170 image-overview; 0ebf89dd/ed155755/a7f00635 scan slots) — all pointed at
   `tripleNotes-examples`, which is now on `fix/site-landing-mark` and has **neither** `scripts/review-spaces/` **nor**
-  `reckons-workspace/` (the garden space TTL was not found anywhere under /home/matt/Github). They would all have
+  `reckons-workspace/` (the garden space TTL was not found anywhere under ~/Github). They would all have
   failed. The `feat/review-story-garden` branch still has the scripts; the space data is gone — decide whether to rebuild the
   garden demo or let the ring/DIS story replace it.
 - **HOLDS (unchanged, do not ignore):** docs-review 55 and docs-expand 62 unreviewed proposals (limit 50) — release by
@@ -639,7 +1858,7 @@ Matt asked the deputy (qwen3.8-160k) to "manage job queue this evening, claude i
   localhost:11434); worker retries on backoff — **not re-confirmed at wrap**.
 
 **Ring task (Matt: "Make a space and try to generate the ring") — GROUNDED ONLY, no space built, no job queued:**
-- Video: `/home/matt/Downloads/IMG_1257.MOV` (also `/home/matt/Videos/IMG_1257.MOV`) — 4K HEVC, 53 s, 120 fps,
+- Video: `~/Downloads/IMG_1257.MOV` (also `~/Videos/IMG_1257.MOV`) — 4K HEVC, 53 s, 120 fps,
   filmed on a **checkerboard/ArUco-style scan board** (deliberate photogrammetry setup). Ring: silver championship-style,
   faceted diamond crown, red gem center, black panels engraved "ROE". Frames: `~/.local/state/reckons/ring-frames/` (f5–f48).
 - Paths available: (a) generative prompt→image(zimage)→splat(TripoSplat) — wrapper on branch `feat/review-story-garden`
@@ -665,7 +1884,7 @@ the failing block is structurally identical to its neighbours; root cause not fo
 
 ## 2026-11-11 (midday) — Data Insight Solutions site: build diagnosed, launch path ready — for Fable (local deputy qwen3.8, Matt asked for Fable handoff)
 
-**The right repo is `/home/matt/Github/DataInsightSolutions-website`** (github.com/Data-Insight-Solutions/DataInsightSolutions-website),
+**The right repo is `~/Github/DataInsightSolutions-website`** (github.com/Data-Insight-Solutions/DataInsightSolutions-website),
 NOT `data-insight-solutions.com` (the old Netlify site, still in DNS). Matt: old one first, then the redesign —
 **deploy the redesign on Cloudflare, over the existing Pages project `data-insight-solutions`
 (preview `data-insight-solutions.pages.dev`), noindex until Matt cuts DNS over.** Launch date **2026-11-14
@@ -686,7 +1905,7 @@ posts, every change a review-queue proposal (claims format already exists in
 - Output has **no noindex/robots.txt** — expected; add it at deploy time (write `robots.txt`
   `User-agent: * / Disallow: /` into the output dir after `site:build`, before `wrangler pages deploy`).
 
-**Verified working this session:** `npm run site:build -- --site=/home/matt/Github/DataInsightSolutions-website
+**Verified working this session:** `npm run site:build -- --site=~/Github/DataInsightSolutions-website
 --out=…` → 8 pages, 31 files, 19 assets, clean import (12 files / 182 statements / 0 warnings), output at
 `~/.local/state/reckons/site-builds/data-insight-solutions`. Wrangler auth via `CLOUDFLARE_API_TOKEN` (never
 print it). Two small fixes for the final build: pass `--title="Data Insight Solutions"` (default

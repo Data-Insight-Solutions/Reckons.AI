@@ -1,7 +1,7 @@
 ---
 title: "Three.js examples on nodes"
 slug: "threejs-examples"
-order: 1064
+order: 1066
 section: "Features"
 parent: "story-system"
 template: doc

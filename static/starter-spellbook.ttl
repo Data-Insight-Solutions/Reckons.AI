@@ -1,0 +1,493 @@
+@prefix kb: <urn:kbase:concept/> .
+@prefix kpred: <urn:kbase:predicate/> .
+@prefix ktype: <urn:kbase:type/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<urn:reckons:kb> <urn:reckons:meta/kbStableId> "b0314000-0000-4000-8000-000000000002" .
+kb:spellbook rdf:type ktype:Concept ; rdfs:label "The Spellbook" ;
+    kpred:description "The space's cheat code. Spell names have traditional or invented origins; their effects are adapted for this game. The spell-status lifecycle is inspired, 3d-crafted, supported, demo-recorded. A supported spell has a procedural representation and an implemented effect." ;
+    <urn:reckons:leap> "b0314000-0000-4000-8000-000000000001" ;
+    kpred:has-part kb:spell-balloons, kb:spell-box, kb:spell-mic, kb:spell-room-settings ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" .
+kb:spell-play rdf:type ktype:Concept ; rdfs:label "Play in the space" ; <urn:reckons:leap> "/interact" .
+kb:spell-balloons rdf:type ktype:GameBalloonSettings ; rdfs:label "Balloons" ;
+    kpred:count 5 ; kpred:buoyancy-decay 0.045 ;
+    kpred:description "Space settings: count 1-12, buoyancy-decay 0.005-0.15. Edit attributes here or tell the Owl: set balloons to 8." .
+kb:spell-box rdf:type ktype:GameDropSettings ; rdfs:label "Box" ;
+    kpred:fall-interval 7 ; kpred:fall-height 6 ;
+    kpred:description "Space settings: fall-interval 2-20 seconds, fall-height 4-8 metres." .
+kb:spell-mic rdf:type ktype:GameMicSettings ; rdfs:label "Mic" ;
+    kpred:gain 1.5 ; kpred:shout-threshold 0.18 ;
+    kpred:description "Local microphone energy only: gain 0.1-5, shout-threshold 0.03-0.8 RMS. No recording or speech service. Chips always work." .
+kb:spell-room-settings rdf:type ktype:GameSettings ; rdfs:label "Space settings" ;
+    kpred:spell-hints true ; kpred:owl true ;
+    kpred:description "Show spell hints and the Owl. Turning off the Owl does not prevent tutorial progress." .
+
+kb:spell-wingardium-leviosa rdf:type ktype:GameSpell ;
+    rdfs:label "Wingardium Leviosa" ; kpred:spell-id "wingardium-leviosa" ;
+    kpred:incantation "Wingardium Leviosa" ; kpred:effect "levitate" ; kpred:glyph "levitate" ;
+    kpred:description "Lift the selected object; cast again to release it." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:levitate" ;
+    kpred:color "#8de6dc" ; kpred:order 1 ;
+    kpred:alias "wingardium", "leviosa", "wingardium leviosah" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-accio rdf:type ktype:GameSpell ;
+    rdfs:label "Accio" ; kpred:spell-id "accio" ;
+    kpred:incantation "Accio" ; kpred:effect "summon" ; kpred:glyph "summon" ;
+    kpred:description "Summon a solid potion, book or lantern from the space. Select and manipulate it." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:summon" ;
+    kpred:color "#8fbcff" ; kpred:order 2 ;
+    kpred:alias "summon" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-locomotoria rdf:type ktype:GameSpell ;
+    rdfs:label "Locomotor" ; kpred:spell-id "locomotoria" ;
+    kpred:incantation "Locomotor" ; kpred:effect "fling" ; kpred:glyph "fling" ;
+    kpred:description "Fling an object along your aim with charged power." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:fling" ;
+    kpred:color "#ffc881" ; kpred:order 3 ;
+    kpred:alias "locomotoria", "fling" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-expelliarmus rdf:type ktype:GameSpell ;
+    rdfs:label "Expelliarmus" ; kpred:spell-id "expelliarmus" ;
+    kpred:incantation "Expelliarmus" ; kpred:effect "blast" ; kpred:glyph "blast" ;
+    kpred:description "Blast outward from the target; break a targeted box." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:blast" ;
+    kpred:color "#ff8b8b" ; kpred:order 4 ;
+    kpred:alias "expeliarmus", "blast" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-repello rdf:type ktype:GameSpell ;
+    rdfs:label "Repello Inimicum" ; kpred:spell-id "repello" ;
+    kpred:incantation "Repello Inimicum" ; kpred:effect "repel" ; kpred:glyph "repel" ;
+    kpred:description "Push every object away from the centre." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:repel" ;
+    kpred:color "#d7b4ff" ; kpred:order 5 ;
+    kpred:alias "repello", "repel" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-stupefy rdf:type ktype:GameSpell ;
+    rdfs:label "Stupefy" ; kpred:spell-id "stupefy" ;
+    kpred:incantation "Stupefy" ; kpred:effect "freeze" ; kpred:glyph "freeze" ;
+    kpred:description "Freeze the selected object in place." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:freeze" ;
+    kpred:color "#9fceff" ; kpred:order 6 ;
+    kpred:alias "stupify" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-alohomora rdf:type ktype:GameSpell ;
+    rdfs:label "Alohomora" ; kpred:spell-id "alohomora" ;
+    kpred:incantation "Alohomora" ; kpred:effect "unlock" ; kpred:glyph "unlock" ;
+    kpred:description "Open a chest to reveal its treasure, or a door to enter the next space." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:unlock" ;
+    kpred:color "#f6c481" ; kpred:order 7 ;
+    kpred:alias "alohamora", "unlock" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-finite-incantatem rdf:type ktype:GameSpell ;
+    rdfs:label "Finite Incantatem" ; kpred:spell-id "finite-incantatem" ;
+    kpred:incantation "Finite Incantatem" ; kpred:effect "disintegrate" ; kpred:glyph "disintegrate" ;
+    kpred:description "Pop a balloon or shatter a box." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:disintegrate" ;
+    kpred:color "#ffb789" ; kpred:order 8 ;
+    kpred:alias "finite", "finite incantatum", "pop" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-protego rdf:type ktype:GameSpell ;
+    rdfs:label "Protego" ; kpred:spell-id "protego" ;
+    kpred:incantation "Protego" ; kpred:effect "shield" ; kpred:glyph "shield" ;
+    kpred:description "Protect the balloons with a dome for four seconds." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:shield" ;
+    kpred:color "#7df0db" ; kpred:order 9 ;
+    kpred:alias "shield" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-expecto-patronum rdf:type ktype:GameSpell ;
+    rdfs:label "Expecto Patronum" ; kpred:spell-id "expecto-patronum" ;
+    kpred:incantation "Expecto Patronum" ; kpred:effect "spirit" ; kpred:glyph "spirit" ;
+    kpred:description "Send a luminous spirit wave through falling objects." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:spirit" ;
+    kpred:color "#e5faff" ; kpred:order 10 ;
+    kpred:alias "expecto", "patronum" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-nox rdf:type ktype:GameSpell ;
+    rdfs:label "Nox" ; kpred:spell-id "nox" ;
+    kpred:incantation "Nox" ; kpred:effect "sink" ; kpred:glyph "sink" ;
+    kpred:description "Remove buoyancy from the target: watch it sink." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:sink" ;
+    kpred:color "#9290c5" ; kpred:order 11 ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-lumos rdf:type ktype:GameSpell ;
+    rdfs:label "Lumos" ; kpred:spell-id "lumos" ;
+    kpred:incantation "Lumos" ; kpred:effect "light" ; kpred:glyph "light" ;
+    kpred:description "Light the space and reveal the smallest details." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:light" ;
+    kpred:color "#fff0ab" ; kpred:order 12 ;
+    kpred:alias "light" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-petrificus-totalus rdf:type ktype:GameSpell ;
+    rdfs:label "Petrificus Totalus" ; kpred:spell-id "petrificus-totalus" ;
+    kpred:incantation "Petrificus Totalus" ; kpred:effect "freeze-all" ; kpred:glyph "freeze-all" ;
+    kpred:description "Freeze every object. Liberacorpus releases one at a time." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:freeze-all" ;
+    kpred:color "#b5daff" ; kpred:order 13 ;
+    kpred:alias "petrificus", "petrificus totalis" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-obliviate rdf:type ktype:GameSpell ;
+    rdfs:label "Obliviate" ; kpred:spell-id "obliviate" ;
+    kpred:incantation "Obliviate" ; kpred:effect "reset" ; kpred:glyph "reset" ;
+    kpred:description "Forget the mess and begin this round again." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:reset" ;
+    kpred:color "#e3c4ff" ; kpred:order 14 ;
+    kpred:alias "reset" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-lapifors rdf:type ktype:GameSpell ;
+    rdfs:label "Lapifors" ; kpred:spell-id "lapifors" ;
+    kpred:incantation "Lapifors" ; kpred:effect "transfigure:rabbit" ; kpred:glyph "transfigure:rabbit" ;
+    kpred:description "Turn the target into a bobbing rabbit." ; kpred:canonical false ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:transfigure:rabbit" ;
+    kpred:color "#ffcbdc" ; kpred:order 15 ;
+    kpred:alias "rabbit" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-avifors rdf:type ktype:GameSpell ;
+    rdfs:label "Avifors" ; kpred:spell-id "avifors" ;
+    kpred:incantation "Avifors" ; kpred:effect "transfigure:bird" ; kpred:glyph "transfigure:bird" ;
+    kpred:description "Turn the target into a circling bird." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:transfigure:bird" ;
+    kpred:color "#8fd7fd" ; kpred:order 16 ;
+    kpred:alias "bird", "avifauna" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-stella rdf:type ktype:GameSpell ;
+    rdfs:label "Stella" ; kpred:spell-id "stella" ;
+    kpred:incantation "Stella" ; kpred:effect "transfigure:star" ; kpred:glyph "transfigure:star" ;
+    kpred:description "Turn the target into a glowing, drifting star." ; kpred:canonical false ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:transfigure:star" ;
+    kpred:color "#ffdf7b" ; kpred:order 17 ;
+    kpred:alias "star" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-bubulus rdf:type ktype:GameSpell ;
+    rdfs:label "Bubulus" ; kpred:spell-id "bubulus" ;
+    kpred:incantation "Bubulus" ; kpred:effect "transfigure:bubble" ; kpred:glyph "transfigure:bubble" ;
+    kpred:description "Turn the target into a bubble; any spell pops it." ; kpred:canonical false ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:transfigure:bubble" ;
+    kpred:color "#c1b7ff" ; kpred:order 18 ;
+    kpred:alias "bubble" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ;
+    kpred:demo-job kb:spell-demo-job .
+
+kb:spell-demo-job rdf:type ktype:Concept ; rdfs:label "Spell demonstrations" ;
+    kpred:queue-id "75241d9f" ;
+    kpred:description "Local capture job sched:spell-canvas-demos, queued 2026-11-27. Queue 75241d9f records each supported spell in the actual game; outputs require human review. No video file is claimed before publication." .
+
+kb:spell-liberacorpus rdf:type ktype:GameSpell ;
+    rdfs:label "Liberacorpus" ; kpred:spell-id "liberacorpus" ; kpred:incantation "Liberacorpus" ;
+    kpred:effect "release" ; kpred:glyph "release" ; kpred:description "Release a frozen or levitated object." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:release" ;
+    kpred:color "#acd5ff" ; kpred:order 19 ; kpred:alias "release", "unfreeze", "thaw" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ; kpred:demo-job kb:spell-demo-job .
+
+kb:spell-ascendio rdf:type ktype:GameSpell ;
+    rdfs:label "Ascendio" ; kpred:spell-id "ascendio" ; kpred:incantation "Ascendio" ;
+    kpred:effect "ascend" ; kpred:glyph "ascend" ; kpred:description "Launch the target upward with a strong rising impulse." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:ascend" ;
+    kpred:color "#c4d8ff" ; kpred:order 20 ; kpred:alias "ascend" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ; kpred:demo-job kb:spell-demo-job .
+
+kb:spell-bombarda rdf:type ktype:GameSpell ;
+    rdfs:label "Bombarda" ; kpred:spell-id "bombarda" ; kpred:incantation "Bombarda" ;
+    kpred:effect "bombard" ; kpred:glyph "bombard" ; kpred:description "Throw a glowing charge that explodes around the target." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:bombard" ;
+    kpred:color "#ffb579" ; kpred:order 21 ; kpred:alias "attack", "grenade" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ; kpred:demo-job kb:spell-demo-job .
+
+kb:spell-descendo rdf:type ktype:GameSpell ;
+    rdfs:label "Descendo" ; kpred:spell-id "descendo" ; kpred:incantation "Descendo" ;
+    kpred:effect "lower" ; kpred:glyph "lower" ; kpred:description "Lower the target with a downward push." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:lower" ;
+    kpred:color "#9bbdec" ; kpred:order 22 ; kpred:alias "lower" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ; kpred:demo-job kb:spell-demo-job .
+
+kb:spell-inflatus rdf:type ktype:GameSpell ;
+    rdfs:label "Inflatus" ; kpred:spell-id "inflatus" ; kpred:incantation "Inflatus" ;
+    kpred:effect "inflate" ; kpred:glyph "inflate" ; kpred:description "Add air: grow the target and boost balloon buoyancy." ; kpred:canonical true ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:inflate" ;
+    kpred:color "#f4c3dc" ; kpred:order 23 ; kpred:alias "inflate" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ; kpred:demo-job kb:spell-demo-job .
+
+kb:spell-alarte-ascendare rdf:type ktype:GameSpell ;
+    rdfs:label "Alarte Ascendare" ; kpred:spell-id "alarte-ascendare" ; kpred:incantation "Alarte Ascendare" ;
+    kpred:effect "nudge" ; kpred:glyph "nudge" ; kpred:description "Give a soft upward nudge. Cast again to keep it up." ; kpred:canonical false ;
+    kpred:spell-status "supported" ; kpred:representation "procedural:nudge" ;
+    kpred:color "#f2d69b" ; kpred:order 24 ; kpred:alias "alarte", "ascendare" ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts" ; kpred:demo-job kb:spell-demo-job .
+
+kb:spell-room-settings kpred:spell-lock false ; kpred:click-to-cast true .
+
+kb:spell-lapifors kpred:honest-note "Lapifors is Matt's corrected bunny incantation (2026-11-28). Canonical false is retained pending published-source verification; its crafted effect is transfigure:rabbit." .
+
+@prefix kasset: <urn:kbase:asset/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+kb:spell-asset-crate rdf:type ktype:Concept ; rdfs:label "Crate asset" ; dcterms:creator "Kenney" ; dcterms:source <https://kenney.nl/assets/pirate-kit> ; dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ; kpred:license "CC0-1.0" ; kpred:sha256 "f708eb10f6f64d5a2daef655228773d14ca08228828e54d69af217285aaec822" ; kpred:bytes 19348 ; kpred:has-file "static/assets/models/spell-crate.glb" ; kasset:model "assets/models/spell-crate.glb" ; kpred:description "Kenney pirate-kit; original geometry, upstream colour map embedded for offline loading. Packaged 2026-11-28; upstream GLB SHA-256 b525674e07c8b83667512a8dd93be0d7684358347d0e64d2bb16b156ac382ed1." ; kpred:model-kind "box" .
+
+kb:spell-asset-bottle rdf:type ktype:Concept ; rdfs:label "Bottle asset" ; dcterms:creator "Kenney" ; dcterms:source <https://kenney.nl/assets/pirate-kit> ; dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ; kpred:license "CC0-1.0" ; kpred:sha256 "51e0ab1f4895438169b77804996462e7478fd8d6dde4e403f6be6f69c44305b4" ; kpred:bytes 23908 ; kpred:has-file "static/assets/models/spell-bottle.glb" ; kasset:model "assets/models/spell-bottle.glb" ; kpred:description "Kenney pirate-kit; original geometry, upstream colour map embedded for offline loading. Packaged 2026-11-28; upstream GLB SHA-256 b59ff617014ace27dacf2909bba94f3ad3a9a9d1660c6ae4d468b5e8561637ae." ; kpred:model-kind "potion" .
+
+kb:spell-asset-chest rdf:type ktype:Concept ; rdfs:label "Chest asset" ; dcterms:creator "Kenney" ; dcterms:source <https://kenney.nl/assets/pirate-kit> ; dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ; kpred:license "CC0-1.0" ; kpred:sha256 "65754449fe51477424fdd59181e78e41da145ed65cddb32e010fbaf84c158658" ; kpred:bytes 35352 ; kpred:has-file "static/assets/models/spell-chest.glb" ; kasset:model "assets/models/spell-chest.glb" ; kpred:description "Kenney pirate-kit; original geometry, upstream colour map embedded for offline loading. Packaged 2026-11-28; upstream GLB SHA-256 26d26c4c032a12320fe05b5005a72eba96db7167db0d35873639a4b7dcc06bcb." ; kpred:model-kind "chest" .
+
+kb:spell-asset-barrel rdf:type ktype:Concept ; rdfs:label "Barrel asset" ; dcterms:creator "Kenney" ; dcterms:source <https://kenney.nl/assets/pirate-kit> ; dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ; kpred:license "CC0-1.0" ; kpred:sha256 "9e37b8131d7e42a1a4db4b60b9eae55bda97a80911afb91acc00473a2332f73c" ; kpred:bytes 24208 ; kpred:has-file "static/assets/models/spell-barrel.glb" ; kasset:model "assets/models/spell-barrel.glb" ; kpred:description "Kenney pirate-kit; original geometry, upstream colour map embedded for offline loading. Packaged 2026-11-28; upstream GLB SHA-256 7616dedf7c1023afa6ecd3c52a4609460aae0e582dee14e60ec5e47c1174793b." ; kpred:model-kind "barrel" .
+
+kb:spell-asset-books rdf:type ktype:Concept ; rdfs:label "Books asset" ; dcterms:creator "Kenney" ; dcterms:source <https://kenney.nl/assets/furniture-kit> ; dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ; kpred:license "CC0-1.0" ; kpred:sha256 "b8dc56e5d29f6fc1f4727fccb1b9642627fee9942c48060a00034e98df02701c" ; kpred:bytes 6864 ; kpred:has-file "static/assets/models/spell-books.glb" ; kasset:model "assets/models/spell-books.glb" ; kpred:description "Kenney furniture-kit; original geometry, upstream colour map embedded for offline loading. Packaged 2026-11-28; upstream GLB SHA-256 b8dc56e5d29f6fc1f4727fccb1b9642627fee9942c48060a00034e98df02701c." ; kpred:model-kind "book" .
+
+kb:spell-asset-table rdf:type ktype:Concept ; rdfs:label "Table asset" ; dcterms:creator "Kenney" ; dcterms:source <https://kenney.nl/assets/furniture-kit> ; dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ; kpred:license "CC0-1.0" ; kpred:sha256 "f8daea9124a542a00b7bdacfddac82dc468573d43e44d7b54dd6316e9695754b" ; kpred:bytes 6444 ; kpred:has-file "static/assets/models/spell-table.glb" ; kasset:model "assets/models/spell-table.glb" ; kpred:description "Kenney furniture-kit; original geometry, upstream colour map embedded for offline loading. Packaged 2026-11-28; upstream GLB SHA-256 f8daea9124a542a00b7bdacfddac82dc468573d43e44d7b54dd6316e9695754b." .
+
+kb:spell-asset-chair rdf:type ktype:Concept ; rdfs:label "Chair asset" ; dcterms:creator "Kenney" ; dcterms:source <https://kenney.nl/assets/furniture-kit> ; dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ; kpred:license "CC0-1.0" ; kpred:sha256 "53f4933ec547179c499f04dbda1231cf44b83ec82c7f4ab981cdf680aee5c973" ; kpred:bytes 17156 ; kpred:has-file "static/assets/models/spell-chair.glb" ; kasset:model "assets/models/spell-chair.glb" ; kpred:description "Kenney furniture-kit; original geometry, upstream colour map embedded for offline loading. Packaged 2026-11-28; upstream GLB SHA-256 53f4933ec547179c499f04dbda1231cf44b83ec82c7f4ab981cdf680aee5c973." ; kpred:model-kind "chair" .
+
+kb:spell-asset-bookcase rdf:type ktype:Concept ; rdfs:label "Bookcase asset" ; dcterms:creator "Kenney" ; dcterms:source <https://kenney.nl/assets/furniture-kit> ; dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ; kpred:license "CC0-1.0" ; kpred:sha256 "55b9903e9646dc407ed5237a1c41c1f0a14f9edc22e3392bdb9a4804d846af6a" ; kpred:bytes 23140 ; kpred:has-file "static/assets/models/spell-bookcase.glb" ; kasset:model "assets/models/spell-bookcase.glb" ; kpred:description "Kenney furniture-kit; original geometry, upstream colour map embedded for offline loading. Packaged 2026-11-28; upstream GLB SHA-256 55b9903e9646dc407ed5237a1c41c1f0a14f9edc22e3392bdb9a4804d846af6a." .
+
+kb:spell-asset-plant rdf:type ktype:Concept ; rdfs:label "Plant asset" ; dcterms:creator "Kenney" ; dcterms:source <https://kenney.nl/assets/furniture-kit> ; dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ; kpred:license "CC0-1.0" ; kpred:sha256 "5b760eda2766f75fda36b2c5df652a1662f82981ef64cd8fa7fe7bcd386b3a15" ; kpred:bytes 7576 ; kpred:has-file "static/assets/models/spell-plant.glb" ; kasset:model "assets/models/spell-plant.glb" ; kpred:description "Kenney furniture-kit; original geometry, upstream colour map embedded for offline loading. Packaged 2026-11-28; upstream GLB SHA-256 5b760eda2766f75fda36b2c5df652a1662f82981ef64cd8fa7fe7bcd386b3a15." ; kpred:model-kind "plant" .
+
+kb:spell-asset-oak rdf:type ktype:Concept ; rdfs:label "Oak asset" ; dcterms:creator "Kenney" ; dcterms:source <https://kenney.nl/assets/nature-kit> ; dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ; kpred:license "CC0-1.0" ; kpred:sha256 "31729107bfd61183e794a3f2d9d4dd69420a25cf76cf55fe4164a635587e07c5" ; kpred:bytes 14644 ; kpred:has-file "static/assets/models/spell-oak.glb" ; kasset:model "assets/models/spell-oak.glb" ; kpred:description "Kenney nature-kit; original geometry, upstream colour map embedded for offline loading. Packaged 2026-11-28; upstream GLB SHA-256 d7fd8773674928c50c11b66d12c636d49bdcc15a8b1c7fbb98e6f63a3439a3f3." .
+
+kb:spell-asset-pine rdf:type ktype:Concept ; rdfs:label "Pine asset" ; dcterms:creator "Kenney" ; dcterms:source <https://kenney.nl/assets/nature-kit> ; dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ; kpred:license "CC0-1.0" ; kpred:sha256 "e0a56eb196d8a64ba86c7304d607136e17e6f9ad748dffcf86bd53b18b91b196" ; kpred:bytes 7200 ; kpred:has-file "static/assets/models/spell-pine.glb" ; kasset:model "assets/models/spell-pine.glb" ; kpred:description "Kenney nature-kit; original geometry, upstream colour map embedded for offline loading. Packaged 2026-11-28; upstream GLB SHA-256 e0a56eb196d8a64ba86c7304d607136e17e6f9ad748dffcf86bd53b18b91b196." .
+
+kb:spell-asset-rock rdf:type ktype:Concept ; rdfs:label "Rock asset" ; dcterms:creator "Kenney" ; dcterms:source <https://kenney.nl/assets/nature-kit> ; dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ; kpred:license "CC0-1.0" ; kpred:sha256 "0c6ac729729acdf9d6e4245f0cc65648a90f4c1bc6b59753bd3271c69d587d21" ; kpred:bytes 7552 ; kpred:has-file "static/assets/models/spell-rock.glb" ; kasset:model "assets/models/spell-rock.glb" ; kpred:description "Kenney nature-kit; original geometry, upstream colour map embedded for offline loading. Packaged 2026-11-28; upstream GLB SHA-256 6dd15390fd96501dcd1454765a17ba61dbbd8d47705dfe5149c8dd92b353ce25." ; kpred:model-kind "rock" .
+
+kb:spell-asset-flowers rdf:type ktype:Concept ; rdfs:label "Flowers asset" ; dcterms:creator "Kenney" ; dcterms:source <https://kenney.nl/assets/nature-kit> ; dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ; kpred:license "CC0-1.0" ; kpred:sha256 "f6fc34c96a03420a74fe36d4c2d0ec88f15204fcad99cd1416c3c4ecb22e48c4" ; kpred:bytes 7112 ; kpred:has-file "static/assets/models/spell-flowers.glb" ; kasset:model "assets/models/spell-flowers.glb" ; kpred:description "Kenney nature-kit; original geometry, upstream colour map embedded for offline loading. Packaged 2026-11-28; upstream GLB SHA-256 f6fc34c96a03420a74fe36d4c2d0ec88f15204fcad99cd1416c3c4ecb22e48c4." ; kpred:model-kind "flowers" .
+
+kb:spell-asset-sky rdf:type ktype:Concept ; rdfs:label "Sky asset" ; dcterms:creator "Greg Zaal; Jarod Guest" ; dcterms:source <https://polyhaven.com/a/kloppenheim_06_puresky> ; dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ; kpred:license "CC0-1.0" ; kpred:sha256 "206c67e3a1b992282821cf06662bdd69bbb4915c1c4444a66338a40d6a7d4e34" ; kpred:bytes 1173154 ; kpred:has-file "static/assets/environments/spell-sky.hdr" .
+
+kb:spellbook kpred:has-part kb:spell-asset-crate, kb:spell-asset-bottle, kb:spell-asset-chest, kb:spell-asset-barrel, kb:spell-asset-books, kb:spell-asset-table, kb:spell-asset-chair, kb:spell-asset-bookcase, kb:spell-asset-plant, kb:spell-asset-oak, kb:spell-asset-pine, kb:spell-asset-rock, kb:spell-asset-flowers, kb:spell-asset-sky .
+
+@prefix story: <urn:reckons:story/> .
+kb:spell-game-set rdf:type skos:Collection ; skos:prefLabel "Spell Canvas game spaces" ; skos:definition "The game is this set of spaces. Each member has its own scene and story; a stable-id leap opens that space." ; skos:member kb:spell-level-study, kb:spell-level-workshop, kb:spell-level-grove, kb:spellbook .
+kb:spell-level-study rdf:type ktype:Concept ; rdfs:label "Study space" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000001" ; kpred:description "Lesson 1: open the separate study space. The in-game tutorial makes the same stable-id leap." .
+story:spell-game-step-1 rdf:type story:Step ; story:partOf story:spell-game-story ; story:order 1 ; story:title "Lesson 1 — study" ; story:content "Visit the study space using its leap, or play the tutorial in Interact. Each space holds its own editable story and scene details." ; story:highlight kb:spell-level-study .
+kb:spell-level-workshop rdf:type ktype:Concept ; rdfs:label "Workshop space" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000003" ; kpred:description "Lesson 2: open the separate workshop space. The in-game tutorial makes the same stable-id leap." .
+story:spell-game-step-2 rdf:type story:Step ; story:partOf story:spell-game-story ; story:order 2 ; story:title "Lesson 2 — workshop" ; story:content "Visit the workshop space using its leap, or play the tutorial in Interact. Each space holds its own editable story and scene details." ; story:highlight kb:spell-level-workshop .
+kb:spell-level-grove rdf:type ktype:Concept ; rdfs:label "Grove space" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000004" ; kpred:description "Lesson 3: open the separate grove space. The in-game tutorial makes the same stable-id leap." .
+story:spell-game-step-3 rdf:type story:Step ; story:partOf story:spell-game-story ; story:order 3 ; story:title "Lesson 3 — grove" ; story:content "Visit the grove space using its leap, or play the tutorial in Interact. Each space holds its own editable story and scene details." ; story:highlight kb:spell-level-grove .
+story:spell-game-story rdf:type story:Story ; rdfs:label "A little magic: the game story" ; story:description "Lift, catch, transform: three chapters in three separate spaces." ; story:autoplay "false" ; story:pace "12" .
+
+# Achievement curriculum. One award per lesson; manual mastery adds a small one-time bonus.
+kb:spell-progression rdf:type ktype:Concept ; rdfs:label "Spell progression" ; kpred:xp-per-level 100 ; kpred:description "Easy is the default. Very easy is optional. Experience is awarded once per achievement, with a separate manual-casting mastery bonus. Level three grants Alohomora, and every spell is open by level four." .
+
+kb:spell-lesson-first-freeze rdf:type ktype:GameLesson ; rdfs:label "The quietest spell" ; kpred:lesson-id "first-freeze" ; kpred:title "The quietest spell" ;
+    kpred:difficulty "very-easy" ; kpred:lesson-scene "room" ; kpred:lesson-objective "keepy-uppy" ;
+    kpred:required-effect "freeze-all" ; kpred:ready-spell "petrificus-totalus" ; kpred:allowed-effects "freeze-all" ; kpred:requires-achievement "" ;
+    kpred:awards "first-freeze" ; kpred:seconds 5 ; kpred:object-count 5 ; kpred:cast-budget 1 ; kpred:description "Freeze all five balloons with Petrificus Totalus. This optional warm-up is already unlocked; skip straight to Easy whenever you like." .
+kb:spell-achievement-first-freeze rdf:type ktype:GameAchievement ; rdfs:label "The quietest spell" ; kpred:achievement-id "first-freeze" ; kpred:title "The quietest spell" ;
+    kpred:xp 0 ; kpred:manual-bonus 0 ; kpred:hidden false ; kpred:description "Earned by completing The quietest spell with the lesson spells. Casting modes are recorded independently." .
+
+kb:spell-lesson-first-lift rdf:type ktype:GameLesson ; rdfs:label "A little lift" ; kpred:lesson-id "first-lift" ; kpred:title "A little lift" ;
+    kpred:difficulty "easy" ; kpred:lesson-scene "room" ; kpred:lesson-objective "keepy-uppy" ;
+    kpred:required-effect "levitate" ; kpred:ready-spell "wingardium-leviosa" ; kpred:allowed-effects "levitate light release unlock" ; kpred:requires-achievement "" ;
+    kpred:awards "first-lift" ; kpred:seconds 20 ; kpred:object-count 5 ; kpred:cast-budget 8 ; kpred:description "Lift each balloon with Wingardium Leviosa and keep them off the floor for 20 seconds. Completing Easy reaches level three, which unlocks Alohomora for the labelled doors and each room's chest, and opens medium Ascendio practice. Then tackle the Workshop. Dragging or changing physics makes a practice round." .
+kb:spell-achievement-first-lift rdf:type ktype:GameAchievement ; rdfs:label "A little lift" ; kpred:achievement-id "first-lift" ; kpred:title "A little lift" ;
+    kpred:xp 200 ; kpred:manual-bonus 25 ; kpred:hidden false ; kpred:description "Earned by completing A little lift with the lesson spells. Casting modes are recorded independently." .
+
+kb:spell-lesson-rising-practice rdf:type ktype:GameLesson ; rdfs:label "Catch the falling sky" ; kpred:lesson-id "rising-practice" ; kpred:title "Catch the falling sky" ;
+    kpred:difficulty "medium" ; kpred:lesson-scene "room" ; kpred:lesson-objective "keepy-uppy" ;
+    kpred:required-effect "ascend" ; kpred:ready-spell "ascendio" ; kpred:allowed-effects "ascend nudge light release unlock" ; kpred:requires-achievement "first-lift" ;
+    kpred:awards "rising-practice" ; kpred:seconds 20 ; kpred:object-count 2 ; kpred:cast-budget 12 ; kpred:description "Keep two balloons aloft for 20 seconds using Ascendio. Its lift is an impulse: watch them fall and lift again. Complete this to learn breaking spells for the Workshop." .
+kb:spell-achievement-rising-practice rdf:type ktype:GameAchievement ; rdfs:label "Catch the falling sky" ; kpred:achievement-id "rising-practice" ; kpred:title "Catch the falling sky" ;
+    kpred:xp 100 ; kpred:manual-bonus 25 ; kpred:hidden false ; kpred:description "Earned by completing Catch the falling sky with the lesson spells. Casting modes are recorded independently." .
+
+kb:spell-lesson-workshop-trial rdf:type ktype:GameLesson ; rdfs:label "A difficult delivery" ; kpred:lesson-id "workshop-trial" ; kpred:title "A difficult delivery" ;
+    kpred:difficulty "medium" ; kpred:lesson-scene "workshop" ; kpred:lesson-objective "box-drop" ;
+    kpred:required-effect "bombard" ; kpred:ready-spell "bombarda" ; kpred:allowed-effects "bombard blast levitate light release unlock" ; kpred:requires-achievement "rising-practice" ;
+    kpred:awards "workshop-trial" ; kpred:seconds 20 ; kpred:object-count 1 ; kpred:cast-budget 6 ; kpred:description "Break a falling box with Bombarda. Five missed deliveries ends the trial. Completing this lesson opens the Grove trial." .
+kb:spell-achievement-workshop-trial rdf:type ktype:GameAchievement ; rdfs:label "A difficult delivery" ; kpred:achievement-id "workshop-trial" ; kpred:title "A difficult delivery" ;
+    kpred:xp 100 ; kpred:manual-bonus 25 ; kpred:hidden false ; kpred:description "Earned by completing A difficult delivery with the lesson spells. Casting modes are recorded independently." .
+
+kb:spell-lesson-grove-trial rdf:type ktype:GameLesson ; rdfs:label "Three new possibilities" ; kpred:lesson-id "grove-trial" ; kpred:title "Three new possibilities" ;
+    kpred:difficulty "hard" ; kpred:lesson-scene "grove" ; kpred:lesson-objective "keepy-uppy" ;
+    kpred:required-effect "transfigure:rabbit" ; kpred:ready-spell "lapifors" ; kpred:allowed-effects "transfigure:rabbit transfigure:bird transfigure:bubble light unlock" ; kpred:requires-achievement "workshop-trial" ;
+    kpred:awards "grove-trial" ; kpred:seconds 25 ; kpred:object-count 3 ; kpred:cast-budget 6 ; kpred:description "Transform all three balloons before one touches down. Use Lapifors, Avifors or Bubulus. Stay after the lesson to explore the grove and its chest." .
+kb:spell-achievement-grove-trial rdf:type ktype:GameAchievement ; rdfs:label "Three new possibilities" ; kpred:achievement-id "grove-trial" ; kpred:title "Three new possibilities" ;
+    kpred:xp 100 ; kpred:manual-bonus 25 ; kpred:hidden false ; kpred:description "Earned by completing Three new possibilities with the lesson spells. Casting modes are recorded independently." .
+
+kb:spell-achievement-study-secret rdf:type ktype:GameAchievement ; rdfs:label "The study keeps a secret" ; kpred:achievement-id "study-secret" ; kpred:title "The study keeps a secret" ; kpred:xp 25 ; kpred:manual-bonus 0 ; kpred:hidden true ; kpred:description "A hidden discovery earned by unlocking its chest or crossing an enchanted doorway." .
+
+kb:spell-achievement-workshop-secret rdf:type ktype:GameAchievement ; rdfs:label "Tools of the trade" ; kpred:achievement-id "workshop-secret" ; kpred:title "Tools of the trade" ; kpred:xp 25 ; kpred:manual-bonus 0 ; kpred:hidden true ; kpred:description "A hidden discovery earned by unlocking its chest or crossing an enchanted doorway." .
+
+kb:spell-achievement-grove-secret rdf:type ktype:GameAchievement ; rdfs:label "A gift from the grove" ; kpred:achievement-id "grove-secret" ; kpred:title "A gift from the grove" ; kpred:xp 25 ; kpred:manual-bonus 0 ; kpred:hidden true ; kpred:description "A hidden discovery earned by unlocking its chest or crossing an enchanted doorway." .
+
+kb:spell-achievement-secret-passage rdf:type ktype:GameAchievement ; rdfs:label "The other side of the door" ; kpred:achievement-id "secret-passage" ; kpred:title "The other side of the door" ; kpred:xp 25 ; kpred:manual-bonus 0 ; kpred:hidden true ; kpred:description "A hidden discovery earned by unlocking its chest or crossing an enchanted doorway." .
+kb:spell-achievement-moonwatcher rdf:type ktype:GameAchievement ; rdfs:label "Moonwatcher" ;
+    kpred:achievement-id "moonwatcher" ; kpred:title "Moonwatcher" ; kpred:xp 25 ; kpred:manual-bonus 0 ; kpred:hidden true ;
+    kpred:description "Original game encounter: cast Lumos toward the Moon Study's open window to illuminate a werewolf beneath the willow under a full moon. The spell provides wandlight; it does not summon, transform or control the creature or moon. Available from level 1, awards experience once." .
+kb:spell-wingardium-leviosa kpred:unlock-level 1 .
+kb:spell-accio kpred:unlock-level 1 .
+kb:spell-locomotoria kpred:unlock-level 4 .
+kb:spell-expelliarmus kpred:unlock-level 2 .
+kb:spell-repello kpred:unlock-level 4 .
+kb:spell-stupefy kpred:unlock-level 2 .
+kb:spell-alohomora kpred:unlock-level 3 .
+kb:spell-finite-incantatem kpred:unlock-level 4 .
+kb:spell-protego kpred:unlock-level 1 .
+kb:spell-expecto-patronum kpred:unlock-level 4 .
+kb:spell-nox kpred:unlock-level 4 .
+kb:spell-lumos kpred:unlock-level 1 .
+kb:spell-petrificus-totalus kpred:unlock-level 1 .
+kb:spell-obliviate kpred:unlock-level 1 .
+kb:spell-lapifors kpred:unlock-level 3 .
+kb:spell-avifors kpred:unlock-level 3 .
+kb:spell-stella kpred:unlock-level 4 .
+kb:spell-bubulus kpred:unlock-level 3 .
+kb:spell-liberacorpus kpred:unlock-level 1 .
+kb:spell-ascendio kpred:unlock-level 2 .
+kb:spell-bombarda kpred:unlock-level 2 .
+kb:spell-descendo kpred:unlock-level 2 .
+kb:spell-inflatus kpred:unlock-level 2 .
+kb:spell-alarte-ascendare kpred:unlock-level 1 .
+
+kb:spell-material-brick-color rdf:type ktype:Concept ; rdfs:label "Castle Brick 02 Red / color" ;
+    kpred:description "Bundled 2048px color map, JPEG converted to WebP quality 92; no resizing. Poly Haven CC0." ;
+    kpred:asset-path "assets/materials/spell-brick-color.webp" ; kpred:creator "Rob Tuytel" ;
+    kpred:license "CC0-1.0" ; kpred:source-url <https://polyhaven.com/a/castle_brick_02_red> ;
+    kpred:license-url <https://polyhaven.com/license> ; kpred:download-url <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/castle_brick_02_red/castle_brick_02_red_diff_2k.jpg> ;
+    kpred:sha256 "83fe1c7bc979416b73b5cc4a63e836b3e9395753dec40505614cec38743eb18a" ;
+    kpred:upstream-sha256 "f77a7f1d6dbb9c833d26a2aa5e64cf6ca6d93e040cfd9728381bbf5e3fc45a6d" ; kpred:byte-size 1719802 .
+
+kb:spell-material-brick-normal rdf:type ktype:Concept ; rdfs:label "Castle Brick 02 Red / normal" ;
+    kpred:description "Bundled 2048px normal map, JPEG converted to WebP quality 92; no resizing. Poly Haven CC0." ;
+    kpred:asset-path "assets/materials/spell-brick-normal.webp" ; kpred:creator "Rob Tuytel" ;
+    kpred:license "CC0-1.0" ; kpred:source-url <https://polyhaven.com/a/castle_brick_02_red> ;
+    kpred:license-url <https://polyhaven.com/license> ; kpred:download-url <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/castle_brick_02_red/castle_brick_02_red_nor_gl_2k.jpg> ;
+    kpred:sha256 "ed327b8bf35214fdd1cedb91ad925c754b9e894a47ea83c61a6fe61f63860e33" ;
+    kpred:upstream-sha256 "d21fb91b248ac836ab072984ae14228a044e96646e75fada26bc3f5e7d415566" ; kpred:byte-size 1941410 .
+
+kb:spell-material-brick-arm rdf:type ktype:Concept ; rdfs:label "Castle Brick 02 Red / arm" ;
+    kpred:description "Bundled 2048px arm map, JPEG converted to WebP quality 92; no resizing. Poly Haven CC0." ;
+    kpred:asset-path "assets/materials/spell-brick-arm.webp" ; kpred:creator "Rob Tuytel" ;
+    kpred:license "CC0-1.0" ; kpred:source-url <https://polyhaven.com/a/castle_brick_02_red> ;
+    kpred:license-url <https://polyhaven.com/license> ; kpred:download-url <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/castle_brick_02_red/castle_brick_02_red_arm_2k.jpg> ;
+    kpred:sha256 "21ad016255a4edcfa84ec5d5fba9d7bf49f5ea9d90ff212e8d02cb4cdc43a62f" ;
+    kpred:upstream-sha256 "c80f220616d49dbea2101126e7b04cb98ee2a5d20b9cf3b8fee743654c723382" ; kpred:byte-size 864152 .
+
+kb:spell-material-wood-color rdf:type ktype:Concept ; rdfs:label "Medieval Wood / color" ;
+    kpred:description "Bundled 2048px color map, JPEG converted to WebP quality 92; no resizing. Poly Haven CC0." ;
+    kpred:asset-path "assets/materials/spell-wood-color.webp" ; kpred:creator "Rob Tuytel" ;
+    kpred:license "CC0-1.0" ; kpred:source-url <https://polyhaven.com/a/medieval_wood> ;
+    kpred:license-url <https://polyhaven.com/license> ; kpred:download-url <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_wood/medieval_wood_diff_2k.jpg> ;
+    kpred:sha256 "88a7672960b18eb36c91a192c940d56b2b05eb93830652d1aae568ddd35fa213" ;
+    kpred:upstream-sha256 "90f32ac00dcd02df8fcad16ea80801a1c0014842eb077b5fe1b9496a1ae55413" ; kpred:byte-size 2026660 .
+
+kb:spell-material-wood-normal rdf:type ktype:Concept ; rdfs:label "Medieval Wood / normal" ;
+    kpred:description "Bundled 2048px normal map, JPEG converted to WebP quality 92; no resizing. Poly Haven CC0." ;
+    kpred:asset-path "assets/materials/spell-wood-normal.webp" ; kpred:creator "Rob Tuytel" ;
+    kpred:license "CC0-1.0" ; kpred:source-url <https://polyhaven.com/a/medieval_wood> ;
+    kpred:license-url <https://polyhaven.com/license> ; kpred:download-url <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_wood/medieval_wood_nor_gl_2k.jpg> ;
+    kpred:sha256 "fc355cfb0ce42a6f4a83351545cf17c30f0c58d03746eab7b5754bced0a52254" ;
+    kpred:upstream-sha256 "499b784619a59b140155120a51e3b9ac24a88d8cc15fa186706b521f39f61a56" ; kpred:byte-size 1192264 .
+
+kb:spell-material-wood-arm rdf:type ktype:Concept ; rdfs:label "Medieval Wood / arm" ;
+    kpred:description "Bundled 2048px arm map, JPEG converted to WebP quality 92; no resizing. Poly Haven CC0." ;
+    kpred:asset-path "assets/materials/spell-wood-arm.webp" ; kpred:creator "Rob Tuytel" ;
+    kpred:license "CC0-1.0" ; kpred:source-url <https://polyhaven.com/a/medieval_wood> ;
+    kpred:license-url <https://polyhaven.com/license> ; kpred:download-url <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_wood/medieval_wood_arm_2k.jpg> ;
+    kpred:sha256 "ac70cecfbd61f4b00962c0e41458396a2d75205449bb0c9c0991959cf34e5690" ;
+    kpred:upstream-sha256 "73732e3f545e7a3f1daf25b741a1262ce7d69f9326a87addb87b7f578bbb1bf2" ; kpred:byte-size 743426 .
+
+kb:spell-power-ward rdf:type ktype:GameReward ; rdfs:label "Ward" ; kpred:power-id "ward" ; kpred:title "Ward" ; kpred:object-kind "bubble" ; kpred:seconds 8 ; kpred:description "Protect moving objects from drops, freezing and blasts for eight seconds." .
+
+kb:spell-power-slow-fall rdf:type ktype:GameReward ; rdfs:label "Slow-fall" ; kpred:power-id "slow-fall" ; kpred:title "Slow-fall" ; kpred:object-kind "bird" ; kpred:seconds 8 ; kpred:description "Soften gravity and limit falling speed for eight seconds." .
+
+kb:spell-power-keep-aloft rdf:type ktype:GameReward ; rdfs:label "Keep-aloft" ; kpred:power-id "keep-aloft" ; kpred:title "Keep-aloft" ; kpred:object-kind "lantern" ; kpred:seconds 8 ; kpred:description "Hold the chosen moving object aloft for eight seconds. Without a target, rescue the lowest one." .
+
+kb:spell-power-freeze-guard rdf:type ktype:GameReward ; rdfs:label "Freeze-guard" ; kpred:power-id "freeze-guard" ; kpred:title "Freeze-guard" ; kpred:object-kind "potion" ; kpred:seconds 10 ; kpred:description "Release moving objects and prevent freezing for ten seconds." .
+
+kb:spell-power-bonus-cast rdf:type ktype:GameReward ; rdfs:label "Bonus cast" ; kpred:power-id "bonus-cast" ; kpred:title "Bonus cast" ; kpred:object-kind "book" ; kpred:seconds 1 ; kpred:description "Add one cast to the current lesson budget. Exploration has unlimited casting." .
+
+ktype:GameSpell rdf:type ktype:EntityType ; rdfs:label "Game spell" ;
+    kpred:icon "cone" ; kpred:color "#ac8bdf" ;
+    kpred:description "A spell maps an incantation to a supported effect. The representation must be procedural: followed by the effect. Unlock level is 1–100." ;
+    kpred:schema-predicate kpred:incantation, kpred:effect, kpred:representation, kpred:color, kpred:unlock-level, kpred:unlock-achievement .
+
+ktype:GameLesson rdf:type ktype:EntityType ; rdfs:label "Game lesson" ;
+    kpred:icon "box-flat" ; kpred:color "#d3b46f" ;
+    kpred:description "A playable lesson. Seconds 1–120, object-count 1–12, cast-budget 1–50; difficulty is very-easy, easy, medium or hard." ;
+    kpred:schema-predicate kpred:title, kpred:difficulty, kpred:seconds, kpred:object-count, kpred:cast-budget, kpred:required-effect, kpred:allowed-effects, kpred:description .
+
+ktype:GameAchievement rdf:type ktype:EntityType ; rdfs:label "Game achievement" ;
+    kpred:icon "torus" ; kpred:color "#d8b44e" ;
+    kpred:description "An achievement definition. XP 0–1000 and manual-bonus 0–100; hidden is true or false. Earned progress remains separate." ;
+    kpred:schema-predicate kpred:title, kpred:xp, kpred:manual-bonus, kpred:hidden .
+
+ktype:GameReward rdf:type ktype:EntityType ; rdfs:label "Game reward" ;
+    kpred:icon "dodecahedron" ; kpred:color "#74cbae" ;
+    kpred:description "A treasure with a supported power-id. Seconds 1–30; object-kind chooses its appearance." ;
+    kpred:schema-predicate kpred:title, kpred:object-kind, kpred:seconds, kpred:description .
+
+ktype:GameBalloonSettings rdf:type ktype:EntityType ; rdfs:label "Game balloon settings" ;
+    kpred:icon "cylinder" ; kpred:color "#89b9dd" ;
+    kpred:description "Balloon count 1–12 and buoyancy decay 0.005–0.15." ;
+    kpred:schema-predicate kpred:count, kpred:buoyancy-decay .
+
+ktype:GameDropSettings rdf:type ktype:EntityType ; rdfs:label "Game falling box settings" ;
+    kpred:icon "cylinder" ; kpred:color "#89b9dd" ;
+    kpred:description "Falling box interval 2–20 seconds and height 4–8." ;
+    kpred:schema-predicate kpred:fall-interval, kpred:fall-height .
+
+ktype:GameMicSettings rdf:type ktype:EntityType ; rdfs:label "Game microphone settings" ;
+    kpred:icon "cylinder" ; kpred:color "#89b9dd" ;
+    kpred:description "Optional microphone gain 0.1–5 and shout threshold 0.03–0.8." ;
+    kpred:schema-predicate kpred:gain, kpred:shout-threshold .
+
+ktype:GameSettings rdf:type ktype:EntityType ; rdfs:label "Game controls" ;
+    kpred:icon "cylinder" ; kpred:color "#89b9dd" ;
+    kpred:description "Game controls; each value is true or false." ;
+    kpred:schema-predicate kpred:spell-hints, kpred:owl, kpred:spell-lock, kpred:click-to-cast .

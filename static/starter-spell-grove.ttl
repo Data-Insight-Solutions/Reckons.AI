@@ -1,0 +1,71 @@
+@prefix kb: <urn:kbase:concept/> .
+@prefix kpred: <urn:kbase:predicate/> .
+@prefix ktype: <urn:kbase:type/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<urn:reckons:kb> <urn:reckons:meta/kbStableId> "b0314000-0000-4000-8000-000000000004" .
+kb:spell-grove rdf:type ktype:GameScene ; rdfs:label "The Glass Grove" ;
+    kpred:scene-id "grove" ; kpred:scene-mood "forest" ; kpred:objective "keepy-uppy" ;
+    kpred:description "A separate wizardly diorama scene in the Spell Canvas game. Greenhouse arches, layered trees and a forest clearing. Freestyle transfiguration lesson and free play." ;
+    kpred:settings-space "b0314000-0000-4000-8000-000000000002" ;
+    kpred:has-file "src/lib/game/engine/spell-poc.ts" .
+kb:spellbook-door rdf:type ktype:Concept ; rdfs:label "The spellbook" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000002" .
+kb:spell-next-room rdf:type ktype:Concept ; rdfs:label "To the moon study" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000001" .
+kb:spell-play rdf:type ktype:Concept ; rdfs:label "Enter space" ; <urn:reckons:leap> "/interact" .
+
+kb:spell-grove kpred:wall-color "#254333" ; kpred:floor-color "#4e6753" ; kpred:sky-color "#122c25" ; kpred:light-color "#aff3c5" .
+
+kb:spell-grove-potion rdf:type ktype:GameObject ; rdfs:label "Grove potion" ; kpred:object-id "grove-potion" ; kpred:object-kind "potion" ; kpred:position "-2.65 2.95 -2.7" ; kpred:description "A solid selectable potion in this scene. Accio summons this same object into reach." .
+kb:spell-grove kpred:has-part kb:spell-grove-potion .
+
+kb:spell-grove-book rdf:type ktype:GameObject ; rdfs:label "Grove book" ; kpred:object-id "grove-book" ; kpred:object-kind "book" ; kpred:position "-1.9 2.95 -2.7" ; kpred:description "A solid selectable book in this scene. Accio summons this same object into reach." .
+kb:spell-grove kpred:has-part kb:spell-grove-book .
+
+kb:spell-grove-lantern rdf:type ktype:GameObject ; rdfs:label "Grove lantern" ; kpred:object-id "grove-lantern" ; kpred:object-kind "lantern" ; kpred:position "2.5 2.95 -2.7" ; kpred:description "A solid selectable lantern in this scene. Accio summons this same object into reach." .
+kb:spell-grove kpred:has-part kb:spell-grove-lantern .
+
+kb:spell-grove-door rdf:type ktype:GameObject ; rdfs:label "Return to Moon Study" ; kpred:object-id "grove-door" ; kpred:object-kind "door" ; kpred:position "0 1.3 -5" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000001" ; kpred:description "Alohomora opens this door and returns to the Moon Study." .
+kb:spell-grove kpred:has-part kb:spell-grove-door .
+
+@prefix story: <urn:reckons:story/> .
+@prefix kasset: <urn:kbase:asset/> .
+kb:spell-grove kpred:scene-width 14 ; kpred:scene-depth 16 ; kpred:gravity 4.5 ; kpred:light-intensity 12 .
+kb:spell-grove-potion kasset:model "assets/models/spell-bottle.glb" .
+kb:spell-grove-book kasset:model "assets/models/spell-books.glb" .
+kb:spell-grove-flowers rdf:type ktype:GameObject ; rdfs:label "Grove flowers" ; kpred:object-id "grove-flowers" ; kpred:object-kind "flowers" ; kpred:position "-2.8 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-flowers.glb" ; kpred:description "A solid selectable flowers. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-grove kpred:has-part kb:spell-grove-flowers .
+kb:spell-grove-rock rdf:type ktype:GameObject ; rdfs:label "Grove rock" ; kpred:object-id "grove-rock" ; kpred:object-kind "rock" ; kpred:position "2.8 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-rock.glb" ; kpred:description "A solid selectable rock. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-grove kpred:has-part kb:spell-grove-rock .
+kb:spell-grove-plant rdf:type ktype:GameObject ; rdfs:label "Grove plant" ; kpred:object-id "grove-plant" ; kpred:object-kind "plant" ; kpred:position "3 0.7 -1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-plant.glb" ; kpred:description "A solid selectable plant. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-grove kpred:has-part kb:spell-grove-plant .
+story:spell-grove-story rdf:type story:Story ; rdfs:label "Grove story" ; story:description "A short guide to exploring this game space." ; story:autoplay "false" ; story:pace "12" .
+story:spell-grove-welcome rdf:type story:Step ; story:partOf story:spell-grove-story ; story:order 1 ; story:title "What else could it be?" ; story:content "Try Lapifors, Avifors, Stella or Bubulus on a selected object. A different shape changes what can happen next." ; story:highlight kb:spell-grove .
+story:spell-grove-explore rdf:type story:Step ; story:partOf story:spell-grove-story ; story:order 2 ; story:title "Make it your own" ; story:content "Explore the solid objects. Choose Edit space to open the graph. Select an entity and change its Game attributes; each edit updates the playable room." ; story:highlight kb:spell-grove-potion, kb:spell-grove-book .
+
+kb:spell-grove-chest rdf:type ktype:GameObject ; rdfs:label "Grove chest" ; kpred:object-id "grove-chest" ; kpred:object-kind "chest" ; kpred:position "-2.7 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-chest.glb" ; kpred:description "A random gift from this grove: Bonus cast or Ward." .
+
+kb:spell-grove kpred:treasure-pool "bonus-cast ward" ; kpred:custom-mode false ;
+    kpred:near-miss-height 0.9 ; kpred:near-miss-text "Close one! Lift it before it touches down." ;
+    kpred:success-text "Beautifully done. Stay and explore, or choose your next lesson." .
+
+kb:spell-grove kpred:custom-guide "The Owl opens an empty workbench: choose your objects, hide a few gifts in the chest, and try your creation. Save to apply the edits and begin a fresh practice attempt. Turn custom mode off to return to the achievement lessons." .
+
+# The example teaches the same edit-to-play contract used by the application.
+story:spell-grove-edit-live rdf:type story:Step ;
+    story:partOf story:spell-grove-story ; story:order 3 ;
+    story:title "Edit it, then play it" ;
+    story:content "Open this space from Edit in another tab in the game. Select an object in the graph, open Game attributes, and edit its object-kind, position or object-scale. Click its name to rename it. Accepted values update the open game; room changes start a new practice attempt. Pending suggestions wait for review. Use the spellbook for shared settings, spell effects and treasures." ;
+    story:highlight kb:spell-grove .
+
+# Portable types expose supported attributes in the existing graph node panel.
+ktype:GameScene rdf:type ktype:EntityType ; rdfs:label "Game scene" ;
+    kpred:icon "box" ; kpred:color "#8b79ce" ;
+    kpred:description "A playable room. Width 10–20, depth 10–24, gravity 1–12, light intensity 1–30. Colours are hex values; custom-mode is true or false. Accepted edits rebuild the current practice attempt." ;
+    kpred:schema-predicate kpred:scene-width, kpred:scene-depth, kpred:gravity, kpred:light-intensity, kpred:wall-color, kpred:floor-color, kpred:sky-color, kpred:light-color, kpred:scene-mood, kpred:objective, kpred:treasure-pool, kpred:custom-mode, kpred:custom-balloon-count, kpred:custom-box-count, kpred:custom-rabbit-count, kpred:custom-bird-count, kpred:custom-bubble-count, kpred:custom-potion-count, kpred:custom-book-count, kpred:custom-lantern-count, kpred:custom-barrel-count, kpred:custom-plant-count, kpred:custom-chair-count, kpred:custom-rock-count, kpred:custom-flowers-count .
+
+ktype:GameObject rdf:type ktype:EntityType ; rdfs:label "Game object" ;
+    kpred:icon "octahedron" ; kpred:color "#79c6b6" ;
+    kpred:description "An addressable object in a playable room. Position is x y z, each between -10 and 10; scale is 0.3–2 and rotation-y is degrees between -180 and 180. The kind chooses a supported behavior; the entity model attachment chooses its appearance." ;
+    kpred:schema-predicate kpred:object-kind, kpred:position, kpred:object-scale, kpred:rotation-y .

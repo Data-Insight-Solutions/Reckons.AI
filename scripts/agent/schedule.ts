@@ -25,9 +25,9 @@
  * SECURITY: same boundary as the runner. It executes kpred:command out of a LOCAL graph named
  * on the command line, never an imported or user-supplied one.
  */
-import { execSync } from 'child_process';
 import { readFileSync, writeFileSync, existsSync, appendFileSync } from 'fs';
 import { Parser, Writer, DataFactory, type Quad } from 'n3';
+import { execCommandSync } from './lib/platform-process.js';
 
 const { namedNode, literal, quad } = DataFactory;
 
@@ -163,7 +163,7 @@ for (const s of schedules.filter(isDue)) {
   console.log(`${B}▶ ${s.label}${X}\n  ${D}$ ${s.command}${X}`);
   let ok = true;
   try {
-    execSync(s.command!, { stdio: 'inherit', shell: '/bin/bash', timeout: 45 * 60 * 1000 });
+    execCommandSync(s.command!, { stdio: 'inherit', timeout: 45 * 60 * 1000 }); // bash, or parsed on Windows (F318.1)
   } catch {
     ok = false;
   }

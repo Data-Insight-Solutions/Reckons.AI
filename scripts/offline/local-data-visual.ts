@@ -24,6 +24,8 @@
  *   npx tsx scripts/offline/local-data-visual.ts --serve=http://localhost:5178 --paths=/kb --width=390
  *   options: --origin=http://localhost:5173  --wait-for=<css selector>  --height=1000  --keep
  *            --eval=<js expression>  evaluated in the page after it settles; the result goes to the private report
+ *            --before=<js expression>  evaluated after the page settles and BEFORE the screenshot, to put the
+ *                     page in a state (switch the renderer, open a panel); awaited, then the page settles again
  */
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -85,6 +87,11 @@ async function main(): Promise<void> {
         await page.goto(`${args.origin}${p}`, { waitUntil: 'networkidle', timeout: 60_000 });
         if (args.waitFor) await page.locator(args.waitFor).first().waitFor({ timeout: 60_000 });
         await page.waitForTimeout(1500);
+        if (args.beforeExpr) {
+          // A failed --before must not pass for a screenshot of the state it was meant to reach.
+          await page.evaluate(`(async () => (${args.beforeExpr}))()`);
+          await page.waitForTimeout(1500);
+        }
         const file = `page${p.replace(/[^a-z0-9]+/gi, '-').replace(/-+$/, '') || '-root'}.png`;
         await page.screenshot({ path: path.join(out, file), fullPage: true });
         chmodSync(path.join(out, file), 0o600);

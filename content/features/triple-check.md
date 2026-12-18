@@ -1,7 +1,7 @@
 ---
 title: "Triple Check"
 slug: "triple-check"
-order: 1065
+order: 1067
 section: "Features"
 parent: "what-is-reckons-ai"
 template: doc

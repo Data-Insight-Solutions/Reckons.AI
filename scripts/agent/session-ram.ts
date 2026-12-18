@@ -22,17 +22,21 @@
  * cannot fit in VRAM when Ollama loads it without mmap.
  *
  * WEAKNESSES, said out loud:
- *  - Linux only. With no /proc/meminfo the START and FLOOR checks pass, and with no readable cgroup
- *    (Ollama not run as the systemd service ollama.service, or a different cgroup path) SPILL cannot
- *    see anything. RECKONS_OLLAMA_CGROUP overrides the path. An unknown reading is never a block, unlike
- *    the GPU gate, because the worker also runs on machines without either file.
+ *  - System memory is read on Linux (/proc/meminfo), macOS (vm_stat) and Windows (the OS's available
+ *    figure) since F318.2. Before that, every Mac and PC had no reading and the START check PASSED, so
+ *    the guard was off there. Now an unreadable system holds a GPU job with that reason (START only;
+ *    the worker asks before GPU jobs, so script-tier jobs are unaffected). SPILL still needs Ollama's
+ *    Linux cgroup: with none readable (Ollama not run as ollama.service, a different cgroup path, or not
+ *    Linux) it cannot see anything. RECKONS_OLLAMA_CGROUP overrides the path.
  *  - It samples every few seconds. A spill fills RAM at roughly 0.45 GB/s (17 GB in 38 s), so a
  *    sample catches it around 6 to 8 GB, well before the 17 GB that froze the machine. A faster
  *    spill could get further.
  *  - Only the queue is guarded. A model loaded by hand, by the app, or by offline:all outside the
  *    worker is not watched. The systemd-oomd setting on ollama.service is the backstop for those.
  */
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { freemem, totalmem } from 'node:os';
 import { loadDeviceConfig, type ThresholdOverride } from './device-config.js';
 
 export type RamLimits = { startAvailMiB: number; floorAvailMiB: number; spillAnonMiB: number; hardAnonMiB: number };
@@ -78,8 +82,10 @@ export function loadRamLimits(): RamLimits {
 const gib = (mib: number): string => `${(mib / 1024).toFixed(1)} GiB`;
 
 /** May a GPU job START? Unknown memory passes (see WEAKNESSES). Pure. */
-export function ramStartVerdict(mem: MemInfo | null, limits: RamLimits = DEFAULT_RAM_LIMITS): RamVerdict {
-  if (mem && mem.availMiB < limits.startAvailMiB) {
+export function ramStartVerdict(mem: MemInfo | null, limits: RamLimits = DEFAULT_RAM_LIMITS, platform: NodeJS.Platform = process.platform): RamVerdict {
+  // F318.2: no reading is a hold, never a pass (see WEAKNESSES above).
+  if (!mem) return { ok: false, kind: 'low', reason: `system RAM could not be read on ${platform}, so a GPU job waits rather than start unguarded` };
+  if (mem.availMiB < limits.startAvailMiB) {
     return { ok: false, kind: 'low', reason: `system RAM available ${gib(mem.availMiB)} < ${gib(limits.startAvailMiB)}` };
   }
   return { ok: true };
@@ -145,11 +151,41 @@ export const ollamaCgroup = (): string => process.env.RECKONS_OLLAMA_CGROUP ?? '
 
 const readOr = (p: string): string | null => { try { return readFileSync(p, 'utf8'); } catch { return null; } };
 
-/** Reads /proc/meminfo and the Ollama cgroup's memory.stat. Never throws. */
+const MIB = 1024 * 1024;
+
+/**
+ * `vm_stat` output -> total and available MiB (F318.2). Available is free + inactive + speculative
+ * pages: macOS keeps reclaimable cache in inactive pages, so the plain free count (which os.freemem()
+ * reports there) would call a healthy Mac full. Null when the page size or free count is missing. Pure.
+ */
+export function parseVmStat(text: string, totalBytes: number): MemInfo | null {
+  const size = /page size of (\d+) bytes/.exec(text);
+  const pages = (label: string) => { const m = new RegExp(`^Pages ${label}:\\s+(\\d+)`, 'm').exec(text); return m ? Number(m[1]) : undefined; };
+  const free = pages('free');
+  if (!size || free === undefined) return null;
+  const avail = (free + (pages('inactive') ?? 0) + (pages('speculative') ?? 0)) * Number(size[1]);
+  return { totalMiB: totalBytes / MIB, availMiB: avail / MIB };
+}
+
+type MemReaders = { file?: (p: string) => string | null; vmStat?: () => string | null; total?: () => number; free?: () => number };
+
+/** System memory on this platform (F318.2), or null when it cannot be read. Never throws. */
+export function readMemInfo(platform: NodeJS.Platform = process.platform, r: MemReaders = {}): MemInfo | null {
+  const total = r.total ?? totalmem;
+  if (platform === 'linux') { const mi = (r.file ?? readOr)('/proc/meminfo'); return mi === null ? null : parseMeminfo(mi); }
+  if (platform === 'darwin') {
+    const vm = (r.vmStat ?? (() => { try { return execFileSync('vm_stat', { encoding: 'utf8', timeout: 5000 }); } catch { return null; } }))();
+    return vm === null ? null : parseVmStat(vm, total());
+  }
+  // Windows: os.freemem() is the OS's own available-physical figure (it includes standby cache).
+  if (platform === 'win32') { const t = total(), f = (r.free ?? freemem)(); return t > 0 ? { totalMiB: t / MIB, availMiB: f / MIB } : null; }
+  return null;
+}
+
+/** Reads system memory (readMemInfo) and the Ollama cgroup's memory.stat. Never throws. */
 export function readRamSample(cgroup: string = ollamaCgroup()): RamSample {
-  const mi = readOr('/proc/meminfo');
   const st = readOr(`${cgroup}/memory.stat`);
-  return { mem: mi === null ? null : parseMeminfo(mi), anonMiB: st === null ? null : parseAnonMiB(st) };
+  return { mem: readMemInfo(), anonMiB: st === null ? null : parseAnonMiB(st) };
 }
 
 /** Unloads every model Ollama has resident (keep_alive 0). Returns the names it asked to unload. Never throws. */

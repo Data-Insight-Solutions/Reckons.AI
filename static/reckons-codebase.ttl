@@ -96,12 +96,11 @@ code:sim
 ## =============================================================================
 
 code:repo  rdf:type     ktype:Concept ;
-             kpred:coverage-ratchet "unlinked/179" ;
+             kpred:coverage-ratchet "unlinked/177" ;
            rdfs:label   "tripleNotes Repository" ;
            skos:definition "Root of the Reckons.AI monorepo. 721 git-tracked files." ;
            kpred:has-file "package.json" ;
            kpred:has-file "vite.config.ts" ;
-           kpred:has-file "svelte.config.js" ;
            kpred:has-file "tsconfig.json" ;
            kpred:has-file "vitest.config.ts" ;
            kpred:has-file "CLAUDE.md" ;
@@ -429,6 +428,16 @@ code:publish  rdf:type     ktype:Concept ;
               skos:definition "Exports a graph's WebPage entities to a static-site-ready bundle (frontmatter + markdown) and re-imports edits back into graph statements. Backs the /docs prerendered site and the scripts/docs-pages.ts generator." ;
               skos:broader code:repo ;
               kpred:has-file "src/lib/publish/site-export.ts" ;
+              kpred:has-file "src/lib/publish/package-manifest.ts" ;
+              kpred:has-file "src/lib/publish/signing-key.ts" ;
+              kpred:has-file "src/lib/publish/registry-records.ts" ;
+              kpred:tested-by "src/lib/publish/__tests__/registry-records.test.ts" ;
+              kpred:has-file "scripts/registry/registry.ts" ;
+              kpred:tested-by "scripts/registry/__tests__/registry.test.ts" ;
+              kpred:has-file "src/lib/components/SigningKeyCard.svelte" ;
+              kpred:tested-by "src/lib/publish/__tests__/package-manifest.test.ts" ;
+              kpred:tested-by "src/lib/publish/__tests__/signing-key.test.ts" ;
+              kpred:tested-by "tests/e2e/signed-share.test.ts" ;
               kpred:has-file "src/lib/publish/site-import.ts" ;
               kpred:has-file "src/lib/publish/markdown-site-import.ts" ;
               kpred:has-file "scripts/import-markdown-site.ts" ;
@@ -566,7 +575,7 @@ code:indico  rdf:type     ktype:Concept ;
 
 code:parsers  rdf:type     ktype:Concept ;
               rdfs:label   "Content Parsers" ;
-              skos:definition "Firecrawl web scraping and Mistral OCR document parsing." ;
+              skos:definition "Firecrawl web scraping, Mistral OCR document parsing, and the on-device readers: pdf.js for a PDF's own text (F221.1) and tesseract.js for images." ;
               skos:broader code:integrations ;
               kpred:has-file "src/lib/integrations/parsers/firecrawl.ts" ;
               kpred:has-file "src/lib/integrations/parsers/mistral-ocr.ts" .
@@ -594,6 +603,7 @@ code:n8n  rdf:type     ktype:Concept ;
           kpred:has-file "src/lib/integrations/n8n/__tests__/currents-sync-tasks.test.ts" ;
           kpred:has-file "src/lib/integrations/n8n/contact.ts" ;
           kpred:has-file "src/lib/integrations/n8n/notify.ts" ;
+          kpred:has-file "scripts/drive-pull.ts" ;
           kpred:tested-by "src/lib/integrations/n8n/__tests__/currents-sync.test.ts" .
 
 ## =============================================================================
@@ -787,6 +797,8 @@ code:mcp-server  rdf:type     ktype:Concept ;
                  kpred:tested-by "mcp-server/src/__tests__/page-markdown.test.ts" ;
                  kpred:tested-by "mcp-server/src/__tests__/entity-markdown.test.ts" ;
                  kpred:tested-by "mcp-server/src/__tests__/generate-page.test.ts" ;
+                 kpred:has-file "mcp-server/src/content-tools.ts" ;
+                 kpred:tested-by "mcp-server/src/__tests__/content-tools.test.ts" ;
                  kpred:tested-by "mcp-server/test/kb-reader.test.mjs" .
 
 code:workspace  rdf:type     ktype:Concept ;
@@ -1159,8 +1171,8 @@ code:routes kpred:depends-on-module code:indico .  # 3 imports
 code:local-security-audits rdf:type ktype:Concept ;
     rdfs:label "Private local security audit services" ;
     kpred:description "Read-only Linux host probes and explicit online npm lockfile audits. Shared agent output contains aggregate counts; evidence and local policy remain private. Registered script-tier jobs provide reusable invocations without a daemon or inbound listener." ;
-    kpred:has-file "scripts/offline/commit-trailers.ts", "scripts/offline/host-health.ts","scripts/offline/dependency-health.ts", "scripts/offline/audit-gate.mjs", "scripts/offline/lib/host-probes.ts", "scripts/offline/lib/private-audit.ts", "scripts/offline/lib/dependency-audit.ts" ;
-    kpred:tested-by "scripts/offline/__tests__/commit-trailers.test.ts", "scripts/offline/__tests__/host-health.test.ts","scripts/offline/__tests__/dependency-health.test.ts", "scripts/offline/__tests__/audit-gate.test.ts" .
+    kpred:has-file "scripts/offline/commit-trailers.ts", "scripts/offline/host-health.ts","scripts/offline/dependency-health.ts", "scripts/offline/audit-gate.mjs", "scripts/offline/lib/host-probes.ts", "scripts/offline/lib/private-audit.ts", "scripts/offline/lib/dependency-audit.ts", "scripts/offline/device-audit.ts", "scripts/offline/lib/device-audit.ts" ;
+    kpred:tested-by "scripts/offline/__tests__/commit-trailers.test.ts", "scripts/offline/__tests__/host-health.test.ts","scripts/offline/__tests__/dependency-health.test.ts", "scripts/offline/__tests__/audit-gate.test.ts", "scripts/offline/__tests__/device-audit.test.ts" .
 
 # Review-queue integrity (Matt, 2026-10-28: script tier must catch malformation).
 code:review-queue-integrity rdf:type ktype:Concept ;
@@ -1236,6 +1248,20 @@ code:job-plan-space rdf:type ktype:Concept ;
     kpred:tested-by "scripts/agent/__tests__/queue-to-space.test.ts" ;
     kpred:tested-by "scripts/agent/__tests__/queue-to-space-device.test.ts" .
 
+code:deputy-build rdf:type ktype:Concept ;
+    rdfs:label "deputy-build — one defined job turns a brief into a deputy branch (F80.9)" ;
+    kpred:description "The job every door of kb:ask-anywhere-build-here enqueues: it writes the brief to a private file, makes a worktree from origin/dev, runs the local deputy inside the Claude Code harness there (in the job's own process group, time-limited, its process tree killed on timeout), runs the done-tests from a fixed allowlist as argv arrays with no shell, pushes only agent/<slug> and only when every done-test passed, and queues one review note for the council. The pure parts (argument parsing, the allowlist, the prompt, the note, the process-tree walk) are in lib/deputy-build-plan.ts and unit-tested; the runner was run end to end on 2026-12-09 against a throwaway clone." ;
+    kpred:has-file "scripts/agent/deputy-build.ts" ;
+    kpred:has-file "scripts/agent/lib/deputy-build-plan.ts" ;
+    kpred:tested-by "scripts/agent/__tests__/deputy-build-plan.test.ts" .
+
+code:offline-job-selection rdf:type ktype:Concept ;
+    rdfs:label "Which offline jobs a sweep runs" ;
+    kpred:description "run-all.ts runs the jobs in static/reckons-jobs.ttl by tier; the selection is the pure selectJobs in lib/job-selection.ts. A job runs in a sweep when it is enabled and not marked kpred:job-sweep false; a job named with --only runs whatever its flags say. job-sweep false exists for jobs that need arguments a sweep cannot supply, such as deputy-build, which must stay enabled so kb_job_enqueue accepts it." ;
+    kpred:has-file "scripts/offline/run-all.ts" ;
+    kpred:has-file "scripts/offline/lib/job-selection.ts" ;
+    kpred:tested-by "scripts/offline/__tests__/job-selection.test.ts" .
+
 # This device's measured space (F269, F303.2): what the device measured, never shown outside it.
 code:device-space-measure rdf:type ktype:Concept ;
     rdfs:label "This device: measured capabilities and the match" ;
@@ -1251,6 +1277,8 @@ code:llm kpred:has-file "src/lib/integrations/llm/triple-check.ts" .
 code:search kpred:has-file "src/lib/integrations/search/triple-check.ts" .
 code:components kpred:has-file "src/lib/components/PurposeAnalysis.svelte" .
 code:routes kpred:has-file "src/routes/(app)/settings/triple-check/+page.svelte", "src/routes/(app)/compare/repositories/+page.svelte" .
+code:routes kpred:has-file "src/routes/(app)/settings/plugins/+page.svelte" .
+code:integrations kpred:has-file "src/lib/plugins/library.ts" .
 code:scripts kpred:has-file "scripts/research/github-stars.ts", "scripts/starter/build-research.ts", "scripts/starter/research-fixture.ts", "scripts/starter/triple-check-walkthrough.ts" .
 code:test-bench kpred:has-file "tests/bench/run-statement-comparison-bench.ts" .
 code:static kpred:has-file "static/starter-triple-check.ttl", "static/starter-triple-check-reference.ttl" .
@@ -1295,7 +1323,7 @@ code:rdf kpred:has-file "src/lib/rdf/source-comparison.ts" ;
 code:ingest-lib kpred:has-file "src/lib/ingest/two-source.ts" ;
     kpred:tested-by "src/lib/ingest/__tests__/two-source.test.ts" .
 code:components kpred:has-file "src/lib/components/TwoSourceCompare.svelte" .
-code:test-e2e kpred:has-file "tests/e2e/two-source-ingest.test.ts" .
+code:test-e2e kpred:has-file "tests/e2e/two-source-ingest.test.ts", "playwright.timing.config.ts", "tests/timing/compare-two.timing.ts", "scripts/lib/minimal-pdf.ts", "scripts/lib/__tests__/minimal-pdf.test.ts", "scripts/offline/lib/timing-receipt.ts", "scripts/offline/__tests__/timing-receipt.test.ts" .
 
 # F304 — Matt's personal showcase (2026-11-24, branch feat/f304-showcase): the two unlisted spaces,
 # the measured Claude-share script and its tests, the example entries, and the walk e2e.
@@ -1307,3 +1335,52 @@ code:test-e2e kpred:has-file "tests/e2e/showcase-walk.test.ts" .
 # F310 — open a Turtle file from GitHub.
 code:integrations kpred:has-file "src/lib/integrations/github/open-space.ts", "src/lib/integrations/github/__tests__/open-space.test.ts" .
 code:test-e2e kpred:has-file "tests/e2e/open-from-github.test.ts" .
+code:scripts kpred:has-file "scripts/content/option-review-space.ts", "scripts/__tests__/option-review-space.test.ts" .
+code:rdf kpred:has-file "src/lib/rdf/reckoning-written.ts", "src/lib/rdf/__tests__/reckoning-written.test.ts" .
+code:test-e2e kpred:has-file "tests/e2e/option-review-space.test.ts" .
+
+# Review follow mode: the right panel follows the group under review (2026-11-26).
+code:test-e2e kpred:has-file "tests/e2e/review-follow-panel.test.ts" .
+
+code:spell-canvas rdf:type ktype:Concept ;
+    rdfs:label "Spell Canvas game spaces (F314)" ;
+    skos:definition "2026-11-29 local draft: /interact with /spells redirect, lazy three.js/Rapier, 24 effects and three graph-defined rooms. Moon Study has bundled 2K CC0 PBR maps, HDRI, an enclosing shell, side doors, a standing-height perspective camera and parallax. Workshop/Grove use their earlier procedural detail. Scenery has no collider or highlight before a successful spell. Spellbook facts define lessons, unlock levels, separate tap/manual achievement records and five non-star power-ups. Custom mode edits counts, types, treasure pools and story. Moonwatcher uses Lumos to illuminate a werewolf under an outdoor willow; it is original game fiction. Moon Study has real WebXR entry, controller/gaze casting and in-headset controls; physical headset validation is outstanding. The editor and gallery link back into the interactive view. Spell selection readies without casting; optional auto-cast triggers on compatible object selection. Success and failure offer Choose Lesson, Try Again and Explore. Arrows/OK/Back provide conventional remote navigation; physical webOS is unverified. See the dated handoff for validation and Dev delivery. Asset/video job output is independent of this integration; no queued asset result was imported here." ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/spells/objectives.ts", "src/lib/game/spells/owl.ts", "src/lib/game/spells/settings.ts", "src/lib/game/spells/spaces.ts", "src/lib/game/spells/scenes.ts", "src/lib/game/spells/presets.ts", "src/lib/game/engine/spell-poc.ts", "src/routes/interact/+page.svelte", "src/routes/spells/+page.svelte", "src/routes/spells/+page.ts", "static/starter-spellbook.ttl", "static/starter-spell-room.ttl", "static/starter-spell-workshop.ttl", "static/starter-spell-grove.ttl", "scripts/game/assets.ts", "scripts/game/demos.ts", "vite.config.ts" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts", "src/lib/game/spells/__tests__/objectives.test.ts", "src/lib/game/spells/__tests__/owl.test.ts", "src/lib/game/spells/__tests__/settings.test.ts", "src/lib/game/spells/__tests__/scenes.test.ts", "src/lib/game/spells/__tests__/presets.test.ts", "tests/e2e/spell-canvas.test.ts" .
+
+code:spell-canvas kpred:has-file "src/lib/game/spells/SpellGlyph.svelte", "src/lib/game/spells/bundled-assets.ts", "scripts/game/vendor-assets.py", "static/assets/environments/spell-sky.hdr", "static/assets/licenses/kenney-furniture-kit.txt", "static/assets/licenses/kenney-nature-kit.txt", "static/assets/licenses/kenney-pirate-kit.txt", "static/assets/models/spell-barrel.glb", "static/assets/models/spell-bookcase.glb", "static/assets/models/spell-books.glb", "static/assets/models/spell-bottle.glb", "static/assets/models/spell-chair.glb", "static/assets/models/spell-chest.glb", "static/assets/models/spell-crate.glb", "static/assets/models/spell-flowers.glb", "static/assets/models/spell-oak.glb", "static/assets/models/spell-pine.glb", "static/assets/models/spell-plant.glb", "static/assets/models/spell-rock.glb", "static/assets/models/spell-table.glb" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/assets.test.ts" .
+code:spell-canvas kpred:has-file "scripts/content/gen-assets.ts" ; kpred:tested-by "scripts/content/__tests__/gen-bench.test.ts" .
+code:spell-canvas kpred:has-file "src/lib/game/engine/spell-study.ts", "src/lib/game/engine/spell-moon.ts", "src/lib/game/engine/spell-xr.ts",
+    "src/lib/game/spells/progression.ts", "src/lib/game/spells/treasures.ts", "src/lib/game/spells/navigation.ts",
+    "scripts/game/vendor-materials.py", "tests/e2e/fixtures/spell-xr.ts",
+    "static/assets/materials/spell-brick-color.webp", "static/assets/materials/spell-brick-normal.webp", "static/assets/materials/spell-brick-arm.webp",
+    "static/assets/materials/spell-wood-color.webp", "static/assets/materials/spell-wood-normal.webp", "static/assets/materials/spell-wood-arm.webp" ;
+    kpred:tested-by "src/lib/game/spells/__tests__/progression.test.ts", "src/lib/game/engine/__tests__/spell-moon.test.ts" .
+
+code:spell-canvas kpred:tested-by "tests/e2e/spell-space-binding.test.ts" ;
+    kpred:description "2026-11-30: one Dexie live query observes all four game databases. Confirmed and refined statements feed validated room, settings, spell, lesson and treasure readers. Scene-definition changes serialize runtime replacement and start practice; count changes reset bodies immediately. Invalid definitions retain the last valid view and corrections recover. Preset upgrades preserve authored/rejected values and import newly introduced settings." .
+
+code:spell-canvas kpred:has-file "tests/e2e/spell-space-binding.test.ts" ; kpred:description "Portable custom EntityType records in the starter graphs expose supported game fields through the existing graph node panel. Attribute saves report persistence and update an accepted value atomically; model uploads retain their input element across asynchronous reads. Edit space now opens the graph rather than a separate level editor." .
+# Notification tray: closing one notice keeps the others showing (2026-11-26).
+code:test-e2e kpred:has-file "tests/e2e/notification-close-one.test.ts" .
+
+# Local PDF text (F221.1).
+code:parsers kpred:has-file "src/lib/integrations/parsers/local-pdf.ts", "src/lib/integrations/parsers/local-ocr.ts" ;
+    kpred:tested-by "src/lib/integrations/parsers/__tests__/local-pdf.test.ts" .
+code:ingest-lib kpred:has-file "src/lib/ingest/pdf-text.ts" ;
+    kpred:tested-by "src/lib/ingest/__tests__/pdf-text.test.ts" .
+code:test-e2e kpred:has-file "tests/e2e/local-pdf.test.ts" .
+
+# One view state in the URL (F309.1, 2026-12-09): the registry of view parameters and its check.
+code:cameras rdf:type ktype:Concept ;
+    rdfs:label "Cameras: go2rtc client, camera entities, stills cache, player" ;
+    kpred:description "src/lib/cameras holds the go2rtc client (stream list, still-frame fetch, WebSocket address, MSE codec list, credential masking), liveStreamMapFrom (entity IRI to go2rtc stream name, read from kpred:live-stream, refusing URLs) and the stills cache (one fetch per camera however often the canvas redraws its marker). CameraStill draws a marker's still; CameraPlayer plays one stream live over go2rtc's MSE WebSocket and reports live only once video is playing. The main page treats a camera as a node asset of kind 'camera'; the /cameras route is a plain wall of every go2rtc stream." ;
+    kpred:has-file "src/lib/cameras/go2rtc.ts", "src/lib/cameras/live-stream.ts", "src/lib/cameras/stills.svelte.ts", "src/lib/cameras/trigger-rules.ts", "src/lib/cameras/frigate-events.ts", "src/lib/components/CameraPlayer.svelte", "src/lib/components/CameraStill.svelte", "src/routes/(app)/cameras/+page.svelte" ;
+    kpred:tested-by "src/lib/cameras/__tests__/go2rtc.test.ts", "src/lib/cameras/__tests__/live-stream.test.ts", "src/lib/cameras/__tests__/stills.test.ts", "src/lib/cameras/__tests__/trigger-rules.test.ts", "src/lib/cameras/__tests__/frigate-events.test.ts", "tests/e2e/camera-space.test.ts", "tests/e2e/go2rtc-settings.test.ts" .
+
+code:view-state rdf:type ktype:Concept ;
+    rdfs:label "View parameters: the registry, one parser, one writer" ;
+    kpred:description "VIEW_PARAMS in src/lib/view-state/view-params.ts lists every query parameter the main page reads (perspective, layout, filters, provenance filter, types, detail, selection, spotlight, the two compared provenances, focus, saved view). parseViewParams and writeViewParams are the only parser and writer: the page's applyViewParams and its URL-writer effect call them. view-params-check (script tier, blocking) scans the page's markup and fails when a control that changes a parameter carries no data-view-param, so a new control cannot ship without a link that reopens it." ;
+    kpred:has-file "src/lib/view-state/view-params.ts", "src/lib/view-state/url-writer.ts", "scripts/offline/view-params-check.ts", "scripts/offline/lib/view-params-scan.ts" ;
+    kpred:tested-by "src/lib/view-state/__tests__/view-params.test.ts", "src/lib/view-state/__tests__/url-writer.test.ts", "scripts/offline/__tests__/view-params-check.test.ts", "tests/e2e/view-url-roundtrip.test.ts" .

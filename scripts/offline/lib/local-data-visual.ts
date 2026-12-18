@@ -71,7 +71,7 @@ export function privateVisualDirectory(stateHome = process.env.XDG_STATE_HOME ||
   return dir;
 }
 
-export type Args = { origin: string; serve: string; paths: string[]; width: number; height: number; keep: boolean; waitFor?: string; evalExpr?: string };
+export type Args = { origin: string; serve: string; paths: string[]; width: number; height: number; keep: boolean; waitFor?: string; beforeExpr?: string; evalExpr?: string };
 
 export function parseArgs(argv: string[]): Args {
   const get = (k: string) => argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -85,6 +85,6 @@ export function parseArgs(argv: string[]): Args {
   return {
     origin, serve, paths,
     width: Number(get('width') ?? 1280), height: Number(get('height') ?? 1000),
-    keep: argv.includes('--keep'), waitFor: get('wait-for'), evalExpr: get('eval'),
+    keep: argv.includes('--keep'), waitFor: get('wait-for'), beforeExpr: get('before'), evalExpr: get('eval'),
   };
 }

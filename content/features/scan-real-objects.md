@@ -1,7 +1,7 @@
 ---
 title: "Scanning real objects and places, more carefully"
 slug: "scan-real-objects"
-order: 1054
+order: 1055
 section: "Features"
 parent: "room-scan"
 template: doc

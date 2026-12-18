@@ -1,7 +1,7 @@
 ---
 title: "Text Chunking"
 slug: "text-chunking"
-order: 1060
+order: 1062
 section: "Features"
 parent: "ingest"
 template: doc
