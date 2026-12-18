@@ -14797,11 +14797,12 @@ kb:spell-canvas kpred:progress "2026-12-09 (deputy, qwen4-160k): status scaffold
 kb:soccer-diorama rdf:type ktype:Feature ;
     rdfs:label "F315 — Soccer diorama: aim, charge and kick playful objects into a goal" ;
     kpred:feature-id "F315" ;
-    kpred:has-status "planned" ;
+    kpred:has-status "in-progress" ;
     kpred:priority "medium" ;
     kpred:depends-on kb:spell-canvas ;
-    kpred:description "Planned 3D soccer shootout using the existing optional Three.js runtime family: aim, set power and shoot at a goal with a moving keeper. The first playable draft will have a five-shot round, a visible trajectory and score, keyboard and touch controls, and restart. The pitch, ball, keeper and goal are spatial geometry. Game rules and asset briefs belong to an editable example space. No soccer game is built at this planning checkpoint." ;
-    kpred:decided "MATT, 2026-11-27: 'Soccer goal, static image turned into a diarama style screen for the game.' 'We need to be able to generate random objects like rubber duckies to kick into the goal.'" .
+    kpred:description "3D soccer shootout using the existing optional Three.js runtime family: aim, set power and shoot at a goal with a moving keeper. The first playable draft will have a five-shot round, a visible trajectory and score, keyboard and touch controls, and restart. The pitch, ball, keeper and goal are spatial geometry. Game rules and asset briefs belong to an editable example space. As of 2026-12-18 a first-playable draft exists on branch agent/local-games-drafts (unpushed); it has NOT been verified on a real device and is NOT deployed." ;
+    kpred:decided "MATT, 2026-11-27: 'Soccer goal, static image turned into a diarama style screen for the game.' 'We need to be able to generate random objects like rubber duckies to kick into the goal.'" ;
+    kpred:progress "2026-12-18 deputy first draft: pure-TS shootout engine (src/lib/game/soccer/shootout.ts: five-shot round, aim/power, ballistic flight with bounce, moving keeper with reaction delay, six result kinds, predictTrajectory for the visible-trajectory promise) with 11 unit tests (src/lib/game/soccer/__tests__/shootout.test.ts, all passing); fixed-camera Three.js diorama route src/routes/soccer/+page.svelte draws pitch, goal frame, keeper box figure, ball and the predicted-trajectory line during aim, with keyboard (arrows/Space/Enter) and touch slider controls plus score pips and restart. NOT verified: no real-device or iPad test, no e2e, no visual smoke, no browser render check from this worktree (the symlinked-node_modules worktree has previously broken Three.js rendering under vite dev). Procedural geometry only; the rubber-duckie object generation Matt asked for is NOT built. Status is in-progress, not functional." .
 
 kb:fox-exploration rdf:type ktype:Feature ;
     rdfs:label "F316 — Fox adventure: a 2D forest, linked paths and hidden clues" ;

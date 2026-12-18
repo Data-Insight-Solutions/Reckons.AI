@@ -3,6 +3,27 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-18 (deputy, local qwen4-160k) — soccer first-playable draft, branch `agent/local-games-drafts`
+
+Matt: "Keep working on new games, get them to dev fast." Fox first (done, entry below), then soccer (F315).
+
+- **Built:** `src/lib/game/soccer/shootout.ts` — pure-TS engine: five-shot round, aim (clamped inside the
+  posts) + power, ballistic flight with ground bounce, moving keeper with a reaction delay that tracks the
+  predicted crossing, six result kinds (goal/saved/over/wide/post/short), `predictTrajectory` for the
+  visible-trajectory promise. 11 unit tests, all passing. `src/routes/soccer/+page.svelte` — fixed-camera
+  Three.js diorama (the decided shape): pitch, goal frame with translucent net, box-figure keeper, ball,
+  predicted-trajectory line during aim; keyboard (arrows aim/power, Space shoot, Enter next) + touch
+  sliders; score pips; restart. Roadmap status moved planned → in-progress in the same commit (rule 3).
+- **NOT verified:** no real-device/iPad test, no e2e, no visual smoke, no browser render check from this
+  worktree — the symlinked-node_modules worktree has previously broken Three.js rendering under vite dev,
+  so the 3D view may need the main checkout or the deployed dev URL to confirm. Procedural geometry only;
+  the rubber-duckie object generation Matt asked for (2026-11-27) is NOT built. "In-progress", not
+  "functional".
+- **Gates run here:** svelte-check (soccer files clean; the 7 errors are the pre-existing `$types`
+  baseline in compare/docs/spells routes), vitest soccer 11/11 + fox 13/13, graph-lint 0 errors/15
+  warnings (baseline), `npm run align` ✓, term-usage exit 0.
+- **Next:** claw (F326) if time; then Matt pushes this branch — dev URL is one merge away.
+
 ## 2026-12-18 (deputy, local qwen4-160k) — fox first-playable draft, branch `agent/local-games-drafts`
 
 Matt: "Keep working on new games, get them to dev fast." Fox first (F316), the smallest complete loop.
