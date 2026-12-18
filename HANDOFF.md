@@ -3,6 +3,36 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-18 (deputy, local qwen4-160k) — F325 second pass: Matt settles rules + trigger/action + state-machine directions
+
+Matt (chat, mid-turn): "yeah rules makes sense, that should fit well with the tigger action listeners,
+and act as a space view state machine in some ways? / we should have it similar to custom entity types"
+([tigger = trigger; quoted verbatim in the graph). Recorded on `kb:space-custom-filters`:
+
+- **Sub-decision (1) is SETTLED: named rule filters** (entity type / predicate / status) that persist
+  and re-apply — not canvas-state snapshots.
+- **Trigger/action fit:** Matt's "tigger action listeners" maps onto an existing pattern in this graph —
+  F115.4 `kb:listener-trigger-action` ("trigger-to-action rules kept as statements in the camera
+  space"; MATT 2026-12-10) and `kb:integration-orchestration` (trigger/dependency/schedule as graph
+  facts). View filter rules should be the same shape: statements that match state and fire view
+  actions, plain triples, no new machinery class.
+- **"Similar to custom entity types":** `kb:spell-space-binding` (MATT 2026-11-30: "portable custom
+  EntityType definitions and their schema-predicate fields in the existing node panel") is the authoring
+  precedent; `kb:type-shape-coupling` (MATT 2026-08-14) shows a definition type can carry its own
+  validation. Open item (6): whether filter-rule definitions port across spaces the same way.
+- **"Space view state machine" (?) — direction, not a decision yet.** The state layer already exists:
+  F309 `kb:view-state` (in-progress) puts every filter and layout control in the URL with one
+  parser/writer and a registry. Open item (5): how formal to make it — naming it a state machine before
+  states/transitions have a vocabulary repeats the `kb:auto-archive` warning. Recorded as a direction
+  with that caution attached; Matt's "?" is preserved as his.
+- **Incident, reported per honest-status:** my first second-pass edit turned the committed
+  `kpred:decided` line's `" .` terminator into `" ;`, leaving the statement open — graph-lint failed
+  with 210 errors (1 parse error + 209 dangling-ref cascade from the whole roadmap file failing to
+  parse). Fixed by restoring the terminator; graph-lint back to 0 errors / 15 pre-existing warnings,
+  `npm run align` exit 0 (11 ✓). The gate caught it; nothing broken was committed.
+- **Still unverified:** no build, nothing pushed, no CI. Open items (2)(3)(4) from the first pass
+  stand; (5)(6) are new.
+
 ## 2026-12-18 (deputy, local qwen4-160k) — F325 custom filters on a space registered, branch `agent/local-space-filters`
 
 Matt (chat, 2026-12-18): "We should be able to do this with spaces, set custom filters. We need this
