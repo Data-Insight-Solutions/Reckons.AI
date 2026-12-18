@@ -3,6 +3,32 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-18 (deputy, local qwen4-160k) — claw first-playable draft, branch `agent/local-games-drafts`
+
+Third game of Matt's "keep working on new games": claw (F326), after fox (F316) and soccer (F315).
+
+- **Built:** `src/lib/game/claw/machine.ts` — pure-TS engine: six literal prizes, slide/drop/lift phases,
+  deterministic grip rule (nearest prize within GRIP_RADIUS, nothing else — prize spacing ~1.4-1.6 makes
+  the midpoints ungrabbable, so a miss is a real failure mode). 9 unit tests, all passing.
+  `src/routes/claw/+page.svelte` — fixed-camera Three.js diorama (the decided staging): glass box, claw
+  with splaying prongs and stretching cable, prize bed; keyboard (arrows/A-D, Space/Enter) plus 44px touch
+  buttons; collected-prize chips; restart on the empty bed. Graph: `kb:claw-game` added to the roadmap with
+  the SAME IRI the unpushed `agent/local-claw-game-plan` branch uses, so the two merge cleanly.
+- **Open question for Matt (filed as a kb question):** are prizes portable entities of an editable example
+  space (Spell Canvas pattern), or is the machine itself the editable entity, and does a win record a
+  proposal? The draft uses literal prize strings — swappable, but the shape is Matt's.
+- **Tuning left open:** grip is deterministic, not random. A slip/grip-strength model needs a seeded RNG
+  to stay testable; that is a design decision, not a missing feature.
+- **NOT verified:** no real-device/iPad test, no e2e, no visual smoke, no browser render check from this
+  worktree (the symlinked-node_modules worktree has previously broken Three.js under vite dev — the soccer
+  and claw 3D views may need the main checkout or the deployed dev URL to confirm). "In-progress", not
+  "functional".
+- **Gates run here:** svelte-check (claw files clean; 7 errors are the pre-existing `$types` baseline),
+  vitest 110/110 across all of `src/lib/game`, graph-lint 0 errors/15 warnings (baseline), `npm run align`
+  ✓, term-usage exit 0.
+- **Next:** all three drafts (fox, soccer, claw) are committed on this branch. Matt/Opus push; dev URL is
+  one merge away. Ratchets do not compose — re-check the combined dev tree after merge.
+
 ## 2026-12-18 (deputy, local qwen4-160k) — soccer first-playable draft, branch `agent/local-games-drafts`
 
 Matt: "Keep working on new games, get them to dev fast." Fox first (done, entry below), then soccer (F315).

@@ -14804,6 +14804,17 @@ kb:soccer-diorama rdf:type ktype:Feature ;
     kpred:decided "MATT, 2026-11-27: 'Soccer goal, static image turned into a diarama style screen for the game.' 'We need to be able to generate random objects like rubber duckies to kick into the goal.'" ;
     kpred:progress "2026-12-18 deputy first draft: pure-TS shootout engine (src/lib/game/soccer/shootout.ts: five-shot round, aim/power, ballistic flight with bounce, moving keeper with reaction delay, six result kinds, predictTrajectory for the visible-trajectory promise) with 11 unit tests (src/lib/game/soccer/__tests__/shootout.test.ts, all passing); fixed-camera Three.js diorama route src/routes/soccer/+page.svelte draws pitch, goal frame, keeper box figure, ball and the predicted-trajectory line during aim, with keyboard (arrows/Space/Enter) and touch slider controls plus score pips and restart. NOT verified: no real-device or iPad test, no e2e, no visual smoke, no browser render check from this worktree (the symlinked-node_modules worktree has previously broken Three.js rendering under vite dev). Procedural geometry only; the rubber-duckie object generation Matt asked for is NOT built. Status is in-progress, not functional." .
 
+# Matt, 2026-12-18: "We also need a claw game, like real life candy or toy clay games." / "Claw games, like at the arcade."
+kb:claw-game rdf:type ktype:Feature ;
+    rdfs:label "F326 — Claw game: an arcade claw machine whose prizes are things you can grab" ;
+    kpred:feature-id "F326" ;
+    kpred:has-status "in-progress" ;
+    kpred:priority "medium" ;
+    kpred:depends-on kb:spell-canvas ;
+    kpred:description "An arcade claw game: slide the claw, drop it, lift a prize out of the prize bed. Matt's stated goal (2026-12-18): 'like real life candy or toy clay games', 'like at the arcade'. Camera is settled: fixed (MATT, 2026-12-18: 'fixed for soccer and claw') — the machine viewed through a fixed camera, 3D geometry staged as a 2D-readable diorama like F315, the claw the only moving part. As of 2026-12-18 a first-playable draft exists on branch agent/local-games-drafts (unpushed); it has NOT been verified on a real device and is NOT deployed." ;
+    kpred:decided "MATT, 2026-12-18: 'We also need a claw game, like real life candy or toy clay games.' / 'Claw games, like at the arcade.' / 'fixed for soccer and claw' — fixed camera, the same 2D-readable diorama staging as F315." ;
+    kpred:progress "2026-12-18 deputy first draft: pure-TS machine engine (src/lib/game/claw/machine.ts: six literal prizes, deterministic grip rule — the claw takes the nearest prize within GRIP_RADIUS and nothing else, so a miss between prizes is a real failure mode) with 9 unit tests (src/lib/game/claw/__tests__/machine.test.ts, all passing); fixed-camera Three.js diorama route src/routes/claw/+page.svelte draws glass box, claw with splaying prongs, cable and prize bed, keyboard (arrows/A-D, Space/Enter) plus 44px touch buttons. Grip is deterministic, not random: a slip/grip-strength model would need a seeded RNG to stay testable — a tuning decision left open. NOT verified: no real-device or iPad test, no e2e, no visual smoke, no browser render check from this worktree. Status is in-progress, not functional." .
+
 kb:fox-exploration rdf:type ktype:Feature ;
     rdfs:label "F316 — Fox adventure: a 2D forest, linked paths and hidden clues" ;
     kpred:feature-id "F316" ;
