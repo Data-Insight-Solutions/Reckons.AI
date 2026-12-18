@@ -1,7 +1,7 @@
 ---
 title: "Content Safety"
 slug: "content-safety-features"
-order: 1012
+order: 1013
 section: "Features"
 parent: "what-is-reckons-ai"
 template: doc

@@ -1,7 +1,7 @@
 ---
 title: "Guided walks: a story you step through"
 slug: "guided-walks"
-order: 1029
+order: 1030
 section: "Features"
 parent: "story-system"
 template: doc
