@@ -3,6 +3,75 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-18 (deputy, local qwen4-160k) — ROUND 2 of `scripts/offline/space-nav-layer.ts`, branch `agent/space-nav-layer-tool-2`
+
+Cherry-picked round 1 (`60ec1f56`, no commit of its own here) and rewrote the tool per brief: (1)
+bookkeeping is never parented — entries typed `rdf:Statement`, entries carrying reified
+subject/predicate/object predicates, entries typed in the `urn:kbase:meta/` vocabulary, and blank
+entries are excluded; only domain entities are grouped; (2) the catch-all `navgroup-other` is
+removed — entities with no built-in type stay unparented BY DESIGN, and the CLI reports groups added
+and entities left ungrouped on stderr; (3) append-only, idempotent, never a second parent —
+unchanged. Tests rewritten: a synthetic app-export-shape fixture (the reified form
+`renderSpace` in `scripts/agent/queue-to-space.ts` writes) plus a real-data test reading
+`static/starter-data-insight-solutions.ttl` from disk. Both files are linked in
+`static/reckons-codebase.ttl` (entity Visual Tests); one dated `kpred:progress` line added to
+`kb:example-space-review` (F263) in `static/reckons-roadmap.ttl` — no new F-number; `npm run align
+-- --fix` regenerated the content pages.
+
+- **Measured 2026-12-18 on copies (the `static/starter-*.ttl` files themselves are untouched):**
+  21 files → 47 groups, 366 unparented named domain entities. `starter-data-insight-solutions`:
+  8 groups / 53 unparented — round 1 had sent 626 of 646 parent links into "Other" on that file.
+- **The bug that cost the most was a namespace-spelling mismatch, and it is worth writing down:**
+  the tool emitted an `@prefix skos:` whose spelling differed from the constant its own logic
+  compares against, so parsed broader predicates never matched and idempotence broke silently.
+  Repo-canonical SKOS namespace is `http://www.w3.org/2004/02/skos/core#` (41 occurrences in
+  `static/`, 67 in `src/`, 0 hyphen-form repo-wide). Repo-canonical RDF namespace is
+  `http://www.w3.org/1999/02/22-rdf-syntax-ns#` — slashes in the date, hyphens in the name —
+  NOT the W3C official all-hyphen `1999-02-22-rdf-syntax-ns#`, which appears 0 times in tracked
+  repo files. **Terminal display cannot be trusted to distinguish these spellings by eye; verify
+  with code points (`String.fromCharCode`), never with grep output.** Both new files are
+  normalized: 0 mismatched occurrences remain.
+- **Done-tests (2026-12-18, this worktree):** space-nav-layer.test.ts 17/17 ✓; graph-lint 0
+  errors, 15 pre-existing warnings ✓; `run-all.ts --blocking --ci` 10/10 ✓ (includes
+  codebase-coverage and term-ratchet); full vitest suite 489 files, 6198 passed, 1 skipped,
+  18 todo ✓; svelte-check 7 errors — all pre-existing `$types`/route issues in
+  `src/routes/{(app)/compare,docs,spells}`, none in the new files.
+- **Carried from round 1, still awaiting ratification:** `urn:reckons:nav/order` is put only on
+  group nodes, not per entity (round 1's "one interpretation to ratify" — unchanged).
+- **Unverified:** CI on the pushed branch (branch is NOT pushed — the runner pushes only if every
+  done-test passed), visual, e2e. No Matt decisions this session.
+
+## 2026-12-18 (deputy, local qwen4-160k) — `scripts/offline/space-nav-layer.ts`, branch `agent/space-nav-layer-tool`
+
+The ad-hoc "blob fix" promoted to a deterministic, tested, append-only tool, per brief. NEW FILES:
+`scripts/offline/space-nav-layer.ts` (pure `addNavLayer(ttlText): string` + CLI, `--write` appends in
+place) and `scripts/offline/__tests__/space-nav-layer.test.ts`. Groups every named entity by its
+built-in `rdf:type` (BUILT_IN_TYPES from `src/lib/rdf/entity-types`) into ONE group node
+`urn:kbase:concept/navgroup-<kebab-of-type>` typed `urn:kbase:type/Concept`, labelled, ordered
+10/20/30 by group size descending (ties alphabetical); entities with no built-in type go to one
+`navgroup-other`. Entities that already carry a `skos:broader` are skipped (never a second parent).
+Output = original bytes + one commented block; a pass with nothing to add returns the input untouched.
+
+- **Done-tests:** new vitest file 10/10 ✓; whole `scripts/offline/__tests__/` 610/610 ✓; graph-lint
+  0 errors, 15 warnings — the same 15 pre-existing warnings the 2026-12-15 entry recorded (no static
+  TTL touched). Real-file smoke (in memory): `static/starter-guide.ttl` 336 → 361 quads, idempotent,
+  original preserved as byte prefix.
+- **Bug found and fixed during the build (worth knowing):** the first version counted "Other"-group
+  members but never emitted their `skos:broader` edges, so every run re-added the Other block — graph
+  stable, TEXT not idempotent. Caught by the real-file smoke test, not by the synthetic fixture (which
+  has no untyped entities); a regression test now covers it.
+- **One interpretation to ratify:** brief step 4 says each typed entity gets "one nav order"; step 3
+  defines the order values (10, 20, 30) for the GROUP nodes. I put `urn:reckons:nav/order` only on
+  group nodes — `hierarchy.ts` `getOrderedChildren` orders siblings by the CHILD's nav:order, and
+  giving every member of a group the same value would just tie them. If per-entity order was meant,
+  that is a small change plus a test; say so and it happens.
+- **Not done, deliberately (brief scope was "exactly this, and nothing else"):** no roadmap TTL entity
+  for the tool (CLAUDE.md rule 3 wants it planned in `static/reckons-roadmap.ttl` — register it and run
+  `npm run align`); no ad-hoc blob-fix call site found in this tree to replace (grep for navgroup /
+  undifferentiated finds only unrelated comments); the tool has not been run over the actual spaces
+  that draw as one cluster — that is the real done-test and it is Matt's/Opus's to run.
+- **Unverified:** full unit suite, CI, svelte-check, visual. No Matt decisions this session.
+
 ## 2026-12-15 (deputy, local qwen4-160k) — cut release v0.3.0, branch `integration/2026-12-15-0-3-0`
 
 One commit, mirroring 02e66d03 (the v0.2.9 cut) file for file: package.json + package-lock 0.3.0;

@@ -899,6 +899,8 @@ code:test-visual  rdf:type     ktype:Concept ;
                   kpred:has-file "scripts/offline/example-space-inventory.ts" ;
                   kpred:has-file "scripts/offline/lib/example-space-inventory.ts" ;
                   kpred:has-file "scripts/offline/__tests__/example-space-inventory.test.ts" ;
+                  kpred:has-file "scripts/offline/space-nav-layer.ts" ;
+                  kpred:tested-by "scripts/offline/__tests__/space-nav-layer.test.ts" ;
                   kpred:has-file "tests/visual/kb-seed.ts" ;
                   kpred:has-file "tests/visual/fixtures/golden-visual.ts" ;
                   kpred:has-file "tests/visual/stories.test.ts" ;
