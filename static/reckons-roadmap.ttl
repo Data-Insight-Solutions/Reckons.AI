@@ -15335,3 +15335,15 @@ kb:release-0-3-0 kpred:decided "MATT, 2026-12-09 (AskUserQuestion), cutting 0.3.
 kb:release-0-3-0 kpred:has-status "functional" ;
     kpred:progress "2026-12-15, CUT AND BUILT, NOT YET IN PRODUCTION. package.json 0.3.0; release notes at content/releases/v0-3-0.md; review space static/review-0.3.0.ttl (unlisted). Cut on integration/2026-12-15-0-3-0, to dev, then staging for Matt's review." ;
     kpred:honest-note "FUNCTIONAL HERE MEANS built and on its way through dev to staging for Matt's review, not in production." .
+
+# ── 2026-12-18 Matt: custom filters on a space; admin view edits a space visually (deputy, qwen4-160k) ──
+kb:space-custom-filters rdf:type ktype:Feature ;
+    rdfs:label "F325 — Custom filters on a space, and the admin view that edits a space visually" ;
+    kpred:feature-id "F325" ;
+    kpred:has-status "planned" ;
+    kpred:priority "high" ;
+    kpred:depends-on kb:interactive-space, kb:repository-comparison-views ;
+    kpred:relates-to kb:spell-space-binding, kb:analyze-per-view, kb:fox-exploration, kb:soccer-diorama ;
+    kpred:description "Planned: a space should carry custom filters the person sets — named views over its contents — and Matt's first named consumer is an 'admin view' for editing a space visually (MATT, 2026-12-18). The machinery exists piecewise but is not one feature yet: the saved-view picker and filters panel (repository-comparison-views; MATT 2026-10-27: 'other filters are there to change the view to what the user wants to see'), the interactable-node filter inside the F285.1 interactive-mode toggle, analyze-per-view, and level editing by entity attributes in the space graph view (spell-space-binding, MATT 2026-11-30). NOT built: filter rules a person defines and saves with the space, and an admin view that edits through them. The games show why the shape generalizes: the fox adventure's two perspectives (side-view-only clues under a raised top-down navigation view) are two filters over one world; custom filters would make perspective a product capability instead of a per-game decision." ;
+    kpred:remaining "Matt's decisions, not the deputy's: (1) filter semantics — saved views of the current canvas state versus named rule filters (entity type / predicate / status) that persist and re-apply; (2) who defines filters — per space, shared, or global; (3) how the admin view writes — through review as proposals (the F285.2 pattern: an action's result records a proposal, never a silent write) or direct edit with undo; (4) whether game perspectives become filter presets. F-number is provisional pending integration (precedent: F324 was renumbered from F309 at integration 2026-12-08; F319 and F322 are reserved by open PRs, F325 is unassigned as of 2026-12-18)." ;
+    kpred:decided "MATT, 2026-12-18: 'We should be able to do this with spaces, set custom filters. We need this for admin view to edit space visually, and other future features.' Registered planned the same day by the local deputy (qwen4-160k)." .

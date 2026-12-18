@@ -3,6 +3,30 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-18 (deputy, local qwen4-160k) — F325 custom filters on a space registered, branch `agent/local-space-filters`
+
+Matt (chat, 2026-12-18): "We should be able to do this with spaces, set custom filters. We need this
+for 'admin view' to edit space visually, and other future features." Registered per CLAUDE.md rule 3
+(plan in the graph first) as `kb:space-custom-filters`, F325, status `planned`, priority `high`,
+depends-on `kb:interactive-space` (F285) + `kb:repository-comparison-views`, relates-to
+`kb:spell-space-binding`, `kb:analyze-per-view`, `kb:fox-exploration`, `kb:soccer-diorama`. One commit
+plus this HANDOFF entry; no code.
+
+- **F-number is provisional.** F325 is unassigned as of today (F319/F322 are reserved by open PRs per
+  the 2026-12-08 decided entry on kb:kanban-table-views; F326 is the unpushed claw entity on
+  `agent/local-claw-game-plan`). Precedent for renumbering at integration: F324 was renumbered from
+  F309 on 2026-12-08.
+- **The four sub-decisions are Matt's**, recorded verbatim in `kpred:remaining`: filter semantics
+  (saved canvas state vs named rule filters), who defines filters (per space / shared / global), how the
+  admin view writes (review-as-proposals per F285.2 vs direct edit with undo), and whether game
+  perspectives become filter presets. Nothing here decides them.
+- **Gates:** graph-lint 0 errors / 15 pre-existing warnings (other entities); `npm run align` exit 0;
+  term-usage exit 0 — the ratchet scans `src` + `content` only, so a TTL-only branch moves no baseline
+  (verified, not assumed).
+- **Unverified / not done:** no build, nothing pushed, no CI. The description cites the fox adventure's
+  two-perspective shape as the motivating example; that shape lives on `agent/local-claw-game-plan`
+  (7ed230ab), not on this branch — the claw entity F326 is absent here by design (branched from dev).
+
 ## 2026-12-15 (deputy, local qwen4-160k) — cut release v0.3.0, branch `integration/2026-12-15-0-3-0`
 
 One commit, mirroring 02e66d03 (the v0.2.9 cut) file for file: package.json + package-lock 0.3.0;
