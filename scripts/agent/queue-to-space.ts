@@ -11,6 +11,16 @@
  * job-after edges. The Job type is declared right there in the same file so the node gets a shape
  * and a colour without touching the app's built-in list.
  *
+ * GROUPING (2026-12-18): on top of those facts the space carries three group nodes — Running,
+ * Queued, Recently finished — and every job node gets exactly one skos:broader to its group plus a
+ * per-group hnav order, so the app draws a tree instead of one cluster (src/lib/rdf/hierarchy.ts
+ * builds the tree from skos:broader + nav/order). Round 2 (2026-12-18): the Finished branch gets
+ * one sub-group per distinct job name (labelled "<name> (<N> runs)", nav order by run count), and
+ * each finished run's single skos:broader points at its own name's sub-group — on the live queue
+ * 144 of the finished runs were ONE recurring job, which drew as one undifferentiated cluster.
+ * The grouping is ADDITIVE: it adds facts and removes none, and it is derived only from the status
+ * and name the job already carries.
+ *
  * TIER: script. Zero tokens, zero GPU — a rule over three small files. It runs while a session is
  * active (the session-worker harness), on a 10-minute cadence, for exactly the "token-less" window.
  *
@@ -51,9 +61,15 @@ import { deviceJobRecordsPath, deviceStableId } from './device-space-paths.js';
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 const RDFS_LABEL = 'http://www.w3.org/2000/01/rdf-schema#label';
 const XSD_DT = 'http://www.w3.org/2001/XMLSchema#dateTime';
+const XSD_INT = 'http://www.w3.org/2001/XMLSchema#integer';
 const P = 'urn:kbase:predicate/';
 const JOB_TYPE = 'urn:kbase:type/Job';
 const ENTITY_TYPE = 'urn:kbase:type/EntityType';
+const CONCEPT_TYPE = 'urn:kbase:type/Concept';
+/** The hierarchy predicate the app reads to draw a tree (src/lib/rdf/hierarchy.ts SKOS_BROADER). */
+const SKOS_BROADER = 'http://www.w3.org/2004/02/skos/core#broader';
+/** The same predicate src/lib/rdf/hierarchy.ts reads as NAV_ORDER: the sibling/group sort key. */
+const NAV_ORDER = 'urn:reckons:nav/order';
 const SOURCE_IRI = 'urn:kbase:source/local-job-queue';
 const SOURCE_TITLE = 'Local job queue';
 /** Fixed per-KB stable id: one for this one synthetic space, so KB Leap and imports can name it. */
@@ -96,6 +112,7 @@ const PREFIXES: [string, string][] = [
   ['xsd', 'http://www.w3.org/2001/XMLSchema#'],
   ['prov', 'http://www.w3.org/ns/prov#'],
   ['dc', 'http://purl.org/dc/terms/'],
+  ['skos', 'http://www.w3.org/2004/02/skos/core#'],
 ];
 const PREFIX_MAP = Object.fromEntries(PREFIXES) as Record<string, string>;
 
@@ -114,8 +131,16 @@ function lit(value: string, dt?: string): string {
   return dt ? `${v}^^${shorten(dt)}` : v;
 }
 
-/** A reified fact. `created` is the deterministic dc:created for its block. */
-export type Fact = { s: string; p: string; o: string; dt?: string; created: string };
+/**
+ * A reified fact. `created` is the deterministic dc:created for its block.
+ *
+ * `asIri` writes the OBJECT as a term IRI (`<iri>`) rather than a string literal. It defaults to
+ * off, so every fact written before this flag existed is byte-for-byte what it was. The app's tree
+ * builder (src/lib/rdf/hierarchy.ts) only follows skos:broader when the object is an IRI
+ * (`s.o.kind === 'iri'`), so a grouping edge written as a literal would import cleanly and draw
+ * nothing — which is why the broader triples set it and nothing else does.
+ */
+export type Fact = { s: string; p: string; o: string; dt?: string; created: string; asIri?: boolean };
 
 /** Deterministic statement id: sha1 of the fact, formatted as a UUID (8-4-4-4-12). */
 function factId(f: Fact): string {
@@ -126,9 +151,106 @@ function factId(f: Fact): string {
 /** Resolve an `after` value (a job id or name) to the target node's key, or undefined. */
 type Resolver = (value: string) => string | undefined;
 
+/** The deterministic dc:created for a job node's facts: the earliest timestamp the record carries. */
+const createdFor = (r: JobRecord): string => r.started ?? r.finished ?? r.addedAt ?? SCHEMA_CREATED;
+
+// ── grouping layer (ADDITIVE — no existing triple is removed or changed) ────
+//
+// Without this the app draws one undifferentiated cluster: every job is the same node type with no
+// parent, so the space has no shape. Three group nodes give the 2D graph a tree (src/lib/rdf/
+// hierarchy.ts builds one from skos:broader + hnav order) without touching any job's own facts.
+
+export type JobGroup = 'running' | 'queued' | 'finished';
+
+/**
+ * The group a job's OWN status puts it in. Every status maps to exactly one group: 'running' and
+ * 'queued' are their own; every finished status ('passed', 'failed', 'no-commit', 'blocked',
+ * 'dropped') lands in 'finished'. buildRecords only reads the last 48 h of the done log, so
+ * "finished" here means "finished inside the window the space shows" — not "finished, ever".
+ */
+export function groupOf(r: JobRecord): JobGroup {
+  if (r.status === 'running') return 'running';
+  if (r.status === 'queued') return 'queued';
+  return 'finished';
+}
+
+type GroupDef = { group: JobGroup; iri: string; label: string; order: number; icon: string };
+const groupIri = (g: JobGroup): string => `urn:kbase:concept/job-group-${g}`;
+
+/** The three groups, in the order they should appear. `order` is the app's nav sort key (10/20/30). */
+export const GROUP_DEFS: GroupDef[] = [
+  { group: 'running', iri: groupIri('running'), label: 'Running', order: 10, icon: '▶️' },
+  { group: 'queued', iri: groupIri('queued'), label: 'Queued', order: 20, icon: '⏳' },
+  { group: 'finished', iri: groupIri('finished'), label: 'Recently finished', order: 30, icon: '✅' },
+];
+
+/** Facts for the three group nodes. Fixed — no per-job timestamp, so a fixed created, like JOB_TYPE. */
+function groupFacts(): Fact[] {
+  const out: Fact[] = [];
+  for (const g of GROUP_DEFS) {
+    const G = (p: string, o: string, dt?: string): void => { out.push({ s: g.iri, p, o, ...(dt ? { dt } : {}), created: SCHEMA_CREATED }); };
+    G(RDF_TYPE, CONCEPT_TYPE);
+    G(RDFS_LABEL, g.label);
+    G(NAV_ORDER, String(g.order), XSD_INT);
+    G(`${P}icon2d`, g.icon);
+  }
+  return out;
+}
+
+/** One skos:broader (job → its parent group) plus a per-group nav order, for a job already placed by groupOf. */
+function groupingFacts(r: JobRecord, position: number, parentIri: string): Fact[] {
+  const iri = `urn:kbase:concept/job-${r.key}`;
+  const created = createdFor(r);
+  return [
+    // asIri: the tree builder only follows a broader whose object is an IRI, not a literal.
+    { s: iri, p: SKOS_BROADER, o: parentIri, created, asIri: true },
+    { s: iri, p: NAV_ORDER, o: String(position), dt: XSD_INT, created },
+  ];
+}
+
+// ── per-name sub-groups under 'finished' (round 2) ─────────────────────────
+//
+// On the live queue the 'finished' branch is one cluster of ~265 nodes where 144 are runs of ONE
+// recurring job (sched:job-plan) and there are only 29 distinct names. One sub-group per distinct
+// finished name, ordered by run count (most first), turns that cluster into readable branches.
+// Running and queued groups are untouched: they hold few nodes and need no further split.
+
+/** Kebab for an IRI local name: lowercase, runs of non-alphanumerics become one '-', trimmed. */
+export function kebabName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'unnamed';
+}
+
+/** The IRI of a finished job name's sub-group under job-group-finished. */
+export const subGroupIri = (name: string): string => `urn:kbase:concept/job-group-finished-${kebabName(name)}`;
+
+/** The parent of a job's single skos:broader: its name's sub-group when finished, else its group. */
+export const parentOf = (r: JobRecord): string =>
+  groupOf(r) === 'finished' ? subGroupIri(r.name) : groupIri(groupOf(r));
+
+/**
+ * Facts for one sub-group node per distinct finished job name: a Concept, labelled "<name> (<N> runs)",
+ * skos:broader to job-group-finished (as IRI, so the tree builder follows it), and a nav order that
+ * ranks the sub-groups by run count, most runs first. Ties break on the name, so the output stays
+ * deterministic. Fixed facts — no per-job timestamp, like groupFacts.
+ */
+export function finishedSubgroupFacts(finishedCounts: Map<string, number>): Fact[] {
+  const ranked = [...finishedCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const out: Fact[] = [];
+  ranked.forEach(([name, count], i) => {
+    const iri = subGroupIri(name);
+    const G = (p: string, o: string, dt?: string): void => { out.push({ s: iri, p, o, ...(dt ? { dt } : {}), created: SCHEMA_CREATED }); };
+    G(RDF_TYPE, CONCEPT_TYPE);
+    G(RDFS_LABEL, `${name} (${count} runs)`);
+    G(NAV_ORDER, String(i), XSD_INT);
+    // asIri: same reason as the job broader — hierarchy.ts only follows an IRI object.
+    out.push({ s: iri, p: SKOS_BROADER, o: groupIri('finished'), created: SCHEMA_CREATED, asIri: true });
+  });
+  return out;
+}
+
 function factsFor(r: JobRecord, resolve: Resolver): Fact[] {
   const iri = `urn:kbase:concept/job-${r.key}`;
-  const created = r.started ?? r.finished ?? r.addedAt ?? SCHEMA_CREATED;
+  const created = createdFor(r);
   const F = (p: string, o: string, dt?: string): Fact => ({ s: iri, p, o, ...(dt ? { dt } : {}), created });
   const out: Fact[] = [
     F(RDF_TYPE, JOB_TYPE),
@@ -178,8 +300,22 @@ export function buildSpaceText(records: JobRecord[], nowMs: number): string {
   ];
 
   const ordered = [...records].sort((a, b) => a.name.localeCompare(b.name) || a.key.localeCompare(b.key));
-  const facts: Fact[] = [...typeFacts];
-  for (const r of ordered) facts.push(...factsFor(r, resolve));
+  // Round 2: one sub-group per distinct finished name, ranked by run count. Counted over `ordered`
+  // so the output stays deterministic; the counts are a Map keyed by exact name.
+  const finishedCounts = new Map<string, number>();
+  for (const r of ordered) {
+    if (groupOf(r) !== 'finished') continue;
+    finishedCounts.set(r.name, (finishedCounts.get(r.name) ?? 0) + 1);
+  }
+  const facts: Fact[] = [...typeFacts, ...groupFacts(), ...finishedSubgroupFacts(finishedCounts)];
+  // `ordered` IS the existing sort (name, then key); the per-group position number preserves it.
+  const positions = new Map<JobGroup, number>();
+  for (const r of ordered) {
+    const g = groupOf(r);
+    const n = positions.get(g) ?? 0;
+    positions.set(g, n + 1);
+    facts.push(...factsFor(r, resolve), ...groupingFacts(r, n, parentOf(r)));
+  }
 
   return renderSpace(facts, nowMs, { stableId: KB_STABLE_ID, sourceIri: SOURCE_IRI, sourceTitle: SOURCE_TITLE });
 }
@@ -217,7 +353,7 @@ export function renderSpace(facts: Fact[], nowMs: number, id: { stableId: string
     lines.push(`    rdf:type rdf:Statement ;`);
     lines.push(`    rdf:subject ${shorten(f.s)} ;`);
     lines.push(`    rdf:predicate ${shorten(f.p)} ;`);
-    lines.push(`    rdf:object ${lit(f.o, f.dt)} ;`);
+    lines.push(`    rdf:object ${f.asIri ? shorten(f.o) : lit(f.o, f.dt)} ;`);
     lines.push(`    meta:status "confirmed" ;`);
     lines.push(`    meta:confidence "1"^^xsd:decimal ;`);
     lines.push(`    prov:wasDerivedFrom ${srcShort} ;`);

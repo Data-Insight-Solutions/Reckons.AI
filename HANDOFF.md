@@ -3,6 +3,67 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-18 (deputy, local qwen4-160k) — round 2: finished runs group by job name, branch `agent/job-plan-grouping-2`
+
+**Brief: round 1 grouped by status; on the live queue the Finished branch is still one cluster** (265
+jobs, ALL finished, 144 of them runs of ONE recurring job — `sched:job-plan` — across 29 distinct
+names). This round adds one sub-group per distinct finished name under `job-group-finished`:
+`kb:job-group-finished-<kebab of the name>`, a `ktype:Concept` labelled `"<name> (<N> runs)"` with
+`urn:reckons:nav/order` ranking sub-groups by run count (most first, ties on name, deterministic),
+and each finished run's single `skos:broader` now points at its own name's sub-group instead of
+directly at `job-group-finished`. Running and Queued are exactly as round 1 left them; every job node
+still has exactly one `skos:broader`. Nothing else changed: `buildDeviceSpaceText` untouched, no
+existing fact removed.
+
+- Round 1's change is carried in this branch via `git cherry-pick -n cfad07af` (staged, not committed
+  separately) — this branch's ONE commit contains round 1 + round 2 together.
+- Tests: `scripts/agent/__tests__/queue-to-space.test.ts` now 11 cases. Round 1's grouping assertions
+  were updated where round 2 makes them false by design (Finished's children are now the sub-groups,
+  not the jobs; the Concept-node set includes them) — none were deleted. Two new cases cover a
+  live-queue-shaped fixture (150 finished runs across 12 names, one name with 84 = more than half,
+  plus 1 running + 1 queued): sub-group children/count/labels, per-name broader, run-count ordering
+  with the tie-break, running/queued unchanged, N3 parse + `importTurtleFull` round-trip.
+- Done-tests run: `queue-to-space.test.ts` 11/11 passed; `npx tsx scripts/offline/run-all.ts
+  --blocking --ci` 10/10 clean; `graph-lint` 0 errors (15 pre-existing warnings, all on other
+  entities).
+- **Unverified:** the app actually drawing the deeper tree in a browser (no browser here; the tree is
+  verified at the `buildHierarchy` level, which is the app's own code path); CI; the combined tree
+  once this merges to dev. Not pushed, per the brief.
+
+## 2026-12-18 (deputy, local qwen4-160k) — the generated job-plan space is now a tree, branch `agent/job-plan-grouping`
+
+**Brief: make the generated job-plan space a readable tree instead of a flat blob.** Additive only: no
+existing triple removed or changed, `buildDeviceSpaceText` untouched.
+
+- `scripts/agent/queue-to-space.ts` adds three group nodes — `kb:job-group-running` /
+  `-queued` / `-finished`, each `ktype:Concept`, labelled Running / Queued / Recently finished, with
+  `urn:reckons:nav/order` 10/20/30 and a `pred:icon2d` emoji. Every job node gets exactly one
+  `skos:broader` to its group plus a per-group nav order (0,1,2… within the branch, following the
+  existing name-then-key sort). The rule is one function, `groupOf`: running → Running, queued →
+  Queued, every finished status (`passed`/`failed`/`no-commit`/`blocked`/`dropped`) → Recently
+  finished. "Recently finished" means finished inside the last 48 h — the window `buildRecords`
+  already reads, not finished ever. The three groups always exist, empty branches included, so the
+  shape of the space does not jump around between runs.
+- **A finding this forced, for whoever owns the exporter:** the brief asked for `skos:broader`, and
+  writing it the way this file writes every other object — as a JSON string literal — imports cleanly
+  and **draws nothing**: `src/lib/rdf/hierarchy.ts` only follows a broader whose object is an IRI
+  (`s.o.kind === 'iri'`). I added an opt-in `asIri` flag on `Fact` (default off, so every earlier fact
+  is byte-identical) and used it on the 180 broader triples. Measured on the live queue: the object
+  came through as `kind: "literal"` before the flag and the tree was empty. **The same defect almost
+  certainly applies to every other IRI-valued object this file writes** — `pred:job-after`, and the
+  `urn:reckons:leap` targets in the device space — but that is outside this brief, so I left it and am
+  reporting it rather than fixing it. Not verified whether the app tolerates a literal where it wants
+  an IRI for those predicates.
+- **Done-tests:** `npx vitest run scripts/agent/__tests__/queue-to-space.test.ts` → 9 passed (the four
+  grouping cases were run against the generator as it was on `origin/dev` and all four failed there);
+  `queue-to-space-device.test.ts` 10/10 unchanged; full unit suite 488 files / 6186 passed;
+  `graph-lint` 0 errors, 15 pre-existing warnings (all on other entities); `npm run align` aligned,
+  no generated page moved. `svelte-check` still reports 7 errors, all in route files I did not touch
+  (same set the 2026-12-15 entry recorded on clean HEAD).
+- **Unverified:** the app actually rendering the tree in a browser (`visual:local` was not run — this
+  is a graph-level change to a private space, and I have no browser here); CI; the combined tree once
+  this merges to dev. Not pushed, per the brief.
+
 ## 2026-12-15 (deputy, local qwen4-160k) — cut release v0.3.0, branch `integration/2026-12-15-0-3-0`
 
 One commit, mirroring 02e66d03 (the v0.2.9 cut) file for file: package.json + package-lock 0.3.0;

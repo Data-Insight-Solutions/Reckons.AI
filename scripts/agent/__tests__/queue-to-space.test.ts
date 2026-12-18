@@ -3,8 +3,10 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buildRecords, buildSpaceText, type JobRecord } from '../queue-to-space.js';
+import { buildRecords, buildSpaceText, groupOf, type JobRecord } from '../queue-to-space.js';
 import { importTurtleFull } from '../../../src/lib/rdf/import-ttl.js';
+import { Parser } from 'n3';
+import { buildHierarchy } from '../../../src/lib/rdf/hierarchy.js';
 
 /**
  * The job-plan space, end to end: synthetic queue files in a TEMP dir (never the live queue),
@@ -17,7 +19,10 @@ const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 const RDFS_LABEL = 'http://www.w3.org/2000/01/rdf-schema#label';
 const JOB_TYPE = 'urn:kbase:type/Job';
 const ENTITY_TYPE = 'urn:kbase:type/EntityType';
+const CONCEPT_TYPE = 'urn:kbase:type/Concept';
 const P = 'urn:kbase:predicate/';
+const SKOS_BROADER = 'http://www.w3.org/2004/02/skos/core#broader';
+const NAV_ORDER = 'urn:reckons:nav/order';
 
 let dir: string;
 let logPath: string;
@@ -127,6 +132,210 @@ describe('the space, through the app importer', () => {
     const t2 = buildSpaceText(recs, NOW + 60_000);
     expect(t1.split('\n')[0]).not.toBe(t2.split('\n')[0]); // the only variable line moves
     expect(strip(t1)).toBe(strip(t2)); // everything else is byte-identical
+  });
+});
+
+describe('the grouping layer (additive)', () => {
+  const text = (): string => buildSpaceText(records(), NOW);
+
+  it('declares the three status groups (labelled, ordered 10/20/30) and only those plus per-name sub-groups as Concepts', async () => {
+    const result = await importTurtleFull(text());
+    const triples = (s: string, p: string): string[] =>
+      result.statements.filter((st) => st.s.value === s && st.p.value === p)
+        .map((st) => (st.o as { value: string }).value);
+
+    const groups: [string, string, string][] = [
+      ['urn:kbase:concept/job-group-running', 'Running', '10'],
+      ['urn:kbase:concept/job-group-queued', 'Queued', '20'],
+      ['urn:kbase:concept/job-group-finished', 'Recently finished', '30'],
+    ];
+    for (const [iri, label, order] of groups) {
+      expect(triples(iri, RDF_TYPE)).toEqual([CONCEPT_TYPE]);
+      expect(triples(iri, RDFS_LABEL)).toEqual([label]);
+      expect(triples(iri, NAV_ORDER)).toEqual([order]);
+    }
+    // The three status groups, plus round 2's per-name sub-groups under finished (gamma, delta here),
+    // and no other Concept nodes: an empty group is still a branch of the tree.
+    const groupNodes = new Set(
+      result.statements.filter((st) => st.p.value === RDF_TYPE && (st.o as { value: string }).value === CONCEPT_TYPE)
+        .map((st) => st.s.value),
+    );
+    expect([...groupNodes].sort()).toEqual([
+      'urn:kbase:concept/job-group-finished',
+      'urn:kbase:concept/job-group-finished-delta',
+      'urn:kbase:concept/job-group-finished-gamma',
+      'urn:kbase:concept/job-group-queued',
+      'urn:kbase:concept/job-group-running',
+    ].sort());
+  });
+
+  it('puts every job node under exactly one group, by its own status', async () => {
+    const result = await importTurtleFull(text());
+    const jobNodes = [...new Set(
+      result.statements
+        .filter((st) => st.p.value === RDF_TYPE && (st.o as { value: string }).value === JOB_TYPE)
+        .map((st) => st.s.value),
+    )].sort();
+    expect(jobNodes).toEqual(['urn:kbase:concept/job-aaa111', 'urn:kbase:concept/job-bbb222', 'urn:kbase:concept/job-ccc333', 'urn:kbase:concept/job-ddd444']);
+
+    const broaderOf = (iri: string): string[] =>
+      result.statements.filter((st) => st.s.value === iri && st.p.value === SKOS_BROADER)
+        .map((st) => (st.o as { value: string }).value);
+
+    for (const iri of jobNodes) expect(broaderOf(iri)).toHaveLength(1); // exactly one, never two, never none
+    // A running job is in Running; a queued job is in Queued. (Round 2 leaves these two untouched.)
+    expect(broaderOf('urn:kbase:concept/job-bbb222')).toEqual(['urn:kbase:concept/job-group-running']);
+    expect(broaderOf('urn:kbase:concept/job-aaa111')).toEqual(['urn:kbase:concept/job-group-queued']);
+    // Round 2: a finished job's single broader is its OWN NAME's sub-group under Recently finished,
+    // not the group directly. Every finished status (passed, blocked) still lands in Finished.
+    expect(broaderOf('urn:kbase:concept/job-ccc333')).toEqual(['urn:kbase:concept/job-group-finished-gamma']);
+    expect(broaderOf('urn:kbase:concept/job-ddd444')).toEqual(['urn:kbase:concept/job-group-finished-delta']);
+    // groupOf is the one rule; the fixture agrees with it.
+    for (const r of records()) expect(groupOf(r)).toBe(
+      r.status === 'running' ? 'running' : r.status === 'queued' ? 'queued' : 'finished');
+  });
+
+  it('orders jobs within each group by the existing name sort', async () => {
+    const result = await importTurtleFull(text());
+    const orderOf = (iri: string): string | undefined =>
+      result.statements.find((st) => st.s.value === iri && st.p.value === NAV_ORDER)
+        && (result.statements.find((st) => st.s.value === iri && st.p.value === NAV_ORDER)!.o as { value: string }).value;
+    // Finished group holds delta and gamma: the name sort gives 0 then 1. Queued holds alpha alone.
+    expect(orderOf('urn:kbase:concept/job-ddd444')).toBe('0');
+    expect(orderOf('urn:kbase:concept/job-ccc333')).toBe('1');
+    expect(orderOf('urn:kbase:concept/job-aaa111')).toBe('0');
+    expect(orderOf('urn:kbase:concept/job-bbb222')).toBe('0');
+  });
+
+  it('draws as a tree in the app: three branches, each holding its jobs', async () => {
+    // The app's own tree builder, not a restatement of it: hierarchy.ts only follows skos:broader
+    // when the object is an IRI, so a broader written as a literal would import and draw nothing.
+    const result = await importTurtleFull(text());
+    const tree = buildHierarchy(result.statements as never);
+    // buildHierarchy returns a forest of ROOTS; flatten every node (sub-groups are children, not roots).
+    const byIri = new Map();
+    const walk = (n: { iri: string; children: unknown[] }): void => { byIri.set(n.iri, n); for (const c of n.children) walk(c as never); };
+    for (const n of tree) walk(n);
+    const labelOf = (iri: string): string | undefined => byIri.get(iri)?.label;
+    const childrenOf = (iri: string): string[] => (byIri.get(iri)?.children ?? []).map((c) => c.iri).sort();
+
+    expect(labelOf('urn:kbase:concept/job-group-running')).toBe('Running');
+    expect(labelOf('urn:kbase:concept/job-group-queued')).toBe('Queued');
+    expect(labelOf('urn:kbase:concept/job-group-finished')).toBe('Recently finished');
+    // Running and Queued hold their jobs directly, as round 1 left them.
+    expect(childrenOf('urn:kbase:concept/job-group-running')).toEqual(['urn:kbase:concept/job-bbb222']);
+    expect(childrenOf('urn:kbase:concept/job-group-queued')).toEqual(['urn:kbase:concept/job-aaa111']);
+    // Round 2: Finished's only children are the per-name sub-groups (delta and gamma, one run each,
+    // ties on name), and each sub-group holds its own job — no finished job sits in Finished directly.
+    expect(childrenOf('urn:kbase:concept/job-group-finished'))
+      .toEqual(['urn:kbase:concept/job-group-finished-delta', 'urn:kbase:concept/job-group-finished-gamma']);
+    expect(childrenOf('urn:kbase:concept/job-group-finished-delta')).toEqual(['urn:kbase:concept/job-ddd444']);
+    expect(childrenOf('urn:kbase:concept/job-group-finished-gamma')).toEqual(['urn:kbase:concept/job-ccc333']);
+    // Within a branch the children come back in nav/order: delta (0) before gamma (1).
+    expect((byIri.get('urn:kbase:concept/job-group-finished')?.children ?? []).map((c) => [c.iri, c.order]))
+      .toEqual([['urn:kbase:concept/job-group-finished-delta', 0], ['urn:kbase:concept/job-group-finished-gamma', 1]]);
+    // A group node is not itself a child of anything: the three branches are the roots (the sub-groups
+    // hang off Finished as children, so they are not in the roots array).
+    expect(tree.filter((n) => n.iri.startsWith('urn:kbase:concept/job-group-'))).toHaveLength(3);
+  });
+
+  it('parses as N3, and the grouping is additive: every job keeps its own facts', async () => {
+    const t = text();
+    expect(() => new Parser({ format: 'turtle' }).parse(t)).not.toThrow();
+    const result = await importTurtleFull(t);
+    const has = (s: string, p: string, o: string): boolean =>
+      result.statements.some((st) => st.s.value === s && st.p.value === p && (st.o as { value: string }).value === o);
+    // Nothing the grouping added took a job's own status, cwd or after-edge with it.
+    expect(has('urn:kbase:concept/job-aaa111', `${P}status`, 'queued')).toBe(true);
+    expect(has('urn:kbase:concept/job-aaa111', `${P}cwd`, '/tmp/proj')).toBe(true);
+    expect(has('urn:kbase:concept/job-aaa111', `${P}job-after`, 'urn:kbase:concept/job-bbb222')).toBe(true);
+    expect(has('urn:kbase:type/Job', RDF_TYPE, ENTITY_TYPE)).toBe(true);
+  });
+});
+
+describe('round 2: per-name sub-groups under finished (live-queue shape)', () => {
+  // Shaped like the live queue on 2026-12-18: 265 jobs, ALL finished, 144 of them runs of ONE
+  // recurring job (sched:job-plan), 29 distinct names. Scaled down to the same shape: 150 finished
+  // runs across 12 names where sched:job-plan holds 84 (more than half), plus 1 running, 1 queued.
+  const OTHER_NAMES = [
+    'claim-audit', 'describe-entities', 'graph-lint', 'host-check', 'kb-align', 'offline-all',
+    'proposal-yield', 'security-deps', 'session-tokens', 'term-senses', 'visual-diff',
+  ];
+  const counts = new Map<string, number>([['sched:job-plan', 84], ...OTHER_NAMES.map((n) => [n, 6] as const)]);
+
+  // Restated here on purpose: the test must not pass by reusing the implementation's own IRI rule.
+  const kebab = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const subIri = (name: string): string => `urn:kbase:concept/job-group-finished-${kebab(name)}`;
+
+  const fixture: JobRecord[] = (() => {
+    const out: JobRecord[] = [];
+    let i = 0;
+    for (const [name, count] of counts) {
+      for (let k = 0; k < count; k++) {
+        out.push({
+          key: `run-${String(++i).padStart(4, '0')}`,
+          name,
+          status: k % 7 === 0 ? 'failed' : 'passed', // mixed finished statuses still land in Finished
+          cwd: '/home/matt/Github/tripleNotes',
+          finished: `2026-12-18T${String(k % 24).padStart(2, '0')}:00:00.000Z`,
+        });
+      }
+    }
+    out.push({ key: 'live-running', name: 'a-running-job', status: 'running', cwd: '/tmp', started: '2026-12-18T11:00:00.000Z' });
+    out.push({ key: 'live-queued', name: 'a-queued-job', status: 'queued', cwd: '/tmp', addedAt: '2026-12-18T11:00:00.000Z' });
+    return out;
+  })();
+
+  it('gives job-group-finished exactly the per-name sub-groups, ranked by run count', async () => {
+    const text = buildSpaceText(fixture, NOW);
+    expect(() => new Parser({ format: 'turtle' }).parse(text)).not.toThrow(); // parses as N3
+    const result = await importTurtleFull(text); // the same importer path every other test uses
+    const tree = buildHierarchy(result.statements as never);
+    // Flatten the whole forest: sub-groups are children of the finished root, not roots themselves.
+    const byIri = new Map();
+    const walk = (n: { iri: string; children: unknown[] }): void => { byIri.set(n.iri, n); for (const c of n.children) walk(c as never); };
+    for (const n of tree) walk(n);
+    const childrenOf = (iri: string): string[] => (byIri.get(iri)?.children ?? []).map((c) => c.iri);
+    const labelOf = (iri: string): string | undefined => byIri.get(iri)?.label;
+
+    // Finished's only children are the sub-groups: one per distinct finished name, no more, no fewer.
+    const expected = [...counts.keys()].map(subIri).sort();
+    expect(childrenOf('urn:kbase:concept/job-group-finished').sort()).toEqual(expected);
+
+    // The biggest sub-group's label carries its run count; every sub-group's does too.
+    expect(labelOf(subIri('sched:job-plan'))).toBe('sched:job-plan (84 runs)');
+    for (const name of OTHER_NAMES) expect(labelOf(subIri(name))).toBe(`${name} (6 runs)`);
+
+    // Nav order ranks sub-groups by run count, most first; ties (the eleven 6-run names) on name.
+    const orderOf = (iri: string): number | undefined => {
+      const st = result.statements.find((s) => s.s.value === iri && s.p.value === NAV_ORDER);
+      return st ? Number((st.o as { value: string }).value) : undefined;
+    };
+    expect(orderOf(subIri('sched:job-plan'))).toBe(0);
+    const ties = [...OTHER_NAMES].sort((a, b) => a.localeCompare(b));
+    ties.forEach((name, i) => expect(orderOf(subIri(name))).toBe(i + 1));
+
+    // Running and queued are exactly what round 1 left them: their jobs sit directly in the group.
+    expect(childrenOf('urn:kbase:concept/job-group-running')).toEqual(['urn:kbase:concept/job-live-running']);
+    expect(childrenOf('urn:kbase:concept/job-group-queued')).toEqual(['urn:kbase:concept/job-live-queued']);
+  });
+
+  it('points every finished run\'s single skos:broader at its own name\'s sub-group', async () => {
+    const result = await importTurtleFull(buildSpaceText(fixture, NOW));
+    const broaderOf = (iri: string): string[] =>
+      result.statements.filter((st) => st.s.value === iri && st.p.value === SKOS_BROADER)
+        .map((st) => (st.o as { value: string }).value);
+
+    for (const r of fixture) {
+      const iri = `urn:kbase:concept/job-${r.key}`;
+      if (r.status === 'running') { expect(broaderOf(iri)).toEqual(['urn:kbase:concept/job-group-running']); continue; }
+      if (r.status === 'queued') { expect(broaderOf(iri)).toEqual(['urn:kbase:concept/job-group-queued']); continue; }
+      expect(broaderOf(iri)).toEqual([subIri(r.name)]); // exactly one, its own name's sub-group
+    }
+    // And each sub-group has exactly one broader, up to the finished group.
+    for (const name of counts.keys()) {
+      expect(broaderOf(subIri(name))).toEqual(['urn:kbase:concept/job-group-finished']);
+    }
   });
 });
 
