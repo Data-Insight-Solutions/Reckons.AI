@@ -3,6 +3,27 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-18 (deputy, local qwen4-160k) — fox first-playable draft, branch `agent/local-games-drafts`
+
+Matt: "Keep working on new games, get them to dev fast." Fox first (F316), the smallest complete loop.
+
+- **Built:** `src/lib/game/fox/world.ts` — pure-TS world engine (five linked clearings as 13×9 grids,
+  grid movement, declared exit tiles that transition between clearings, three discoveries: feather /
+  scarf-under-bush / footprints, return-home ending with home-vs-early quality). 13 unit tests, all
+  passing. `src/routes/fox/+page.svelte` — two canvases: raised top-down map (navigation only, clues
+  withheld) + side view (carries the clue markers — the decided two-perspective hybrid, MATT 2026-12-18).
+  Keyboard (arrows/WASD, Space/Enter sniff) and a 44px touch dpad. `onclick` attribute style, matching
+  the codebase. Roadmap status moved planned → in-progress in the same commit (rule 3).
+- **NOT verified:** no real-device/iPad test, no e2e, no visual smoke, no build on this branch. Procedural
+  canvas art only — no asset-pipeline output. "In-progress", not "functional".
+- **Gates run here:** svelte-check (fox files clean; the 7 remaining errors are pre-existing `$types`
+  baseline in compare/docs/spells routes), vitest fox suite 13/13, graph-lint 0 errors/15 warnings
+  (baseline), `npm run align` ✓, term-usage exit 0 (no baseline moved).
+- **Matt's decisions recorded this session (graph):** F316 two-perspective hybrid shape (above); soccer
+  F315 + claw F326 fixed-camera diorama staging (on the unpushed `agent/local-claw-game-plan` branch).
+- **Next:** soccer draft (Three.js: aim/power/shoot, moving keeper, five-shot round, trajectory, score,
+  restart), then claw if time. Branch is local-only — Matt/Opus must push; dev URL is Matt's merge away.
+
 ## 2026-12-15 (deputy, local qwen4-160k) — cut release v0.3.0, branch `integration/2026-12-15-0-3-0`
 
 One commit, mirroring 02e66d03 (the v0.2.9 cut) file for file: package.json + package-lock 0.3.0;
