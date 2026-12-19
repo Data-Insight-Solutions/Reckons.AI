@@ -3,6 +3,31 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-19 (deputy, local qwen4-160k) — claw realistic physics + much harder, branch `agent/local-games-drafts`
+
+Matt: "claw game needs to be realistic physics and much harder, and maybe its like a trivia game or something."
+
+- **Built** (in `src/lib/game/claw/machine.ts`, deterministic — no RNG): a damped pendulum for the claw
+  (θ'' = −(g/L)sinθ − (drive/L)cosθ − DAMP·θ', semi-implicit Euler, hard-stopped at ±SWING_MAX). Every
+  trolley speed change kicks the swing by ≈Δv/L, so sliding then dropping leaves the head swinging over the
+  bed; the grab now resolves at the HEAD (clawX + CABLE_LEN·sin(swing)), not at the trolley, so a careless
+  drop misses or slips. Prizes carry weight: only weight>1 slips, at a rate growing with (weight−1) times
+  the grip offset past SLIP_TOLERANCE; slip≥1 mid-lift drops the prize back onto the bed with its own
+  message; lift speed scales down with weight. This resolves the first draft's "a slip model would need a
+  seeded RNG" concern: slip is a function of state (weight, grip offset), not chance, so the suite stays
+  deterministic. 7 new unit tests (claw file now 16; full suite 6233 passed).
+- **Verified headless:** burst screenshots of /claw on 5183 show the head oscillating and settling
+  (cable tilt left/right across frames), zero console errors. NOT verified: real device/iPad, e2e,
+  visual smoke, `visual:local`.
+- **Gates:** svelte-check 7 errors = pre-existing baseline; vitest 491 files / 6233 passed; graph-lint
+  0 errors/15 warnings (baseline); `npm run align` ✓ (progress line for kb:claw-game in the same commit).
+- **TTL trap hit, worth remembering:** a new `kpred:` predicate line placed after a line ending in `.`
+  opens a two-term statement (literal in predicate position) and the graph stops parsing — predicate
+  lines of one entity continue with `;`, only the last ends in `.`. graph-lint caught it as 1 parse
+  error + 209 dangling-ref errors; fixing the terminator restored the 0/15 baseline.
+- **Open:** the claw trivia shape still awaits Matt ("maybe its like a trivia game or something") — NOT
+  built, deliberately. Fox puzzle specifics and the soccer rubber-duckie objects remain unbuilt asks.
+
 ## 2026-12-19 (deputy, local qwen4-160k) — fox bird view: background survey map, branch `agent/local-games-drafts`
 
 Matt: "fox game side scroll mode is looking much better, the bird mode needs a background 'map' image."

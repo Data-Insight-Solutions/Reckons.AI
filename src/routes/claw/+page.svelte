@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import * as THREE from 'three';
   import {
-    PRIZES, TOP_Y, dropClaw, moveClaw, startClaw, step, type ClawState,
+    CABLE_LEN, PRIZES, TOP_Y, dropClaw, moveClaw, startClaw, step, type ClawState,
   } from '$lib/game/claw/machine';
 
   let engine = $state<ClawState>(startClaw());
@@ -120,13 +120,19 @@
   }
 
   function syncScene() {
-    clawGroup.position.x = engine.clawX;
+    // The head is the pendulum bob: it hangs off the trolley at clawX by the
+    // cable length, offset sideways by the swing angle.
+    const headX = engine.clawX + CABLE_LEN * Math.sin(engine.swing);
+    clawGroup.position.x = headX;
     clawGroup.position.y = engine.clawY;
-    // Cable stretches from the canopy to the claw head.
+    // Cable stretches from the canopy pivot (clawX, topY) to the head.
     const topY = 7.05;
-    const len = Math.max(0.01, topY - engine.clawY);
-    cable.position.set(engine.clawX, engine.clawY + len / 2, 0);
+    const dx = headX - engine.clawX;
+    const dy = topY - engine.clawY;
+    const len = Math.max(0.01, Math.hypot(dx, dy));
+    cable.position.set(engine.clawX + dx / 2, engine.clawY + dy / 2, 0);
     cable.scale.y = len;
+    cable.rotation.z = -Math.atan2(dx, dy);
     // Prongs splay while dropping, close while lifting.
     const open = engine.phase === 'descend' ? 0.55 : 0.16;
     for (const prong of prongs) prong.rotation.z = open;
@@ -137,7 +143,7 @@
       mesh.visible = !gone;
       if (gone) continue;
       if (engine.grabbed?.id === prize.id) {
-        mesh.position.set(engine.clawX, engine.clawY - 0.42, 0);
+        mesh.position.set(headX, engine.clawY - 0.42, 0);
       } else {
         mesh.position.set(prize.x, 0.52, 0);
       }
@@ -148,7 +154,9 @@
   function loop(now: number) {
     const dtReal = last ? Math.min(0.05, (now - last) / 1000) : 0;
     last = now;
-    if (engine.phase === 'aim' && holdDir !== 0 && dtReal > 0) {
+    if (engine.phase === 'aim' && dtReal > 0) {
+      // Called every aiming frame, dir 0 included: releasing the keys must let
+      // the swing settle, not freeze mid-swing.
       engine = moveClaw(engine, dtReal, holdDir);
     }
     if ((engine.phase === 'descend' || engine.phase === 'lift') && dtReal > 0) {
@@ -200,7 +208,7 @@
 <main class="claw-page">
   <header>
     <h1>Claw machine</h1>
-    <p class="sub">Fixed camera. Slide, drop, lift — the machine keeps its secrets.</p>
+    <p class="sub">Fixed camera. Slide, drop — and wait for the swing to settle. The machine keeps its secrets.</p>
   </header>
 
   <div class="stage" bind:this={host}></div>
