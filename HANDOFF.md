@@ -25,8 +25,10 @@ Matt: "claw game needs to be realistic physics and much harder, and maybe its li
   opens a two-term statement (literal in predicate position) and the graph stops parsing — predicate
   lines of one entity continue with `;`, only the last ends in `.`. graph-lint caught it as 1 parse
   error + 209 dangling-ref errors; fixing the terminator restored the 0/15 baseline.
-- **Open:** the claw trivia shape still awaits Matt ("maybe its like a trivia game or something") — NOT
-  built, deliberately. Fox puzzle specifics and the soccer rubber-duckie objects remain unbuilt asks.
+- **Closed this slice:** the trivia question. Matt settled it in chat (deputy asked directly),
+  2026-12-19: **"No trivia"** — the claw game's difficulty is physics-only. Recorded as
+  `kpred:decided` on kb:claw-game; no trivia surface will be built.
+- **Open:** fox puzzle specifics and the soccer rubber-duckie objects remain unbuilt asks.
 
 ## 2026-12-19 (deputy, local qwen4-160k) — fox bird view: background survey map, branch `agent/local-games-drafts`
 
