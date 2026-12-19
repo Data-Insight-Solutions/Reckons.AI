@@ -3,6 +3,33 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-18 (deputy, local qwen4-160k) — fox v2: 3D with two switchable perspectives, branch `agent/local-games-drafts`
+
+Matt, after ranking the three drafts ("soccer closest, claw second, fox least refined"): "Make fox game 3d,
+but switch between those two perspectives of birds eye and side scroll."
+
+- **Built:** fox v2 in the same files. `src/lib/game/fox/world.ts` — engine rewritten as a platformer:
+  gravity/jump with coyote time + jump buffer, one-way platforms, water splash respawn, pit respawn,
+  five clearings (den, bright glade, hollow, stream, thicket) joined by a path graph with one hidden
+  glade↔thicket link, sniff to reveal hidden clues, two endings (home / early). 18 unit tests (the fox
+  file grew from 6 to 18). `src/routes/fox/+page.svelte` — Three.js dual-perspective: B toggles between a
+  side-scroll ortho diorama (gradient sky per clearing, angular cone forest, platform slabs, water, walk
+  cycle) and a top-down bird view (hex clearing patches, solid + dashed-gold hidden path links, projected
+  HTML name labels, flapping cursor bird). Both views verified headless with zero console errors.
+  Graph: `kb:fox-exploration` (F316) label/description updated and Matt's 2026-12-18 decision recorded
+  (`kpred:decided`) in the same commit; soccer and claw decisions also filed in this TTL edit.
+- **Matt's decisions recorded (also via kb_add_note):** fox = 3D dual-perspective (decided); soccer needs
+  levels + higher difficulty (decided, shape is a deputy proposal for review); claw needs realistic physics
+  + much harder (decided), trivia flavor stays an open QUESTION for Matt.
+- **NOT verified:** no real-device/iPad test, no e2e, no visual smoke, no `visual:local`. The vite dev
+  watcher in this environment MISSES inotify changes — after edit batches the server on port 5183 must be
+  restarted and the served module checked with curl before trusting a screenshot. Headless render used
+  swiftshader; a real GPU path is untested.
+- **Gates run here:** svelte-check 7 errors = pre-existing baseline, none in fox files; vitest 115/115
+  across `src/lib/game` (12 files); graph-lint 0 errors/15 warnings (baseline); `npm run align` ✓.
+- **Next:** soccer levels + difficulty, then claw physics. Fox v2 puzzle specifics were my build choice —
+  if Matt wants real puzzle structure (not just traversal), that is a design conversation.
+
 ## 2026-12-18 (deputy, local qwen4-160k) — claw first-playable draft, branch `agent/local-games-drafts`
 
 Third game of Matt's "keep working on new games": claw (F326), after fox (F316) and soccer (F315).

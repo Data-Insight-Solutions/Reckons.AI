@@ -1,193 +1,641 @@
 <script lang="ts">
   import '$lib/styles/global.css';
   import { onMount } from 'svelte';
-  import { CLUES, CLEARINGS, moveFox, sniffFox, startFox, type ClearingId, type Dir, type FoxState } from '$lib/game/fox/world';
+  // (onDestroy is unused; cleanup happens in the onMount teardown)
+  import * as THREE from 'three';
+  import {
+    CLEARING_IDS, SCENES, allClues, sniffFox, startFox, stepFox, toggleFox,
+    type ClearingId, type FoxState, type Scene,
+  } from '$lib/game/fox/world';
 
-  const COLS = 13, ROWS = 9, CELL = 36;
-  const TOP_W = COLS * CELL, TOP_H = ROWS * CELL;
-  const SIDE_H = 150;
+  let engine = $state<FoxState>(startFox());
+  let host: HTMLDivElement;
 
-  let topCanvas: HTMLCanvasElement;
-  let sideCanvas: HTMLCanvasElement;
-  let fox = $state<FoxState>(startFox());
+  const TOTAL_CLUES = allClues().length;
+  const foundCount = $derived(engine.found.length);
+  const mode = $derived(engine.mode);
+  const clearingName = $derived(SCENES[engine.clearing].name);
 
-  const TILE_FILL: Record<string, string> = {
-    T: '#12291f', '.': '#16222c', B: '#1c3a2a', W: '#12303f', '~': '#3a3226', H: '#33241c',
-  };
+  // --- three.js handles ---
+  let renderer: THREE.WebGLRenderer;
+  let sideScene: THREE.Scene;
+  let birdScene: THREE.Scene;
+  let sideCam: THREE.OrthographicCamera;
+  let birdCam: THREE.OrthographicCamera;
+  let raf = 0;
+  let last = 0;
 
-  function drawTop(ctx: CanvasRenderingContext2D, state: FoxState) {
-    ctx.fillStyle = '#0a0f14';
-    ctx.fillRect(0, 0, TOP_W, TOP_H);
-    // The raised top-down view draws terrain and the fox only. Content clues are withheld here by design.
-    for (let y = 0; y < ROWS; y++) {
-      const row = CLEARINGS[state.clearing].grid[y];
-      for (let x = 0; x < COLS; x++) {
-        const ch = row[x];
-        ctx.fillStyle = TILE_FILL[ch] ?? '#16222c';
-        ctx.fillRect(x * CELL, y * CELL, CELL - 1, CELL - 1);
-        if (ch === 'T') { // angular tree: two stacked triangles, like the logo's geometry
-          ctx.fillStyle = '#1f4a33';
-          ctx.beginPath();
-          ctx.moveTo(x * CELL + CELL / 2, y * CELL + 4);
-          ctx.lineTo(x * CELL + CELL - 6, y * CELL + CELL - 6);
-          ctx.lineTo(x * CELL + 6, y * CELL + CELL - 6);
-          ctx.closePath();
-          ctx.fill();
+  // Per-clearing side-view content, built once and toggled.
+  const clearingGroups = new Map<ClearingId, THREE.Group>();
+  const waterMats: THREE.Material[] = [];
+  const glints: { mesh: THREE.Mesh; clueId: string; baseY: number }[] = [];
+  let foxGroup = new THREE.Group();
+  let legs: THREE.Mesh[] = [];
+  let tailPivot = new THREE.Group();
+  let shadowBlob: THREE.Mesh;
+  let skyTextures = new Map<ClearingId, THREE.Texture>();
+
+  // Bird-map handles.
+  let birdCursor = new THREE.Group();
+  let birdWings: THREE.Mesh[] = [];
+  const labelEls = new Map<ClearingId, HTMLSpanElement>();
+  let foxMarker: THREE.Mesh;
+  let currentRing: THREE.Mesh;
+  const ringById = new Map<ClearingId, THREE.Mesh>();
+
+  // Input state (keyboard); touch buttons write the same flags.
+  const keys = { left: false, right: false, up: false, down: false, jump: false };
+  let walkPhase = 0;
+  let builtFor: ClearingId | null = null;
+
+  function mulberry32(seed: number) {
+    return () => {
+      seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+
+  // --- discrete actions ---
+  function doSniff() { engine = sniffFox(engine); }
+  function doToggle() { engine = toggleFox(engine); }
+  function doSettle() { if (engine.mode === 'bird') engine = stepFox(engine, 1 / 120, { move: 0, jump: true, lift: 0 }); }
+  function doRestart() { engine = startFox(); }
+
+  function onKey(e: KeyboardEvent) {
+    const k = e.key;
+    if (k === ' ' || k === 'Enter') e.preventDefault();
+    if (engine.ended) { if (k === ' ' || k === 'Enter' || k.toLowerCase() === 'r') doRestart(); return; }
+    if (k.toLowerCase() === 'b') { doToggle(); return; }
+    if (engine.mode === 'side') {
+      if (k === 'ArrowLeft' || k.toLowerCase() === 'a') keys.left = true;
+      else if (k === 'ArrowRight' || k.toLowerCase() === 'd') keys.right = true;
+      else if (k === ' ' || k === 'ArrowUp' || k.toLowerCase() === 'w') keys.jump = true;
+      else if (k.toLowerCase() === 'f') doSniff();
+    } else {
+      if (k === 'ArrowLeft' || k.toLowerCase() === 'a') keys.left = true;
+      else if (k === 'ArrowRight' || k.toLowerCase() === 'd') keys.right = true;
+      else if (k === 'ArrowUp' || k.toLowerCase() === 'w') keys.up = true;
+      else if (k === 'ArrowDown' || k.toLowerCase() === 's') keys.down = true;
+      else if (k === ' ' || k === 'Enter') doSettle();
+    }
+  }
+  function onKeyUp(e: KeyboardEvent) {
+    const k = e.key;
+    if (k === 'ArrowLeft' || k.toLowerCase() === 'a') keys.left = false;
+    else if (k === 'ArrowRight' || k.toLowerCase() === 'd') keys.right = false;
+    else if (k === 'ArrowUp' || k.toLowerCase() === 'w') keys.up = false;
+    else if (k === 'ArrowDown' || k.toLowerCase() === 's') keys.down = false;
+    else if (k === ' ') keys.jump = false;
+  }
+  // Touch buttons: hold-to-move flags.
+  const hold = (dir: 'left' | 'right' | 'up' | 'down' | 'jump', on: boolean) => { keys[dir] = on; };
+
+  // --- scene construction ---
+  function skyTexture(scene: Scene): THREE.Texture {
+    const cached = skyTextures.get(scene.id);
+    if (cached) return cached;
+    const c = document.createElement('canvas');
+    c.width = 2; c.height = 256;
+    const g = c.getContext('2d')!;
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, scene.tint.skyTop);
+    grad.addColorStop(1, scene.tint.skyBot);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 2, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    skyTextures.set(scene.id, tex);
+    return tex;
+  }
+
+  function buildClearing(scene: Scene): THREE.Group {
+    const g = new THREE.Group();
+    const rnd = mulberry32(hash(scene.id));
+    const dark = (hex: string, k: number) => new THREE.Color(hex).multiplyScalar(k);
+
+    // Ground segments: earth box + grass lip.
+    for (const seg of scene.ground) {
+      const earth = new THREE.Mesh(
+        new THREE.BoxGeometry(seg.w, 1.4, 10),
+        new THREE.MeshLambertMaterial({ color: scene.tint.ground }),
+      );
+      earth.position.set(seg.x + seg.w / 2, -0.7, 0);
+      const lip = new THREE.Mesh(
+        new THREE.BoxGeometry(seg.w, 0.1, 10.1),
+        new THREE.MeshLambertMaterial({ color: new THREE.Color(scene.tint.grass).multiplyScalar(1.4) }),
+      );
+      lip.position.set(seg.x + seg.w / 2, 0.02, 0);
+      g.add(earth, lip);
+    }
+
+    // One-way platforms: floating ledges with a lit top.
+    for (const p of scene.platforms) {
+      const slab = new THREE.Mesh(
+        new THREE.BoxGeometry(p.w, 0.5, 3.2),
+        new THREE.MeshLambertMaterial({ color: dark(scene.tint.ground, 1.5) }),
+      );
+      slab.position.set(p.x + p.w / 2, p.top - 0.25, 0);
+      const top = new THREE.Mesh(
+        new THREE.BoxGeometry(p.w + 0.06, 0.07, 3.3),
+        new THREE.MeshLambertMaterial({ color: scene.tint.grass }),
+      );
+      top.position.set(p.x + p.w / 2, p.top + 0.02, 0);
+      g.add(slab, top);
+    }
+
+    // Water: two shimmer planes per span.
+    for (const wseg of scene.water) {
+      for (let layer = 0; layer < 2; layer++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: layer === 0 ? '#2a6a8a' : '#4a9ab0',
+          transparent: true, opacity: layer === 0 ? 0.85 : 0.3,
+        });
+        const plane = new THREE.Mesh(new THREE.PlaneGeometry(wseg.w, 7), mat);
+        plane.rotation.x = -Math.PI / 2;
+        plane.position.set(wseg.x + wseg.w / 2, 0.06 + layer * 0.03, 0);
+        g.add(plane);
+        waterMats.push(mat);
+      }
+    }
+
+    // Angular trees: five-sided cones, far band and near band, seeded per clearing.
+    const treeCount = 26;
+    for (let i = 0; i < treeCount; i++) {
+      const far = i % 3 !== 0;
+      const x = rnd() * scene.width;
+      const z = far ? -4 - rnd() * 6 : 4.5 + rnd() * 2.5;
+      const h = 1.6 + rnd() * 3.4;
+      const tree = new THREE.Mesh(
+        new THREE.ConeGeometry(0.5 + h * 0.22, h, 5),
+        new THREE.MeshLambertMaterial({ color: dark(scene.tint.grass, far ? 0.45 + rnd() * 0.2 : 0.8) }),
+      );
+      tree.position.set(x, h / 2, z);
+      g.add(tree);
+    }
+
+    // Rocks.
+    for (let i = 0; i < 7; i++) {
+      const rock = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.2 + rnd() * 0.35, 0),
+        new THREE.MeshLambertMaterial({ color: dark(scene.tint.ground, 1.8) }),
+      );
+      rock.position.set(rnd() * scene.width, 0.15, (rnd() - 0.5) * 8);
+      g.add(rock);
+    }
+
+    // Exit gates (hidden exits are NOT built in the side view — that is the point).
+    for (const exit of scene.exits) {
+      if (exit.hidden) continue;
+      const gate = new THREE.Group();
+      const postMat = new THREE.MeshLambertMaterial({ color: '#e8f0f5' });
+      for (const z of [-1.6, 1.6]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.4, 0.16), postMat);
+        post.position.set(0, 1.7, z);
+        gate.add(post);
+      }
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 3.4), postMat);
+      lintel.position.set(0, 3.4, 0);
+      const veil = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.2, 3.2),
+        new THREE.MeshBasicMaterial({ color: '#1a9b8e', transparent: true, opacity: 0.16, side: THREE.DoubleSide }),
+      );
+      veil.rotation.y = Math.PI / 2;
+      veil.position.set(0, 1.7, 0);
+      gate.add(lintel, veil);
+      gate.position.x = exit.x;
+      g.add(gate);
+    }
+
+    // Clue glints: side view only (the top-down view withholds content clues).
+    for (const clue of scene.clues) {
+      const glint = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.2, 0),
+        new THREE.MeshBasicMaterial({ color: '#ffd76a' }),
+      );
+      glint.position.set(clue.x, clue.y + 0.4, 0);
+      glint.userData.clueId = clue.id;
+      glints.push({ mesh: glint, clueId: clue.id, baseY: clue.y + 0.4 });
+      g.add(glint);
+    }
+
+    // Fireflies.
+    const fireflyCount = 34;
+    const pos = new Float32Array(fireflyCount * 3);
+    for (let i = 0; i < fireflyCount; i++) {
+      pos[i * 3] = rnd() * scene.width;
+      pos[i * 3 + 1] = 0.4 + rnd() * 3.2;
+      pos[i * 3 + 2] = (rnd() - 0.5) * 9;
+    }
+    const fgeo = new THREE.BufferGeometry();
+    fgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const flies = new THREE.Points(fgeo, new THREE.PointsMaterial({
+      color: '#ffe9a0', size: 0.16, transparent: true, opacity: 0.9,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    flies.userData.base = pos.slice();
+    g.add(flies);
+
+    return g;
+  }
+
+  function buildFox(): THREE.Group {
+    const g = new THREE.Group();
+    const fur = new THREE.MeshLambertMaterial({ color: '#c9663a' });
+    const cream = new THREE.MeshLambertMaterial({ color: '#e8d8c8' });
+    const darkFur = new THREE.MeshLambertMaterial({ color: '#3a2a24' });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.5, 0.42), fur);
+    body.position.set(0, 0.55, 0);
+    const chest = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.34, 0.36), cream);
+    chest.position.set(0.34, 0.5, 0);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.4, 0.38), fur);
+    head.position.set(0.62, 0.92, 0);
+    const snout = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 4), cream);
+    snout.rotation.z = -Math.PI / 2;
+    snout.position.set(0.95, 0.86, 0);
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), darkFur);
+    nose.position.set(1.1, 0.86, 0);
+    for (const z of [-0.12, 0.12]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3, 4), darkFur);
+      ear.position.set(0.56, 1.24, z);
+      g.add(ear);
+    }
+    // Legs pivot at the hip so the walk cycle is a rotation.
+    legs = [];
+    for (const [lx, lz] of [[0.34, 0.14], [0.34, -0.14], [-0.34, 0.14], [-0.34, -0.14]] as const) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.5, 0.13), darkFur);
+      leg.geometry.translate(0, -0.25, 0); // pivot at top
+      leg.position.set(lx, 0.5, lz);
+      legs.push(leg);
+      g.add(leg);
+    }
+    // Tail: pivot group so it sways; cone angled up with a cream tip.
+    tailPivot = new THREE.Group();
+    tailPivot.position.set(-0.5, 0.62, 0);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.8, 5), fur);
+    tail.rotation.z = Math.PI / 2 + 0.5;
+    tail.position.set(-0.34, 0.16, 0);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.26, 5), cream);
+    tip.rotation.z = Math.PI / 2 + 0.5;
+    tip.position.set(-0.66, 0.34, 0);
+    tailPivot.add(tail, tip);
+    g.add(body, chest, head, snout, nose, tailPivot);
+    return g;
+  }
+
+  const mapToWorld = (nx: number, ny: number) => new THREE.Vector3((nx - 0.5) * 2.6, 0, (ny - 0.5) * 2.0);
+
+  function buildBirdScene(): THREE.Scene {
+    const s = new THREE.Scene();
+    s.background = new THREE.Color('#05080d');
+    s.add(new THREE.HemisphereLight('#8aa4c0', '#0a0f14', 1.2));
+
+    // Faint grid so the map reads as space, not void.
+    const grid = new THREE.GridHelper(4, 16, '#1a2433', '#121a24');
+    grid.position.y = -0.02;
+    s.add(grid);
+
+    // Clearing patches + rings.
+    for (const id of CLEARING_IDS) {
+      const scene = SCENES[id];
+      const p = mapToWorld(scene.node.x, scene.node.y);
+      const patch = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.34, 0.34, 0.05, 6),
+        new THREE.MeshLambertMaterial({ color: new THREE.Color(scene.tint.grass).multiplyScalar(0.55) }),
+      );
+      patch.position.set(p.x, 0, p.z);
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.36, 0.42, 6),
+        new THREE.MeshBasicMaterial({ color: '#7a8a9d', transparent: true, opacity: 0.7, side: THREE.DoubleSide }),
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(p.x, 0.04, p.z);
+      ringById.set(id, ring);
+      // A couple of angular trees on each patch so it reads as terrain from above.
+      const rnd = mulberry32(hash(id) + 99);
+      for (let i = 0; i < 4; i++) {
+        const tree = new THREE.Mesh(
+          new THREE.ConeGeometry(0.07 + rnd() * 0.05, 0.22 + rnd() * 0.2, 5),
+          new THREE.MeshLambertMaterial({ color: new THREE.Color(scene.tint.grass).multiplyScalar(0.8) }),
+        );
+        const a = rnd() * Math.PI * 2, r = rnd() * 0.24;
+        tree.position.set(p.x + Math.cos(a) * r, 0.14, p.z + Math.sin(a) * r);
+        s.add(tree);
+      }
+      s.add(patch, ring);
+    }
+
+    // Path links between connected clearings; hidden paths dashed gold.
+    const seen = new Set<string>();
+    for (const a of CLEARING_IDS) {
+      for (const exit of SCENES[a].exits) {
+        const key = [a, exit.to].sort().join('|') + (exit.hidden ? ':h' : '');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const pa = mapToWorld(SCENES[a].node.x, SCENES[a].node.y);
+        const pb = mapToWorld(SCENES[exit.to].node.x, SCENES[exit.to].node.y);
+        const mid = pa.clone().add(pb).multiplyScalar(0.5);
+        mid.y = 0.25;
+        const curve = new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(pa.x, 0.03, pa.z), mid, new THREE.Vector3(pb.x, 0.03, pb.z),
+        );
+        const pts = curve.getPoints(24);
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = exit.hidden
+          ? new THREE.LineDashedMaterial({ color: '#ffd76a', dashSize: 0.08, gapSize: 0.06, transparent: true, opacity: 0.9 })
+          : new THREE.LineBasicMaterial({ color: '#3d5a70', transparent: true, opacity: 0.8 });
+        const line = new THREE.Line(geo, mat);
+        if (exit.hidden) line.computeLineDistances();
+        s.add(line);
+      }
+    }
+
+    // Fox marker + bird cursor.
+    foxMarker = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.26, 4), new THREE.MeshBasicMaterial({ color: '#e08a4a' }));
+    foxMarker.rotation.x = Math.PI; // point down at its clearing
+    birdCursor = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), new THREE.MeshBasicMaterial({ color: '#f0ece4' }));
+    birdCursor.add(body);
+    birdWings = [];
+    for (const side of [-1, 1]) {
+      const wing = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.22, 0.09),
+        new THREE.MeshBasicMaterial({ color: '#f0ece4', transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
+      );
+      wing.position.set(side * 0.16, 0.02, 0);
+      birdWings.push(wing);
+      birdCursor.add(wing);
+    }
+    birdCursor.position.y = 0.3;
+    s.add(foxMarker, birdCursor);
+
+    currentRing = ringById.get('den')!;
+    return s;
+  }
+
+  function onResize() {
+    if (!renderer) return;
+    const w = host.clientWidth, h = host.clientHeight;
+    renderer.setSize(w, h);
+    const aspect = w / h;
+    const halfH = 3.6, halfW = halfH * aspect;
+    sideCam.left = -halfW; sideCam.right = halfW; sideCam.top = halfH; sideCam.bottom = -halfH;
+    sideCam.updateProjectionMatrix();
+    // Contain-fit the map: 2.9 wide, 2.2 tall in world units.
+    const needW = 3.1, needH = 2.3;
+    if (aspect >= needW / needH) {
+      birdCam.top = needH / 2; birdCam.bottom = -needH / 2;
+      birdCam.left = -needH * aspect / 2; birdCam.right = needH * aspect / 2;
+    } else {
+      birdCam.left = -needW / 2; birdCam.right = needW / 2;
+      birdCam.top = needW / aspect / 2; birdCam.bottom = -needW / aspect / 2;
+    }
+    birdCam.updateProjectionMatrix();
+  }
+
+  function sync(t: number) {
+    const scene = SCENES[engine.clearing];
+    // Swap visible clearing group + sky.
+    if (builtFor !== engine.clearing) {
+      for (const [id, g] of clearingGroups) g.visible = id === engine.clearing;
+      builtFor = engine.clearing;
+      sideScene.background = skyTexture(scene);
+      sideScene.fog = new THREE.Fog(scene.tint.fog, 14, 34);
+    }
+
+    if (engine.mode === 'side') {
+      // Fox transform + walk cycle + squash.
+      foxGroup.position.set(engine.x, engine.y, 0);
+      foxGroup.rotation.y = engine.facing === 1 ? 0 : Math.PI;
+      const moving = (keys.left || keys.right) && engine.onGround;
+      walkPhase += moving ? 0.22 : 0;
+      for (let i = 0; i < legs.length; i++) {
+        legs[i].rotation.z = moving ? Math.sin(walkPhase + (i % 2) * Math.PI) * 0.6 : 0;
+      }
+      const stretch = THREE.MathUtils.clamp(engine.vy * 0.03, -0.18, 0.18);
+      foxGroup.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5);
+      tailPivot.rotation.y = Math.sin(t * 2.2) * 0.25;
+      // Shadow blob.
+      shadowBlob.position.set(engine.x, 0.03, 0);
+      const shScale = Math.max(0.35, 1 - engine.y * 0.12);
+      shadowBlob.scale.setScalar(shScale);
+      (shadowBlob.material as THREE.MeshBasicMaterial).opacity = 0.3 * shScale;
+      // Side camera follows, clamped to the scene.
+      const halfW = sideCam.right;
+      const camX = THREE.MathUtils.clamp(engine.x, Math.min(halfW, scene.width / 2), Math.max(scene.width - halfW, scene.width / 2));
+      sideCam.position.set(camX, 3.1, 24);
+      sideCam.lookAt(camX, 3.1, 0);
+      // Water shimmer + firefly drift + glint bob (active clearing only).
+      for (let i = 0; i < waterMats.length; i++) {
+        (waterMats[i] as THREE.MeshBasicMaterial).opacity = (i % 2 === 0 ? 0.85 : 0.3) * (0.8 + 0.2 * Math.sin(t * 1.7 + i));
+      }
+      for (const el of labelEls.values()) el.style.display = 'none';
+      const group = clearingGroups.get(engine.clearing)!;
+      group.traverse((o) => {
+        if ((o as THREE.Points).isPoints) {
+          const attr = (o as THREE.Points).geometry.getAttribute('position') as THREE.BufferAttribute;
+          const base = (o as THREE.Points).userData.base as Float32Array;
+          for (let i = 0; i < attr.count; i++) {
+            attr.setY(i, base[i * 3 + 1] + Math.sin(t * 1.3 + i * 1.7) * 0.25);
+            attr.setX(i, base[i * 3] + Math.sin(t * 0.7 + i) * 0.3);
+          }
+          attr.needsUpdate = true;
+        }
+      });
+      for (const gl of glints) {
+        gl.mesh.visible = !engine.found.includes(gl.clueId);
+        gl.mesh.position.y = gl.baseY + Math.sin(t * 3 + gl.baseY) * 0.12;
+        gl.mesh.rotation.y = t * 1.5;
+      }
+    } else {
+      // Bird map: cursor, wings, current ring.
+      const p = mapToWorld(engine.bird.x, engine.bird.y);
+      birdCursor.position.set(p.x, 0.3 + Math.sin(t * 4) * 0.05, p.z);
+      for (let i = 0; i < birdWings.length; i++) {
+        birdWings[i].rotation.z = (i === 0 ? 1 : -1) * Math.sin(t * 10) * 0.7;
+      }
+      const fp = mapToWorld(SCENES[engine.clearing].node.x, SCENES[engine.clearing].node.y);
+      foxMarker.position.set(fp.x, 0.3, fp.z);
+      foxMarker.rotation.y = t * 1.2;
+      const w = host.clientWidth, h = host.clientHeight;
+      const proj = new THREE.Vector3();
+      for (const [id, el] of labelEls) {
+        el.style.display = 'block';
+        const p = mapToWorld(SCENES[id].node.x, SCENES[id].node.y);
+        proj.set(p.x, 0.6, p.z).project(birdCam);
+        el.style.transform = `translate(-50%, -50%) translate(${(proj.x * 0.5 + 0.5) * w}px, ${(0.5 - proj.y * 0.5) * h}px)`;
+        el.classList.toggle('here', id === engine.clearing);
+      }
+      for (const [id, ring] of ringById) {
+        const mat = ring.material as THREE.MeshBasicMaterial;
+        if (id === engine.clearing) {
+          mat.color.set('#1a9b8e');
+          const pulse = 1 + Math.sin(t * 3) * 0.08;
+          ring.scale.set(pulse, pulse, 1);
+        } else {
+          mat.color.set('#7a8a9d');
+          ring.scale.setScalar(1);
         }
       }
     }
-    drawFox(ctx, state.x * CELL + CELL / 2, state.y * CELL + CELL / 2, 13);
   }
 
-  function drawFox(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
-    // Angular fox, same straight-edge language as the Reckons.AI mark.
-    ctx.fillStyle = '#d97a3d';
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - r);            // nose up
-    ctx.lineTo(cx + r * 0.8, cy + r * 0.6);
-    ctx.lineTo(cx + r * 0.35, cy + r * 0.2); // ear notch
-    ctx.lineTo(cx, cy + r * 0.8);
-    ctx.lineTo(cx - r * 0.35, cy + r * 0.2);
-    ctx.lineTo(cx - r * 0.8, cy + r * 0.6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#0a0f14';
-    ctx.fillRect(cx - 1.5, cy - r * 0.1, 3, 3); // eye
-  }
-
-  function drawSide(ctx: CanvasRenderingContext2D, state: FoxState) {
-    const w = TOP_W;
-    ctx.fillStyle = '#0d1420'; // night sky over the side view
-    ctx.fillRect(0, 0, w, SIDE_H);
-    const groundY = SIDE_H - 34;
-    ctx.fillStyle = '#131a24';
-    ctx.fillRect(0, groundY, w, SIDE_H - groundY);
-    // Elevation per column: trees rise, bushes mound, water sinks, sand flattens, the den humps.
-    for (let x = 0; x < COLS; x++) {
-      // Prefer the most distinctive tile in the column for the silhouette.
-      const col = CLEARINGS[state.clearing].grid.map(row => row[x]).join('');
-      const c = col.includes('T') ? 'T' : col.includes('W') ? 'W' : col.includes('B') ? 'B' : col.includes('~') ? '~' : col.includes('H') ? 'H' : '.';
-      const px = x * CELL;
-      if (c === 'T') {
-        ctx.fillStyle = '#1f4a33';
-        ctx.beginPath();
-        ctx.moveTo(px + CELL / 2, groundY - 64);
-        ctx.lineTo(px + CELL - 4, groundY);
-        ctx.lineTo(px + 4, groundY);
-        ctx.closePath();
-        ctx.fill();
-      } else if (c === 'B') {
-        ctx.fillStyle = '#1c3a2a';
-        ctx.beginPath();
-        ctx.arc(px + CELL / 2, groundY, CELL / 2 - 2, Math.PI, 0);
-        ctx.fill();
-      } else if (c === 'W') {
-        ctx.fillStyle = '#12303f';
-        ctx.fillRect(px, groundY + 6, CELL, 16);
-        ctx.strokeStyle = '#2a5a70';
-        ctx.beginPath();
-        ctx.moveTo(px, groundY + 6);
-        ctx.lineTo(px + CELL, groundY + 6);
-        ctx.stroke();
-      } else if (c === '~') {
-        ctx.fillStyle = '#3a3226';
-        ctx.fillRect(px, groundY - 4, CELL, 8);
-      } else if (c === 'H') {
-        ctx.fillStyle = '#33241c';
-        ctx.beginPath();
-        ctx.moveTo(px, groundY);
-        ctx.quadraticCurveTo(px + CELL / 2, groundY - 30, px + CELL, groundY);
-        ctx.closePath();
-        ctx.fill();
+  function loop(now: number) {
+    const dtReal = last ? Math.min(0.05, (now - last) / 1000) : 0;
+    last = now;
+    if (!engine.ended && dtReal > 0) {
+      const h = 1 / 120;
+      let acc = dtReal;
+      while (acc > 0 && !engine.ended) {
+        const s = Math.min(h, acc);
+        const move = ((keys.right ? 1 : 0) - (keys.left ? 1 : 0)) as -1 | 0 | 1;
+        const lift = (keys.down ? 1 : 0) - (keys.up ? 1 : 0) as -1 | 0 | 1;
+        engine = stepFox(engine, s, {
+          move: move as -1 | 0 | 1,
+          jump: engine.mode === 'side' && keys.jump,
+          lift: engine.mode === 'bird' ? (lift as -1 | 0 | 1) : undefined,
+        });
+        acc -= s;
       }
     }
-    // Clue markers live ONLY in the side view — that is the hybrid's contract.
-    for (const clue of CLUES) {
-      if (clue.clearing !== state.clearing || state.found.includes(clue.id)) continue;
-      const px = clue.x * CELL + CELL / 2;
-      ctx.fillStyle = '#e8c86a';
-      ctx.beginPath();
-      ctx.moveTo(px, groundY - 78);
-      ctx.lineTo(px + 5, groundY - 72);
-      ctx.lineTo(px, groundY - 66);
-      ctx.lineTo(px - 5, groundY - 72);
-      ctx.closePath();
-      ctx.fill();
-    }
-    drawFox(ctx, state.x * CELL + CELL / 2, groundY - 8, 9);
+    sync(now / 1000);
+    renderer.render(engine.mode === 'side' ? sideScene : birdScene, engine.mode === 'side' ? sideCam : birdCam);
+    raf = requestAnimationFrame(loop);
   }
 
-  $effect(() => {
-    // Re-draw whenever the fox state changes; the reads inside drawTop/drawSide are the dependencies.
-    const a = topCanvas?.getContext('2d'), b = sideCanvas?.getContext('2d');
-    if (a) drawTop(a, fox);
-    if (b) drawSide(b, fox);
-  });
+  // Map labels live in the stage overlay; the ortho bird camera is projected to CSS px.
+  function makeLabels() {
+    for (const id of CLEARING_IDS) {
+      const el = document.createElement('span');
+      el.className = 'maplabel';
+      el.textContent = SCENES[id].name;
+      el.style.display = 'none';
+      host.appendChild(el);
+      labelEls.set(id, el);
+    }
+  }
 
-  function go(dir: Dir) { fox = moveFox(fox, dir); }
-  function sniff() { fox = sniffFox(fox); }
-  function reset() { fox = startFox(); }
+  function setupThree() {
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+    host.appendChild(renderer.domElement);
 
-  function onKey(e: KeyboardEvent) {
-    const map: Record<string, Dir> = {
-      ArrowUp: 'north', ArrowDown: 'south', ArrowLeft: 'west', ArrowRight: 'east',
-      w: 'north', s: 'south', a: 'west', d: 'east', W: 'north', S: 'south', A: 'west', D: 'east',
-    };
-    const dir = map[e.key];
-    if (dir) { e.preventDefault(); go(dir); return; }
-    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); sniff(); }
+    sideScene = new THREE.Scene();
+    sideScene.add(new THREE.HemisphereLight('#bcd4e6', '#16222c', 1.0));
+    const sun = new THREE.DirectionalLight('#fff4e0', 1.5);
+    sun.position.set(-8, 12, 10);
+    sideScene.add(sun);
+    for (const id of CLEARING_IDS) {
+      const g = buildClearing(SCENES[id]);
+      g.visible = id === engine.clearing;
+      clearingGroups.set(id, g);
+      sideScene.add(g);
+    }
+    shadowBlob = new THREE.Mesh(
+      new THREE.CircleGeometry(0.55, 20),
+      new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.3, depthWrite: false }),
+    );
+    shadowBlob.rotation.x = -Math.PI / 2;
+    sideScene.add(shadowBlob);
+    foxGroup = buildFox();
+    foxGroup.scale.setScalar(1.2);
+    sideScene.add(foxGroup);
+
+    sideCam = new THREE.OrthographicCamera(-8, 8, 4.6, -4.6, 0.1, 100);
+    sideCam.position.set(6, 3.1, 24);
+
+    birdScene = buildBirdScene();
+    birdCam = new THREE.OrthographicCamera(-2, 2, 1.2, -1.2, 0.1, 100);
+    birdCam.position.set(0, 20, 0);
+    birdCam.up.set(0, 0, -1);
+    birdCam.lookAt(0, 0, 0);
+
+    onResize();
   }
 
   onMount(() => {
+    setupThree();
+    makeLabels();
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('resize', onResize);
+    last = performance.now();
+    raf = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('resize', onResize);
+      for (const el of labelEls.values()) el.remove();
+      renderer.dispose();
+    };
   });
-
-  const foundLabels = $derived(CLUES.map(clue => ({ ...clue, got: fox.found.includes(clue.id) })));
-  const clearingName = $derived(CLEARINGS[fox.clearing].name);
 </script>
 
 <svelte:head>
-  <title>Fox clearing · Reckons.AI</title>
+  <title>Fox adventure · Reckons.AI</title>
 </svelte:head>
 
 <main class="fox-page">
   <header>
-    <h1>Fox clearing</h1>
-    <p class="sub">Raised eyes for the path; the side view keeps the clues.</p>
+    <h1>Fox adventure</h1>
+    <p class="sub">
+      {mode === 'side'
+        ? `${clearingName} — platform the ledges, sniff out what the forest is hiding.`
+        : 'Bird mode — fly the map. Settle on a connected clearing to travel.'}
+    </p>
   </header>
 
-  <div class="board">
-    <canvas bind:this={topCanvas} width={TOP_W} height={TOP_H} aria-label="Top-down map of {clearingName}"></canvas>
-    <canvas bind:this={sideCanvas} width={TOP_W} height={SIDE_H} aria-label="Side view of {clearingName}"></canvas>
+  <div class="stage" bind:this={host}>
+    <div class="vignette" aria-hidden="true"></div>
   </div>
 
-  <p class="message" role="status">{fox.message}</p>
+  <p class="message" role="status">{engine.message}</p>
 
-  <div class="found" aria-label="Discoveries">
-    {#each foundLabels as clue}
-      <span class:got={clue.got} title={clue.sideNote}>{clue.got ? '◆' : '◇'} {clue.label}</span>
+  <div class="hud" aria-label="Clues found">
+    {#each Array(TOTAL_CLUES) as _, i}
+      <span class:pip={i < foundCount}>◆</span>
     {/each}
+    <span class="tally">{foundCount} / {TOTAL_CLUES} clues</span>
+    <span class="where">{mode === 'side' ? clearingName : 'the map'}</span>
   </div>
 
-  {#if fox.ended}
-    <div class="ending">
-      <p>{fox.ending === 'home' ? 'Home ending — the den knows the way.' : 'Early ending — the missing clues stay missing.'}</p>
-      <button type="button" onclick={reset}>Walk again</button>
+  {#if engine.ended}
+    <button type="button" class="big" onclick={doRestart}>Run again</button>
+  {:else if mode === 'side'}
+    <div class="controls">
+      <button type="button" class="pad" onpointerdown={() => hold('left', true)} onpointerup={() => hold('left', false)}
+        onpointerleave={() => hold('left', false)} oncontextmenu={e => e.preventDefault()}>◀</button>
+      <button type="button" class="pad" onpointerdown={() => hold('right', true)} onpointerup={() => hold('right', false)}
+        onpointerleave={() => hold('right', false)} oncontextmenu={e => e.preventDefault()}>▶</button>
+      <button type="button" class="big" onpointerdown={() => hold('jump', true)} onpointerup={() => hold('jump', false)}
+        onpointerleave={() => hold('jump', false)}>Jump</button>
+      <button type="button" class="big alt" onclick={doSniff}>Sniff</button>
+      <button type="button" class="big alt" onclick={doToggle}>Bird</button>
     </div>
   {:else}
     <div class="controls">
-      <div class="dpad" role="group" aria-label="Movement">
-        <span></span>
-        <button type="button" onclick={() => go('north')} aria-label="North">↑</button>
-        <span></span>
-        <button type="button" onclick={() => go('west')} aria-label="West">←</button>
-        <button type="button" onclick={() => go('south')} aria-label="South">↓</button>
-        <button type="button" onclick={() => go('east')} aria-label="East">→</button>
-      </div>
-      <button type="button" class="sniff" onclick={sniff}>Sniff</button>
+      <button type="button" class="pad" onpointerdown={() => hold('left', true)} onpointerup={() => hold('left', false)}
+        onpointerleave={() => hold('left', false)} oncontextmenu={e => e.preventDefault()}>◀</button>
+      <button type="button" class="pad" onpointerdown={() => hold('right', true)} onpointerup={() => hold('right', false)}
+        onpointerleave={() => hold('right', false)} oncontextmenu={e => e.preventDefault()}>▶</button>
+      <button type="button" class="pad" onpointerdown={() => hold('up', true)} onpointerup={() => hold('up', false)}
+        onpointerleave={() => hold('up', false)} oncontextmenu={e => e.preventDefault()}>▲</button>
+      <button type="button" class="pad" onpointerdown={() => hold('down', true)} onpointerup={() => hold('down', false)}
+        onpointerleave={() => hold('down', false)} oncontextmenu={e => e.preventDefault()}>▼</button>
+      <button type="button" class="big" onclick={doSettle}>Settle</button>
+      <button type="button" class="big alt" onclick={doToggle}>Fox</button>
     </div>
   {/if}
+
+  <p class="hint">
+    {mode === 'side'
+      ? '← → move · Space jump · F sniff · B bird mode'
+      : 'arrows fly · Space settle on a connected clearing · B back to the fox'}
+  </p>
 </main>
 
 <style>
@@ -199,44 +647,55 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.6rem;
     padding: 1rem;
   }
   header { text-align: center; }
   h1 { font-family: var(--font-display); font-size: 1.4rem; margin: 0; letter-spacing: 0.04em; }
   .sub { color: var(--muted); font-size: 0.85rem; margin: 0.25rem 0 0; }
-  .board { display: flex; flex-direction: column; gap: 4px; }
-  canvas {
-    background: var(--bg);
+  .stage {
+    position: relative;
+    width: min(92vw, 720px);
+    height: min(52vh, 420px);
     border: 1px solid var(--line);
     border-radius: var(--rad-sm);
-    max-width: min(92vw, 468px);
-    height: auto;
-    image-rendering: pixelated;
+    overflow: hidden;
   }
-  .message { color: var(--ink-2); font-size: 0.9rem; min-height: 2.4em; max-width: 468px; text-align: center; margin: 0; }
-  .found { display: flex; gap: 0.75rem; font-size: 0.8rem; color: var(--muted); }
-  .found .got { color: var(--accent); }
-  .controls { display: flex; align-items: center; gap: 1rem; }
-  .dpad {
-    display: grid;
-    grid-template-columns: repeat(3, 44px);
-    grid-template-rows: repeat(2, 44px);
-    gap: 6px;
+  .stage :global(canvas) { display: block; width: 100%; height: 100%; }
+  :global(.maplabel) {
+    position: absolute; left: 0; top: 0;
+    font-family: var(--font-mono); font-size: 0.7rem;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); pointer-events: none;
+    text-shadow: 0 1px 2 rgba(4, 8, 12, 0.9);
   }
-  button {
-    min-width: 44px;
-    min-height: 44px;
-    background: var(--surface-2);
-    color: var(--ink);
-    border: 1px solid var(--line);
-    border-radius: var(--rad-sm);
-    font-size: 1.1rem;
+  :global(.maplabel.here) { color: var(--accent); }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(4, 8, 12, 0.55) 100%);
+  }
+  .message { color: var(--ink-2); font-size: 0.9rem; min-height: 2.4em; max-width: 640px; text-align: center; margin: 0; }
+  .hud { display: flex; gap: 0.4rem; align-items: center; font-size: 1rem; }
+  .pip { color: #ffd76a; }
+  span.pip:not(.pip) { color: var(--muted-2); }
+  .tally { color: var(--accent); font-family: var(--font-mono); margin-left: 0.5rem; }
+  .where { color: var(--muted); font-size: 0.8rem; margin-left: 0.5rem; }
+  .controls { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; justify-content: center; }
+  button.big {
+    min-width: 110px; min-height: 44px;
+    background: var(--accent); color: #061312;
+    border: none; border-radius: var(--rad-sm);
+    font-size: 1rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
     cursor: pointer;
   }
-  button:active { background: var(--surface-3); }
-  .sniff { padding: 0 1.25rem; font-size: 0.95rem; letter-spacing: 0.06em; text-transform: uppercase; }
-  .ending { text-align: center; display: flex; flex-direction: column; gap: 0.5rem; align-items: center; }
-  .ending p { color: var(--ink-2); margin: 0; }
-  .ending button { padding: 0 1.25rem; }
+  button.big.alt { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+  button.pad {
+    min-width: 56px; min-height: 44px;
+    background: var(--surface-2); color: var(--ink);
+    border: 1px solid var(--line); border-radius: var(--rad-sm);
+    font-size: 1.1rem; cursor: pointer;
+    touch-action: none;
+  }
+  button.big:active, button.pad:active { filter: brightness(1.2); }
+  .hint { color: var(--muted-2); font-size: 0.75rem; margin: 0; text-align: center; }
 </style>

@@ -1,223 +1,323 @@
 /**
- * Fox exploration world rules (F316). Pure state reducers: no meshes, no clocks, no browser state.
+ * Fox adventure (F316) v2 — pure state reducers. No meshes, no clocks, no browser state.
  *
- * The decided shape is a two-perspective hybrid (MATT, 2026-12-18): a raised top-down view
- * for navigation that WITHHOLDS content clues, and a side-scroller view that carries them.
- * This module owns the world and the rules; the view layer decides what each perspective draws.
+ * Shape (MATT, 2026-12-18): the side-scroller is the play surface — platforming and
+ * puzzle solving, hand-authored per clearing. Bird mode is the top-down navigation
+ * map: it shows the path graph between clearings (including paths the side view
+ * hides behind a wall) and lets the fox travel to any connected clearing. Content
+ * clues stay withheld from the top-down view: they are found only by sniffing in
+ * the side view, on the exact spot.
+ *
+ * Physics is discrete and deterministic: gravity, one-way platforms, coyote time
+ * and jump buffering live here so the tests can prove the feel, not just the rules.
  */
 
-export type Dir = 'north' | 'south' | 'east' | 'west';
+export type Mode = 'side' | 'bird';
 export type ClearingId = 'den' | 'glade' | 'hollow' | 'stream' | 'thicket';
 
-export interface Exit {
-  /** Edge tile the fox must stand on to leave this way. */
-  x: number;
-  y: number;
-  to: ClearingId;
-  /** Interior tile the fox arrives on in the target clearing. */
-  appear: { x: number; y: number };
-}
+export interface Platform { x: number; w: number; top: number }
+export interface Segment { x: number; w: number }
+export interface ExitDef { x: number; to: ClearingId; appear: number; hidden?: boolean; minY?: number }
+export interface ClueDef { id: string; label: string; clearing: ClearingId; x: number; y: number }
 
-export interface Clearing {
+export interface Scene {
   id: ClearingId;
   name: string;
-  /** 9 rows of 13 chars. T tree (blocked), . grass, B bush (walkable), W water (blocked), ~ sand, H den floor. */
-  grid: readonly string[];
-  exits: Partial<Record<Dir, Exit>>;
-}
-
-export interface Clue {
-  id: string;
-  clearing: ClearingId;
-  x: number;
-  y: number;
-  label: string;
-  /** What the side view shows — the clue is invisible from the raised top-down view. */
-  sideNote: string;
+  tint: { skyTop: string; skyBot: string; fog: string; ground: string; grass: string };
+  width: number;
+  entryX: number;
+  homeX?: number;
+  ground: Segment[];
+  platforms: Platform[];
+  water: Segment[];
+  exits: ExitDef[];
+  clues: ClueDef[];
+  /** Map position in bird mode, 0..1 in both axes. */
+  node: { x: number; y: number };
 }
 
 export interface FoxState {
+  mode: Mode;
   clearing: ClearingId;
   x: number;
   y: number;
-  found: readonly string[];
+  vy: number;
+  onGround: boolean;
+  facing: 1 | -1;
+  airTime: number;
+  jumpBuffer: number;
+  found: string[];
   hasLeftHome: boolean;
   ended: boolean;
   ending: 'home' | 'early' | null;
   message: string;
+  bird: { x: number; y: number };
 }
 
-const WALKABLE = new Set(['.', 'B', '~', 'H']);
-const DELTA: Record<Dir, { dx: number; dy: number }> = {
-  north: { dx: 0, dy: -1 }, south: { dx: 0, dy: 1 }, east: { dx: 1, dy: 0 }, west: { dx: -1, dy: 0 },
-};
-const OPPOSITE: Record<Dir, Dir> = { north: 'south', south: 'north', east: 'west', west: 'east' };
+export const GRAVITY = 18;
+export const JUMP_V = 9;
+export const MOVE_SPEED = 5.5;
+export const BIRD_SPEED = 0.45;      // map units / second
+export const SNIFF_DX = 1.2;
+export const SNIFF_DY = 1.6;
+export const EXIT_ZONE = 0.7;
+export const FALL_DEATH = -8;
 
-export const CLEARINGS: Record<ClearingId, Clearing> = {
+const tint = (skyTop: string, skyBot: string, fog: string, ground: string, grass: string) =>
+  ({ skyTop, skyBot, fog, ground, grass });
+
+export const SCENES: Record<ClearingId, Scene> = {
   den: {
-    id: 'den', name: 'Home den',
-    grid: [
-      'TTTTTTTTTTTTT',
-      'T...........T',
-      'T...........T',
-      'T....HHH....T',
-      'T....HHH....T',
-      'T....HHH....T',
-      'T...........T',
-      'T...........T',
-      'TTTTTTTTTTTTT',
-    ],
-    exits: { east: { x: 12, y: 4, to: 'glade', appear: { x: 1, y: 4 } } },
+    id: 'den', name: 'the den clearing', tint: tint('#2b1d33', '#8a4a3a', '#3a2438', '#241a20', '#4a3a30'),
+    width: 34, entryX: 6, homeX: 6,
+    ground: [{ x: 0, w: 34 }],
+    platforms: [{ x: 14, w: 4, top: 2.0 }, { x: 22, w: 3, top: 3.3 }],
+    water: [],
+    exits: [{ x: 34, to: 'glade', appear: 1 }],
+    clues: [],
+    node: { x: 0.16, y: 0.72 },
   },
   glade: {
-    id: 'glade', name: 'Fern glade',
-    grid: [
-      'TTTTTTTTTTTTT',
-      'T...........T',
-      'T...........T',
-      'T.....T.....T',
-      'T....TT.....T',
-      'T.....T.....T',
-      'T...........T',
-      'T...........T',
-      'TTTTTTTTTTTTT',
+    id: 'glade', name: 'the bright glade', tint: tint('#123a4a', '#7fb0a0', '#1d4a52', '#1c2a24', '#3f6a4a'),
+    width: 36, entryX: 32,
+    ground: [{ x: 0, w: 36 }],
+    platforms: [{ x: 10, w: 3, top: 2.0 }, { x: 16, w: 3, top: 3.4 }, { x: 23, w: 4, top: 2.2 }],
+    water: [],
+    exits: [
+      { x: 0, to: 'den', appear: 32 },
+      { x: 36, to: 'hollow', appear: 1 },
+      // Hidden path: only reachable from the high ledge (minY gate), drawn only in bird mode.
+      { x: 26, to: 'thicket', appear: 33, hidden: true, minY: 2.0 },
     ],
-    exits: {
-      west: { x: 0, y: 4, to: 'den', appear: { x: 6, y: 4 } },
-      east: { x: 12, y: 4, to: 'hollow', appear: { x: 1, y: 4 } },
-    },
+    clues: [{ id: 'feather', label: 'a loose feather', clearing: 'glade', x: 17.5, y: 4.0 }],
+    node: { x: 0.42, y: 0.34 },
   },
   hollow: {
-    id: 'hollow', name: 'Mossy hollow',
-    grid: [
-      'TTTTTTTTTTTTT',
-      'T...........T',
-      'T...WWW.....T',
-      'T...WWW.....T',
-      'T...WWW.....T',
-      'T...........T',
-      'T...........T',
-      'T...........T',
-      'TTTTTTTTTTTTT',
+    id: 'hollow', name: 'the hollow', tint: tint('#1a1430', '#5a3a6a', '#241a3a', '#20182a', '#4a3a5a'),
+    width: 38, entryX: 1,
+    ground: [{ x: 0, w: 12 }, { x: 15, w: 5 }, { x: 23, w: 15 }],
+    platforms: [{ x: 12, w: 3, top: 1.6 }, { x: 19.5, w: 3.5, top: 1.8 }],
+    water: [],
+    exits: [
+      { x: 0, to: 'glade', appear: 34 },
+      { x: 38, to: 'stream', appear: 1 },
     ],
-    exits: {
-      west: { x: 0, y: 4, to: 'glade', appear: { x: 11, y: 4 } },
-      east: { x: 12, y:4, to: 'stream', appear: { x: 1, y: 4 } },
-    },
+    clues: [],
+    node: { x: 0.68, y: 0.6 },
   },
   stream: {
-    id: 'stream', name: 'Stream bank',
-    grid: [
-      'TTTTTTTTTTTTT',
-      'T...........T',
-      'T...........T',
-      'T..~~~~~~~..T',
-      'T..WWWWWWW..T',
-      'T..WWWWWWW..T',
-      'T...........T',
-      'T...........T',
-      'TTTTTTTTTTTTT',
+    id: 'stream', name: 'the stream', tint: tint('#0a1e33', '#2a5a7a', '#0e2a44', '#16222c', '#2a5a5a'),
+    width: 38, entryX: 1,
+    ground: [{ x: 0, w: 8 }, { x: 12, w: 6 }, { x: 23, w: 15 }],
+    platforms: [{ x: 8, w: 4, top: 1.4 }, { x: 18, w: 5, top: 1.8 }],
+    water: [{ x: 8, w: 4 }, { x: 18, w: 5 }],
+    exits: [
+      { x: 0, to: 'hollow', appear: 36 },
+      { x: 38, to: 'thicket', appear: 1 },
     ],
-    exits: {
-      west: { x: 0, y: 4, to: 'hollow', appear: { x: 11, y: 4 } },
-      north: { x: 6, y: 0, to: 'thicket', appear: { x: 6, y: 7 } },
-    },
+    clues: [{ id: 'footprints', label: 'old footprints', clearing: 'stream', x: 30, y: 0.6 }],
+    node: { x: 0.86, y: 0.26 },
   },
   thicket: {
-    id: 'thicket', name: 'Dense thicket',
-    grid: [
-      'TTTTTTTTTTTTT',
-      'T...........T',
-      'T.BBBBBBBBB.T',
-      'T.BBBBBBBBB.T',
-      'T.BBBBBBBBB.T',
-      'T...........T',
-      'T...........T',
-      'T...........T',
-      'TTTTTTTTTTTTT',
-    ],
-    exits: { south: { x: 6, y: 8, to: 'stream', appear: { x: 6, y: 7 } } },
+    id: 'thicket', name: 'the thicket', tint: tint('#060d12', '#12332a', '#0a1a16', '#101c18', '#1e4a34'),
+    width: 34, entryX: 1,
+    ground: [{ x: 0, w: 14 }, { x: 17, w: 17 }],
+    platforms: [{ x: 14, w: 3, top: 1.6 }],
+    water: [{ x: 14, w: 3 }],
+    exits: [{ x: 0, to: 'stream', appear: 36 }],
+    clues: [{ id: 'scarf', label: 'a torn scarf', clearing: 'thicket', x: 26, y: 0.6 }],
+    node: { x: 0.58, y: 0.86 },
   },
 };
 
-/** The three discoveries of the first playable draft. Each is only findable by sniffing its tile. */
-export const CLUES: readonly Clue[] = [
-  { id: 'feather', clearing: 'glade', x: 5, y: 2, label: 'feather', sideNote: 'a feather caught in an overhead branch' },
-  { id: 'scarf', clearing: 'thicket', x: 6, y: 3, label: 'scarf', sideNote: 'a red scarf caught under the bushes' },
-  { id: 'footprints', clearing: 'stream', x: 4, y: 3, label: 'footprints', sideNote: 'footprints pressed into the sand' },
-];
+export const CLEARING_IDS: ClearingId[] = ['den', 'glade', 'hollow', 'stream', 'thicket'];
 
-export const HOME_TILE = { x: 6, y: 4 };
-
-export function tileAt(clearing: ClearingId, x: number, y: number): string {
-  const row = CLEARINGS[clearing].grid[y];
-  return row?.[x] ?? 'T';
+export function sceneOf(state: FoxState): Scene {
+  return SCENES[state.clearing];
 }
 
-function isExitTile(clearing: ClearingId, x: number, y: number): boolean {
-  return Object.values(CLEARINGS[clearing].exits).some(exit => exit.x === x && exit.y === y);
-}
-
-export function canWalk(clearing: ClearingId, x: number, y: number): boolean {
-  if (x < 0 || y < 0 || x > 12 || y > 8) return false;
-  return WALKABLE.has(tileAt(clearing, x, y)) || isExitTile(clearing, x, y);
+export function allClues(): ClueDef[] {
+  return CLEARING_IDS.flatMap((id) => SCENES[id].clues);
 }
 
 export function startFox(): FoxState {
   return {
-    clearing: 'den', x: HOME_TILE.x, y: HOME_TILE.y, found: [], hasLeftHome: false,
-    ended: false, ending: null, message: 'The den smells of woodsmoke and home. East, the path starts.',
+    mode: 'side',
+    clearing: 'den',
+    x: SCENES.den.entryX,
+    y: 0,
+    vy: 0,
+    onGround: true,
+    facing: 1,
+    airTime: 0,
+    jumpBuffer: 0,
+    found: [],
+    hasLeftHome: false,
+    ended: false,
+    ending: null,
+    message: 'The den smells of woodsmoke and home. East, the path starts.',
+    bird: { x: SCENES.den.node.x, y: SCENES.den.node.y },
   };
 }
 
-function clueAt(clearing: ClearingId, x: number, y: number): Clue | undefined {
-  return CLUES.find(clue => clue.clearing === clearing && clue.x === x && clue.y === y);
+function groundedAt(scene: Scene, x: number): boolean {
+  return scene.ground.some((g) => x >= g.x - 0.001 && x <= g.x + g.w + 0.001);
 }
 
-function arrive(state: FoxState, clearing: ClearingId, x: number, y: number): FoxState {
-  const entered = CLEARINGS[clearing].name;
-  // Return-home ending: reaching the den floor after leaving ends the walk.
-  if (clearing === 'den' && state.hasLeftHome && tileAt('den', x, y) === 'H') {
-    const all = CLUES.every(clue => state.found.includes(clue.id));
+function overWater(scene: Scene, x: number): boolean {
+  return scene.water.some((wseg) => x >= wseg.x && x <= wseg.x + wseg.w);
+}
+
+export function connected(a: ClearingId, b: ClearingId): boolean {
+  if (a === b) return false;
+  const direct = SCENES[a].exits.some((e) => e.to === b);
+  const back = SCENES[b].exits.some((e) => e.to === a);
+  return direct || back;
+}
+
+export interface Input { move: -1 | 0 | 1; jump: boolean; lift?: -1 | 0 | 1 }
+
+/** Advance the fox by dt seconds. In bird mode the same input flies the bird. */
+export function stepFox(state: FoxState, dt: number, input: Input): FoxState {
+  if (state.ended) return state;
+  if (!Number.isFinite(dt) || dt <= 0) return state;
+  if (state.mode === 'bird') return stepBird(state, dt, input);
+
+  // --- side view: platforming ---
+  let { x, y, vy, onGround, facing, airTime, jumpBuffer } = state;
+  if (input.move !== 0) {
+    x = Math.min(sceneOf(state).width - 0.05, Math.max(0.05, x + input.move * MOVE_SPEED * dt));
+    facing = input.move;
+  }
+  if (input.jump) jumpBuffer = 0.12;
+  jumpBuffer = Math.max(0, jumpBuffer - dt);
+  const canJump = onGround || airTime < 0.12; // coyote time
+  if (jumpBuffer > 0 && canJump) {
+    vy = JUMP_V;
+    onGround = false;
+    jumpBuffer = 0;
+    airTime = 0.2;
+  }
+
+  const prevY = y;
+  vy -= GRAVITY * dt;
+  y += vy * dt;
+
+  // One-way platforms: land only while falling and crossing the top from above.
+  let landed = false;
+  if (vy <= 0) {
+    for (const p of sceneOf(state).platforms) {
+      if (x >= p.x - 0.25 && x <= p.x + p.w + 0.25 && prevY >= p.top - 0.01 && y <= p.top) {
+        y = p.top; vy = 0; landed = true;
+      }
+    }
+  }
+  // Ground: only where a ground segment exists.
+  if (!landed && vy <= 0 && y <= 0 && groundedAt(sceneOf(state), x)) {
+    y = 0; vy = 0; landed = true;
+  }
+  onGround = landed;
+  airTime = onGround ? 0 : airTime + dt;
+
+  // Water and pits send the fox back to the clearing's entry. Water only counts
+  // while falling (!landed): standing on a bank segment whose edge touches the
+  // water span must not count as a splash.
+  if ((!landed && overWater(sceneOf(state), x) && vy <= 0 && y <= 0.15) || y < FALL_DEATH) {
+    const scene = sceneOf(state);
+    const splash = overWater(scene, x);
     return {
-      ...state, clearing, x, y, ended: true, ending: all ? 'home' : 'early',
-      message: all
-        ? 'Three discoveries and the path home. The fox curls up by the den fire. (Ending: home.)'
-        : `Home with ${state.found.length} of ${CLUES.length} discoveries. The den is warm; the missing clues stay missing. (Ending: early.)`,
+      ...state, x: scene.entryX, y: 0, vy: 0, onGround: true, airTime: 0, jumpBuffer: 0,
+      message: splash ? 'Cold water. The bank returns you.' : 'The dark takes the step; the edge returns you.',
     };
   }
-  return { ...state, clearing, x, y, hasLeftHome: true, message: `The path leads to ${entered}.` };
-}
 
-export function moveFox(state: FoxState, dir: Dir): FoxState {
-  if (state.ended) return state;
-  const { dx, dy } = DELTA[dir];
-  const nx = state.x + dx, ny = state.y + dy;
-  if (nx < 0 || ny < 0 || nx > 12 || ny > 8) {
-    // Off the grid: only allowed from a declared exit tile, which transitions to the neighbour.
-    const exit = CLEARINGS[state.clearing].exits[dir];
-    if (exit && exit.x === state.x && exit.y === state.y) return arrive(state, exit.to, exit.appear.x, exit.appear.y);
-    return { ...state, message: 'The forest is thick there.' };
+  // Exits: walk off the declared edge while grounded. minY-gated exits need the
+  // fox at height (a platform), so a ground-level walk passes beneath them.
+  for (const e of sceneOf(state).exits) {
+    const heightOk = e.minY === undefined || y >= e.minY - 0.01;
+    if (onGround && heightOk && Math.abs(x - e.x) <= EXIT_ZONE) {
+      const next = SCENES[e.to];
+      const leftHome = state.hasLeftHome || e.to !== state.clearing;
+      return {
+        ...state,
+        clearing: e.to,
+        x: e.appear,
+        y: 0,
+        vy: 0,
+        onGround: true,
+        airTime: 0,
+        jumpBuffer: 0,
+        hasLeftHome: leftHome,
+        message: next.name + '.',
+      };
+    }
   }
-  if (!canWalk(state.clearing, nx, ny)) return { ...state, message: 'Blocked.' };
-  // The raised top-down view withholds content clues by design (MATT, 2026-12-18): stepping
-  // onto a clue tile says nothing here; the side view is what shows the clue.
-  return { ...state, x: nx, y: ny, message: `The ${CLEARINGS[state.clearing].name.toLowerCase()} opens under raised eyes.` };
+
+  // Return-home ending. homeX lives on the scene, not the state.
+  const homeX = sceneOf(state).homeX;
+  if (state.clearing === 'den' && state.hasLeftHome && homeX !== undefined
+    && Math.abs(x - homeX) <= 1 && onGround) {
+    const ending: 'home' | 'early' = allClues().every((c) => state.found.includes(c.id)) ? 'home' : 'early';
+    return {
+      ...state,
+      ended: true,
+      ending,
+      message: ending === 'home'
+        ? 'All three gifts home. The den keeps them, and keeps you.'
+        : 'Home, early and empty-handed. The den forgives; the forest remembers.',
+    };
+  }
+
+  return { ...state, x, y, vy, onGround, facing, airTime, jumpBuffer };
 }
 
-export function sniffFox(state: FoxState): FoxState {
+/** Bird mode: the cursor flies the map; jump settles the fox onto a connected clearing. */
+function stepBird(state: FoxState, dt: number, input: Input): FoxState {
+  const bx = Math.min(1, Math.max(0, state.bird.x + input.move * BIRD_SPEED * dt));
+  const by = Math.min(1, Math.max(0, state.bird.y + (input.lift ?? 0) * BIRD_SPEED * dt));
+  if (input.jump) {
+    const target = CLEARING_IDS.find((id) => {
+      const n = SCENES[id].node;
+      return Math.abs(n.x - bx) < 0.09 && Math.abs(n.y - by) < 0.12;
+    });
+    if (target && connected(state.clearing, target)) {
+      const next = SCENES[target];
+      return {
+        ...state,
+        mode: 'side',
+        clearing: target,
+        x: next.entryX,
+        y: 0,
+        vy: 0,
+        onGround: true,
+        airTime: 0,
+        jumpBuffer: 0,
+        hasLeftHome: true,
+        bird: { x: next.node.x, y: next.node.y },
+        message: 'The bird settles. The fox is elsewhere.',
+      };
+    }
+    return { ...state, bird: { x: bx, y: by }, message: 'The bird circles. No path from here.' };
+  }
+  return { ...state, bird: { x: bx, y: by } };
+}
+
+/** Toggle side/bird. Frozen once ended. */
+export function toggleFox(state: FoxState): FoxState {
   if (state.ended) return state;
-  const clue = clueAt(state.clearing, state.x, state.y);
-  if (!clue) return { ...state, message: 'Only pine needles and wind.' };
-  if (state.found.includes(clue.id)) return { ...state, message: `Already gathered: the ${clue.label}.` };
-  const found = [...state.found, clue.id];
-  const all = CLUES.every(c => found.includes(c.id));
-  return {
-    ...state, found,
-    message: all
-      ? 'Feather, scarf, footprints — all three. The den knows the way home.'
-      : `Found: the ${clue.label}. ${state.found.length} of ${CLUES.length} gathered.`,
-  };
+  if (state.mode === 'side') {
+    const n = SCENES[state.clearing].node;
+    return { ...state, mode: 'bird', bird: { x: n.x, y: n.y }, message: 'Up and away: every clearing at a glance.' };
+  }
+  return { ...state, mode: 'side', message: 'Down among the ferns.' };
 }
 
-export { OPPOSITE };
+/** Sniff for a clue. Side view only; content clues never appear in bird mode. */
+export function sniffFox(state: FoxState): FoxState {
+  if (state.ended || state.mode !== 'side') return state;
+  const clue = sceneOf(state).clues.find((c) =>
+    !state.found.includes(c.id) && Math.abs(c.x - state.x) <= SNIFF_DX && Math.abs(c.y - state.y) <= SNIFF_DY);
+  if (!clue) return { ...state, message: 'Only pine needles and wind.' };
+  const found = [...state.found, clue.id];
+  return { ...state, found, message: `Found: ${clue.label}. ${allClues().length - found.length} left.` };
+}
