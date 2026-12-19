@@ -3,8 +3,8 @@
   import { onMount, onDestroy } from 'svelte';
   import * as THREE from 'three';
   import {
-  AIM_MAX, CROSSBAR, GOAL_HALF_WIDTH, SHOTS_PER_ROUND,
-    nextShot, predictTrajectory, setAim, setPower, shoot, startShootout, step, type ShootoutState,
+  AIM_MAX, CROSSBAR, GOAL_HALF_WIDTH, LEVELS,
+    continueFinal, levelSpec, nextShot, predictTrajectory, setAim, setPower, shoot, startShootout, step, type ShootoutState,
   } from '$lib/game/soccer/shootout';
 
   let engine = $state<ShootoutState>(startShootout());
@@ -19,6 +19,7 @@
   let last = 0;
 
   const phase = $derived(engine.phase);
+  const spec = $derived(levelSpec(engine.level));
   const aimPct = $derived(Math.round((engine.aim / AIM_MAX) * 100));
   const powerPct = $derived(Math.round(engine.power * 100));
 
@@ -28,7 +29,7 @@
   function kick() {
     if (engine.phase === 'aim') engine = shoot(engine);
     else if (engine.phase === 'result') engine = nextShot(engine);
-    else if (engine.phase === 'final') engine = startShootout();
+    else if (engine.phase === 'final') engine = continueFinal(engine);
   }
 
   function onKey(e: KeyboardEvent) {
@@ -182,18 +183,27 @@
 <main class="soccer-page">
   <header>
     <h1>Soccer diorama</h1>
-    <p class="sub">Fixed camera. Aim, set power, beat the keeper five times.</p>
+    <p class="sub">Fixed camera. Five levels: aim, set power, beat the keeper — wind joins at level 3.</p>
   </header>
 
   <div class="stage" bind:this={host}></div>
 
+  <nav class="ladder" aria-label="Levels">
+    {#each LEVELS as lvl, i}
+      <span class:ladder-chip={true} class:current={i === engine.level} class:done={i < engine.level}
+        title={`${lvl.shots} shots, ${lvl.target} to clear`}>{i + 1}</span>
+    {/each}
+  </nav>
+
+  <p class="levelname">{spec.name} · {spec.shots} shots, {spec.target} to clear{engine.champion ? ' · champion' : ''}</p>
+
   <p class="message" role="status">{engine.message}</p>
 
   <div class="score" aria-label="Score">
-    {#each Array(SHOTS_PER_ROUND) as _, i}
+    {#each Array(spec.shots) as _, i}
       <span class:pip={i < engine.shot}>{i < engine.goals ? '●' : i < engine.shot ? '○' : '·'}</span>
     {/each}
-    <span class="tally">{engine.goals} / {SHOTS_PER_ROUND}</span>
+    <span class="tally">{engine.goals} / {spec.shots}</span>
   </div>
 
   {#if phase === 'aim'}
@@ -211,7 +221,7 @@
   {:else if phase === 'result'}
     <button type="button" class="kick" onclick={kick}>Next shot</button>
   {:else if phase === 'final'}
-    <button type="button" class="kick" onclick={kick}>Play again</button>
+    <button type="button" class="kick" onclick={kick}>{spec.target > engine.goals ? 'Retry level' : engine.level + 1 >= LEVELS.length ? 'New tournament' : 'Next level'}</button>
   {/if}
 </main>
 
@@ -239,6 +249,15 @@
   }
   .stage :global(canvas) { display: block; width: 100%; height: 100%; }
   .message { color: var(--ink-2); font-size: 0.9rem; min-height: 2.4em; max-width: 640px; text-align: center; margin: 0; }
+  .ladder { display: flex; gap: 0.35rem; }
+  .ladder-chip {
+    width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--line); border-radius: var(--rad-sm);
+    font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted);
+  }
+  .ladder-chip.done { color: var(--accent); border-color: var(--accent); }
+  .ladder-chip.current { color: #061312; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+  .levelname { color: var(--ink-2); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; margin: 0; text-align: center; }
   .score { display: flex; gap: 0.4rem; align-items: center; font-size: 1rem; }
   .pip { color: var(--muted-2); }
   .tally { color: var(--accent); font-family: var(--font-mono); margin-left: 0.5rem; }

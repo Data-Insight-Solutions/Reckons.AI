@@ -20,7 +20,8 @@ export interface Ball {
 
 export interface ShootoutState {
   phase: Phase;
-  shot: number;            // shots taken so far (0..SHOTS_PER_ROUND)
+  level: number;           // index into LEVELS
+  shot: number;            // shots taken so far (0..level shots)
   goals: number;
   aim: number;             // azimuth radians, clamped to ±AIM_MAX
   power: number;           // 0..1
@@ -28,7 +29,34 @@ export interface ShootoutState {
   keeperX: number;
   flightTime: number;
   lastResult: ShotResult | null;
+  champion: boolean;        // true once the final level is cleared
   message: string;
+}
+
+/** One rung of the ladder. Higher levels: faster keeper, shorter reaction, wind, longer spot. */
+export interface LevelSpec {
+  name: string;
+  shots: number;            // shots in the round
+  target: number;           // goals needed to clear the level
+  keeperReaction: number;   // seconds before the keeper reads the ball
+  keeperSpeed: number;      // metres/second along the line
+  keeperReach: number;      // half-width of the save zone
+  wind: number;             // lateral acceleration, m/s²; sign bends the flight
+  startZ: number;           // ball spot distance from the goal line
+  blurb: string;
+}
+
+export const LEVELS: readonly LevelSpec[] = [
+  { name: 'First Touch',  shots: 5, target: 2, keeperReaction: 0.30, keeperSpeed: 4.5, keeperReach: 0.80, wind: 0,    startZ: 11, blurb: 'A gentle keeper, and no wind. Learn the spot.' },
+  { name: 'Near Post',    shots: 5, target: 3, keeperReaction: 0.22, keeperSpeed: 5.5, keeperReach: 0.85, wind: 0.8,  startZ: 11, blurb: 'The keeper is quicker, and the wind pushes right.' },
+  { name: 'Wind Up',      shots: 5, target: 3, keeperReaction: 0.16, keeperSpeed: 6.5, keeperReach: 0.90, wind: -1.4, startZ: 12, blurb: 'Wind against you from a longer spot.' },
+  { name: 'The Wall',     shots: 6, target: 4, keeperReaction: 0.10, keeperSpeed: 8.0, keeperReach: 1.05, wind: 1.8,  startZ: 12, blurb: 'Six shots, four to clear. The keeper reads fast.' },
+  { name: 'Golden Goal',   shots: 6, target: 5, keeperReaction: 0.06, keeperSpeed: 9.5, keeperReach: 1.15, wind: -2.2, startZ: 13, blurb: 'Five of six. Crosswind, longest spot. Champion material.' },
+];
+
+export function levelSpec(level: number): LevelSpec {
+  const i = Number.isFinite(level) ? Math.max(0, Math.min(LEVELS.length - 1, Math.trunc(level))) : 0;
+  return LEVELS[i];
 }
 
 export const SHOTS_PER_ROUND = 5;
@@ -47,12 +75,14 @@ export function clampAim(aim: number): number {
   return Math.max(-AIM_MAX, Math.min(AIM_MAX, aim));
 }
 
-export function startShootout(): ShootoutState {
+export function startShootout(level = 0): ShootoutState {
+  const spec = levelSpec(level);
+  const i = Number.isFinite(level) ? Math.max(0, Math.min(LEVELS.length - 1, Math.trunc(level))) : 0;
   return {
-    phase: 'aim', shot: 0, goals: 0, aim: 0, power: 0.6,
-    ball: { x: 0, y: 0.11, z: BALL_START_Z, vx: 0, vy: 0, vz: 0 },
-    keeperX: 0, flightTime: 0, lastResult: null,
-    message: 'Five shots. Aim, set power, shoot. The keeper has learned the centre.',
+    phase: 'aim', level: i, shot: 0, goals: 0, aim: 0, power: 0.6,
+    ball: { x: 0, y: 0.11, z: spec.startZ, vx: 0, vy: 0, vz: 0 },
+    keeperX: 0, flightTime: 0, lastResult: null, champion: false,
+    message: `${spec.name} — ${spec.shots} shots, ${spec.target} to clear. ${spec.blurb}`,
   };
 }
 
@@ -68,12 +98,13 @@ export function setPower(state: ShootoutState, power: number): ShootoutState {
 
 export function shoot(state: ShootoutState): ShootoutState {
   if (state.phase !== 'aim') return state;
+  const spec = levelSpec(state.level);
   const v0 = MIN_V0 + state.power * (MAX_V0 - MIN_V0);
   const vh = v0 * Math.cos(ELEVATION);
   return {
     ...state, phase: 'flight', flightTime: 0, lastResult: null,
     ball: {
-      x: 0, y: 0.11, z: BALL_START_Z,
+      x: 0, y: 0.11, z: spec.startZ,
       vx: vh * Math.sin(state.aim),
       vy: v0 * Math.sin(ELEVATION),
       vz: -vh * Math.cos(state.aim),
@@ -88,24 +119,26 @@ function restBall(ball: Ball): boolean {
 
 /** Resolve the moment the ball crosses the goal line plane (z <= 0). */
 function resolveCrossing(state: ShootoutState, x: number, y: number): ShootoutState {
+  const spec = levelSpec(state.level);
   let result: ShotResult;
   let message: string;
   if (Math.abs(x) > GOAL_HALF_WIDTH + 0.1) { result = 'wide'; message = 'Wide. The flags know.'; }
   else if (y > CROSSBAR) { result = 'over'; message = 'Over the bar.'; }
   else if (Math.abs(Math.abs(x) - GOAL_HALF_WIDTH) <= 0.15) { result = 'post'; message = 'Off the post!'; }
-  else if (Math.abs(x - state.keeperX) <= KEEPER_REACH) { result = 'saved'; message = 'The keeper gets a paw to it.'; }
+  else if (Math.abs(x - state.keeperX) <= spec.keeperReach) { result = 'saved'; message = 'The keeper gets a paw to it.'; }
   else { result = 'goal'; message = 'GOAL. The diorama cheers in low poly.'; }
   return conclude(state, result, message);
 }
 
 function conclude(state: ShootoutState, result: ShotResult, message: string): ShootoutState {
+  const spec = levelSpec(state.level);
   const shot = state.shot + 1;
   const goals = state.goals + (result === 'goal' ? 1 : 0);
-  const final = shot >= SHOTS_PER_ROUND;
+  const final = shot >= spec.shots;
   return {
     ...state, phase: final ? 'final' : 'result', shot, goals, lastResult: result,
     keeperX: 0, flightTime: 0,
-    message: final ? `Full time. ${goals} of ${SHOTS_PER_ROUND} scored. ${message}` : `${message} (${shot}/${SHOTS_PER_ROUND} taken, ${goals} scored.)`,
+    message: final ? `Full time. ${goals} of ${spec.shots} scored — target was ${spec.target}. ${message}` : `${message} (${shot}/${spec.shots} taken, ${goals} scored.)`,
   };
 }
 
@@ -113,19 +146,22 @@ function conclude(state: ShootoutState, result: ShotResult, message: string): Sh
 export function step(state: ShootoutState, dt: number): ShootoutState {
   if (state.phase !== 'flight') return state;
   if (!Number.isFinite(dt) || dt <= 0) return state;
+  const spec = levelSpec(state.level);
   const ball = { ...state.ball };
   let flightTime = state.flightTime + dt;
 
-  // Keeper: reacts after KEEPER_REACTION seconds, then tracks the ball's crossing point.
+  // Keeper: reacts after the level's delay, then tracks the ball's crossing point.
   let keeperX = state.keeperX;
-  if (flightTime > KEEPER_REACTION) {
+  if (flightTime > spec.keeperReaction) {
     const tToGoal = ball.z > 0.001 ? ball.z / Math.max(0.001, -ball.vz) : 0;
     const predicted = ball.x + ball.vx * tToGoal;
     const target = Math.max(-GOAL_HALF_WIDTH, Math.min(GOAL_HALF_WIDTH, predicted));
-    const move = KEEPER_SPEED * dt;
+    const move = spec.keeperSpeed * dt;
     keeperX += Math.max(-move, Math.min(move, target - keeperX));
   }
 
+  // Wind: lateral acceleration, in the same fixed step as gravity.
+  ball.vx += spec.wind * dt;
   ball.x += ball.vx * dt;
   ball.y += ball.vy * dt;
   ball.z += ball.vz * dt;
@@ -154,15 +190,17 @@ export function step(state: ShootoutState, dt: number): ShootoutState {
  */
 export function predictTrajectory(state: ShootoutState, dt = 1 / 60, maxSteps = 400): Array<{ x: number; y: number; z: number }> {
   if (state.phase !== 'aim') return [];
+  const spec = levelSpec(state.level);
   const v0 = MIN_V0 + state.power * (MAX_V0 - MIN_V0);
   const vh = v0 * Math.cos(ELEVATION);
   const ball: Ball = {
-    x: 0, y: 0.11, z: BALL_START_Z,
+    x: 0, y: 0.11, z: spec.startZ,
     vx: vh * Math.sin(state.aim), vy: v0 * Math.sin(ELEVATION), vz: -vh * Math.cos(state.aim),
   };
   const points: Array<{ x: number; y: number; z: number }> = [];
   for (let i = 0; i < maxSteps; i++) {
     points.push({ x: ball.x, y: Math.max(0, ball.y), z: ball.z });
+    ball.vx += spec.wind * dt;
     ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.z += ball.vz * dt; ball.vy -= GRAVITY * dt;
     if (ball.y <= 0) { ball.y = 0; ball.vy = -ball.vy * 0.45; ball.vx *= 0.6; ball.vz *= 0.6; }
     if (ball.z <= 0 || restBall(ball)) break;
@@ -173,10 +211,31 @@ export function predictTrajectory(state: ShootoutState, dt = 1 / 60, maxSteps = 
 /** Advance from a result to the next shot, or to the final whistle. */
 export function nextShot(state: ShootoutState): ShootoutState {
   if (state.phase !== 'result') return state;
+  const spec = levelSpec(state.level);
   return {
     ...state, phase: 'aim', lastResult: null,
-    ball: { x: 0, y: 0.11, z: BALL_START_Z, vx: 0, vy: 0, vz: 0 },
+    ball: { x: 0, y: 0.11, z: spec.startZ, vx: 0, vy: 0, vz: 0 },
     keeperX: 0, flightTime: 0,
-    message: state.shot >= SHOTS_PER_ROUND ? 'Full time.' : `Shot ${state.shot + 1} of ${SHOTS_PER_ROUND}.`,
+    message: state.shot >= spec.shots ? 'Full time.' : `Shot ${state.shot + 1} of ${spec.shots}.`,
   };
+}
+
+/**
+ * After the final whistle: cleared the target → next level (or champion past the last);
+ * missed → replay the level; champion → back to the first level.
+ */
+export function continueFinal(state: ShootoutState): ShootoutState {
+  if (state.phase !== 'final') return state;
+  if (state.champion) return startShootout(0);
+  const spec = levelSpec(state.level);
+  if (state.goals < spec.target) {
+    const again = startShootout(state.level);
+    return { ...again, message: `The keeper remembers. ${spec.name} again — ${spec.target} of ${spec.shots} to clear.` };
+  }
+  if (state.level + 1 >= LEVELS.length) {
+    return { ...startShootout(state.level), champion: true, message: 'Champion. Every level cleared — the diorama bows in low poly.' };
+  }
+  const next = levelSpec(state.level + 1);
+  const fresh = startShootout(state.level + 1);
+  return { ...fresh, message: `${spec.name} cleared. ${next.name} — ${next.shots} shots, ${next.target} to clear. ${next.blurb}` };
 }

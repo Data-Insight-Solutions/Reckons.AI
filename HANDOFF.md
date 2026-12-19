@@ -3,6 +3,25 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-19 (deputy, local qwen4-160k) — soccer levels + difficulty, branch `agent/local-games-drafts`
+
+Matt: "The soccer game also needs like levels and higher difficulty as well."
+
+- **Built:** a five-rung ladder in `src/lib/game/soccer/shootout.ts` (`LEVELS`: First Touch / Near Post /
+  Wind Up / The Wall / Golden Goal). Each rung scales shots per round, goals-to-clear, keeper
+  reaction/speed/reach, a crosswind (lateral acceleration), and the ball-spot distance; `continueFinal`
+  advances on a cleared round, replays the same level on a failed one, and crowns a champion past the last
+  rung. `predictTrajectory` carries the wind so the visible-trajectory promise still holds. 7 new unit
+  tests (soccer file now 18; full game suite 122/122). The page shows the level ladder chips, the
+  per-level brief, and a Retry / Next-level / New-tournament button.
+- **Verified headless:** rendered /soccer on 5183, played a round with the keyboard, watched level 1 clear
+  into level 2 ("Near Post", chip 1 done) with zero console errors. NOT verified: real device/iPad, e2e,
+  visual smoke, `visual:local`.
+- **Gates:** svelte-check 7 errors = pre-existing baseline; vitest 122/122; graph-lint 0 errors/15
+  warnings (baseline); `npm run align` ✓.
+- **Open:** the ladder's exact numbers (5 rungs, targets 2→5, wind ±) are my build proposal — Matt/Opus
+  review the shape. Rubber-duckie kickable objects (Matt, 2026-11-27) still NOT built.
+
 ## 2026-12-18 (deputy, local qwen4-160k) — fox v2: 3D with two switchable perspectives, branch `agent/local-games-drafts`
 
 Matt, after ranking the three drafts ("soccer closest, claw second, fox least refined"): "Make fox game 3d,
