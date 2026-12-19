@@ -42,6 +42,9 @@
   let foxMarker: THREE.Mesh;
   let currentRing: THREE.Mesh;
   const ringById = new Map<ClearingId, THREE.Mesh>();
+  let mapCanvas: HTMLCanvasElement | null = null;
+  let mapTex: THREE.CanvasTexture | null = null;
+  let mapPlane: THREE.Mesh | null = null;
 
   // Input state (keyboard); touch buttons write the same flags.
   const keys = { left: false, right: false, up: false, down: false, jump: false };
@@ -288,23 +291,232 @@
 
   const mapToWorld = (nx: number, ny: number) => new THREE.Vector3((nx - 0.5) * 2.6, 0, (ny - 0.5) * 2.0);
 
+  // Procedural "old survey map" background for the bird view: parchment, hatched
+  // woodland, contour rings around each clearing, dotted routes, a compass rose and
+  // a framed border. Drawn in code (no image asset), seeded, and redrawn on resize
+  // so every feature stays pinned to its world position — the plane is scaled to
+  // exactly fill the ortho frustum, and world coords map through px()/pz() below.
+  function drawMapTexture(worldW: number, worldH: number) {
+    if (!mapCanvas) return;
+    const cw = 1024;
+    const ch = Math.max(320, Math.round((cw * worldH) / worldW));
+    if (mapCanvas.width !== cw || mapCanvas.height !== ch) {
+      mapCanvas.width = cw;
+      mapCanvas.height = ch;
+    }
+    const g = mapCanvas.getContext('2d')!;
+    const rnd = mulberry32(0x5eed1);
+    const px = (x: number) => ((x + worldW / 2) / worldW) * cw;
+    const pz = (z: number) => ((z + worldH / 2) / worldH) * ch;
+    const pu = (len: number) => (len / worldW) * cw; // world length → canvas px
+
+    // Clearing anchors in canvas space — the same world coords the 3D patches use.
+    const spots = CLEARING_IDS.map((id) => {
+      const p = mapToWorld(SCENES[id].node.x, SCENES[id].node.y);
+      return { x: px(p.x), y: pz(p.z) };
+    });
+    const nearSpot = (x: number, y: number, r: number) =>
+      spots.some((s) => (x - s.x) ** 2 + (y - s.y) ** 2 < r * r);
+    const ink = (a: number) => `rgba(76, 58, 38, ${a})`;
+
+    // Parchment base with age blotches.
+    g.fillStyle = '#e9dcbd';
+    g.fillRect(0, 0, cw, ch);
+    for (let i = 0; i < 240; i++) {
+      const x = rnd() * cw, y = rnd() * ch, r = 10 + rnd() * 90;
+      const blotch = g.createRadialGradient(x, y, 0, x, y, r);
+      blotch.addColorStop(0, `rgba(150, 118, 74, ${(0.02 + rnd() * 0.05).toFixed(3)})`);
+      blotch.addColorStop(1, 'rgba(150, 118, 74, 0)');
+      g.fillStyle = blotch;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+    }
+    // A couple of old coffee rings.
+    for (let i = 0; i < 3; i++) {
+      g.strokeStyle = 'rgba(122, 86, 50, 0.12)';
+      g.lineWidth = 3 + rnd() * 3;
+      g.beginPath();
+      g.arc(rnd() * cw, rnd() * ch, 26 + rnd() * 40, 0, Math.PI * 2);
+      g.stroke();
+    }
+
+    // Hatched woodland: clusters of angular tree glyphs, kept away from clearings.
+    let planted = 0;
+    let guard = 0;
+    while (planted < 16 && guard++ < 240) {
+      const cx = 44 + rnd() * (cw - 88);
+      const cy = 44 + rnd() * (ch - 88);
+      if (nearSpot(cx, cy, pu(0.62))) continue;
+      planted++;
+      const glyphs = 4 + Math.floor(rnd() * 5);
+      for (let i = 0; i < glyphs; i++) {
+        const x = cx + (rnd() - 0.5) * pu(0.5);
+        const y = cy + (rnd() - 0.5) * pu(0.34);
+        const s = pu(0.055) * (0.7 + rnd() * 0.6);
+        g.strokeStyle = ink(0.4 + rnd() * 0.2);
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.moveTo(x - s, y + s * 0.8);
+        g.lineTo(x, y - s);
+        g.lineTo(x + s, y + s * 0.8);
+        g.moveTo(x, y - s * 0.2);
+        g.lineTo(x, y + s * 0.9);
+        g.stroke();
+      }
+    }
+
+    // Contour rings around each clearing — wobbly, hand-drawn feel.
+    spots.forEach((s, i) => {
+      for (const [ring, alpha] of [[0.55, 0.4], [0.78, 0.26]] as const) {
+        const r = pu(ring);
+        g.strokeStyle = ink(alpha);
+        g.lineWidth = 2;
+        g.beginPath();
+        for (let a = 0; a <= 64; a++) {
+          const t = (a / 64) * Math.PI * 2;
+          const wob = 1 + 0.05 * Math.sin(t * 3 + i * 1.7) + (rnd() - 0.5) * 0.03;
+          const x = s.x + Math.cos(t) * r * wob;
+          const y = s.y + Math.sin(t) * r * wob;
+          if (a === 0) g.moveTo(x, y);
+          else g.lineTo(x, y);
+        }
+        g.closePath();
+        g.stroke();
+      }
+    });
+
+    // Dotted routes between connected clearings — the same links the 3D view draws.
+    const seen = new Set<string>();
+    g.setLineDash([7, 9]);
+    g.lineWidth = 2.2;
+    for (const a of CLEARING_IDS) {
+      for (const exit of SCENES[a].exits) {
+        const key = [a, exit.to].sort().join('|');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const pa = mapToWorld(SCENES[a].node.x, SCENES[a].node.y);
+        const pb = mapToWorld(SCENES[exit.to].node.x, SCENES[exit.to].node.y);
+        const x1 = px(pa.x), y1 = pz(pa.z), x2 = px(pb.x), y2 = pz(pb.z);
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const bow = pu(0.16) * (exit.hidden ? -1 : 1);
+        g.strokeStyle = ink(exit.hidden ? 0.3 : 0.5);
+        g.beginPath();
+        g.moveTo(x1, y1);
+        g.quadraticCurveTo((x1 + x2) / 2 + (-dy / len) * bow, (y1 + y2) / 2 + (dx / len) * bow, x2, y2);
+        g.stroke();
+      }
+    }
+    g.setLineDash([]);
+
+    // Compass rose, bottom-right.
+    {
+      const cx = cw - 96, cy = ch - 96, r = 44;
+      g.strokeStyle = ink(0.55);
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.stroke();
+      g.beginPath();
+      g.arc(cx, cy, r * 0.82, 0, Math.PI * 2);
+      g.stroke();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const long = i % 2 === 0;
+        const rr = long ? r * 0.78 : r * 0.5;
+        g.fillStyle = ink(long ? 0.6 : 0.35);
+        g.beginPath();
+        g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+        g.lineTo(cx + Math.cos(a + 0.16) * r * 0.16, cy + Math.sin(a + 0.16) * r * 0.16);
+        g.lineTo(cx + Math.cos(a - 0.16) * r * 0.16, cy + Math.sin(a - 0.16) * r * 0.16);
+        g.closePath();
+        g.fill();
+      }
+      g.fillStyle = ink(0.7);
+      g.font = '700 20px Georgia, serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('N', cx, cy - r - 14);
+    }
+
+    // Title cartouche, top-left.
+    {
+      const bw = 260, bh = 66, x = 44, y = 44;
+      g.fillStyle = 'rgba(236, 224, 196, 0.92)';
+      g.fillRect(x, y, bw, bh);
+      g.strokeStyle = ink(0.6);
+      g.lineWidth = 2.5;
+      g.strokeRect(x, y, bw, bh);
+      g.strokeStyle = ink(0.35);
+      g.lineWidth = 1;
+      g.strokeRect(x + 6, y + 6, bw - 12, bh - 12);
+      g.fillStyle = ink(0.8);
+      g.font = '700 24px Georgia, serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('FOX HOLLOW', x + bw / 2, y + bh / 2 - 9);
+      g.font = 'italic 14px Georgia, serif';
+      g.fillText('a survey of the clearings', x + bw / 2, y + bh / 2 + 15);
+    }
+
+    // Scale bar, bottom-left: four segments of 0.25 world units.
+    {
+      const x = 60, y = ch - 62, seg = pu(0.25);
+      for (let i = 0; i < 4; i++) {
+        g.fillStyle = i % 2 === 0 ? ink(0.55) : ink(0.15);
+        g.fillRect(x + i * seg, y, seg, 8);
+      }
+      g.strokeStyle = ink(0.5);
+      g.lineWidth = 1.5;
+      g.strokeRect(x, y, seg * 4, 8);
+    }
+
+    // Double-line border frame.
+    g.strokeStyle = ink(0.55);
+    g.lineWidth = 3;
+    g.strokeRect(16.5, 16.5, cw - 33, ch - 33);
+    g.strokeStyle = ink(0.35);
+    g.lineWidth = 1.5;
+    g.strokeRect(28.5, 28.5, cw - 57, ch - 57);
+
+    // Vignette: aged-paper darkening toward the corners.
+    const vg = g.createRadialGradient(
+      cw / 2, ch / 2, Math.min(cw, ch) * 0.35,
+      cw / 2, ch / 2, Math.max(cw, ch) * 0.75,
+    );
+    vg.addColorStop(0, 'rgba(96, 68, 38, 0)');
+    vg.addColorStop(1, 'rgba(96, 68, 38, 0.3)');
+    g.fillStyle = vg;
+    g.fillRect(0, 0, cw, ch);
+
+    if (mapTex) mapTex.needsUpdate = true;
+  }
+
   function buildBirdScene(): THREE.Scene {
     const s = new THREE.Scene();
     s.background = new THREE.Color('#05080d');
     s.add(new THREE.HemisphereLight('#8aa4c0', '#0a0f14', 1.2));
 
-    // Faint grid so the map reads as space, not void.
-    const grid = new THREE.GridHelper(4, 16, '#1a2433', '#121a24');
-    grid.position.y = -0.02;
-    s.add(grid);
+    // Background "old survey map": a procedural parchment canvas on a plane that is
+    // scaled to exactly fill the ortho frustum (drawMapTexture redraws on resize).
+    mapCanvas = document.createElement('canvas');
+    mapTex = new THREE.CanvasTexture(mapCanvas);
+    mapTex.colorSpace = THREE.SRGBColorSpace;
+    mapPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: mapTex }));
+    mapPlane.rotation.x = -Math.PI / 2;
+    mapPlane.position.y = -0.05;
+    s.add(mapPlane);
+    drawMapTexture(3.1, 2.3); // provisional size; onResize redraws at the real frustum
 
     // Clearing patches + rings.
     for (const id of CLEARING_IDS) {
       const scene = SCENES[id];
       const p = mapToWorld(scene.node.x, scene.node.y);
+      // Flat unlit tone mixed toward parchment: a colored map region, not a hole.
       const patch = new THREE.Mesh(
         new THREE.CylinderGeometry(0.34, 0.34, 0.05, 6),
-        new THREE.MeshLambertMaterial({ color: new THREE.Color(scene.tint.grass).multiplyScalar(0.55) }),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(scene.tint.grass).lerp(new THREE.Color('#d8cba8'), 0.55) }),
       );
       patch.position.set(p.x, 0, p.z);
       const ring = new THREE.Mesh(
@@ -319,7 +531,8 @@
       for (let i = 0; i < 4; i++) {
         const tree = new THREE.Mesh(
           new THREE.ConeGeometry(0.07 + rnd() * 0.05, 0.22 + rnd() * 0.2, 5),
-          new THREE.MeshLambertMaterial({ color: new THREE.Color(scene.tint.grass).multiplyScalar(0.8) }),
+          // Mid-tone on the parchment: reads as woodland marks, not holes.
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(scene.tint.grass).lerp(new THREE.Color('#d8cba8'), 0.3) }),
         );
         const a = rnd() * Math.PI * 2, r = rnd() * 0.24;
         tree.position.set(p.x + Math.cos(a) * r, 0.14, p.z + Math.sin(a) * r);
@@ -394,6 +607,14 @@
       birdCam.top = needW / aspect / 2; birdCam.bottom = -needW / aspect / 2;
     }
     birdCam.updateProjectionMatrix();
+    // Keep the background map pinned to the world: scale the plane to the frustum
+    // and redraw the parchment so drawn features stay on their clearing positions.
+    if (mapPlane) {
+      const worldW = birdCam.right - birdCam.left;
+      const worldH = birdCam.top - birdCam.bottom;
+      mapPlane.scale.set(worldW, worldH, 1);
+      drawMapTexture(worldW, worldH);
+    }
   }
 
   function sync(t: number) {
@@ -570,6 +791,10 @@
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize);
       for (const el of labelEls.values()) el.remove();
+      mapTex?.dispose();
+      mapTex = null;
+      mapPlane = null;
+      mapCanvas = null;
       renderer.dispose();
     };
   });
@@ -666,10 +891,13 @@
     position: absolute; left: 0; top: 0;
     font-family: var(--font-mono); font-size: 0.7rem;
     letter-spacing: 0.08em; text-transform: uppercase;
-    color: var(--muted); pointer-events: none;
-    text-shadow: 0 1px 2 rgba(4, 8, 12, 0.9);
+    /* Labels sit on the parchment map now: dark ink on a parchment chip, the way
+       a survey map plates its place names. */
+    color: #4a3a26; pointer-events: none;
+    background: rgba(236, 226, 198, 0.82);
+    padding: 0 6px; border-radius: 3px;
   }
-  :global(.maplabel.here) { color: var(--accent); }
+  :global(.maplabel.here) { color: var(--accent); font-weight: 700; }
   .vignette {
     position: absolute; inset: 0; pointer-events: none;
     background: radial-gradient(ellipse at center, transparent 55%, rgba(4, 8, 12, 0.55) 100%);

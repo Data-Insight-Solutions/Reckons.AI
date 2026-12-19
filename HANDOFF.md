@@ -3,6 +3,27 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-19 (deputy, local qwen4-160k) — fox bird view: background survey map, branch `agent/local-games-drafts`
+
+Matt: "fox game side scroll mode is looking much better, the bird mode needs a background 'map' image."
+
+- **Built:** the bird view's void is now a procedurally drawn old-survey-map background
+  (`drawMapTexture` in `src/routes/fox/+page.svelte`): parchment with age blotches and coffee rings,
+  hatched woodland glyph clusters, wobbly contour rings at each clearing, a dotted route network that
+  mirrors the 3D path links (hidden links bow the other way and fade), a compass rose, a "FOX HOLLOW"
+  cartouche, a scale bar, a double-line frame and a corner vignette. No image asset — seeded canvas code,
+  redrawn on resize with the plane scaled to the ortho frustum so drawn features stay pinned to their
+  world positions. Clearing patches became flat unlit parchment-mixed tones and the projected name labels
+  gained parchment chips; on the old dark grid both read as holes, on parchment they read as map regions.
+  The GridHelper is gone.
+- **Verified headless:** /fox on 5183, bird mode screenshotted, zero console errors; side view untouched.
+  NOT verified: real device/iPad, e2e, visual smoke.
+- **Gates:** svelte-check 7 errors = pre-existing baseline; vitest 122/122; graph-lint 0 errors/15
+  warnings (baseline); `npm run align` ✓ (TTL progress line for kb:fox-exploration added in the same commit).
+- **Open:** the map is drawn in code, not a generated or commissioned image; if Matt wants a painterly
+  map (watercolour, scanned paper) that is an asset job, not a code change. Claw physics (swing pendulum +
+  grip-vs-weight slip) is designed but NOT yet built; the claw trivia shape still awaits Matt.
+
 ## 2026-12-19 (deputy, local qwen4-160k) — soccer levels + difficulty, branch `agent/local-games-drafts`
 
 Matt: "The soccer game also needs like levels and higher difficulty as well."
