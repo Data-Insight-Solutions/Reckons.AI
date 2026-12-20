@@ -19,6 +19,8 @@ export interface Platform { x: number; w: number; top: number }
 export interface Segment { x: number; w: number }
 export interface ExitDef { x: number; to: ClearingId; appear: number; hidden?: boolean; minY?: number }
 export interface ClueDef { id: string; label: string; clearing: ClearingId; x: number; y: number }
+/** A pressure plate in the side view. Orders run 1..n; the sequence is the puzzle. */
+export interface PlateDef { id: string; x: number; order: number }
 
 export interface Scene {
   id: ClearingId;
@@ -32,6 +34,10 @@ export interface Scene {
   water: Segment[];
   exits: ExitDef[];
   clues: ClueDef[];
+  /** Pressure-plate sequence puzzle (side view). Absent = no puzzle. */
+  plates?: PlateDef[];
+  /** X of the stone gate the completed sequence opens. Absent = no gate. */
+  gateX?: number;
   /** Map position in bird mode, 0..1 in both axes. */
   node: { x: number; y: number };
 }
@@ -46,6 +52,12 @@ export interface FoxState {
   facing: 1 | -1;
   airTime: number;
   jumpBuffer: number;
+  /** Puzzle: how many plates of the current scene's sequence are answered. */
+  plateProgress: number;
+  /** Puzzle: the plate the fox stands on right now (null = none), so a press fires once per step-on. */
+  plateHit: string | null;
+  /** Puzzle: the scene's stone gate is open. Once open, stays open. */
+  gateOpen: boolean;
   found: string[];
   hasLeftHome: boolean;
   ended: boolean;
@@ -62,6 +74,7 @@ export const SNIFF_DX = 1.2;
 export const SNIFF_DY = 1.6;
 export const EXIT_ZONE = 0.7;
 export const FALL_DEATH = -8;
+export const PLATE_RADIUS = 0.6;   // how close to a plate's x counts as standing on it
 
 const tint = (skyTop: string, skyBot: string, fog: string, ground: string, grass: string) =>
   ({ skyTop, skyBot, fog, ground, grass });
@@ -116,6 +129,16 @@ export const SCENES: Record<ClearingId, Scene> = {
       { x: 38, to: 'thicket', appear: 1 },
     ],
     clues: [{ id: 'footprints', label: 'old footprints', clearing: 'stream', x: 30, y: 0.6 }],
+    // Puzzle: three stones in the wrong places for their order. The first plate
+    // met (x=3) is order 1, so walking in onboards gently; order 2 sits behind
+    // the first water crossing (x=14) and order 3 is back on the west bank
+    // (x=6.5), so a left-to-right walk alone trips "the stones forget".
+    plates: [
+      { id: 'stone-1', x: 3, order: 1 },
+      { id: 'stone-2', x: 14, order: 2 },
+      { id: 'stone-3', x: 6.5, order: 3 },
+    ],
+    gateX: 23,
     node: { x: 0.86, y: 0.26 },
   },
   thicket: {
@@ -151,6 +174,9 @@ export function startFox(): FoxState {
     facing: 1,
     airTime: 0,
     jumpBuffer: 0,
+    plateProgress: 0,
+    plateHit: null,
+    gateOpen: false,
     found: [],
     hasLeftHome: false,
     ended: false,
@@ -184,10 +210,18 @@ export function stepFox(state: FoxState, dt: number, input: Input): FoxState {
   if (state.mode === 'bird') return stepBird(state, dt, input);
 
   // --- side view: platforming ---
-  let { x, y, vy, onGround, facing, airTime, jumpBuffer } = state;
+  let { x, y, vy, onGround, facing, airTime, jumpBuffer, plateProgress, plateHit, gateOpen } = state;
   if (input.move !== 0) {
     x = Math.min(sceneOf(state).width - 0.05, Math.max(0.05, x + input.move * MOVE_SPEED * dt));
     facing = input.move;
+  }
+  // Stone gate: while closed it blocks the crossing from the west bank to the
+  // east — one way only. The hidden glade ledge can drop a fox east of the
+  // gate; a two-way block would strand it there forever (the den, and the
+  // ending, live west), so the gate never blocks the east→west way back.
+  const gateX = sceneOf(state).gateX;
+  if (gateX !== undefined && !gateOpen && state.x <= gateX && x > gateX) {
+    x = gateX - 0.06;
   }
   if (input.jump) jumpBuffer = 0.12;
   jumpBuffer = Math.max(0, jumpBuffer - dt);
@@ -219,6 +253,34 @@ export function stepFox(state: FoxState, dt: number, input: Input): FoxState {
   onGround = landed;
   airTime = onGround ? 0 : airTime + dt;
 
+  // Pressure plates: the sequence puzzle. Stepping on the next plate in order
+  // advances; a wrong plate resets the run ("the stones forget"). Completing
+  // the sequence opens the scene's stone gate, permanently. Progress survives a
+  // splash (the water is punishment enough) but resets on clearing change.
+  let plateMsg: string | null = null;
+  const plates = sceneOf(state).plates;
+  if (plates && plates.length > 0 && !gateOpen) {
+    const standing = onGround ? plates.find((p) => Math.abs(x - p.x) <= PLATE_RADIUS) : undefined;
+    const hitId = standing ? standing.id : null;
+    if (hitId !== plateHit) {
+      plateHit = hitId;
+      if (standing) {
+        if (standing.order === plateProgress + 1) {
+          plateProgress += 1;
+          if (plateProgress >= plates.length) {
+            gateOpen = true;
+            plateMsg = 'The last stone sinks — the gate grinds open to the east.';
+          } else {
+            plateMsg = `The plate sinks. ${plateProgress} of ${plates.length} stones answer.`;
+          }
+        } else {
+          plateProgress = 0;
+          plateMsg = 'The stones forget. The sequence begins again.';
+        }
+      }
+    }
+  }
+
   // Water and pits send the fox back to the clearing's entry. Water only counts
   // while falling (!landed): standing on a bank segment whose edge touches the
   // water span must not count as a splash.
@@ -227,6 +289,7 @@ export function stepFox(state: FoxState, dt: number, input: Input): FoxState {
     const splash = overWater(scene, x);
     return {
       ...state, x: scene.entryX, y: 0, vy: 0, onGround: true, airTime: 0, jumpBuffer: 0,
+      plateProgress, plateHit, gateOpen,
       message: splash ? 'Cold water. The bank returns you.' : 'The dark takes the step; the edge returns you.',
     };
   }
@@ -247,6 +310,7 @@ export function stepFox(state: FoxState, dt: number, input: Input): FoxState {
         onGround: true,
         airTime: 0,
         jumpBuffer: 0,
+        plateProgress: 0, plateHit: null, // the stones forget between clearings
         hasLeftHome: leftHome,
         message: next.name + '.',
       };
@@ -268,7 +332,7 @@ export function stepFox(state: FoxState, dt: number, input: Input): FoxState {
     };
   }
 
-  return { ...state, x, y, vy, onGround, facing, airTime, jumpBuffer };
+  return { ...state, x, y, vy, onGround, facing, airTime, jumpBuffer, plateProgress, plateHit, gateOpen, message: plateMsg ?? state.message };
 }
 
 /** Bird mode: the cursor flies the map; jump settles the fox onto a connected clearing. */
@@ -292,6 +356,7 @@ function stepBird(state: FoxState, dt: number, input: Input): FoxState {
         onGround: true,
         airTime: 0,
         jumpBuffer: 0,
+        plateProgress: 0, plateHit: null, // the stones forget between clearings
         hasLeftHome: true,
         bird: { x: next.node.x, y: next.node.y },
         message: 'The bird settles. The fox is elsewhere.',

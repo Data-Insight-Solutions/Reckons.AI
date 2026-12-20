@@ -29,6 +29,9 @@
   const clearingGroups = new Map<ClearingId, THREE.Group>();
   const waterMats: THREE.Material[] = [];
   const glints: { mesh: THREE.Mesh; clueId: string; baseY: number }[] = [];
+  // Puzzle visuals (stream clearing): pressure-plate discs and the stone gate slab.
+  const plateMeshes: { mesh: THREE.Mesh; id: string; order: number; baseY: number }[] = [];
+  let gateSlab: THREE.Mesh | null = null;
   let foxGroup = new THREE.Group();
   let legs: THREE.Mesh[] = [];
   let tailPivot = new THREE.Group();
@@ -187,6 +190,26 @@
       );
       rock.position.set(rnd() * scene.width, 0.15, (rnd() - 0.5) * 8);
       g.add(rock);
+    }
+
+    // Pressure plates: hexagonal stones that sink and light when answered.
+    for (const plate of scene.plates ?? []) {
+      const disc = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.5, 0.55, 0.14, 6),
+        new THREE.MeshLambertMaterial({ color: '#7d8798' }),
+      );
+      disc.position.set(plate.x, 0.07, 0);
+      plateMeshes.push({ mesh: disc, id: plate.id, order: plate.order, baseY: 0.07 });
+      g.add(disc);
+    }
+    // The stone gate: a slab that sinks into the earth once the sequence completes.
+    if (scene.gateX !== undefined) {
+      gateSlab = new THREE.Mesh(
+        new THREE.BoxGeometry(0.45, 3.4, 3.4),
+        new THREE.MeshLambertMaterial({ color: '#5d6675' }),
+      );
+      gateSlab.position.set(scene.gateX, 1.7, 0);
+      g.add(gateSlab);
     }
 
     // Exit gates (hidden exits are NOT built in the side view — that is the point).
@@ -670,6 +693,20 @@
         gl.mesh.visible = !engine.found.includes(gl.clueId);
         gl.mesh.position.y = gl.baseY + Math.sin(t * 3 + gl.baseY) * 0.12;
         gl.mesh.rotation.y = t * 1.5;
+      }
+      // Puzzle feedback: answered plates glow teal, the plate underfoot sinks and
+      // flashes gold; the stone gate sinks into the earth once the sequence completes.
+      for (const pm of plateMeshes) {
+        const answered = pm.order <= engine.plateProgress;
+        const pressed = engine.plateHit === pm.id;
+        (pm.mesh.material as THREE.MeshLambertMaterial).color.set(
+          pressed ? '#ffd76a' : answered ? '#1a9b8e' : '#7d8798',
+        );
+        pm.mesh.position.y = pressed ? pm.baseY - 0.05 : pm.baseY;
+      }
+      if (gateSlab) {
+        const targetY = engine.gateOpen ? -1.75 : 1.7;
+        gateSlab.position.y += (targetY - gateSlab.position.y) * 0.08;
       }
     } else {
       // Bird map: cursor, wings, current ring.

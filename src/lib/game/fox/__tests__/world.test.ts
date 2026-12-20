@@ -190,6 +190,102 @@ describe('fox world v2 — clues and endings', () => {
   });
 });
 
+describe('fox world v2 — pressure plates and the stone gate', () => {
+  const atStream = (x: number): FoxState => ({
+    ...startFox(), clearing: 'stream', x, y: 0, vy: 0, onGround: true,
+  });
+  // One grounded step standing on the plate at plateX.
+  const press = (s: FoxState, plateX: number): FoxState => stepFox({ ...s, x: plateX }, DT, IDLE);
+
+  it('stream carries the authored sequence: orders 1..3 and a gate on solid ground', () => {
+    const scene = SCENES.stream;
+    expect(scene.plates).toHaveLength(3);
+    expect(scene.plates!.map((p) => p.order).sort()).toEqual([1, 2, 3]);
+    expect(scene.gateX).toBe(23);
+    // The gate stands on the east bank segment {x:23,w:15}.
+    expect(scene.ground.some((g) => scene.gateX! >= g.x && scene.gateX! <= g.x + g.w)).toBe(true);
+  });
+
+  it('the sequence in order opens the gate; a wrong plate resets the run', () => {
+    let s = press(atStream(3), 3);
+    expect(s.plateProgress).toBe(1);
+    expect(s.message).toMatch(/1 of 3/);
+    s = press(s, 14);
+    expect(s.plateProgress).toBe(2);
+    s = press(s, 6.5);
+    expect(s.plateProgress).toBe(3);
+    expect(s.gateOpen).toBe(true);
+    expect(s.message).toMatch(/gate grinds open/i);
+
+    // Wrong first plate: the stones forget.
+    const wrong = press(atStream(3), 14);
+    expect(wrong.plateProgress).toBe(0);
+    expect(wrong.message).toMatch(/forget/i);
+  });
+
+  it('standing on a plate fires once per step-on, not every step', () => {
+    const s = run(atStream(3), DT, IDLE, 0.5);
+    expect(s.plateProgress).toBe(1);
+    expect(s.plateHit).toBe('stone-1');
+  });
+
+  it('a closed gate blocks the west→east crossing; an open one lets the fox through to the thicket', () => {
+    // On the crossing platform {x:18,w:5,top:1.8}, running east with the gate shut.
+    let blocked: FoxState = { ...startFox(), clearing: 'stream', x: 19, y: 1.8, onGround: true, vy: 0 };
+    blocked = run(blocked, DT, { move: 1, jump: false }, 1.0);
+    expect(blocked.x).toBeLessThanOrEqual(23);
+    expect(blocked.clearing).toBe('stream');
+
+    // Same run with the gate open: across the platform, down to the east bank,
+    // and off the exit edge into the thicket.
+    let open = { ...blocked, gateOpen: true, x: 22.5, y: 1.8 };
+    open = run(open, DT, { move: 1, jump: false }, 3.0);
+    expect(open.clearing).toBe('thicket');
+  });
+
+  it('the gate never blocks the east→west way back (the hidden-path route cannot strand the fox)', () => {
+    // East bank, gate closed: walking west crosses the gate line freely — the fox
+    // splashes back to the entry or onward through the west exit; either way it is
+    // never held east of the line the way a two-way block would hold it.
+    let s: FoxState = { ...startFox(), clearing: 'stream', x: 23.5, y: 0, onGround: true, vy: 0 };
+    s = run(s, DT, { move: -1, jump: false }, 0.5);
+    expect(s.x < 23 || s.clearing !== 'stream').toBe(true);
+  });
+
+  it('progress survives a splash, resets on clearing change; an open gate stays open', () => {
+    // Press plate 1, then splash in the water span {x:8,w:4}: progress survives.
+    let s = press(atStream(3), 3);
+    expect(s.plateProgress).toBe(1);
+    s = { ...s, x: 9, y: 0, onGround: false, vy: 0 }; // over water
+    s = run(s, DT, IDLE, 0.3);
+    expect(s.plateProgress).toBe(1);
+    expect(s.message).toMatch(/water/i);
+
+    // Leave via the west exit and the stones have forgotten the run.
+    s = { ...s, x: 0.5, onGround: true, vy: 0 };
+    s = run(s, DT, { move: -1, jump: false }, 0.2);
+    expect(s.clearing).toBe('hollow');
+    expect(s.plateProgress).toBe(0);
+    expect(s.gateOpen).toBe(false);
+
+    // Solve it, open the gate, cross to the thicket, and back: still open.
+    let solved = atStream(3);
+    solved = press(solved, 3);
+    solved = press(solved, 14);
+    solved = press(solved, 6.5);
+    expect(solved.gateOpen).toBe(true);
+    solved = { ...solved, x: 22.5, y: 1.8, onGround: true, vy: 0 };
+    solved = run(solved, DT, { move: 1, jump: false }, 3.0);
+    expect(solved.clearing).toBe('thicket');
+    // The thicket's west exit returns to the stream at appear 36 — east of the gate.
+    solved = { ...solved, x: 0.5, y: 0, onGround: true, vy: 0 };
+    solved = run(solved, DT, { move: -1, jump: false }, 0.2);
+    expect(solved.clearing).toBe('stream');
+    expect(solved.gateOpen).toBe(true);
+    expect(solved.plateProgress).toBe(0);
+  });
+});
+
 describe('fox world v2 — scene data', () => {
   it('every scene has five clearing ids, reachable ground, and sane clues', () => {
     expect(CLEARING_IDS).toHaveLength(5);

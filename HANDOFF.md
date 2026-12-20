@@ -3,6 +3,41 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-20 (deputy, local qwen4-160k) — fox puzzle slice: pressure-plate sequence + stone gate, branch `agent/local-games-drafts`
+
+Matt: "keep working", under the standing fox direction "a little bit of platforming, or puzzle solving".
+This is the puzzle-solving half; the platforming half shipped earlier (coyote time, jump buffer, one-way
+ledges).
+
+- **Built** (engine in `src/lib/game/fox/world.ts`, deterministic — no RNG): the stream clearing carries a
+  pressure-plate sequence puzzle. Three stones, orders 1..3, placed so spatial order ≠ sequence order:
+  plate 1 (x=3) is the first stone met on entry (gentle onboarding), plate 2 (x=14) sits behind the first
+  water crossing, plate 3 (x=6.5) is back on the west bank — so a naive left-to-right walk trips "the
+  stones forget" and the run resets. A press fires once per step-on (`plateHit` re-arms when the fox leaves
+  the stone). Completing the sequence opens the stone gate at x=23 permanently (`gateOpen`), gating the
+  footprints clue and the thicket exit. Progress survives a water splash (deliberate: the splash is
+  punishment enough) and resets on clearing change. Renderer: hex plate discs that sink and light
+  (grey → teal answered → gold pressed) and a gate slab that sinks into the earth when opened.
+- **Design decision (mine, recorded here and in the TTL progress line): the gate blocks west→east only.**
+  The hidden glade-ledge route (and the thicket's west exit at appear 36) can put a fox EAST of the gate
+  line; a two-way block would strand it there forever, away from the den and the ending. One-way keeps the
+  puzzle on the main route without a soft-lock. A dedicated unit test pins it.
+- **Verified headless:** driving /fox on 5183 with held keys, the live message line showed "The plate
+  sinks. 1 of 3 stones answer." on step-on and "The stones forget. The sequence begins again." when the
+  naive walk hit plate 3 out of order — the designed failure mode, observed live. Zero console/page errors
+  across seven headless runs; bird-mode survey map renders. NOT verified: real device/iPad, e2e,
+  visual smoke, `visual:local`; the plate/gate meshes were never confirmed on a real display, only that
+  the page runs clean and the engine semantics hold in tests.
+- **Gates:** svelte-check 7 errors = pre-existing baseline (two new type errors in the new tests were
+  fixed back down to it); vitest 491 files / 6239 passed | 1 skipped | 18 todo (fox file 24 tests);
+  graph-lint 0 errors/15 warnings (baseline); `npm run align` ✓ (progress line for kb:fox-exploration in
+  the same commit).
+- **Testing note:** the headless driver's clearing indicator must read `span.where` (visible). Five hidden
+  `.maplabel` spans (one per clearing, bird-mode map labels) precede it in document order and match a
+  name regex first — two probe runs misread them as "never left the den" while the fox was plainly moving.
+- **Open:** soccer rubber-duckie kickable objects unbuilt; fox painterly map is an asset job (the bird map
+  is code-drawn); claw prize-entity shape undecided; gate difficulty untested by human hands.
+
 ## 2026-12-19 (deputy, local qwen4-160k) — claw realistic physics + much harder, branch `agent/local-games-drafts`
 
 Matt: "claw game needs to be realistic physics and much harder, and maybe its like a trivia game or something."
