@@ -3,6 +3,203 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-20 (deputy, local qwen4-160k) — fox puzzle slice: pressure-plate sequence + stone gate, branch `agent/local-games-drafts`
+
+Matt: "keep working", under the standing fox direction "a little bit of platforming, or puzzle solving".
+This is the puzzle-solving half; the platforming half shipped earlier (coyote time, jump buffer, one-way
+ledges).
+
+- **Built** (engine in `src/lib/game/fox/world.ts`, deterministic — no RNG): the stream clearing carries a
+  pressure-plate sequence puzzle. Three stones, orders 1..3, placed so spatial order ≠ sequence order:
+  plate 1 (x=3) is the first stone met on entry (gentle onboarding), plate 2 (x=14) sits behind the first
+  water crossing, plate 3 (x=6.5) is back on the west bank — so a naive left-to-right walk trips "the
+  stones forget" and the run resets. A press fires once per step-on (`plateHit` re-arms when the fox leaves
+  the stone). Completing the sequence opens the stone gate at x=23 permanently (`gateOpen`), gating the
+  footprints clue and the thicket exit. Progress survives a water splash (deliberate: the splash is
+  punishment enough) and resets on clearing change. Renderer: hex plate discs that sink and light
+  (grey → teal answered → gold pressed) and a gate slab that sinks into the earth when opened.
+- **Design decision (mine, recorded here and in the TTL progress line): the gate blocks west→east only.**
+  The hidden glade-ledge route (and the thicket's west exit at appear 36) can put a fox EAST of the gate
+  line; a two-way block would strand it there forever, away from the den and the ending. One-way keeps the
+  puzzle on the main route without a soft-lock. A dedicated unit test pins it.
+- **Verified headless:** driving /fox on 5183 with held keys, the live message line showed "The plate
+  sinks. 1 of 3 stones answer." on step-on and "The stones forget. The sequence begins again." when the
+  naive walk hit plate 3 out of order — the designed failure mode, observed live. Zero console/page errors
+  across seven headless runs; bird-mode survey map renders. NOT verified: real device/iPad, e2e,
+  visual smoke, `visual:local`; the plate/gate meshes were never confirmed on a real display, only that
+  the page runs clean and the engine semantics hold in tests.
+- **Gates:** svelte-check 7 errors = pre-existing baseline (two new type errors in the new tests were
+  fixed back down to it); vitest 491 files / 6239 passed | 1 skipped | 18 todo (fox file 24 tests);
+  graph-lint 0 errors/15 warnings (baseline); `npm run align` ✓ (progress line for kb:fox-exploration in
+  the same commit).
+- **Testing note:** the headless driver's clearing indicator must read `span.where` (visible). Five hidden
+  `.maplabel` spans (one per clearing, bird-mode map labels) precede it in document order and match a
+  name regex first — two probe runs misread them as "never left the den" while the fox was plainly moving.
+- **Open:** soccer rubber-duckie kickable objects unbuilt; fox painterly map is an asset job (the bird map
+  is code-drawn); claw prize-entity shape undecided; gate difficulty untested by human hands.
+
+## 2026-12-19 (deputy, local qwen4-160k) — claw realistic physics + much harder, branch `agent/local-games-drafts`
+
+Matt: "claw game needs to be realistic physics and much harder, and maybe its like a trivia game or something."
+
+- **Built** (in `src/lib/game/claw/machine.ts`, deterministic — no RNG): a damped pendulum for the claw
+  (θ'' = −(g/L)sinθ − (drive/L)cosθ − DAMP·θ', semi-implicit Euler, hard-stopped at ±SWING_MAX). Every
+  trolley speed change kicks the swing by ≈Δv/L, so sliding then dropping leaves the head swinging over the
+  bed; the grab now resolves at the HEAD (clawX + CABLE_LEN·sin(swing)), not at the trolley, so a careless
+  drop misses or slips. Prizes carry weight: only weight>1 slips, at a rate growing with (weight−1) times
+  the grip offset past SLIP_TOLERANCE; slip≥1 mid-lift drops the prize back onto the bed with its own
+  message; lift speed scales down with weight. This resolves the first draft's "a slip model would need a
+  seeded RNG" concern: slip is a function of state (weight, grip offset), not chance, so the suite stays
+  deterministic. 7 new unit tests (claw file now 16; full suite 6233 passed).
+- **Verified headless:** burst screenshots of /claw on 5183 show the head oscillating and settling
+  (cable tilt left/right across frames), zero console errors. NOT verified: real device/iPad, e2e,
+  visual smoke, `visual:local`.
+- **Gates:** svelte-check 7 errors = pre-existing baseline; vitest 491 files / 6233 passed; graph-lint
+  0 errors/15 warnings (baseline); `npm run align` ✓ (progress line for kb:claw-game in the same commit).
+- **TTL trap hit, worth remembering:** a new `kpred:` predicate line placed after a line ending in `.`
+  opens a two-term statement (literal in predicate position) and the graph stops parsing — predicate
+  lines of one entity continue with `;`, only the last ends in `.`. graph-lint caught it as 1 parse
+  error + 209 dangling-ref errors; fixing the terminator restored the 0/15 baseline.
+- **Closed this slice:** the trivia question. Matt settled it in chat (deputy asked directly),
+  2026-12-19: **"No trivia"** — the claw game's difficulty is physics-only. Recorded as
+  `kpred:decided` on kb:claw-game; no trivia surface will be built.
+- **Open:** fox puzzle specifics and the soccer rubber-duckie objects remain unbuilt asks.
+
+## 2026-12-19 (deputy, local qwen4-160k) — fox bird view: background survey map, branch `agent/local-games-drafts`
+
+Matt: "fox game side scroll mode is looking much better, the bird mode needs a background 'map' image."
+
+- **Built:** the bird view's void is now a procedurally drawn old-survey-map background
+  (`drawMapTexture` in `src/routes/fox/+page.svelte`): parchment with age blotches and coffee rings,
+  hatched woodland glyph clusters, wobbly contour rings at each clearing, a dotted route network that
+  mirrors the 3D path links (hidden links bow the other way and fade), a compass rose, a "FOX HOLLOW"
+  cartouche, a scale bar, a double-line frame and a corner vignette. No image asset — seeded canvas code,
+  redrawn on resize with the plane scaled to the ortho frustum so drawn features stay pinned to their
+  world positions. Clearing patches became flat unlit parchment-mixed tones and the projected name labels
+  gained parchment chips; on the old dark grid both read as holes, on parchment they read as map regions.
+  The GridHelper is gone.
+- **Verified headless:** /fox on 5183, bird mode screenshotted, zero console errors; side view untouched.
+  NOT verified: real device/iPad, e2e, visual smoke.
+- **Gates:** svelte-check 7 errors = pre-existing baseline; vitest 122/122; graph-lint 0 errors/15
+  warnings (baseline); `npm run align` ✓ (TTL progress line for kb:fox-exploration added in the same commit).
+- **Open:** the map is drawn in code, not a generated or commissioned image; if Matt wants a painterly
+  map (watercolour, scanned paper) that is an asset job, not a code change. Claw physics (swing pendulum +
+  grip-vs-weight slip) is designed but NOT yet built; the claw trivia shape still awaits Matt.
+
+## 2026-12-19 (deputy, local qwen4-160k) — soccer levels + difficulty, branch `agent/local-games-drafts`
+
+Matt: "The soccer game also needs like levels and higher difficulty as well."
+
+- **Built:** a five-rung ladder in `src/lib/game/soccer/shootout.ts` (`LEVELS`: First Touch / Near Post /
+  Wind Up / The Wall / Golden Goal). Each rung scales shots per round, goals-to-clear, keeper
+  reaction/speed/reach, a crosswind (lateral acceleration), and the ball-spot distance; `continueFinal`
+  advances on a cleared round, replays the same level on a failed one, and crowns a champion past the last
+  rung. `predictTrajectory` carries the wind so the visible-trajectory promise still holds. 7 new unit
+  tests (soccer file now 18; full game suite 122/122). The page shows the level ladder chips, the
+  per-level brief, and a Retry / Next-level / New-tournament button.
+- **Verified headless:** rendered /soccer on 5183, played a round with the keyboard, watched level 1 clear
+  into level 2 ("Near Post", chip 1 done) with zero console errors. NOT verified: real device/iPad, e2e,
+  visual smoke, `visual:local`.
+- **Gates:** svelte-check 7 errors = pre-existing baseline; vitest 122/122; graph-lint 0 errors/15
+  warnings (baseline); `npm run align` ✓.
+- **Open:** the ladder's exact numbers (5 rungs, targets 2→5, wind ±) are my build proposal — Matt/Opus
+  review the shape. Rubber-duckie kickable objects (Matt, 2026-11-27) still NOT built.
+
+## 2026-12-18 (deputy, local qwen4-160k) — fox v2: 3D with two switchable perspectives, branch `agent/local-games-drafts`
+
+Matt, after ranking the three drafts ("soccer closest, claw second, fox least refined"): "Make fox game 3d,
+but switch between those two perspectives of birds eye and side scroll."
+
+- **Built:** fox v2 in the same files. `src/lib/game/fox/world.ts` — engine rewritten as a platformer:
+  gravity/jump with coyote time + jump buffer, one-way platforms, water splash respawn, pit respawn,
+  five clearings (den, bright glade, hollow, stream, thicket) joined by a path graph with one hidden
+  glade↔thicket link, sniff to reveal hidden clues, two endings (home / early). 18 unit tests (the fox
+  file grew from 6 to 18). `src/routes/fox/+page.svelte` — Three.js dual-perspective: B toggles between a
+  side-scroll ortho diorama (gradient sky per clearing, angular cone forest, platform slabs, water, walk
+  cycle) and a top-down bird view (hex clearing patches, solid + dashed-gold hidden path links, projected
+  HTML name labels, flapping cursor bird). Both views verified headless with zero console errors.
+  Graph: `kb:fox-exploration` (F316) label/description updated and Matt's 2026-12-18 decision recorded
+  (`kpred:decided`) in the same commit; soccer and claw decisions also filed in this TTL edit.
+- **Matt's decisions recorded (also via kb_add_note):** fox = 3D dual-perspective (decided); soccer needs
+  levels + higher difficulty (decided, shape is a deputy proposal for review); claw needs realistic physics
+  + much harder (decided), trivia flavor stays an open QUESTION for Matt.
+- **NOT verified:** no real-device/iPad test, no e2e, no visual smoke, no `visual:local`. The vite dev
+  watcher in this environment MISSES inotify changes — after edit batches the server on port 5183 must be
+  restarted and the served module checked with curl before trusting a screenshot. Headless render used
+  swiftshader; a real GPU path is untested.
+- **Gates run here:** svelte-check 7 errors = pre-existing baseline, none in fox files; vitest 115/115
+  across `src/lib/game` (12 files); graph-lint 0 errors/15 warnings (baseline); `npm run align` ✓.
+- **Next:** soccer levels + difficulty, then claw physics. Fox v2 puzzle specifics were my build choice —
+  if Matt wants real puzzle structure (not just traversal), that is a design conversation.
+
+## 2026-12-18 (deputy, local qwen4-160k) — claw first-playable draft, branch `agent/local-games-drafts`
+
+Third game of Matt's "keep working on new games": claw (F326), after fox (F316) and soccer (F315).
+
+- **Built:** `src/lib/game/claw/machine.ts` — pure-TS engine: six literal prizes, slide/drop/lift phases,
+  deterministic grip rule (nearest prize within GRIP_RADIUS, nothing else — prize spacing ~1.4-1.6 makes
+  the midpoints ungrabbable, so a miss is a real failure mode). 9 unit tests, all passing.
+  `src/routes/claw/+page.svelte` — fixed-camera Three.js diorama (the decided staging): glass box, claw
+  with splaying prongs and stretching cable, prize bed; keyboard (arrows/A-D, Space/Enter) plus 44px touch
+  buttons; collected-prize chips; restart on the empty bed. Graph: `kb:claw-game` added to the roadmap with
+  the SAME IRI the unpushed `agent/local-claw-game-plan` branch uses, so the two merge cleanly.
+- **Open question for Matt (filed as a kb question):** are prizes portable entities of an editable example
+  space (Spell Canvas pattern), or is the machine itself the editable entity, and does a win record a
+  proposal? The draft uses literal prize strings — swappable, but the shape is Matt's.
+- **Tuning left open:** grip is deterministic, not random. A slip/grip-strength model needs a seeded RNG
+  to stay testable; that is a design decision, not a missing feature.
+- **NOT verified:** no real-device/iPad test, no e2e, no visual smoke, no browser render check from this
+  worktree (the symlinked-node_modules worktree has previously broken Three.js under vite dev — the soccer
+  and claw 3D views may need the main checkout or the deployed dev URL to confirm). "In-progress", not
+  "functional".
+- **Gates run here:** svelte-check (claw files clean; 7 errors are the pre-existing `$types` baseline),
+  vitest 110/110 across all of `src/lib/game`, graph-lint 0 errors/15 warnings (baseline), `npm run align`
+  ✓, term-usage exit 0.
+- **Next:** all three drafts (fox, soccer, claw) are committed on this branch. Matt/Opus push; dev URL is
+  one merge away. Ratchets do not compose — re-check the combined dev tree after merge.
+
+## 2026-12-18 (deputy, local qwen4-160k) — soccer first-playable draft, branch `agent/local-games-drafts`
+
+Matt: "Keep working on new games, get them to dev fast." Fox first (done, entry below), then soccer (F315).
+
+- **Built:** `src/lib/game/soccer/shootout.ts` — pure-TS engine: five-shot round, aim (clamped inside the
+  posts) + power, ballistic flight with ground bounce, moving keeper with a reaction delay that tracks the
+  predicted crossing, six result kinds (goal/saved/over/wide/post/short), `predictTrajectory` for the
+  visible-trajectory promise. 11 unit tests, all passing. `src/routes/soccer/+page.svelte` — fixed-camera
+  Three.js diorama (the decided shape): pitch, goal frame with translucent net, box-figure keeper, ball,
+  predicted-trajectory line during aim; keyboard (arrows aim/power, Space shoot, Enter next) + touch
+  sliders; score pips; restart. Roadmap status moved planned → in-progress in the same commit (rule 3).
+- **NOT verified:** no real-device/iPad test, no e2e, no visual smoke, no browser render check from this
+  worktree — the symlinked-node_modules worktree has previously broken Three.js rendering under vite dev,
+  so the 3D view may need the main checkout or the deployed dev URL to confirm. Procedural geometry only;
+  the rubber-duckie object generation Matt asked for (2026-11-27) is NOT built. "In-progress", not
+  "functional".
+- **Gates run here:** svelte-check (soccer files clean; the 7 errors are the pre-existing `$types`
+  baseline in compare/docs/spells routes), vitest soccer 11/11 + fox 13/13, graph-lint 0 errors/15
+  warnings (baseline), `npm run align` ✓, term-usage exit 0.
+- **Next:** claw (F326) if time; then Matt pushes this branch — dev URL is one merge away.
+
+## 2026-12-18 (deputy, local qwen4-160k) — fox first-playable draft, branch `agent/local-games-drafts`
+
+Matt: "Keep working on new games, get them to dev fast." Fox first (F316), the smallest complete loop.
+
+- **Built:** `src/lib/game/fox/world.ts` — pure-TS world engine (five linked clearings as 13×9 grids,
+  grid movement, declared exit tiles that transition between clearings, three discoveries: feather /
+  scarf-under-bush / footprints, return-home ending with home-vs-early quality). 13 unit tests, all
+  passing. `src/routes/fox/+page.svelte` — two canvases: raised top-down map (navigation only, clues
+  withheld) + side view (carries the clue markers — the decided two-perspective hybrid, MATT 2026-12-18).
+  Keyboard (arrows/WASD, Space/Enter sniff) and a 44px touch dpad. `onclick` attribute style, matching
+  the codebase. Roadmap status moved planned → in-progress in the same commit (rule 3).
+- **NOT verified:** no real-device/iPad test, no e2e, no visual smoke, no build on this branch. Procedural
+  canvas art only — no asset-pipeline output. "In-progress", not "functional".
+- **Gates run here:** svelte-check (fox files clean; the 7 remaining errors are pre-existing `$types`
+  baseline in compare/docs/spells routes), vitest fox suite 13/13, graph-lint 0 errors/15 warnings
+  (baseline), `npm run align` ✓, term-usage exit 0 (no baseline moved).
+- **Matt's decisions recorded this session (graph):** F316 two-perspective hybrid shape (above); soccer
+  F315 + claw F326 fixed-camera diorama staging (on the unpushed `agent/local-claw-game-plan` branch).
+- **Next:** soccer draft (Three.js: aim/power/shoot, moving keeper, five-shot round, trajectory, score,
+  restart), then claw if time. Branch is local-only — Matt/Opus must push; dev URL is Matt's merge away.
+
 ## 2026-12-15 (deputy, local qwen4-160k) — cut release v0.3.0, branch `integration/2026-12-15-0-3-0`
 
 One commit, mirroring 02e66d03 (the v0.2.9 cut) file for file: package.json + package-lock 0.3.0;

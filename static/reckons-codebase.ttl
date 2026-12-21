@@ -1384,3 +1384,13 @@ code:view-state rdf:type ktype:Concept ;
     kpred:description "VIEW_PARAMS in src/lib/view-state/view-params.ts lists every query parameter the main page reads (perspective, layout, filters, provenance filter, types, detail, selection, spotlight, the two compared provenances, focus, saved view). parseViewParams and writeViewParams are the only parser and writer: the page's applyViewParams and its URL-writer effect call them. view-params-check (script tier, blocking) scans the page's markup and fails when a control that changes a parameter carries no data-view-param, so a new control cannot ship without a link that reopens it." ;
     kpred:has-file "src/lib/view-state/view-params.ts", "src/lib/view-state/url-writer.ts", "scripts/offline/view-params-check.ts", "scripts/offline/lib/view-params-scan.ts" ;
     kpred:tested-by "src/lib/view-state/__tests__/view-params.test.ts", "src/lib/view-state/__tests__/url-writer.test.ts", "scripts/offline/__tests__/view-params-check.test.ts", "tests/e2e/view-url-roundtrip.test.ts" .
+
+# Draft mini-games on branch agent/local-games-drafts (2026-12-19/20, local deputy): fox
+# exploration (side-scroll platformer + top-down bird view, pressure-plate sequence puzzle),
+# soccer shootout (five levels), claw arcade (physics). Engines are pure TypeScript with unit
+# tests; the routes are lazy three.js scenes. Status: drafts, not user-facing until Matt merges.
+code:games rdf:type ktype:Concept ;
+    rdfs:label "Draft mini-games: fox, soccer shootout, claw" ;
+    kpred:description "Three game drafts built on the agent/local-games-drafts branch. src/lib/game/fox/world.ts is the deterministic fox engine (five clearings joined by a path graph, platforming, bird-mode map, pressure-plate sequence puzzle gating a one-way stone gate); src/lib/game/soccer/shootout.ts is the shootout engine (aim, set power, moving keeper, wind from level 3); src/lib/game/claw/machine.ts is the claw machine state (realistic physics, prize grab). Each route (+page.svelte) is a lazy three.js renderer. Every engine has a unit test file; nothing here is user-facing until the branch merges." ;
+    kpred:has-file "src/lib/game/fox/world.ts", "src/routes/fox/+page.svelte", "src/lib/game/soccer/shootout.ts", "src/routes/soccer/+page.svelte", "src/lib/game/claw/machine.ts", "src/routes/claw/+page.svelte" ;
+    kpred:tested-by "src/lib/game/fox/__tests__/world.test.ts", "src/lib/game/soccer/__tests__/shootout.test.ts", "src/lib/game/claw/__tests__/machine.test.ts" .
