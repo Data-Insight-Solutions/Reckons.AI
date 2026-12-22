@@ -31,6 +31,18 @@ export type OllamaChatOptions = {
   format?: object;
   /** Override the configured model for this call. */
   model?: string;
+  /**
+   * Toggle a thinking model's reasoning. Pass `false` for models like qwen4
+   * when you want direct emission (e.g. raw SVG) rather than reasoning that
+   * eats the token budget. Only sent when defined.
+   */
+  think?: boolean;
+  /**
+   * Ollama runtime options (`num_ctx`, `num_predict`, `temperature`, …).
+   * Only sent when provided. Useful to raise the output budget for long
+   * artifacts or shrink the context window to fit VRAM.
+   */
+  options?: Record<string, unknown>;
 };
 
 /**
@@ -50,6 +62,8 @@ export async function ollamaChat(messages: OllamaChatMessage[], opts: OllamaChat
       messages,
       stream: false,
       ...(opts.format ? { format: opts.format } : {}),
+      ...(opts.think !== undefined ? { think: opts.think } : {}),
+      ...(opts.options ? { options: opts.options } : {}),
     }),
   });
 

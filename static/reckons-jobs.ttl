@@ -728,6 +728,18 @@ job:shacl-validate rdf:type          ktype:OfflineJob ;
     kpred:job-blocking  "false" ;
     hnav:order          17 .
 
+job:svg-icon-gen rdf:type          ktype:OfflineJob ;
+    rdfs:label          "svg-icon-gen" ;
+    skos:prefLabel      "svg-icon-gen" ;
+    skos:definition     "F58 agent tier: generate an entity icon as SVG with the LOCAL deputy (qwen4), grounded in the graph. ground -> prompt -> deterministic structural+safety gate (one <svg> root, viewBox, no <script>/<image>/external refs) -> Inkscape render gate (reject a blank frame) -> emit a pending kpred:icon2d proposal. ON-DEMAND, not a sweep job: it needs --prompt and --entity --kb args. Never writes source/TTL; the SVG lands in an output dir (like cad_generate) and a human moves it into static/svg/ on accept." ;
+    kpred:job-tier      "agent" ;
+    kpred:job-kind "creative-generation" ;
+    kpred:emits         "finding" ;
+    kpred:command       "OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://localhost:11434} npx tsx scripts/content/gen-svg.ts" ;
+    kpred:job-enabled   "false" ;
+    kpred:job-blocking  "false" ;
+    hnav:order          205 .
+
 job:shared-deps rdf:type          ktype:OfflineJob ;
     rdfs:label          "shared-deps" ;
     skos:prefLabel      "shared-deps" ;
