@@ -3,6 +3,52 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-23 (deputy, local qwen4-160k) — F217 sharing registry: policy draft, index generator, in-app client, branch `agent/f217-registry-sharing`
+
+Matt's brief (2026-12-23): build the registry sharing parts F217.2–F217.4 now for v0.3.0. Three
+commits on the branch: `015605c4` (F217.2), `cd9c49e2` (F217.3), `22fcefef` (F217.4). Not pushed.
+
+- **F217.2 written listing policy — DRAFT.** Clauses C1–C14 live as `kpred:policy-clause` statements on
+  `kb:registry-listing-policy` in the roadmap TTL (not a new docs/*.md). The enforceable parts are proven:
+  `scripts/registry/__tests__/listing-policy.test.ts` drives C4, C6, C7, C9, C10 and the policy-version
+  requirement at the tool level; C2, C3, C5, C11 were already driven by registry.test.ts /
+  registry-records.test.ts. The refused-content list and the legal reporting duties are deliberately
+  UNWRITTEN pending Matt's legal review (C14 says so on the entity).
+- **F217.3 registry root generator — BUILT, nothing served.** `scripts/registry/build-index.ts` (script
+  tier, zero LLM): reads registry records + signed package zips, writes a deterministic `index.json` and a
+  self-contained no-JS `index.html`; fails loudly on an unparseable registry, an edited log, a pinned-head
+  mismatch, a wrong owner key, a registry-id mismatch, an empty packages dir, a corrupt zip. 10 tests.
+  Output defaults to `dist/registry` (gitignored). NO deployment, no DNS change, no cloud resource.
+- **F217.4 in-app registry — client + section BUILT.** `src/lib/publish/registry-client.ts`:
+  `parseIndex` validates an index against the generator's shape and fails loudly on an unknown state
+  vocabulary; `checkLocalPackage` reports BOTH layers — the manifest-claim verdict against the index, and
+  `verifyPackage`'s state of the bytes in hand. The two layers are different because a package digest hashes
+  the manifest's CLAIMS: editing a content file does NOT change it, so only the evidence layer catches
+  tampering. The UI is a "space registry" section on the EXISTING publish page — no new navigation tab:
+  load an index by root URL, browse listings with their decided state, verify a local .zip (unzip + both
+  layers). The section carries the honest boundary that requesting a listing is out of band until F217.5.
+  11 tests. NOT built (the entity's description still describes them as intended): ghost spaces in the
+  Spaces view (F218), fetch-from-publisher-pointer, import-as-pending-review, submitting a listing request.
+- **Done-tests, real results (2026-12-23, this branch):** svelte-check 7 errors = pre-existing baseline,
+  none new; graph-lint 0 errors / 15 warnings (baseline); vitest 107/107 passed across the eight sharing
+  files (registry-records, signing-key, site-export, publish-gate, registry-client, and
+  scripts/registry's registry + build-index + listing-policy); Playwright e2e `signed-share.test.ts`
+  2/2 passed on desktop-chrome (the dev server boots clean); FULL vitest suite 495 files / 6278 passed
+  | 1 skipped | 18 todo. NOT run: the other e2e projects, `visual:local`, and any human-in-a-browser
+  check of the new publish-page section — the section's markup has never been seen rendered; only its
+  client logic is tested.
+- **MATT DECISIONS (open-question statements on the graph entities):** (1) registry-root hosting —
+  Cloudflare Pages/Workers on reckons.space or elsewhere (kb:registry-root); (2) legal review of C1–C14,
+  especially the unwritten refused-content list (kb:registry-listing-policy); (3) F217.4 placement —
+  publish page as built, or the Spaces view when F218 lands (kb:registry-in-app); (4) RELEASE CONTRADICTION:
+  the graph records Matt's 2026-12-09 decision moving F217.2–F217.4 to 0.3.1 (`kb:release-0-3-0`
+  kpred:decided), but this brief built them for 0.3.0 — the deputy did not reconcile the two; the release
+  notes need to say which is current.
+- **Trap re-confirmed:** a TTL statement line ending `" ;` instead of `" .` makes the next line's subject
+  parse as a continuation predicate (one parse error → 209 dangling refs). And graph-lint correctly caught
+  the deputy adding a SECOND `kpred:has-status` line to an entity that already had one (conflicting-status)
+  — edit the existing line, don't append a status.
+
 ## 2026-12-20 (deputy, local qwen4-160k) — fox puzzle slice: pressure-plate sequence + stone gate, branch `agent/local-games-drafts`
 
 Matt: "keep working", under the standing fox direction "a little bit of platforming, or puzzle solving".
