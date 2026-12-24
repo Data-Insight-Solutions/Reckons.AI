@@ -9728,11 +9728,16 @@ kb:registry-root kpred:open-question "MATT: where does the registry root get ser
 kb:registry-in-app rdf:type ktype:Phase ;
     rdfs:label "Registry in the app — browse listed spaces, open one verified, request a listing" ;
     kpred:feature-id "F217.4" ;
-    kpred:has-status "planned" ;
+    kpred:has-status "in-progress" ;
     kpred:part-of kb:published-space-directory ;
     kpred:depends-on kb:registry-root ;
     kpred:description "Listed spaces appear as ghost spaces in the Spaces view (F218) until opened. Opening one fetches from the publisher's pointer, verifies hash and signature against the listing, and imports with every fact pending review, like any other import. A request to list a space signs its manifest and submits it; the app shows its review state and never claims a listing is live before the registry says so." ;
     kpred:relates-to kb:meta-graph-view .
+
+# -- F217.4 progress, 2026-12-23 (deputy, local qwen4-160k): client + browse/verify section BUILT on the publish page; ghost-space import and listing requests NOT built --
+kb:registry-in-app kpred:has-file "src/lib/publish/registry-client.ts", "src/lib/publish/__tests__/registry-client.test.ts", "src/routes/(app)/publish/+page.svelte" .
+kb:registry-in-app kpred:progress "2026-12-23 (deputy, local qwen4-160k): BUILT — src/lib/publish/registry-client.ts (parseIndex validates the generator's shape and fails loudly on an unknown state vocabulary; checkLocalPackage reports BOTH layers: the manifest-claim verdict against the index, and verifyPackage's state of the bytes in hand, because editing content does not change a package's digest) plus a 'Space registry' section on the EXISTING publish page (no new navigation tab): load an index by root URL, browse every listing with its decided state, verify a local .zip by unzipping and checking both layers. Proven by src/lib/publish/__tests__/registry-client.test.ts (11 tests, synthetic fixtures only). NOT BUILT: ghost spaces in the Spaces view (F218), fetch-from-publisher-pointer, import-as-pending-review, and submitting a listing request — the description above still describes that intended shape, and the UI says requesting a listing is out of band until F217.5." .
+kb:registry-in-app kpred:open-question "MATT, two things. (1) Placement: the deputy put the registry section on the publish page, not the Spaces view and not a new top-level tab; the description above assumes ghost spaces in the Spaces view (F218). Is the publish page enough for the 0.3.x slice, or does the browse/open flow belong in the Spaces view when F218 lands? (2) Release: kb:release-0-3-0 records your 2026-12-09 decision moving F217.2-F217.4 to 0.3.1, but the 2026-12-23 task brief builds them for 0.3.0 — the release notes should say which is current." .
 
 kb:release-0-3-0 rdf:type ktype:Release ;
     rdfs:label "v0.3.0" ;
