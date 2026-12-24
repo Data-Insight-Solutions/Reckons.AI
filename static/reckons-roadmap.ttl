@@ -9718,7 +9718,12 @@ kb:registry-root rdf:type ktype:Phase ;
     kpred:depends-on kb:registry-listing-policy ;
     kpred:description "reckons.space serves the reviewed index as static files: publishers (key, verified identity proof), their listed publications and the spaces in each (pointer, content hash, manifest, listing date, status) and suspensions. Static hosting on the Cloudflare account that holds the domain; no accounts, and no app state on the server. This is the FIRST slice only: Matt (2026-10-21) expects an actual backend later (kb:registry-backend). Submissions arrive as a signed request and wait in the review queue from F217.2." ;
     kpred:constraint "A registry is still a central service, so per AGENTS.md integration boundaries it is never a hard dependency: the app works fully with reckons.space unreachable, and a person can point the app at a different registry root." ;
-    kpred:remaining "Domain registered 2026-10-21 (Cloudflare); nothing is served there." .
+    kpred:remaining "Domain registered 2026-10-21 (Cloudflare); nothing is served there. The generator exists (see progress below) but the hosting question is open." .
+
+# -- F217.3 progress, 2026-12-23 (deputy, local qwen4-160k): generator built, nothing served, hosting is MATT'S DECISION --
+kb:registry-root kpred:has-file "scripts/registry/build-index.ts", "scripts/registry/__tests__/build-index.test.ts" .
+kb:registry-root kpred:progress "2026-12-23 (deputy, local qwen4-160k): the deterministic generator is BUILT — scripts/registry/build-index.ts (script tier, zero LLM) reads registry records and signed package zips and writes a static index (index.json + a self-contained no-JS index.html), failing loudly on an unparseable registry, an edited log, a pinned-head mismatch, a mismatched registry id, an empty packages dir, or a corrupt zip. Proven by scripts/registry/__tests__/build-index.test.ts (10 tests, synthetic fixtures only). Output defaults to dist/registry (gitignored); NOTHING is served, deployed, or committed as a published artifact yet." .
+kb:registry-root kpred:open-question "MATT: where does the registry root get served — Cloudflare Pages/Workers on reckons.space, or elsewhere? The generator writes static files only; no DNS was pointed, no cloud resource created, nothing deployed. This is open product shape and was not decided." .
 
 kb:registry-in-app rdf:type ktype:Phase ;
     rdfs:label "Registry in the app — browse listed spaces, open one verified, request a listing" ;
