@@ -3,8 +3,10 @@
   import { onMount } from 'svelte';
   // (onDestroy is unused; cleanup happens in the onMount teardown)
   import * as THREE from 'three';
+  import { loadNatureLibrary, instanceOf, type NatureLibrary } from '$lib/game/objects/nature';
+  import { buildFoxSpriteMesh, foxSpriteCell, loadFoxSheet, type FoxSpriteHandle } from '$lib/game/objects/fox-sprite';
   import {
-    CLEARING_IDS, SCENES, allClues, sniffFox, startFox, stepFox, toggleFox,
+    CLEARING_IDS, SCENES, allClues, objectives, sniffFox, startFox, stepFox, toggleFox,
     type ClearingId, type FoxState, type Scene,
   } from '$lib/game/fox/world';
 
@@ -15,6 +17,9 @@
   const foundCount = $derived(engine.found.length);
   const mode = $derived(engine.mode);
   const clearingName = $derived(SCENES[engine.clearing].name);
+  // Bird mode is mini map, hints, and fast travel (MATT, 2026-12-21): the two
+  // story objectives double as the hints panel.
+  const objList = $derived(objectives(engine));
 
   // --- three.js handles ---
   let renderer: THREE.WebGLRenderer;
@@ -24,15 +29,23 @@
   let birdCam: THREE.OrthographicCamera;
   let raf = 0;
   let last = 0;
+  // Nature object library (CC0 Kenney GLBs); null until loaded, or forever if
+  // parsing fails — buildClearing then falls back to procedural geometry.
+  let nature: NatureLibrary | null = null;
+  let mounted = false;
 
   // Per-clearing side-view content, built once and toggled.
   const clearingGroups = new Map<ClearingId, THREE.Group>();
+  // Parallax ridge bands: f is the fraction of camera motion felt on screen.
+  const parallaxLayers: { mesh: THREE.Mesh; f: number }[] = [];
   const waterMats: THREE.Material[] = [];
   const glints: { mesh: THREE.Mesh; clueId: string; baseY: number }[] = [];
   // Puzzle visuals (stream clearing): pressure-plate discs and the stone gate slab.
   const plateMeshes: { mesh: THREE.Mesh; id: string; order: number; baseY: number }[] = [];
   let gateSlab: THREE.Mesh | null = null;
   let foxGroup = new THREE.Group();
+  // Matt's generated sprite sheet, once loaded; null keeps the procedural fox.
+  let foxSprite: FoxSpriteHandle | null = null;
   let legs: THREE.Mesh[] = [];
   let tailPivot = new THREE.Group();
   let shadowBlob: THREE.Mesh;
@@ -42,12 +55,21 @@
   let birdCursor = new THREE.Group();
   let birdWings: THREE.Mesh[] = [];
   const labelEls = new Map<ClearingId, HTMLSpanElement>();
-  let foxMarker: THREE.Mesh;
+  let sittingFox = new THREE.Group();
   let currentRing: THREE.Mesh;
   const ringById = new Map<ClearingId, THREE.Mesh>();
   let mapCanvas: HTMLCanvasElement | null = null;
   let mapTex: THREE.CanvasTexture | null = null;
   let mapPlane: THREE.Mesh | null = null;
+  // Side↔bird crossfade: both scenes render to offscreen targets during the
+  // transition and a blend quad mixes them (MATT, 2026-12-21: "smooth transition").
+  let rtA: THREE.WebGLRenderTarget | null = null;
+  let rtB: THREE.WebGLRenderTarget | null = null;
+  let blendScene: THREE.Scene | null = null;
+  let blendCam: THREE.OrthographicCamera | null = null;
+  let blendMat: THREE.ShaderMaterial | null = null;
+  let transitionStart = -1;
+  const TRANSITION_MS = 520;
 
   // Input state (keyboard); touch buttons write the same flags.
   const keys = { left: false, right: false, up: false, down: false, jump: false };
@@ -66,9 +88,24 @@
 
   // --- discrete actions ---
   function doSniff() { engine = sniffFox(engine); }
-  function doToggle() { engine = toggleFox(engine); }
+  function doToggle() {
+    const before = engine;
+    engine = toggleFox(engine);
+    if (engine !== before) transitionStart = performance.now(); // crossfade side↔bird
+  }
   function doSettle() { if (engine.mode === 'bird') engine = stepFox(engine, 1 / 120, { move: 0, jump: true, lift: 0 }); }
   function doRestart() { engine = startFox(); }
+
+  // Fast travel: clicking a clearing's name drops the bird cursor on it and settles.
+  // The settle step reuses the game's own connection rules, so an unconnected
+  // clearing answers "No path from here" instead of teleporting.
+  function fastTravel(id: ClearingId) {
+    if (engine.ended || engine.mode !== 'bird' || engine.phase === 'intro') return;
+    if (id === engine.clearing) return;
+    const n = SCENES[id].node;
+    engine = { ...engine, bird: { x: n.x, y: n.y } };
+    doSettle();
+  }
 
   function onKey(e: KeyboardEvent) {
     const k = e.key;
@@ -114,6 +151,58 @@
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     skyTextures.set(scene.id, tex);
+    return tex;
+  }
+
+  // Parallax ridge silhouette: a jagged horizon band painted once per layer.
+  // The haze is baked into the fill (the material carries fog:false, because at
+  // z=-18/-30 the bands sit beyond the scene fog's far plane and would be erased
+  // to the fog colour) — distant layers lean toward the clearing's fog tint and
+  // lose contrast, which is the whole depth cue. Angular on purpose: the profile
+  // is quantized into steps, not smoothed, so it matches the low-poly trees.
+  function ridgeTexture(
+    scene: Scene, seed: number, haze: number, peak: number, baseFrac: number,
+  ): THREE.Texture {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 256;
+    const g = c.getContext('2d')!;
+    const rnd = mulberry32(seed);
+    const col = new THREE.Color(scene.tint.grass).multiplyScalar(0.5)
+      .lerp(new THREE.Color(scene.tint.fog), haze);
+    const rim = col.clone().lerp(new THREE.Color(scene.tint.skyBot), 0.3);
+    // Faceted skyline: random control points joined by straight segments, so the
+    // silhouette breaks in angular facets like the cone trees instead of rolling
+    // in sine hills. A few control points become spikes for crags.
+    const ctrlN = 16;
+    const ctrl: number[] = [];
+    for (let i = 0; i <= ctrlN; i++) ctrl.push(rnd());
+    for (let s = 0; s < 3; s++) ctrl[1 + Math.floor(rnd() * ctrlN)] = 0.85 + rnd() * 0.15;
+    const pts: [number, number][] = [];
+    for (let x = 0; x <= 512; x += 8) {
+      const t = x / (512 / ctrlN);
+      const i = Math.min(ctrlN - 1, Math.floor(t));
+      const fr = t - i;
+      const h = ctrl[i] * (1 - fr) + ctrl[i + 1] * fr;
+      pts.push([x, 256 * (1 - (baseFrac + h * peak))]);
+    }
+    g.beginPath();
+    g.moveTo(0, 256);
+    for (const [x, y] of pts) g.lineTo(x, y);
+    g.lineTo(512, 256);
+    g.closePath();
+    g.fillStyle = `#${col.getHexString()}`;
+    g.fill();
+    g.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      const [x, y] = pts[i];
+      if (i) g.lineTo(x, y); else g.moveTo(x, y);
+    }
+    g.strokeStyle = `#${rim.getHexString()}`;
+    g.lineWidth = 2;
+    g.globalAlpha = 0.55;
+    g.stroke();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
 
@@ -167,29 +256,58 @@
       }
     }
 
-    // Angular trees: five-sided cones, far band and near band, seeded per clearing.
+    // Trees: CC0 Kenney nature-kit geometry (pine/oak), flat-shaded and tinted
+    // per scene. The five-sided cone remains as the fallback when the object
+    // library fails to parse. Seeded per clearing, far band and near band.
     const treeCount = 26;
     for (let i = 0; i < treeCount; i++) {
       const far = i % 3 !== 0;
       const x = rnd() * scene.width;
       const z = far ? -4 - rnd() * 6 : 4.5 + rnd() * 2.5;
       const h = 1.6 + rnd() * 3.4;
-      const tree = new THREE.Mesh(
-        new THREE.ConeGeometry(0.5 + h * 0.22, h, 5),
-        new THREE.MeshLambertMaterial({ color: dark(scene.tint.grass, far ? 0.45 + rnd() * 0.2 : 0.8) }),
-      );
-      tree.position.set(x, h / 2, z);
-      g.add(tree);
+      const mat = new THREE.MeshLambertMaterial({
+        color: dark(scene.tint.grass, far ? 0.45 + rnd() * 0.2 : 0.8),
+        flatShading: true,
+      });
+      if (nature) {
+        const tree = instanceOf(nature[rnd() < 0.55 ? 'pine' : 'oak'], mat);
+        tree.scale.setScalar(h);
+        tree.position.set(x, 0, z);
+        g.add(tree);
+      } else {
+        const tree = new THREE.Mesh(new THREE.ConeGeometry(0.5 + h * 0.22, h, 5), mat);
+        tree.position.set(x, h / 2, z);
+        g.add(tree);
+      }
     }
 
-    // Rocks.
+    // Rocks: nature-kit boulders when the library is up, dodecahedra otherwise.
     for (let i = 0; i < 7; i++) {
-      const rock = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.2 + rnd() * 0.35, 0),
-        new THREE.MeshLambertMaterial({ color: dark(scene.tint.ground, 1.8) }),
-      );
-      rock.position.set(rnd() * scene.width, 0.15, (rnd() - 0.5) * 8);
-      g.add(rock);
+      const mat = new THREE.MeshLambertMaterial({ color: dark(scene.tint.ground, 1.8), flatShading: true });
+      if (nature) {
+        const rock = instanceOf(nature.rock, mat);
+        rock.scale.setScalar(0.4 + rnd() * 0.7);
+        rock.position.set(rnd() * scene.width, -0.08, (rnd() - 0.5) * 8);
+        g.add(rock);
+      } else {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2 + rnd() * 0.35, 0), mat);
+        rock.position.set(rnd() * scene.width, 0.15, (rnd() - 0.5) * 8);
+        g.add(rock);
+      }
+    }
+
+    // Midground undergrowth: nature-kit plants and flowers scattered along the
+    // play lane, kept off the fox's walk line (|z| >= 1.2) so they never hide it.
+    if (nature) {
+      const plantMat = new THREE.MeshLambertMaterial({ color: dark(scene.tint.grass, 0.85), flatShading: true });
+      const flowerMat = new THREE.MeshLambertMaterial({ color: dark(scene.tint.grass, 1.25), flatShading: true });
+      for (let i = 0; i < 16; i++) {
+        const bloom = i % 4 === 3;
+        const plant = instanceOf(bloom ? nature.flowers : nature.plant, bloom ? flowerMat : plantMat);
+        plant.scale.setScalar(0.3 + rnd() * 0.55);
+        plant.position.set(rnd() * scene.width, 0, (rnd() < 0.5 ? -1 : 1) * (1.2 + rnd() * 3));
+        g.add(plant);
+      }
     }
 
     // Pressure plates: hexagonal stones that sink and light when answered.
@@ -264,6 +382,46 @@
     flies.userData.base = pos.slice();
     g.add(flies);
 
+    // Parallax ridge backdrop: two haze-baked silhouette bands behind the trees.
+    // The near band slides at 38% of camera motion, the far at 12%, so walking
+    // reads as depth instead of a flat backdrop card. Plane width carries the
+    // drift margin: scene.width + 64 covers the frustum at every clamp end.
+    const ridgeSpecs = [
+      { z: -30, y: 3.2, h: 8.5, peak: 0.62, base: 0.16, haze: 0.85, f: 0.12, seed: hash(scene.id) + 11 },
+      { z: -18, y: 2.4, h: 6.5, peak: 0.5, base: 0.08, haze: 0.32, f: 0.38, seed: hash(scene.id) + 29 },
+    ] as const;
+    for (const spec of ridgeSpecs) {
+      const mat = new THREE.MeshBasicMaterial({
+        map: ridgeTexture(scene, spec.seed, spec.haze, spec.peak, spec.base),
+        transparent: true, fog: false, depthWrite: false,
+      });
+      const band = new THREE.Mesh(new THREE.PlaneGeometry(scene.width + 64, spec.h), mat);
+      band.position.set(0, spec.y, spec.z);
+      g.add(band);
+      parallaxLayers.push({ mesh: band, f: spec.f });
+    }
+
+    // Foreground grass silhouettes: a near-black framing band in front of the
+    // play plane (z≈+7.5). fog:false keeps them reading as silhouette against
+    // the ground line; sparse and low so they never hide the fox's body.
+    const tuftMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(scene.tint.grass).multiplyScalar(0.16), fog: false,
+    });
+    for (let i = 0; i < 26; i++) {
+      const x = rnd() * scene.width;
+      const z = 7 + rnd() * 1.6;
+      const h = 0.5 + rnd() * 0.45;
+      const tuft = new THREE.Group();
+      for (let b = 0; b < 3; b++) {
+        const blade = new THREE.Mesh(new THREE.ConeGeometry(0.07, h * (0.7 + b * 0.2), 4), tuftMat);
+        blade.position.set((b - 1) * 0.12, h / 2 - 0.15, 0);
+        blade.rotation.z = (b - 1) * 0.22;
+        tuft.add(blade);
+      }
+      tuft.position.set(x, 0, z);
+      g.add(tuft);
+    }
+
     return g;
   }
 
@@ -314,9 +472,11 @@
 
   const mapToWorld = (nx: number, ny: number) => new THREE.Vector3((nx - 0.5) * 2.6, 0, (ny - 0.5) * 2.0);
 
-  // Procedural "old survey map" background for the bird view: parchment, hatched
-  // woodland, contour rings around each clearing, dotted routes, a compass rose and
-  // a framed border. Drawn in code (no image asset), seeded, and redrawn on resize
+  // Bird-view background: the side-scroll world seen from above (MATT, 2026-12-21,
+  // "side palette from above"). Night ground in the same per-clearing tones the side
+  // mode uses, faceted hill rims around each clearing, canopy-facet woodland. No
+  // parchment and no map furniture — contours and routes fold into the hints panel
+  // and fast travel. Drawn in code (no image asset), seeded, and redrawn on resize
   // so every feature stays pinned to its world position — the plane is scaled to
   // exactly fill the ortho frustum, and world coords map through px()/pz() below.
   function drawMapTexture(worldW: number, worldH: number) {
@@ -332,6 +492,19 @@
     const px = (x: number) => ((x + worldW / 2) / worldW) * cw;
     const pz = (z: number) => ((z + worldH / 2) / worldH) * ch;
     const pu = (len: number) => (len / worldW) * cw; // world length → canvas px
+    const hexToRgb = (hex: string): [number, number, number] => {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    };
+    const mixHex = (a: string, b: string, t: number): string => {
+      const A = hexToRgb(a), B = hexToRgb(b);
+      const c = (v: number) => Math.round(v).toString(16).padStart(2, '0');
+      return `#${c(A[0] + (B[0] - A[0]) * t)}${c(A[1] + (B[1] - A[1]) * t)}${c(A[2] + (B[2] - A[2]) * t)}`;
+    };
+    const alpha = (hex: string, a: number) => {
+      const [r, gg, b] = hexToRgb(hex);
+      return `rgba(${r}, ${gg}, ${b}, ${a})`;
+    };
 
     // Clearing anchors in canvas space — the same world coords the 3D patches use.
     const spots = CLEARING_IDS.map((id) => {
@@ -340,180 +513,143 @@
     });
     const nearSpot = (x: number, y: number, r: number) =>
       spots.some((s) => (x - s.x) ** 2 + (y - s.y) ** 2 < r * r);
-    const ink = (a: number) => `rgba(76, 58, 38, ${a})`;
+    const nearestId = (x: number, y: number): ClearingId => {
+      let best = CLEARING_IDS[0], bd = Infinity;
+      spots.forEach((s, i) => {
+        const d = (x - s.x) ** 2 + (y - s.y) ** 2;
+        if (d < bd) { bd = d; best = CLEARING_IDS[i]; }
+      });
+      return best;
+    };
 
-    // Parchment base with age blotches.
-    g.fillStyle = '#e9dcbd';
+    // Night ground: the clearings' own ground tones mixed down toward black, so the
+    // whole map sits in the same palette family as the side view.
+    const avg = CLEARING_IDS.reduce((acc, id) => {
+      const [r, gg, b] = hexToRgb(SCENES[id].tint.ground);
+      return [acc[0] + r / CLEARING_IDS.length, acc[1] + gg / CLEARING_IDS.length, acc[2] + b / CLEARING_IDS.length] as [number, number, number];
+    }, [0, 0, 0] as [number, number, number]);
+    const night = `#${avg.map((v) => Math.round(v * 0.4).toString(16).padStart(2, '0')).join('')}`;
+    g.fillStyle = night;
     g.fillRect(0, 0, cw, ch);
-    for (let i = 0; i < 240; i++) {
-      const x = rnd() * cw, y = rnd() * ch, r = 10 + rnd() * 90;
-      const blotch = g.createRadialGradient(x, y, 0, x, y, r);
-      blotch.addColorStop(0, `rgba(150, 118, 74, ${(0.02 + rnd() * 0.05).toFixed(3)})`);
-      blotch.addColorStop(1, 'rgba(150, 118, 74, 0)');
-      g.fillStyle = blotch;
-      g.beginPath();
-      g.arc(x, y, r, 0, Math.PI * 2);
-      g.fill();
-    }
-    // A couple of old coffee rings.
-    for (let i = 0; i < 3; i++) {
-      g.strokeStyle = 'rgba(122, 86, 50, 0.12)';
-      g.lineWidth = 3 + rnd() * 3;
-      g.beginPath();
-      g.arc(rnd() * cw, rnd() * ch, 26 + rnd() * 40, 0, Math.PI * 2);
-      g.stroke();
-    }
+    // Broad tonal drift so the ground is not flat: each clearing washes its fog tone
+    // over the night around its position.
+    spots.forEach((s) => {
+      const fogc = SCENES[nearestId(s.x, s.y)].tint.fog;
+      const grad = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, pu(1.05));
+      grad.addColorStop(0, alpha(fogc, 0.14));
+      grad.addColorStop(1, alpha(fogc, 0));
+      g.fillStyle = grad;
+      g.fillRect(0, 0, cw, ch);
+    });
 
-    // Hatched woodland: clusters of angular tree glyphs, kept away from clearings.
+    // Woodland: clusters of flat canopy facets — tree crowns seen from above —
+    // kept away from the clearing floors. Each cluster takes its tone from the
+    // nearest clearing's grass, so the palette stays per-clearing.
     let planted = 0;
     let guard = 0;
-    while (planted < 16 && guard++ < 240) {
+    while (planted < 18 && guard++ < 240) {
       const cx = 44 + rnd() * (cw - 88);
       const cy = 44 + rnd() * (ch - 88);
       if (nearSpot(cx, cy, pu(0.62))) continue;
       planted++;
+      const canopy = mixHex(SCENES[nearestId(cx, cy)].tint.grass, night, 0.4);
       const glyphs = 4 + Math.floor(rnd() * 5);
       for (let i = 0; i < glyphs; i++) {
         const x = cx + (rnd() - 0.5) * pu(0.5);
         const y = cy + (rnd() - 0.5) * pu(0.34);
-        const s = pu(0.055) * (0.7 + rnd() * 0.6);
-        g.strokeStyle = ink(0.4 + rnd() * 0.2);
-        g.lineWidth = 1.6;
+        const s = pu(0.05) * (0.7 + rnd() * 0.6);
+        g.fillStyle = alpha(canopy, 0.45 + rnd() * 0.35);
         g.beginPath();
-        g.moveTo(x - s, y + s * 0.8);
-        g.lineTo(x, y - s);
-        g.lineTo(x + s, y + s * 0.8);
-        g.moveTo(x, y - s * 0.2);
-        g.lineTo(x, y + s * 0.9);
-        g.stroke();
-      }
-    }
-
-    // Contour rings around each clearing — wobbly, hand-drawn feel.
-    spots.forEach((s, i) => {
-      for (const [ring, alpha] of [[0.55, 0.4], [0.78, 0.26]] as const) {
-        const r = pu(ring);
-        g.strokeStyle = ink(alpha);
-        g.lineWidth = 2;
-        g.beginPath();
-        for (let a = 0; a <= 64; a++) {
-          const t = (a / 64) * Math.PI * 2;
-          const wob = 1 + 0.05 * Math.sin(t * 3 + i * 1.7) + (rnd() - 0.5) * 0.03;
-          const x = s.x + Math.cos(t) * r * wob;
-          const y = s.y + Math.sin(t) * r * wob;
-          if (a === 0) g.moveTo(x, y);
-          else g.lineTo(x, y);
-        }
-        g.closePath();
-        g.stroke();
-      }
-    });
-
-    // Dotted routes between connected clearings — the same links the 3D view draws.
-    const seen = new Set<string>();
-    g.setLineDash([7, 9]);
-    g.lineWidth = 2.2;
-    for (const a of CLEARING_IDS) {
-      for (const exit of SCENES[a].exits) {
-        const key = [a, exit.to].sort().join('|');
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const pa = mapToWorld(SCENES[a].node.x, SCENES[a].node.y);
-        const pb = mapToWorld(SCENES[exit.to].node.x, SCENES[exit.to].node.y);
-        const x1 = px(pa.x), y1 = pz(pa.z), x2 = px(pb.x), y2 = pz(pb.z);
-        const dx = x2 - x1, dy = y2 - y1;
-        const len = Math.hypot(dx, dy) || 1;
-        const bow = pu(0.16) * (exit.hidden ? -1 : 1);
-        g.strokeStyle = ink(exit.hidden ? 0.3 : 0.5);
-        g.beginPath();
-        g.moveTo(x1, y1);
-        g.quadraticCurveTo((x1 + x2) / 2 + (-dy / len) * bow, (y1 + y2) / 2 + (dx / len) * bow, x2, y2);
-        g.stroke();
-      }
-    }
-    g.setLineDash([]);
-
-    // Compass rose, bottom-right.
-    {
-      const cx = cw - 96, cy = ch - 96, r = 44;
-      g.strokeStyle = ink(0.55);
-      g.lineWidth = 2;
-      g.beginPath();
-      g.arc(cx, cy, r, 0, Math.PI * 2);
-      g.stroke();
-      g.beginPath();
-      g.arc(cx, cy, r * 0.82, 0, Math.PI * 2);
-      g.stroke();
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
-        const long = i % 2 === 0;
-        const rr = long ? r * 0.78 : r * 0.5;
-        g.fillStyle = ink(long ? 0.6 : 0.35);
-        g.beginPath();
-        g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
-        g.lineTo(cx + Math.cos(a + 0.16) * r * 0.16, cy + Math.sin(a + 0.16) * r * 0.16);
-        g.lineTo(cx + Math.cos(a - 0.16) * r * 0.16, cy + Math.sin(a - 0.16) * r * 0.16);
+        g.moveTo(x, y - s);
+        g.lineTo(x + s * 0.9, y + s * 0.7);
+        g.lineTo(x - s * 0.9, y + s * 0.7);
         g.closePath();
         g.fill();
       }
-      g.fillStyle = ink(0.7);
-      g.font = '700 20px Georgia, serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText('N', cx, cy - r - 14);
     }
 
-    // Title cartouche, top-left.
-    {
-      const bw = 260, bh = 66, x = 44, y = 44;
-      g.fillStyle = 'rgba(236, 224, 196, 0.92)';
-      g.fillRect(x, y, bw, bh);
-      g.strokeStyle = ink(0.6);
-      g.lineWidth = 2.5;
-      g.strokeRect(x, y, bw, bh);
-      g.strokeStyle = ink(0.35);
-      g.lineWidth = 1;
-      g.strokeRect(x + 6, y + 6, bw - 12, bh - 12);
-      g.fillStyle = ink(0.8);
-      g.font = '700 24px Georgia, serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText('FOX HOLLOW', x + bw / 2, y + bh / 2 - 9);
-      g.font = 'italic 14px Georgia, serif';
-      g.fillText('a survey of the clearings', x + bw / 2, y + bh / 2 + 15);
-    }
-
-    // Scale bar, bottom-left: four segments of 0.25 world units.
-    {
-      const x = 60, y = ch - 62, seg = pu(0.25);
-      for (let i = 0; i < 4; i++) {
-        g.fillStyle = i % 2 === 0 ? ink(0.55) : ink(0.15);
-        g.fillRect(x + i * seg, y, seg, 8);
-      }
-      g.strokeStyle = ink(0.5);
+    // Faceted hill rims seen from above: each clearing sits in a low-poly bowl —
+    // an outer rim polygon in its sky-bot tone, an inner floor in its grass tone.
+    spots.forEach((s, i) => {
+      const id = CLEARING_IDS[i];
+      const { skyBot, grass } = SCENES[id].tint;
+      const rimRnd = mulberry32(hash(id) + 7);
+      const poly = (baseR: number, jitter: number) => {
+        const n = 8;
+        g.beginPath();
+        for (let k = 0; k <= n; k++) {
+          const t = (k / n) * Math.PI * 2 + i * 0.4;
+          const r = baseR * (1 - jitter + rimRnd() * jitter * 2);
+          const x = s.x + Math.cos(t) * r;
+          const y = s.y + Math.sin(t) * r * 0.85;
+          if (k === 0) g.moveTo(x, y);
+          else g.lineTo(x, y);
+        }
+        g.closePath();
+      };
+      // Rim: the hillside ring, its facets stroked so the low-poly read holds.
+      poly(pu(0.56), 0.16);
+      g.fillStyle = alpha(mixHex(skyBot, night, 0.55), 0.85);
+      g.fill();
+      g.strokeStyle = alpha(skyBot, 0.4);
       g.lineWidth = 1.5;
-      g.strokeRect(x, y, seg * 4, 8);
-    }
+      g.stroke();
+      // Floor: the clearing itself, in its grass tone.
+      poly(pu(0.36), 0.1);
+      g.fillStyle = alpha(mixHex(grass, night, 0.35), 0.95);
+      g.fill();
+      g.strokeStyle = alpha(grass, 0.35);
+      g.stroke();
+    });
 
-    // Double-line border frame.
-    g.strokeStyle = ink(0.55);
-    g.lineWidth = 3;
-    g.strokeRect(16.5, 16.5, cw - 33, ch - 33);
-    g.strokeStyle = ink(0.35);
-    g.lineWidth = 1.5;
-    g.strokeRect(28.5, 28.5, cw - 57, ch - 57);
+    // Routes and contours are no longer drawn here (MATT, 2026-12-21: they fold
+    // into the hints panel and fast travel); the 3D path links still show routes.
 
-    // Vignette: aged-paper darkening toward the corners.
+    // Depth vignette: the night ground darkens toward the frame edge.
     const vg = g.createRadialGradient(
       cw / 2, ch / 2, Math.min(cw, ch) * 0.35,
       cw / 2, ch / 2, Math.max(cw, ch) * 0.75,
     );
-    vg.addColorStop(0, 'rgba(96, 68, 38, 0)');
-    vg.addColorStop(1, 'rgba(96, 68, 38, 0.3)');
+    vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vg.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
     g.fillStyle = vg;
     g.fillRect(0, 0, cw, ch);
 
     if (mapTex) mapTex.needsUpdate = true;
+  }
+
+  // The sitting fox seen from directly above (MATT, 2026-12-21: "the fox should sit
+  // down when changing to bird mode"). The sprite sheet has no sit pose, so this is
+  // composed renderer-side from flat shapes laid on the XZ plane: an elongated body,
+  // a head with two triangular ears, a muzzle, and a tail curling around the flank.
+  // Screen-up in bird mode is world -z (the camera's up vector), so the fox faces -z.
+  function buildSittingFox(): THREE.Group {
+    const g = new THREE.Group();
+    const fur = new THREE.MeshBasicMaterial({ color: '#c9663a' });
+    const cream = new THREE.MeshBasicMaterial({ color: '#e8d8c8' });
+    const dark = new THREE.MeshBasicMaterial({ color: '#3a2a24' });
+    const flat = (m: THREE.Mesh, y: number) => { m.rotation.x = -Math.PI / 2; m.position.y = y; return m; };
+    const body = flat(new THREE.Mesh(new THREE.CircleGeometry(0.085, 12), fur), 0.02);
+    body.scale.set(0.75, 1.25, 1); // local y maps to world z once flat: longer front-to-back
+    body.position.z = 0.02;
+    const head = flat(new THREE.Mesh(new THREE.CircleGeometry(0.05, 10), fur), 0.03);
+    head.position.z = -0.09;
+    const muzzle = flat(new THREE.Mesh(new THREE.CircleGeometry(0.022, 8), cream), 0.035);
+    muzzle.position.z = -0.135;
+    for (const sx of [-1, 1]) {
+      const ear = flat(new THREE.Mesh(new THREE.CircleGeometry(0.026, 3), dark), 0.035);
+      ear.position.set(sx * 0.04, 0.035, -0.1);
+      ear.rotation.z = sx > 0 ? 0 : Math.PI;
+      g.add(ear);
+    }
+    // Tail: a flat torus arc curling around the right flank, cream tip at its end.
+    const tail = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.02, 6, 14, Math.PI * 1.25), fur);
+    tail.rotation.x = -Math.PI / 2;
+    tail.position.set(0.01, 0.02, 0.075);
+    const tip = flat(new THREE.Mesh(new THREE.CircleGeometry(0.024, 8), cream), 0.025);
+    tip.position.set(-0.034, 0.025, 0.119);
+    g.add(body, head, muzzle, tail, tip);
+    return g;
   }
 
   function buildBirdScene(): THREE.Scene {
@@ -536,10 +672,11 @@
     for (const id of CLEARING_IDS) {
       const scene = SCENES[id];
       const p = mapToWorld(scene.node.x, scene.node.y);
-      // Flat unlit tone mixed toward parchment: a colored map region, not a hole.
+      // Flat unlit tone mixed toward the night ground: a colored region of the
+      // world-from-above, not a hole. Sits on the canvas floor polygon below it.
       const patch = new THREE.Mesh(
         new THREE.CylinderGeometry(0.34, 0.34, 0.05, 6),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(scene.tint.grass).lerp(new THREE.Color('#d8cba8'), 0.55) }),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(scene.tint.grass).lerp(new THREE.Color('#0c1118'), 0.5) }),
       );
       patch.position.set(p.x, 0, p.z);
       const ring = new THREE.Mesh(
@@ -554,8 +691,8 @@
       for (let i = 0; i < 4; i++) {
         const tree = new THREE.Mesh(
           new THREE.ConeGeometry(0.07 + rnd() * 0.05, 0.22 + rnd() * 0.2, 5),
-          // Mid-tone on the parchment: reads as woodland marks, not holes.
-          new THREE.MeshBasicMaterial({ color: new THREE.Color(scene.tint.grass).lerp(new THREE.Color('#d8cba8'), 0.3) }),
+          // Dark canopy tone from above: reads as woodland crowns on the night ground.
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(scene.tint.grass).lerp(new THREE.Color('#0c1118'), 0.45) }),
         );
         const a = rnd() * Math.PI * 2, r = rnd() * 0.24;
         tree.position.set(p.x + Math.cos(a) * r, 0.14, p.z + Math.sin(a) * r);
@@ -582,16 +719,15 @@
         const geo = new THREE.BufferGeometry().setFromPoints(pts);
         const mat = exit.hidden
           ? new THREE.LineDashedMaterial({ color: '#ffd76a', dashSize: 0.08, gapSize: 0.06, transparent: true, opacity: 0.9 })
-          : new THREE.LineBasicMaterial({ color: '#3d5a70', transparent: true, opacity: 0.8 });
+          : new THREE.LineBasicMaterial({ color: '#6d93ad', transparent: true, opacity: 0.85 });
         const line = new THREE.Line(geo, mat);
         if (exit.hidden) line.computeLineDistances();
         s.add(line);
       }
     }
 
-    // Fox marker + bird cursor.
-    foxMarker = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.26, 4), new THREE.MeshBasicMaterial({ color: '#e08a4a' }));
-    foxMarker.rotation.x = Math.PI; // point down at its clearing
+    // The sitting fox (top-down avatar) + the flying bird cursor.
+    sittingFox = buildSittingFox();
     birdCursor = new THREE.Group();
     const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), new THREE.MeshBasicMaterial({ color: '#f0ece4' }));
     birdCursor.add(body);
@@ -606,7 +742,7 @@
       birdCursor.add(wing);
     }
     birdCursor.position.y = 0.3;
-    s.add(foxMarker, birdCursor);
+    s.add(sittingFox, birdCursor);
 
     currentRing = ringById.get('den')!;
     return s;
@@ -616,6 +752,11 @@
     if (!renderer) return;
     const w = host.clientWidth, h = host.clientHeight;
     renderer.setSize(w, h);
+    if (rtA && rtB) {
+      const dbs = renderer.getDrawingBufferSize(new THREE.Vector2());
+      rtA.setSize(dbs.x, dbs.y);
+      rtB.setSize(dbs.x, dbs.y);
+    }
     const aspect = w / h;
     const halfH = 3.6, halfW = halfH * aspect;
     sideCam.left = -halfW; sideCam.right = halfW; sideCam.top = halfH; sideCam.bottom = -halfH;
@@ -651,17 +792,27 @@
     }
 
     if (engine.mode === 'side') {
-      // Fox transform + walk cycle + squash.
-      foxGroup.position.set(engine.x, engine.y, 0);
-      foxGroup.rotation.y = engine.facing === 1 ? 0 : Math.PI;
+      // Fox transform + walk cycle + squash. When the generated sheet has
+      // loaded we drive the sprite billboard instead of the procedural fox.
       const moving = (keys.left || keys.right) && engine.onGround;
       walkPhase += moving ? 0.22 : 0;
-      for (let i = 0; i < legs.length; i++) {
-        legs[i].rotation.z = moving ? Math.sin(walkPhase + (i % 2) * Math.PI) * 0.6 : 0;
-      }
       const stretch = THREE.MathUtils.clamp(engine.vy * 0.03, -0.18, 0.18);
-      foxGroup.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5);
-      tailPivot.rotation.y = Math.sin(t * 2.2) * 0.25;
+      if (foxSprite) {
+        foxSprite.mesh.position.set(engine.x, engine.y, 0);
+        foxSprite.mesh.rotation.y = engine.facing === 1 ? 0 : Math.PI;
+        foxSprite.mesh.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5);
+        const motion = !engine.onGround ? 'leap' : moving ? 'walk' : 'idle';
+        foxSprite.setCell(foxSpriteCell(motion, motion === 'leap' ? (engine.vy > 0 ? 0 : 1) : walkPhase * 0.25));
+        foxGroup.visible = false;
+      } else {
+        foxGroup.position.set(engine.x, engine.y, 0);
+        foxGroup.rotation.y = engine.facing === 1 ? 0 : Math.PI;
+        for (let i = 0; i < legs.length; i++) {
+          legs[i].rotation.z = moving ? Math.sin(walkPhase + (i % 2) * Math.PI) * 0.6 : 0;
+        }
+        foxGroup.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5);
+        tailPivot.rotation.y = Math.sin(t * 2.2) * 0.25;
+      }
       // Shadow blob.
       shadowBlob.position.set(engine.x, 0.03, 0);
       const shScale = Math.max(0.35, 1 - engine.y * 0.12);
@@ -672,6 +823,9 @@
       const camX = THREE.MathUtils.clamp(engine.x, Math.min(halfW, scene.width / 2), Math.max(scene.width - halfW, scene.width / 2));
       sideCam.position.set(camX, 3.1, 24);
       sideCam.lookAt(camX, 3.1, 0);
+      // Parallax drift: each ridge band holds back a fraction of the camera
+      // motion, so the far band crawls and the near band walks.
+      for (const layer of parallaxLayers) layer.mesh.position.x = camX * layer.f;
       // Water shimmer + firefly drift + glint bob (active clearing only).
       for (let i = 0; i < waterMats.length; i++) {
         (waterMats[i] as THREE.MeshBasicMaterial).opacity = (i % 2 === 0 ? 0.85 : 0.3) * (0.8 + 0.2 * Math.sin(t * 1.7 + i));
@@ -716,8 +870,9 @@
         birdWings[i].rotation.z = (i === 0 ? 1 : -1) * Math.sin(t * 10) * 0.7;
       }
       const fp = mapToWorld(SCENES[engine.clearing].node.x, SCENES[engine.clearing].node.y);
-      foxMarker.position.set(fp.x, 0.3, fp.z);
-      foxMarker.rotation.y = t * 1.2;
+      sittingFox.position.set(fp.x, 0, fp.z);
+      // 2.4x base so the sitting silhouette reads at map scale; breathing on top.
+      sittingFox.scale.setScalar(2.4 * (1 + Math.sin(t * 2) * 0.03));
       const w = host.clientWidth, h = host.clientHeight;
       const proj = new THREE.Vector3();
       for (const [id, el] of labelEls) {
@@ -760,7 +915,24 @@
       }
     }
     sync(now / 1000);
-    renderer.render(engine.mode === 'side' ? sideScene : birdScene, engine.mode === 'side' ? sideCam : birdCam);
+    if (transitionStart >= 0 && rtA && rtB && blendMat && blendScene && blendCam) {
+      const p = (now - transitionStart) / TRANSITION_MS;
+      if (p >= 1) {
+        transitionStart = -1;
+        renderer.setRenderTarget(null);
+        renderer.render(engine.mode === 'side' ? sideScene : birdScene, engine.mode === 'side' ? sideCam : birdCam);
+      } else {
+        blendMat.uniforms.mixT.value = p * p * (3 - 2 * p); // smoothstep
+        renderer.setRenderTarget(rtA);
+        renderer.render(sideScene, sideCam);
+        renderer.setRenderTarget(rtB);
+        renderer.render(birdScene, birdCam);
+        renderer.setRenderTarget(null);
+        renderer.render(blendScene, blendCam);
+      }
+    } else {
+      renderer.render(engine.mode === 'side' ? sideScene : birdScene, engine.mode === 'side' ? sideCam : birdCam);
+    }
     raf = requestAnimationFrame(loop);
   }
 
@@ -771,6 +943,12 @@
       el.className = 'maplabel';
       el.textContent = SCENES[id].name;
       el.style.display = 'none';
+      el.onclick = () => fastTravel(id);
+      el.title = `Fast travel to ${SCENES[id].name}`;
+      el.tabIndex = 0;
+      el.onkeydown = (e: KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fastTravel(id); }
+      };
       host.appendChild(el);
       labelEls.set(id, el);
     }
@@ -780,6 +958,36 @@
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
     host.appendChild(renderer.domElement);
+
+    // Crossfade machinery: two offscreen targets + a blend quad. three renders into
+    // a non-XR render target in the LINEAR working color space (WebGLPrograms picks
+    // ColorManagement.workingColorSpace whenever a target is bound), so the targets
+    // hold linear values and this shader does the sRGB encode the direct-to-canvas
+    // path would otherwise apply in each material's output chunk.
+    const dbs = renderer.getDrawingBufferSize(new THREE.Vector2());
+    rtA = new THREE.WebGLRenderTarget(dbs.x, dbs.y, { samples: 4 });
+    rtB = new THREE.WebGLRenderTarget(dbs.x, dbs.y, { samples: 4 });
+    blendMat = new THREE.ShaderMaterial({
+      uniforms: { tA: { value: rtA.texture }, tB: { value: rtB.texture }, mixT: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `
+        varying vec2 vUv;
+        uniform sampler2D tA;
+        uniform sampler2D tB;
+        uniform float mixT;
+        vec3 linearToSRGB(vec3 c) {
+          return mix(pow(c, vec3(1.0 / 2.4)) * 1.055 - 0.055, c * 12.92, step(c, vec3(0.0031308)));
+        }
+        void main() {
+          vec3 c = mix(texture2D(tA, vUv).rgb, texture2D(tB, vUv).rgb, mixT);
+          gl_FragColor = vec4(linearToSRGB(c), 1.0);
+        }`,
+      depthTest: false,
+      depthWrite: false,
+    });
+    blendScene = new THREE.Scene();
+    blendScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blendMat));
+    blendCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
     sideScene = new THREE.Scene();
     sideScene.add(new THREE.HemisphereLight('#bcd4e6', '#16222c', 1.0));
@@ -801,6 +1009,19 @@
     foxGroup = buildFox();
     foxGroup.scale.setScalar(1.2);
     sideScene.add(foxGroup);
+    // Matt's generated sprite sheet swaps in for the procedural fox once it
+    // loads; on failure the procedural fox stays (never a blank stage).
+    loadFoxSheet().then(
+      (img) => {
+        if (!mounted) return;
+        const tex = new THREE.Texture(img);
+        tex.needsUpdate = true;
+        foxSprite = buildFoxSpriteMesh(tex);
+        sideScene.add(foxSprite.mesh);
+        foxGroup.visible = false;
+      },
+      () => { foxSprite = null; },
+    );
 
     sideCam = new THREE.OrthographicCamera(-8, 8, 4.6, -4.6, 0.1, 100);
     sideCam.position.set(6, 3.1, 24);
@@ -815,14 +1036,26 @@
   }
 
   onMount(() => {
-    setupThree();
+    mounted = true;
+    // Object library first: the nature GLBs are inlined data URLs, so parsing is
+    // local and fast. If it ever fails the game still boots on the procedural
+    // fallback geometry — never a blank stage.
+    const boot = () => {
+      if (!mounted) return;
+      setupThree();
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    };
+    loadNatureLibrary().then(
+      (lib) => { nature = lib; boot(); },
+      () => { nature = null; boot(); },
+    );
     makeLabels();
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('resize', onResize);
-    last = performance.now();
-    raf = requestAnimationFrame(loop);
     return () => {
+      mounted = false;
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKeyUp);
@@ -832,6 +1065,15 @@
       mapTex = null;
       mapPlane = null;
       mapCanvas = null;
+      foxSprite?.dispose();
+      foxSprite = null;
+      rtA?.dispose();
+      rtB?.dispose();
+      rtA = null;
+      rtB = null;
+      blendScene = null;
+      blendCam = null;
+      blendMat = null;
       renderer.dispose();
     };
   });
@@ -847,7 +1089,7 @@
     <p class="sub">
       {mode === 'side'
         ? `${clearingName} — platform the ledges, sniff out what the forest is hiding.`
-        : 'Bird mode — fly the map. Settle on a connected clearing to travel.'}
+        : 'Bird mode — the fox sits and the world is seen from above. Fly the map, read the hints, or click a clearing name to fast travel.'}
     </p>
   </header>
 
@@ -856,6 +1098,19 @@
   </div>
 
   <p class="message" role="status">{engine.message}</p>
+
+  {#if mode === 'bird' && !engine.ended}
+    <div class="bird-hints" aria-label="Objectives">
+      {#each objList as o (o.id)}
+        <p class="hint-row" class:done={o.done}>
+          <span class="hint-mark">{o.done ? '✓' : '◆'}</span>
+          <span class="hint-label">{o.label}</span>
+          <span class="hint-text">{o.hint}</span>
+        </p>
+      {/each}
+      <p class="hint-note">Click a clearing's name (above the map) to fast travel along a connected path.</p>
+    </div>
+  {/if}
 
   <div class="hud" aria-label="Clues found">
     {#each Array(TOTAL_CLUES) as _, i}
@@ -896,7 +1151,7 @@
   <p class="hint">
     {mode === 'side'
       ? '← → move · Space jump · F sniff · B bird mode'
-      : 'arrows fly · Space settle on a connected clearing · B back to the fox'}
+      : 'arrows fly · Space settle · click a clearing name to fast travel · B back to the fox'}
   </p>
 </main>
 
@@ -928,13 +1183,16 @@
     position: absolute; left: 0; top: 0;
     font-family: var(--font-mono); font-size: 0.7rem;
     letter-spacing: 0.08em; text-transform: uppercase;
-    /* Labels sit on the parchment map now: dark ink on a parchment chip, the way
-       a survey map plates its place names. */
-    color: #4a3a26; pointer-events: none;
-    background: rgba(236, 226, 198, 0.82);
+    /* Labels are fast-travel buttons now (MATT, 2026-12-21): light ink on a dark
+       chip so they read on the night ground, pointer cursor because clicking one
+       travels the fox. */
+    color: #d8d2c4; pointer-events: auto; cursor: pointer;
+    background: rgba(8, 12, 18, 0.72);
+    border: 1px solid rgba(216, 210, 196, 0.16);
     padding: 0 6px; border-radius: 3px;
   }
-  :global(.maplabel.here) { color: var(--accent); font-weight: 700; }
+  :global(.maplabel.here) { color: var(--accent); font-weight: 700; border-color: rgba(26, 155, 142, 0.5); }
+  :global(.maplabel:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
   .vignette {
     position: absolute; inset: 0; pointer-events: none;
     background: radial-gradient(ellipse at center, transparent 55%, rgba(4, 8, 12, 0.55) 100%);
@@ -945,6 +1203,26 @@
   span.pip:not(.pip) { color: var(--muted-2); }
   .tally { color: var(--accent); font-family: var(--font-mono); margin-left: 0.5rem; }
   .where { color: var(--muted); font-size: 0.8rem; margin-left: 0.5rem; }
+  .bird-hints {
+    display: flex; flex-direction: column; gap: 0.3rem;
+    width: min(92vw, 720px);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--rad-sm);
+    padding: 0.6rem 0.8rem;
+  }
+  .hint-row { display: flex; gap: 0.5rem; align-items: baseline; margin: 0; font-size: 0.85rem; }
+  .hint-row.done { opacity: 0.55; }
+  .hint-row.done .hint-label { text-decoration: line-through; }
+  .hint-mark { color: #ffd76a; }
+  .hint-row.done .hint-mark { color: var(--accent); }
+  .hint-label {
+    font-family: var(--font-mono); font-size: 0.75rem;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--ink); white-space: nowrap;
+  }
+  .hint-text { color: var(--muted); }
+  .hint-note { margin: 0.2rem 0 0; font-size: 0.72rem; color: var(--muted-2); }
   .controls { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; justify-content: center; }
   button.big {
     min-width: 110px; min-height: 44px;

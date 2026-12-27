@@ -5,6 +5,12 @@
   import {
     CABLE_LEN, PRIZES, TOP_Y, dropClaw, moveClaw, startClaw, step, type ClawState,
   } from '$lib/game/claw/machine';
+  import { buildToy } from '$lib/game/objects/toys';
+
+  // Toys are built at unit height and scaled to this; the bed surface is y=0.3,
+  // so a resting toy spans 0.3 → 0.3 + TOY_SCALE and a grabbed one hangs with
+  // its base at clawY - 0.72 (the old sphere's bottom line).
+  const TOY_SCALE = 0.6;
 
   let engine = $state<ClawState>(startClaw());
   let host: HTMLDivElement;
@@ -14,7 +20,7 @@
   let clawGroup: THREE.Group;
   let cable: THREE.Mesh;
   let prongs: THREE.Mesh[] = [];
-  let prizeMeshes = new Map<string, THREE.Mesh>();
+  let prizeMeshes = new Map<string, THREE.Object3D>();
   let raf = 0;
   let last = 0;
   let holdDir: -1 | 0 | 1 = 0;
@@ -106,16 +112,19 @@
     cable = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), new THREE.MeshBasicMaterial({ color: '#5a6a7d' }));
     scene.add(cable);
 
-    // Prizes
+    // Prizes: assembled low-poly toys (a bear has ears, a dino has legs),
+    // flat-shaded in the prize's colour; the glass marble is translucent.
     for (const prize of PRIZES) {
-      let geo: THREE.BufferGeometry;
-      if (prize.shape === 'sphere') geo = new THREE.SphereGeometry(0.3, 18, 14);
-      else if (prize.shape === 'box') geo = new THREE.BoxGeometry(0.5, 0.42, 0.42);
-      else geo = new THREE.CylinderGeometry(0.26, 0.26, 0.34, 12);
-      const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: prize.color }));
-      mesh.position.set(prize.x, 0.52, 0);
-      scene.add(mesh);
-      prizeMeshes.set(prize.id, mesh);
+      const mat = new THREE.MeshLambertMaterial({
+        color: prize.color,
+        flatShading: true,
+        ...(prize.toy === 'marble' ? { transparent: true, opacity: 0.85 } : {}),
+      });
+      const toy = buildToy(prize.toy, mat);
+      toy.scale.setScalar(TOY_SCALE);
+      toy.position.set(prize.x, 0.3, 0);
+      scene.add(toy);
+      prizeMeshes.set(prize.id, toy);
     }
   }
 
@@ -143,9 +152,9 @@
       mesh.visible = !gone;
       if (gone) continue;
       if (engine.grabbed?.id === prize.id) {
-        mesh.position.set(headX, engine.clawY - 0.42, 0);
+        mesh.position.set(headX, engine.clawY - 0.72, 0);
       } else {
-        mesh.position.set(prize.x, 0.52, 0);
+        mesh.position.set(prize.x, 0.3, 0);
       }
     }
     renderer.render(scene, camera);

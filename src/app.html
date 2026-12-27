@@ -36,6 +36,10 @@
 		                           only adds origins from configured env vars, never code defaults,
 		                           so the default path was blocked and only an explicitly
 		                           configured build worked.
+		       *.open-meteo.com, api.open-elevation.com — the /geo route (Tidewind pattern,
+		                           2026-12-25): place geocoding, forecast, marine and terrain
+		                           elevation grid. Keyless, free for non-commercial use; verified
+		                           by browser probe to send Access-Control-Allow-Origin: *.
 		     These are fixed global service origins, so they belong in the literal policy; only
 		     PER-USER self-hosted origins need the substitution mechanism below.
 		     %RECKONS_EXTRA_CONNECT_SRC% is replaced by src/hooks.server.ts (NOT a Vite plugin —
@@ -47,7 +51,7 @@
 		     the app sees it. Honest limit: this only helps builds that KNOW the origin (local dev
 		     and self-hosters). On the shared hosted build a user's own server is still unreachable,
 		     and passing CSP is only half — the server must also send Access-Control-Allow-Origin. -->
-		<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' blob: https://storage.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; worker-src 'self' blob:; connect-src 'self' data: blob: https://static.cloudflareinsights.com https://cloudflareinsights.com https://api.anthropic.com https://api.openai.com https://api.mistral.ai https://generativelanguage.googleapis.com https://openrouter.ai https://api.meshy.ai https://www.googleapis.com https://api.hume.ai wss://api.hume.ai https://accounts.google.com https://api.github.com https://api.tavily.com https://api.firecrawl.dev https://api.reckons.ai https://r.jina.ai https://corsproxy.io https://huggingface.co https://*.huggingface.co https://cdn-lfs.huggingface.co https://cdn-lfs-us-1.huggingface.co https://*.xethub.hf.co https://*.aws.cdn.hf.co https://cdn.jsdelivr.net http://localhost:* ws://localhost:* %RECKONS_EXTRA_CONNECT_SRC%; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+		<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' blob: https://storage.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; worker-src 'self' blob:; connect-src 'self' data: blob: https://static.cloudflareinsights.com https://cloudflareinsights.com https://api.anthropic.com https://api.openai.com https://api.mistral.ai https://generativelanguage.googleapis.com https://openrouter.ai https://api.meshy.ai https://www.googleapis.com https://api.hume.ai wss://api.hume.ai https://accounts.google.com https://api.github.com https://api.tavily.com https://*.open-meteo.com https://api.open-elevation.com https://api.firecrawl.dev https://api.reckons.ai https://r.jina.ai https://corsproxy.io https://huggingface.co https://*.huggingface.co https://cdn-lfs.huggingface.co https://cdn-lfs-us-1.huggingface.co https://*.xethub.hf.co https://*.aws.cdn.hf.co https://cdn.jsdelivr.net http://localhost:* ws://localhost:* %RECKONS_EXTRA_CONNECT_SRC%; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
 		<title>Reckons.AI</title>
 		<meta name="description" content="Reckons.AI — the semantic understanding knowledge graph that you review and automatically edit, compare, and share." />
 		<meta property="og:title" content="Reckons.AI" />

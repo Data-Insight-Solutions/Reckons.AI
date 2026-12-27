@@ -3,6 +3,257 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-26 (deputy, local qwen4-160k) — games+GIS merge candidate for dev; private data scrubbed out of history
+
+- **Matt's ask**: "get a few commands prepared, I want game updates and gis updates to dev." Candidate
+  `agent/local-game-gis-candidate` consolidates five agent branches: games-drafts, turbine-forging
+  (= balloon-physics, deduped), claw-game-plan, tidewind-geo3d. 42 files vs dev (+5058/−275).
+- **Privacy leak found by the pre-merge scan and fixed before it could reach public dev**: Matt's home
+  coordinates and street address were committed in `src/lib/geo/__tests__/params.test.ts` and
+  `HANDOFF.md` (tidewind commits 41bb384f, ef93147c — verified never pushed to origin). Tip fix:
+  regression tests now use synthetic coordinates (40.123456/-88.654321, "Test plot"). History fix:
+  `git filter-branch` scrub, then candidate-only home-lab hardware terms (laptop brand, boot media,
+  disk identifiers) generalized in HANDOFF — "meshtastic" was already public on origin/dev, left as-is.
+- **filter-branch lesson (do not repeat on this repo)**: filter-branch STRIPS GPG SIGNATURES from every
+  recreated commit. The repo's root commit is signed, so the whole 2861-commit dev history was
+  re-created with new SHAs inside the candidate — zero common ancestry with dev, fast-forward
+  impossible, and a merge would have duplicated all of dev's history. **Fix**: the candidate was
+  rebuilt as a single commit whose parent is dev's tip. Consequence: local `agent/local-tidewind-geo3d`
+  still points at rewritten signature-stripped duplicate history — do NOT push that branch or its
+  ancestors; only the squash candidate merges into dev. refs/original backups deleted, branch reflogs
+  expired; the leaky originals are unreachable locally. Home-lab hardware terms (laptop brand, boot
+  media, disk identifiers) remain in the LOCAL history of agent/local-balloon-physics and
+  agent/docs-cameras-in-a-space — scrub before pushing either; device detail belongs in the private
+  home-lab space, not the public repo.
+- **Gates on the final tree (2026-12-26)**: vitest 6311 passed | 1 skipped | 18 todo, 0 failed;
+  svelte-check 7 errors = the known symlinked-worktree `$types` env baseline; graph-lint 0 errors /
+  13 warnings; `npm run align` fully aligned, no file changes.
+- **NOT fixed, pre-existing on dev**: duplicate `kb:proposal-outcome-assets` blocks in
+  static/reckons-roadmap.ttl (~lines 12632 and ~13928) — out of scope here, noted for Opus.
+- Matt's pending decisions are unchanged (5-acre GPS coords, town parcel confirmation, 0.3.0-vs-0.3.1,
+  registry-root hosting, C1–C14 legal review, F217 branch fate).
+
+## 2026-12-21 (deputy, local qwen4-160k) — fox bird mode: top-down mini-map, sitting fox, crossfade, hints, fast travel
+
+Matt's spec: "The fox should sit down when changing to bird mode. We need a smooth transition to the top
+down view, higher quality and same background as side scroll fox mode. bird mode is mini map, hints, and
+fast travel." He chose the background via AskUserQuestion: **"Side palette from above"** — the old
+parchment survey map is gone; bird mode now paints night ground in the same per-clearing colours as side
+mode (average tint x0.4, per-clearing fog-tone washes, canopy facets, hill rims).
+
+- **Crossfade:** two offscreen RTs + a blend quad, smoothstep over 520 ms. three r187 renders into a
+  non-XR render target in the LINEAR working colour space (WebGLPrograms picks `ColorManagement.workingColorSpace`
+  whenever a target is bound), so the blend fragment shader does the linear→sRGB encode itself; setting
+  `rt.texture.colorSpace` would have been wrong. RTs use `{ samples: 4 }` for MSAA during the fade.
+- **Sitting fox from above:** flat shapes on XZ (body/head/muzzle/ears/torus tail), facing screen-up;
+  2.4x base scale so the silhouette reads at map scale, breathing on top.
+- **Fast travel:** clicking a clearing label settles the bird there — connected paths arrive in side mode
+  at that clearing, unconnected gives "The bird circles. No path from here." Hints panel lists the two
+  story objectives with done-states.
+- **Verified headless (SwiftShader) at 1280x800:** side mode unchanged; bird background, transition blend
+  frame, sitting fox, hints panel, label fast-travel all observed in screenshots. Gates: svelte-check 7
+  errors = pre-existing `$types` baseline; vitest 6254 passed | 1 skipped | 18 todo (baseline); graph-lint
+  0 errors / 12 warnings; `npm run align -- --skip-e2e` aligned. Diff privacy-scanned clean.
+- **NOT verified:** real-GPU feel of the transition; headless WebGL colour is close but Matt's eyes are
+  the gate on the blend brightness; fast-travel connectivity rules inherit `world.ts` `connected()`
+  without new unit tests.
+- **Environment gotcha:** vite dev on 5183 in this worktree missed inotify invalidation twice today —
+  restart the server before trusting a visual check, or grep the served module for your edit.
+
+## 2026-12-21 (deputy, local qwen4-160k) — fox sprite keying fixed: chroma vote + area floor on enclosed pockets
+
+Matt's complaint: "the white between legs when standing right, and partial when moving right are not
+great", then after a first attempt "there are some chunks missing from face and tail now". Root cause is
+one fact: shaded white fox fur sits inside the flat backdrop's colour neighbourhood, so NO colour
+tolerance separates fur from the leg gap — tight tolerance leaves mottled gap, loose eats fur.
+
+- **Fix (`scripts/game/extract-fox-sprites.ts`):** `keyEnclosedBackground` now votes per connected
+  component twice. CHROMA: backdrop is neutral (max-min channel spread <= 8), fox white is warm —
+  warm-majority components survive any tolerance. AREA: measured component sizes are bimodal (fur
+  pinholes <= 29 px, real backdrop pockets >= 91 px at 512x288), floor 48 via `FOX_MIN_KEY_AREA`.
+  Both guards needed: chroma alone leaves neutral-majority shaded-fur pinholes; area alone would eat
+  warm fur. `--pocket-tol` default is now 24 (the guarded value); receipt processing string updated.
+- **Verified by eye at 2x:** all 7 cells — leg gaps transparent, face/muzzle/tail intact. Gates: vitest
+  6254 passed | 1 skipped | 18 todo (baseline); svelte-check 7 errors = pre-existing baseline; graph-lint
+  0 errors / 12 warnings; align aligned. NOT verified: real device/iPad; the thin ground-contact line
+  under the feet in cells 0-1 was left in (source shadow vs keying residue unverified; game draws its
+  own shadow blob over it).
+- **Still true:** colour keying from this source is a workaround; a magenta (#FF00FF) generation
+  background makes keying exact. Generation list handed to Matt in chat 2026-12-21 (sit pose,
+  standing-right, pterodactyl shadow + reveal, family foxes, cliff/cave/valley backgrounds).
+
+## 2026-12-21 (deputy, local qwen4-160k) — fox storyline engine slice: cliff fall, two objectives, pterodactyl cave
+
+Matt's ask: "much more detailed story line and background images. The story should be the fox being
+separated from its family by a scary flying creature scaring it off a cliff, it recovers from the fall
+fine but has lost its family. The mystery of the flying creature, and the search for missing family are
+two main objectives. The shadow was a pteradactyl which is hiding in a mountain cave." Engine half only.
+
+- **Built (engine, `src/lib/game/fox/world.ts`):** new `Phase` ('intro'|'play'); the game opens on a new
+  **cliff** clearing with a scripted cutscene (`stepIntro` timeline: shadow crosses the sun at 1.1s, the
+  ground drops away at 2.3s, real gravity fall to the fall-death plane, landing aching-but-whole in the
+  den). Input is locked during the intro and `toggleFox` is frozen (no bird-hopping the cutscene). The
+  cliff's only exit is **one-way** (`ExitDef.oneWay`), so bird fast-travel can never route back up it and
+  `connected()` ignores it. New **cave** clearing: dark, narrow, nest clue on a y=2.0 ledge so the reveal
+  is earned by platforming; its own `foundMsg` lands the story beat. Four clues now split 2+2 across the
+  two objectives (creature: feather+nest; family: footprints+scarf); `objectives(state)` exports
+  per-objective hints that progress as traces are found — the bird-mode hints panel will read it. Ending
+  message reworked. Thicket widened 34→40 with the cave mouth at x=38 so the glade arrival at x=33 never
+  trips it (that collision broke an existing ledge test; fixed in both world.ts and the test).
+- **Tests:** 4 new story tests (cutscene locks input+bird toggle and lands in the den; nest needs the
+  ledge — ground-level sniff fails; objectives hint progression; thicket↔cave travel). Fox world suite
+  29/29; full vitest **6254 passed | 1 skipped | 18 todo**. svelte-check back at the 7-error baseline
+  (3 new ones from my own test helper's narrowed param type — fixed). graph-lint 0 errors / 12 warnings;
+  `npm run align -- --fix` aligned; roadmap TTL gained the story-spine `kpred:decided` line + progress line.
+- **NOT built yet (renderer slice, next):** intro visuals (pterodactyl shadow crossing the sky, fall,
+  cut to den), the fox **sitting** in bird mode (Matt's sprite set has NO sit pose — must be composed
+  renderer-side), smooth transition to top-down with the SAME background as side mode (replaces the
+  parchment-map styling in bird mode), hints panel from `objectives()`, fast travel, and the background
+  images (generation list handed to Matt in chat; procedural fallback stays until then).
+- **NOT verified:** real device/iPad, e2e, visual smoke, headless render of the new scenes (renderer
+  slice hasn't touched `+page.svelte` yet, so 5183 still shows the old bird map).
+
+## 2026-12-21 (deputy, local qwen4-160k) — fox sprite slice: Matt's own generated gallop cycle in side view
+
+Matt's ask: "Now the fox needs more work, didn't I download an image I generated?" — the set is
+`~/Downloads/Fox-20261221T183030Z-1-001` (Gemini / Nano-Banana-3, his prompt). The side-view fox is
+now his art, not the procedural box-fox.
+
+- **Built:** `scripts/game/extract-fox-sprites.ts` reads the 30-frame gallop GIF with sharp (per-frame
+  `page:` read), border flood-fill keys the background, erodes the fringe, drops the ground-shadow sliver
+  and bottom-aligns frames 0,4,8,12,16,20,24 into `static/img/fox/gallop-sheet.png` (7 cells, 3584×288)
+  with `receipt.json` provenance (source md5, generator, date). `src/lib/game/objects/fox-sprite.ts`
+  maps engine state to cells on a DoubleSide billboard (idle=stand, walk cycles 4 gait cells at ~1.2s,
+  leap=2 full-stretch cells keyed off vy sign; left flip reuses the existing rotation.y mirror).
+  `src/routes/fox/+page.svelte` swaps the procedural fox out once the sheet loads; the procedural fox
+  stays as the load-failure fallback, so the stage is never blank. 6 new unit tests (frame mapping).
+- **Gates:** vitest 6249 passed | 1 skipped | 18 todo (+6 over the 6243 baseline); svelte-check 7 errors
+  = pre-existing baseline; graph-lint 0 errors / 12 warnings (dead-links needed the new files staged
+  first); `npm run align -- --fix` aligned; blocking suite 10/10. Advisory ✗ rows (naming-ratchet
+  declaration/interface drift, story-variety, button-crawl/perf-crawl needing a server+display) are
+  unchanged from dev, not introduced here.
+- **Verified:** headless Chromium on 5183 — idle, walk/gallop, leap and left-facing all render grounded
+  with the shadow blob; no console errors. **NOT verified:** real device/iPad, e2e, visual smoke; the
+  walk cycle is 4 poses, so a still frame reads as a gallop pose rather than a leg-swing.
+- **Environment note:** the vite dev server on 5183 had a dead watcher (served a stale route module);
+  it was restarted with the same command (`vite dev --port 5183 --strictPort`). If 5183 ever serves
+  stale code again, restart it before debugging the code.
+- **splat-lite v2, decided (Matt, 2026-12-21):** gaussian-splat-lite published 2.0.0 on 2026-12-21; its
+  peer range wants three >= 0.188 while this repo pins ^0.187, so the v2 ride needs a coordinated three
+  bump. Matt chose: its own branch AFTER this PR merges, full gate set, verify the splat view. Not this branch.
+- **Next PR:** branch sits ahead of dev by `9839ba2c` + `fc35152a` + this slice. Matt pushes and merges.
+
+## 2026-12-21 (deputy, local qwen4-160k) — object-library slice: real nature GLBs in fox, assembled toys in claw
+
+Matt's asks: "It is higher quality, but not realistic, can we use object libraries for trees, grass, etc?
+loy poly theme is good still, but object qaulity is not there yet." and "Claw game should have small dolls,
+balls, and random toy objects, not basic shapes." Low-poly theme kept; object quality raised from primitives.
+
+- **Built:** `src/lib/game/objects/nature.ts` — a shared seam that loads the CC0 Kenney nature-kit GLBs the
+  spell canvas already bundles as data URLs (`spell-pine/oak/rock/plant/flowers` via `bundled-assets.ts`),
+  normalizes each prototype to unit height with feet at y=0 and xz-centered, and instances them with
+  per-clearing flat-shaded Lambert materials. The fox side view now draws real trunks+canopies instead of
+  cone party hats, boulder rocks, and 16 midground plants/flowers per clearing; procedural fallback kept if
+  parsing fails. `src/lib/game/objects/toys.ts` — `buildToy` assembles the six claw prizes as figures
+  (gummy bear, candy apple, clay dino, faceted marble, seamed ball, extruded paper star); claw
+  `machine.ts` `Prize.shape` became `Prize.toy` and the machine stays pure reducers (rules never read it).
+- **Gates:** vitest 6243 passed | 1 skipped | 18 todo (+4 nature tests over the 6239 baseline);
+  svelte-check 7 errors = baseline; graph-lint 0 errors; `npm run align` aligned; blocking suite 10/10.
+- **Also fixed, pre-existing on dev:** graph-lint's 3 "missing a description" errors (`kb:check-flags`,
+  `kb:review-compare-overlay-fix`, `kb:mcp-worktree-and-curie` — F262/F264/F271) are missing on origin/dev
+  too, so dev is currently red on that check for everyone; this branch adds one honest line of
+  `kpred:description` each, derived from their own decided/measured triples. Merging this PR should clear it.
+- **Movement question resolved, not a regression:** walk-only ArrowRight stalls at the den gate by design
+  (the game is platforming); hold ArrowRight + Space taps crosses to "the bright glade" in ~5.6s, zero
+  console errors. The 2026-12-20 probes that crossed gates were pressing Space every other iteration.
+- **NOT verified:** real device/iPad, e2e, visual smoke; claw grip difficulty untested by human hands.
+- **Next PR:** branch sits ahead of dev by `9839ba2c` (depth stack) + this slice. Matt pushes and merges.
+  Open asks unchanged: soccer rubber-duckies unbuilt, fox painterly map is an asset job, claw prize-entity
+  shape undecided, gate difficulty untested by human hands.
+
+## 2026-12-20 (deputy, local qwen4-160k) — fox side-view depth slice + branch merged to dev as PR #759
+
+Matt merged PR #759 (`agent/local-games-drafts` → dev, merge `647fd92c`): all three game drafts are on dev.
+The pre-push ratchet blockers from that push are fixed in `b063abd8` (new `code:games` module entity links
+the nine game files, unlinked back to 177; three term baselines raised with a dated `kpred:measured` reason).
+Local `dev` ref fast-forwarded to origin/dev.
+
+- **Built** (this entry's slice, on the same branch, still unpushed): the fox side view's depth stack —
+  two parallax ridge-silhouette bands per clearing (`ridgeTexture` in `src/routes/fox/+page.svelte`:
+  faceted canvas skyline, haze baked into the fill, `fog:false` because at z=-30/-18 they sit beyond the
+  fog far plane and would be erased; drift 12%/38% of camera motion via `parallaxLayers` in `sync`) and 26
+  foreground grass silhouettes at z≈+7.5. First attempt was sine-rolling hills; replaced with straight-segment
+  faceted profiles to match the angular cone trees. Before/after headless screenshots: depth reads, zero
+  console errors. The `.vignette` overlay already existed in the markup — nothing added there.
+- **Gates:** svelte-check 7 errors = baseline; vitest 6239 passed | 1 skipped | 18 todo = baseline;
+  term-ratchet all at baseline; graph-lint and `npm run align` re-run before commit.
+- **NOT verified:** real device/iPad, e2e, visual smoke (`visual:local` cannot run on this host — snap
+  chromium is blocked; headless playwright probes are the substitute).
+- **Next PR:** this branch now sits ahead of dev by exactly the graphics commit; Matt pushes and opens/merges
+  a PR to dev when ready. Open asks unchanged: soccer rubber-duckies unbuilt, fox painterly map is an asset
+  job, claw prize-entity shape undecided, gate difficulty untested by human hands.
+## 2026-12-25 (deputy, local qwen4-160k) — Tidewind geo3d: private examples half-seeded
+
+Matt: "I'll get the gps lat and long for my 5 acres, but i have scans of the terrace project at [street address withheld - private]".
+
+- **the 1-acre lot terraced-garden coordinates recovered locally, no external lookup**: EXIF GPS of Matt's own
+  scan originals (`scans/2026-11-25-intake/landscaping/originals/IMG_1242-1247`, captured 2026-11-07,
+  GPSHPositioningError 4.1–6.5 m). **The values live ONLY in the private geo-places space, never in this
+  repo file** — every pushed branch is public, so a repo HANDOFF may name the property but not its
+  coordinates. Cross-check same day: open-elevation and Open-Meteo agree with the EXIF altitude within
+  ~5 m, timezone America/Chicago. **Awaiting Matt's confirmation.**
+- **Private example space seeded**: `~/Desktop/reckons-private/kbs/geo-places/geo-places.ttl` (10
+  triples, N3-validated) — the 1-acre lot property complete with provenance comment; off-grid 5 acres PENDING
+  (Matt is getting GPS). Private file only; never in the repo; tests keep synthetic coordinates.
+- Select-display fix committed as 14665152; headless smoke against LIVE data passed (Minneapolis scene,
+  no console errors). Preview at :5191.
+- **Generic deep link committed as 41bb384f** (Matt: "generic feature, gps that accepts some query
+  parameters to load a specific place"): `/geo?lat=&lon=&label=&span=&exag=&coastal=&xcheck=` loads the
+  scene with NO search click; `src/lib/geo/params.ts` rejects empty/whitespace/non-finite/out-of-range
+  params explicitly (the `Number('')===0` trap) and clamps span/exag; `pick()` rewrites the address bar
+  via `placeQuery()` so the URL is always shareable. Headless smoke on Matt's 1-acre lot deep link:
+  readout shows the EXIF-recovered position, real sun (civil twilight, 07:21→16:59), real weather;
+  three malformed param URLs fail to a clean empty page, zero console errors. 44 geo tests green.
+  **Coordinates stay private** — the smoke used them in a URL against localhost only.
+- **Follow-up build**: /geo "saved places" reader that lists `urn:reckons:geo/` property entities from
+  the imported private space. Not built yet; product shape is Matt's call.
+
+## 2026-12-25 (deputy, local qwen4-160k) — Tidewind-pattern geo3d: branch `agent/local-tidewind-geo3d`
+
+Matt: "tidewind-geo3d-pattern we need asap, terracing property and my other off grid property as private
+examples." Built the engine + route now; the private examples are BLOCKED on Matt (see "Needs Matt").
+
+- **Built** (branch `agent/local-tidewind-geo3d`, commit c60bd564, worktree
+  `.claude/worktrees/tidewind-geo3d`): `src/lib/geo/` — open-meteo.ts (geocoding keeps EVERY candidate,
+  never auto-picks: the geocoder ranks "Bermuda" to Kazakhstan first; marine is OPT-IN because the marine
+  API answers for inland points with nearest-ocean-cell data), elevation.ts (open-elevation.com batch
+  lookup, ≤100 points per request, matches by coordinate not position, null stays null), sun.ts (NOAA
+  approximation; polar day/night → null instants, never an invented sunrise), scene.ts, scene-client.ts
+  (Promise.allSettled; every failure collected, none swallowed). `src/routes/geo/+page.svelte` — search by
+  name or `lat, lon`, three.js heightfield (10×10 grid, true horizontal scale, stated vertical
+  exaggeration), sky/lights driven by real sun altitude+azimuth. CSP connect-src gains
+  `https://*.open-meteo.com https://api.open-elevation.com` (both probed 2026-12-25: ACAO `*`).
+- **Bugs the tests caught, fixed:** `Number(null) === 0` passes `Number.isFinite`, so null wave heights
+  and null elevations were becoming fabricated zeros — exactly the invention this codebase forbids. Both
+  parsers now refuse null explicitly.
+- **NOT built / honest status:** F175.3's done-test clauses are NOT met — no pin records a location
+  statement (F175.2 drag-pin still planned), no snap-to-surface, no MapLibre basemap. The AWS terrarium
+  elevation tiles named in F175.3's description return NO CORS headers (probed) — v1 uses
+  open-elevation.com; tiles are debt if a proxy/CORS mirror is ever wanted. open-meteo free tier is
+  non-commercial with attribution; grab3d model licensing (if the Tidewind-style 3D assets are ever
+  wanted) is unverified. Full unit suite green at commit time: 6283 passed / 496 files (true for about a
+  day); svelte-check shows the known 7 environmental `$types` errors of symlinked-node_modules worktrees,
+  none in the new route. NOT verified in a real browser: the three.js heightfield has never been seen
+  rendered (symlinked-worktree vite dev breaks splat/three rendering — view /geo from the main checkout
+  or run visual:local against a built site before calling the scene pretty).
+- **Decisions Matt needs to make:** (1) the coordinates or place names of his two properties — terracing
+  and off-grid — for the private example space; they are NOT in ~/Desktop/reckons-private and I will not
+  guess them. (2) Where the private examples live: my proposal is a private space in
+  ~/Desktop/reckons-private (never static/*.ttl, never the repo; tests keep synthetic coordinates per
+  CLAUDE.md). (3) Whether /geo gets a nav entry — product shape is his; the route works at /geo today
+  with no tab added.
+- **Queued proposals:** kb_add_note for Codebase KB module entities for src/lib/geo/* (Opus triages).
+
 ## 2026-12-20 (deputy, local qwen4-160k) — fox puzzle slice: pressure-plate sequence + stone gate, branch `agent/local-games-drafts`
 
 Matt: "keep working", under the standing fox direction "a little bit of platforming, or puzzle solving".
@@ -199,6 +450,25 @@ Matt: "Keep working on new games, get them to dev fast." Fox first (F316), the s
   F315 + claw F326 fixed-camera diorama staging (on the unpushed `agent/local-claw-game-plan` branch).
 - **Next:** soccer draft (Three.js: aim/power/shoot, moving keeper, five-shot round, trajectory, score,
   restart), then claw if time. Branch is local-only — Matt/Opus must push; dev URL is Matt's merge away.
+## 2026-12-18 (deputy, local qwen4-160k) — game-shape decisions recorded, branch `agent/local-claw-game-plan`
+
+Matt decided the three games' shape in chat (2026-12-18); all of it is now `kpred:decided` in
+`static/reckons-roadmap.ttl` (commit 7ed230ab on top of dfd96979):
+
+- **Soccer (F315) and claw (F326): fixed camera** — "fixed for soccer and claw". 3D geometry staged
+  as 2D-readable dioramas (oblique/orthographic, never rotates), played like a 2D game. The rotatable
+  full-3D play camera is explicitly not in the first draft.
+- **Fox (F316): one world, two perspectives** — "instead of mini-map, just top down style higher
+  perspective, some clues are only side scroller view". Side-scroller traversal carries ground-level
+  clues (some exist only there); the raised top-down view is diegetic navigation, the world itself
+  the map. The description's "small top-down map" sentence was rewritten to match.
+- **Authoring consequence flagged in the graph, not decided:** the raised view should show NAVIGATION
+  and withhold CONTENT, or it spoils the side-view-only clues. Whoever authors the clearings owns it.
+- Still open (Matt's): claw prizes as portable entities vs the machine as the editable entity; whether
+  a claw win records a proposal. All three games remain `planned`, gated behind the 2026-12-05
+  ordering (model comparison → asset integration → drafting).
+- Gates green on this branch: align 11/11, term-usage all 7 at baseline, graph-lint 0 errors
+  (15 pre-existing warnings). Not pushed.
 
 ## 2026-12-15 (deputy, local qwen4-160k) — cut release v0.3.0, branch `integration/2026-12-15-0-3-0`
 
@@ -226,6 +496,76 @@ entry is the second file beyond the brief's named list (standing deputy rule, as
   semantics / the F306+296.1 branches' owners should reconcile.
 - **Unverified:** the full unit suite, CI, `visual:local`, and the combined tree once this merges to dev
   (ratchets do not compose). Not pushed, per the brief.
+## 2026-12-13 — local deputy (qwen4-160k), branch `agent/local-balloon-physics`
+
+- **job-plan blob fix IMPLEMENTED in the generator** (scripts/agent/queue-to-space.ts): `buildSpaceText` now emits the
+  HNSW nav vocabulary the app's hierarchy builder reads — one Concept group node per NON-EMPTY JobStatus (emoji icon2d,
+  nav:order in the fixed STATUS_GROUPS order running→queued→passed→failed→blocked→no-commit→dropped), and per job a
+  skos:broader edge to its group plus nav:order within the group (queued: priority→addedAt→name; running: started→name;
+  outcomes: finished desc). Device mode untouched. Tests: queue-to-space.test.ts extended (group membership, empty-group
+  absence, within-group ordering, header count); 16/16 in the two queue-to-space files, 541 passed across all 46
+  scripts/agent test files, svelte-check exit 0. Verified against the LIVE queue: 50 jobs → 3 groups (queued 26, passed
+  23, failed 1), N3-parse clean (/tmp/jobplan-nav-test.ttl).
+- **Caveat that matters**: the live job-plan.ttl is rewritten every ~10 min by the MAIN checkout's script (dev branch).
+  Until this branch merges, Matt's live job-plan space stays a blob; the fix is only durable after merge. Do not hand-edit
+  the live TTL.
+- **Docstring correction** (honest status): the old header claimed the importer DROPS plain triples from annotated files.
+  It does not — import-ttl.ts imports them as PENDING review statements (the 2026-11-03 data-loss fix). Every fact in this
+  generator is reified-confirmed for that reason; the comment now says so.
+- **Matt's templating direction, 2026-12-13** (recorded as kb_add_note status-update on `space-set-templates`, high):
+  templates must exemplify (1) terminology translation into familiar words, (2) a person filling their OWN content into a
+  template pipeline to generate assets a technical builder already knows how to make (with their hardware/services),
+  (3) templating as asynchronous SERVICE DELIVERY — manual attention on errors, developer→designer feedback on inputs.
+  The note links F250 (space-set-templates, speculative) with F217.7 (refinement-marketplace, speculative). This is a
+  direction statement, not a build order; both features stay `speculative` in the graph until Matt sequences them.
+- UNVERIFIED: nobody has yet viewed the restructured private spaces or the nav-layered job-plan IN THE APP (the hierarchy
+  builder's root sorting by nav:order was read in src/lib/rdf/hierarchy.ts, not seen in a browser). Open on Matt, unchanged:
+  airframe fork, fox view fork (top-down vs side), plus home-lab hardware tasks (detail kept in the private home-lab space).
+
+## 2026-12-12 — local deputy (qwen4-160k), branch `agent/local-balloon-physics`
+
+- **Matt's spaces directive** (Q&A): "Keep working on my spaces, I am yet to be impressed" — all four failure modes
+  named (blobs, big ingest spaces, thin feel, app presentation) plus "We have lots of planned features, lets make more
+  of them real development." Spaces he judges: creek-to-cloud + job-plan, camera-house + home-network + home-portal,
+  and a NEW fox-game space. Decisions recorded via kb_add_note (3 status-updates on roadmap): fox-game = PUBLIC game
+  example like Spell Canvas; personal networking spaces stay PRIVATE in ~/Desktop/reckons-private.
+- **Nav layers appended** (additive-only; nothing above the appended blocks edited): creek-to-cloud got 17 icon2d +
+  hnav:order lines (hop chain 1→12 under end-to-end-goal); camera-house 13 icons + order; home-network got the full
+  home-portal skeleton — root 🌐 + five group nodes (Segments/Decisions/Plan/Observations/Open), all 28 entities
+  filed with broader + order + icon. N3-parse verified; counts: home-network 259 triples/35 entities, camera-house
+  92/15, creek-to-cloud 143/18. Backups of the originals: /tmp/space-backups-20261212/ (wiped on reboot).
+- **job-plan is NOT hand-editable**: it is a deterministic machine mirror of the local job queue (428 job concepts ×
+  reified statements), rewritten every 10 min by scripts/agent/queue-to-space.ts. Its blob look is a GENERATOR problem;
+  the fix belongs in that script, not in the TTL. Not changed yet.
+- UNVERIFIED: the app at 5199 has not been re-opened against the updated private TTLs (import path may need a reload);
+  Matt has still not confirmed the airframe GIFs render in his browser. Open on Matt: airframe fork, fox view fork,
+  home-lab hardware tasks (detail kept in the private home-lab space).
+
+## 2026-12-11 — local deputy (qwen4-160k), branch `agent/local-balloon-physics`
+
+- Matt reported "Not seeing gif at …airframe-designs or other nodes, tried preview all". Root cause: the TTL declared
+  `urn:kbase:asset/preview`, which is NOT in the app's `PREVIEW_URL_PREDICATES` (photo / gifPreview / icon2d in
+  `(app)/+page.svelte`). Both GIFs served fine all along; the preview map never looked at the predicate the TTL used.
+  Switched the balloon node to `kmeta:gifPreview` with a rooted path — the mechanism a static example space actually
+  carries. No app code changed.
+- Wing-VTOL now has a running sim + GIF on `kb:wing-vtol` (planned → in-progress): chase-camera Blender render of the
+  committed `wing_vtol_sim.py` trajectory. Verified numbers in the graph: peak tension 22.55 N, max alt 58.66 m,
+  drift 113.6 m at 3 m/s mean wind; cd=0.50 is the deliberate Jensen/damping lever, not a free parameter. The aerostat
+  stays speculative: no sim, no visual. Do not describe it as simulated.
+- Camera legibility lesson for the next 3D job: a horizontal wing plate is invisible edge-on to a side-on camera, and a
+  top-down 3/4 view fills the frame with flat grass (no horizon). What reads: a per-frame CHASE camera behind/left/above
+  the subject, keyframed location + rotation_euler.
+- Two pre-existing gate failures this branch carried, fixed: the hardcoded unlisted count in
+  `src/lib/storage/__tests__/example-kbs.test.ts` (-9 → -10 once the airframe entry made ten) and the missing
+  catalog row for `static/starter-airframe-designs.ttl` (graph-catalog check). `npm run align` fully green; the
+  example-kbs suite 6/6. Card counts in `example-kbs.ts` set to MEASURED values (5 entities / 42 triples), not guessed.
+- Matt's fox-game narrative (separated kit, bears/wolves, the "dragon" that is a hatched pterosaur, friendly birds left,
+  dens to sleep, forgiving pacing) recorded via kb_add_note as a high-priority status-update on `fox-exploration`.
+  The top-down-vs-side-view fork is flagged there as his product-shape call.
+- UNVERIFIED: Matt has not yet re-opened the example on 5199 to confirm the GIF appears — the changed TTL must
+  re-import into IndexedDB; if the view is stale, restart the dev server (Vite watcher gotcha). The Meshtastic bridge
+  background task failed exit 255 (SSH to a home-lab machine) and was NOT restarted. Open on Matt: airframe fork, fox view
+  fork, plus the home-lab hardware steps kept in the private home-lab space.
 
 ## 2026-12-09 (evening) — Claude Code (Opus): cameras in a space (`kb:camera-wall`, functional), branch `agent/local-camera-wall`
 

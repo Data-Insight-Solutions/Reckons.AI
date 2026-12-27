@@ -26,6 +26,8 @@
  * machine itself the editable entity? This draft uses literal prize strings.
  */
 
+import type { ToyKind } from '../objects/toys';
+
 export type Phase = 'aim' | 'descend' | 'lift' | 'result';
 
 export interface Prize {
@@ -39,8 +41,8 @@ export interface Prize {
    * the freebie, glass marble (2.8) the boss.
    */
   weight: number;
-  /** Rendering hint only; the rules never read it. */
-  shape: 'sphere' | 'box' | 'cylinder';
+  /** Which toy builder renders it; the rules never read it. */
+  toy: ToyKind;
 }
 
 export interface ClawState {
@@ -63,12 +65,12 @@ export interface ClawState {
 }
 
 export const PRIZES: readonly Prize[] = [
-  { id: 'gummy-bear', label: 'gummy bear', x: -3.6, color: '#7dc95e', weight: 1.0, shape: 'sphere' },
-  { id: 'candy-apple', label: 'candy apple', x: -2.1, color: '#d4453f', weight: 1.6, shape: 'sphere' },
-  { id: 'clay-dino', label: 'clay dinosaur', x: -0.5, color: '#5e8fd4', weight: 2.2, shape: 'box' },
-  { id: 'marble', label: 'glass marble', x: 1.0, color: '#9ad4d4', weight: 2.8, shape: 'sphere' },
-  { id: 'bouncy-ball', label: 'bouncy ball', x: 2.5, color: '#e0a53e', weight: 1.1, shape: 'sphere' },
-  { id: 'paper-star', label: 'paper star', x: 3.9, color: '#d4c95e', weight: 0.6, shape: 'cylinder' },
+  { id: 'gummy-bear', label: 'gummy bear', x: -3.6, color: '#7dc95e', weight: 1.0, toy: 'bear' },
+  { id: 'candy-apple', label: 'candy apple', x: -2.1, color: '#d4453f', weight: 1.6, toy: 'apple' },
+  { id: 'clay-dino', label: 'clay dinosaur', x: -0.5, color: '#5e8fd4', weight: 2.2, toy: 'dino' },
+  { id: 'marble', label: 'glass marble', x: 1.0, color: '#9ad4d4', weight: 2.8, toy: 'marble' },
+  { id: 'bouncy-ball', label: 'bouncy ball', x: 2.5, color: '#e0a53e', weight: 1.1, toy: 'ball' },
+  { id: 'paper-star', label: 'paper star', x: 3.9, color: '#d4c95e', weight: 0.6, toy: 'star' },
 ];
 
 export const CLAW_SPEED = 5.5;      // units/second, sliding
