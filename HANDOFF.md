@@ -28,6 +28,18 @@ the graph holds what was decided.
 - **Gates on the final tree (2026-12-26)**: vitest 6311 passed | 1 skipped | 18 todo, 0 failed;
   svelte-check 7 errors = the known symlinked-worktree `$types` env baseline; graph-lint 0 errors /
   13 warnings; `npm run align` fully aligned, no file changes.
+- **term-ratchet blocked Matt's `git push origin dev` (2026-12-26)**: 39 new free-in-prose uses
+  (source +27, graph +1, node +1, set +6, space +3, export +1) over the baselines in
+  static/reckons-terminology.ttl. My gate battery had not included `term-usage.ts --check` — the gap
+  that caused the block. Fixed on commit 34740921 (branch tip): baselines raised by the exact
+  measured deltas with one dated `kpred:measured` reason, per the b063abd8 precedent. All uses are
+  established senses (geo data-source prose, F175.4 name, fox path-graph fields, "option sets",
+  "the sun never sets", product-word space, tokenized "exports"). Post-fix: term-usage --check rc=0,
+  graph-lint 0 errors, align fully aligned. Matt's one timeout (`dependency-overrides.test.ts`,
+  "patched Minimatch 11 line") reproduces only under full-suite load — passes in isolation (8/8,
+  1.81s); treat as a load flake, not a regression. **Lesson for the gate battery: term-ratchet is
+  blocking on every push of src/content prose — run `npx tsx scripts/offline/term-usage.ts --check`
+  before handing merge commands.**
 - **NOT fixed, pre-existing on dev**: duplicate `kb:proposal-outcome-assets` blocks in
   static/reckons-roadmap.ttl (~lines 12632 and ~13928) — out of scope here, noted for Opus.
 - Matt's pending decisions are unchanged (5-acre GPS coords, town parcel confirmation, 0.3.0-vs-0.3.1,
