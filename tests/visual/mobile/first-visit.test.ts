@@ -54,15 +54,19 @@ test('Sources: the picker lists the seven samples without overlap, and a documen
   await screenshotTo(page, SHOTS, 'source-document');
 });
 
-test('Review: the triage headline is on screen and readable', async ({ page }) => {
+test('Review: the count and the first decision are on screen and readable', async ({ page }) => {
   await openGettingStarted(page);
   await page.goto(`${APP}/review`);
   await declineModelDownload(page);
-  const headline = page.getByText(/3 to review — all of them yours to decide/);
+  const headline = page.getByText(/^\s*3 pending changes\s*$/i).first();
   await expect(headline).toBeVisible({ timeout: 20_000 });
   await headline.scrollIntoViewIfNeeded();
-  await expect.poll(() => isUncovered(headline), { message: 'the triage headline is covered' }).toBe(true);
+  await expect.poll(() => isUncovered(headline), { message: 'the count of waiting facts is covered' }).toBe(true);
   expect(await contrast(headline)).toBeGreaterThanOrEqual(4.5);
+  // Review opens on one group at a time; its first decision has to be reachable without scrolling.
+  const decide = page.getByRole('button', { name: /Confirm all/ }).first();
+  await expect(decide).toBeVisible();
+  await expect.poll(() => isUncovered(decide), { message: 'the first decision is covered' }).toBe(true);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   await screenshotTo(page, SHOTS, 'review');
 });

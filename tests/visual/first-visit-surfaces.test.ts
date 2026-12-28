@@ -56,10 +56,14 @@ test.describe('first visit, desktop', () => {
     await openGettingStarted(page);
     await page.goto(`${APP}/review`);
     await declineModelDownload(page);
-    const headline = page.getByText(/3 to review — all of them yours to decide/);
+    const headline = page.getByText(/^\s*3 pending changes\s*$/i).first();
     await expect(headline).toBeVisible({ timeout: 20_000 });
-    await expect.poll(() => isUncovered(headline), { message: 'the triage headline is covered' }).toBe(true);
+    await expect.poll(() => isUncovered(headline), { message: 'the count of waiting facts is covered' }).toBe(true);
     expect(await contrast(headline), 'headline contrast').toBeGreaterThanOrEqual(4.5);
+    // Review opens on one group at a time; its first decision has to be reachable without scrolling.
+    const decide = page.getByRole('button', { name: /Confirm all/ }).first();
+    await expect(decide).toBeVisible();
+    await expect.poll(() => isUncovered(decide), { message: 'the first decision is covered' }).toBe(true);
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
     await screenshotTo(page, SHOTS, 'review-1280');
   });
