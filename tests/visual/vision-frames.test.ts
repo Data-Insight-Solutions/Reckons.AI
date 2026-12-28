@@ -207,7 +207,8 @@ describe.skipIf(!hasFfmpeg)('sampleFrames on synthetic videos', () => {
 
 describe.skipIf(!hasFfmpeg)('asset-checks motion on the committed clips', () => {
   // Recorded 2026-11-05 from the pre-refactor reads (select=eq(n,0) / select=eq(n,frames-1),
-  // scale=64:64, 512x512 49-frame 3 s clips). The refactor must reproduce these exactly.
+  // scale=64:64, 512x512 49-frame 3 s clips). The refactor must reproduce these to within 0.0005:
+  // another ffmpeg build decodes and scales a hair differently (CI reads 0.2062 for the first, 2026-12-28).
   const baselines: [string, number][] = [
     [join(REPO, 'static/generated/carved-turtle/video.webm'), 0.2061],
     [join(REPO, 'static/generated/lighthouse-island/video.webm'), 0.0543],
@@ -220,7 +221,7 @@ describe.skipIf(!hasFfmpeg)('asset-checks motion on the committed clips', () => 
       expect(c.pass, c.problems.join('; ')).toBe(true);
       expect(c.measured.width).toBe(512);
       expect(c.measured.frames).toBe(49);
-      expect(c.measured.motion).toBe(motion);
+      expect(c.measured.motion).toBeCloseTo(motion, 3);
     }
   });
 
@@ -230,7 +231,7 @@ describe.skipIf(!hasFfmpeg)('asset-checks motion on the committed clips', () => 
       const [first, last] = sampleFrames(file, [0, durationMs], { width: 64, height: 64 });
       expect(first.width).toBe(64);
       expect(first.height).toBe(64);
-      expect(Number(meanAbsDiff(first, last).toFixed(4))).toBe(motion);
+      expect(meanAbsDiff(first, last)).toBeCloseTo(motion, 3);
     }
   });
 });
