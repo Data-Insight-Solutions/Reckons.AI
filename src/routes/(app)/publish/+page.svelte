@@ -24,6 +24,11 @@
   import {
     supportsWorkspace, workspaceState, writeToWorkspace, pickWorkspace,
   } from '$lib/stores/workspace.svelte';
+  import { unzipSync } from 'fflate';
+  import {
+    fetchIndex, parseIndex, checkLocalPackage,
+    type RegistryIndex, type LocalPackageCheck,
+  } from '$lib/publish/registry-client';
 
   const SECTION_DEFAULT = 'Blog';
 
@@ -185,6 +190,71 @@
 
   const problemFor = (field: keyof PostDraft) =>
     touched ? (validation.problems.find((p) => p.field === field)?.message ?? '') : '';
+
+  // ── Space registry (F217.4) ─────────────────────────────────────────────────────────────────
+  // Browse the registry root's static index and verify a local package against it. The index is a
+  // FILE served from the registry root, not a live service: loading it proves the root served it,
+  // never who operates it (policy C13 — a listing says "signed by key …", not "published by …").
+
+  let registryRoot = $state('');
+  let registryIndex = $state<RegistryIndex | null>(null);
+  let registryLoading = $state(false);
+  let registryError = $state('');
+  let registryCheck = $state<LocalPackageCheck | null>(null);
+  let registryCheckName = $state('');
+
+  async function loadRegistryIndex() {
+    const root = registryRoot.trim();
+    if (!root || registryLoading) return;
+    registryLoading = true;
+    registryError = '';
+    registryCheck = null;
+    try {
+      registryIndex = await fetchIndex(root);
+    } catch (e) {
+      registryIndex = null;
+      // The content security policy (app.html) lets the app read only its own address and a fixed list of
+      // services, so a registry anywhere else is refused before it is sent. Say so, with the way round it.
+      const elsewhere = URL.canParse(root) && new URL(root).origin !== location.origin;
+      registryError = elsewhere
+        ? 'This app can only load a registry from its own web address. Download the index.json file from that registry and open it here instead.'
+        : e instanceof Error ? e.message : String(e);
+    } finally {
+      registryLoading = false;
+    }
+  }
+
+  async function openRegistryFile(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    registryError = '';
+    registryCheck = null;
+    try {
+      registryIndex = parseIndex(await file.text());
+    } catch (e) {
+      registryIndex = null;
+      registryError = `${file.name}: ${e instanceof Error ? e.message : String(e)}`;
+    }
+  }
+
+  async function verifyPackageFile(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !registryIndex) return;
+    registryError = '';
+    try {
+      const files = unzipSync(new Uint8Array(await file.arrayBuffer()));
+      registryCheck = await checkLocalPackage(registryIndex, files);
+      registryCheckName = file.name;
+    } catch (e) {
+      registryCheck = null;
+      registryCheckName = '';
+      registryError = `${file.name}: ${e instanceof Error ? e.message : String(e)}`;
+    }
+  }
 </script>
 
 <svelte:head><title>Write a post · Reckons.AI</title></svelte:head>
@@ -319,6 +389,77 @@
       </ul>
     {/if}
   </section>
+
+  <!-- F217.4 — the sharing registry, inside an existing surface rather than a new navigation tab. -->
+  <section class="post-list registry" aria-label="Space registry">
+    <h2 class="mono">space registry</h2>
+    <p class="muted registry-note" data-testid="registry-note">
+      A registry is a public list of signed packages. Open its index.json file to see what it
+      lists, then check a package you have against it. An entry shows which key signed a package,
+      not who that person is. You can't request a listing from the app yet.
+    </p>
+
+    <div class="registry-controls">
+      <input
+        type="text"
+        bind:value={registryRoot}
+        placeholder="https://example.org/registry" aria-label="Registry web address"
+        data-testid="registry-root"
+        onkeydown={(e) => { if (e.key === 'Enter') loadRegistryIndex(); }}
+      />
+      <button class="primary" disabled={!registryRoot.trim() || registryLoading} onclick={loadRegistryIndex} data-testid="registry-load">
+        {registryLoading ? 'loading…' : 'load registry'}
+      </button>
+    </div>
+
+    <label class="field registry-verify">
+      <span>Or open a registry file <em class="hint">(index.json)</em></span>
+      <input type="file" accept=".json,application/json" onchange={openRegistryFile} data-testid="registry-file" />
+    </label>
+
+    {#if registryError}<p class="err mono" data-testid="registry-error">{registryError}</p>{/if}
+
+    {#if registryIndex}
+      <p class="ok mono" data-testid="registry-loaded">
+        Registry {registryIndex.registry.id} · head {registryIndex.registry.head.slice(0, 23)}… ·
+        {registryIndex.publications.length} publication(s) · generated by {registryIndex.generatedBy}
+      </p>
+
+      <ul data-testid="registry-publications">
+        {#each registryIndex.publications as pub, i (i)}
+          <li class="post-row">
+            <span class="mono status-chip" class:published={pub.state === 'listed'}>{pub.state}</span>
+            <span class="mono">{pub.source}</span>
+            <span class="mono muted">{pub.publisherShort ?? 'no publisher key'}</span>
+            {#if pub.packageDigest}
+              <span class="mono muted" title={pub.packageDigest}>{pub.packageDigest.slice(0, 16)}…</span>
+            {/if}
+            {#if pub.invalidBecause}<span class="mono muted">{pub.invalidBecause}</span>{/if}
+          </li>
+        {/each}
+      </ul>
+
+      <label class="field registry-verify">
+        <span>Check a package you have <em class="hint">(a .zip; it stays on this device)</em></span>
+        <input type="file" accept=".zip" onchange={verifyPackageFile} data-testid="registry-verify-file" />
+      </label>
+
+      {#if registryCheck}
+        <p class="ok mono" data-testid="registry-check-verdict">
+          {registryCheckName}: {registryCheck.verdict === 'listed' ? 'listed in this registry' : registryCheck.verdict === 'not-listed' ? 'not listed in this registry' : 'not signed'} ·
+          files {registryCheck.packageState === 'intact' ? 'unchanged since signing' : registryCheck.packageState === 'altered' ? 'changed since signing' : 'could not be checked'}
+        </p>
+        {#if registryCheck.verdict === 'listed' && registryCheck.packageState !== 'intact'}
+          <p class="err mono" data-testid="registry-check-altered">
+            The index lists a package signed like this one, but the bytes in hand do not match it.
+            Do not share these files as they are.
+          </p>
+        {/if}
+      {/if}
+    {:else if !registryError}
+      <p class="muted" data-testid="registry-empty">No registry loaded yet.</p>
+    {/if}
+  </section>
 </div>
 
 <style>
@@ -397,4 +538,11 @@
   .post-export-row { min-height: 44px; flex-shrink: 0; }
   .status-chip.published { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
   .muted { color: var(--muted); font-size: 0.75rem; }
+
+  /* F217.4 registry section reuses the post-list row/chip vocabulary — same surface, same language. */
+  .registry-note { max-width: 72ch; margin: 0; }
+  .registry-controls { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .registry-controls input { flex: 1; min-width: 14rem; min-height: 44px; }
+  .registry-controls button { min-height: 44px; }
+  .registry-verify { max-width: 34rem; }
 </style>

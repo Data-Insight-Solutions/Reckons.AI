@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
-  chooseFps, detectInput, folderContentHash, isCuratedFrames, judgeRegistration, MIN_CURATED_IMAGES, parseOdometry, pathLength, selectSharpest, strayMissing,
+  chooseFps, detectInput, folderContentHash, isCuratedFrames, judgeCropKept, judgeRegistration, MIN_CURATED_IMAGES, parseOdometry, pathLength, selectSharpest, strayMissing,
   validateReceipt, type ScanReceipt,
 } from '../scan-room-lib';
 
@@ -251,5 +251,19 @@ describe('curated image folder', () => {
       r.frames = { extracted: 240, kept: 200, registered: 190, fps: 30 };
       expect(validateReceipt(r)).toEqual([]);
     });
+  });
+});
+
+describe('the crop must keep the subject', () => {
+  it('passes a crop that drops a few percent', () => { expect(judgeCropKept(341115, 329316).pass).toBe(true); });
+  it('fails a crop that keeps nothing, saying so', () => {
+    const c = judgeCropKept(387902, 0);
+    expect(c.pass).toBe(false);
+    expect(c.problems[0]).toMatch(/kept no Gaussians/);
+  });
+  it('fails a crop that keeps under half', () => {
+    const c = judgeCropKept(1000, 300);
+    expect(c.pass).toBe(false);
+    expect(c.problems[0]).toMatch(/30\.0%.*cut off the subject/);
   });
 });

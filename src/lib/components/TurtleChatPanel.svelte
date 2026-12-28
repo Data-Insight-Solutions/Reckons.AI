@@ -2138,6 +2138,21 @@
     border-color: var(--accent);
     color: var(--accent);
   }
+  /*
+   * THE PANEL BODY IS A COLUMN, SO A TAB FILLS WHAT THE CONSENT BOX LEAVES. SnapPanel's content box
+   * is a plain block, so the active tab took the panel's whole height and then started below the
+   * consent prompt: with a tour message on screen the explore footer (the input, "next stop" and the
+   * link to Review) sat below the panel's bottom edge. Found by tests/visual/first-visit-surfaces
+   * on 2026-10-09 (the link painted at y=935 in a 900px window). Scoped with :has() to the box that
+   * holds these tabs, so no other panel changes.
+   */
+  :global(.snap-content:has(> .tcp-tab-content)) {
+    display: flex;
+    flex-direction: column;
+  }
+  :global(.snap-content:has(> .tcp-tab-content) > :not(.tcp-tab-content)) {
+    flex-shrink: 0;
+  }
   :global(.tcp-tab-content) {
     display: flex;
     flex-direction: column;

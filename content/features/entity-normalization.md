@@ -1,7 +1,7 @@
 ---
 title: "Entity Normalization"
 slug: "entity-normalization"
-order: 1021
+order: 1022
 section: "Features"
 parent: "ingest"
 template: doc

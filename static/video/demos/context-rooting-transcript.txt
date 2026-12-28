@@ -1,0 +1,89 @@
+Context Rooting — captioned demonstration
+Fictional person and illustrative drafts. Actual interface captures. No model comparison.
+
+00:00:00.000 — “Generate my resume.”
+The task is personal. The model still needs the particulars.
+
+Which work? Which role? Which evidence?
+
+A RESPONSIBLE STARTING DRAFT
+
+[Your role] · [Your experience] · [An achievement you can support]
+
+General training can supply a format. Your history has to come from somewhere.
+
+00:00:08.000 — Add gives an output its roots.
+Connect the task to sources, experience, goals and constraints.
+
+A tree diagram: sources, experience, goals and constraints are the roots. Your chosen situation and target form the trunk. The branches lead to a supported draft and open questions. Add connects the roots. Review checks the claims. Reckoning gives them a purpose.
+
+00:00:17.000 — Start with something you already have.
+The existing Add menu connects a document, note, link or statement to your task.
+
+The Add menu is open, showing the available ways to add context.
+
+00:00:25.000 — Choose a useful source.
+Here: a fictional work history, a target role and the details still unknown. File selected; extraction is not shown.
+
+CONTEXT ROOTING — FICTIONAL DEMONSTRATION
+Every person, organization and role in this file is synthetic.
+
+Work history — Riley Brooks
+Riley coordinated a weekly rota for 12 volunteers at the fictional
+Harbor Community Workshop. Riley trained four new starters to use the
+sign-in process and prepare the room for weekly sessions.
+
+Target role — Volunteer Coordinator
+The fictional job description asks for volunteer scheduling, onboarding
+and clear written handover notes.
+
+Requested output
+A concise, factual resume introduction and two experience bullets.
+Use only supported experience. Do not imply paid employment or a management
+title that the source has not supplied.
+
+Still unknown
+Dates, formal job title, budget responsibility and measured retention
+improvement are not supplied. Leave them unanswered or ask about them.
+
+00:00:33.000 — Or add one explicit claim.
+This separate manual-entry example records a detail from Riley’s fictional work history.
+
+In Add statement, the note set is Fictional work history — Riley Brooks. Fact 1: Riley Brooks / coordinated / weekly rota for 12 volunteers.
+
+00:00:41.000 — Check what the root actually says.
+Add opens Review. Compare the claim with its source before deciding. Acceptance alone does not prove it true.
+
+Review displays the newly added claim: Riley Brooks / coordinated / weekly rota for 12 volunteers. This capture does not accept it.
+
+00:00:49.000 — Now the draft has something specific to say.
+Illustrative wording, not a generated result or a model benchmark. The evidence sets the boundary.
+
+RELEVANT ROOTS
+
+Weekly rota for 12 volunteers
+
+Trained four new starters
+
+Target: scheduling and onboarding
+
+Tone: concise and factual
+
+A SUPPORTED DRAFT CAN SAY
+
+“Coordinated a weekly rota for 12 volunteers and trained four new starters.”
+
+Budget responsibility and retention gains are unknown. Ask; do not invent them.
+
+00:01:03.000 — One source. One purpose. A better starting point.
+Choose a suitable model, then give it the relevant context it cannot infer about you.
+
+1 · Add something relevant.
+
+2 · Review the claim against its source.
+
+3 · Reckon with the situation and target you choose.
+
+Keep corrections reusable. Keep unknowns visible. Keep the task small.
+
+reckons.ai/docs/features/context-rooting

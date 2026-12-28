@@ -8,7 +8,8 @@
  *
  * Reconstructed scenes (npm run scan:room) have an arbitrary frame, not TripoSplat's: pass --up=x,y,z (the scene's up in file
  * coordinates), --focus=x,y,z,r (a centre and radius in file coordinates to frame, default the whole splat) and
- * --views=az:el:dist[:lookY],... to choose cameras.
+ * --views=az:el:dist[:lookY],... to choose cameras, --size=<px> (default 900) and --settle=<renders per view> (default 6;
+ * a clip of many frames can use 2).
  *
  * One PNG per file and view: DIR/<name>.<view>.png. Orientation matches the app (createNormalizedSplat):
  * TripoSplat's y-down, faces +x frame is turned so the picture's side faces the camera.
@@ -31,6 +32,9 @@ mkdirSync(out, { recursive: true });
 const opt = (n: string) => args.find((a) => a.startsWith(`--${n}=`))?.split('=')[1];
 const VIEWS = opt('views') ? parseViews(opt('views')!) : [['threequarter', 30, 18, 3.3, 0], ['front', 0, 8, 3.3, 0], ['detail', 12, 22, 1.15, 0.28]] as const;
 const UP = opt('up') ? quaternionToY(parseVec3(opt('up')!, '--up')) : null;
+const SIZE = Number(opt('size') ?? 900);
+const SETTLE = Number(opt('settle') ?? 6);
+if (!(SIZE >= 64 && SIZE <= 4096) || !(SETTLE >= 1)) throw new Error('--size must be 64..4096 and --settle at least 1');
 const FOCUS = opt('focus') ? opt('focus')!.split(',').map(Number) : null;
 if (FOCUS && (FOCUS.length !== 4 || FOCUS.some((n) => !Number.isFinite(n)))) throw new Error('--focus must be x,y,z,r');
 
@@ -38,8 +42,8 @@ const dir = mkdtempSync(join(tmpdir(), 'splat-shots-'));
 writeFileSync(join(dir, 'entry.js'), `
 import * as THREE from 'three';
 import { GaussianSplatRenderer, SplatMesh } from 'gaussian-splat-lite';
-window.shoot = async (url, views, up, focus) => {
-  const W = 900;
+window.shoot = async (url, views, up, focus, opts) => {
+  const W = opts.size;
   const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
   renderer.setSize(W, W); renderer.setClearColor(0xe6e6e6); document.body.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
@@ -58,7 +62,7 @@ window.shoot = async (url, views, up, focus) => {
     const a = az * Math.PI / 180, e = el * Math.PI / 180;
     cam.position.set(Math.sin(a) * Math.cos(e) * dist, Math.sin(e) * dist + lookY, Math.cos(a) * Math.cos(e) * dist);
     cam.lookAt(0, lookY, 0);
-    for (let i = 0; i < 6; i++) { renderer.render(scene, cam); await new Promise((r) => setTimeout(r, 400)); }
+    for (let i = 0; i < opts.settle; i++) { renderer.render(scene, cam); await new Promise((r) => setTimeout(r, 400)); }
     shots[name] = renderer.domElement.toDataURL('image/png');
   }
   const gl = renderer.getContext().getParameter(renderer.getContext().RENDERER);
@@ -77,10 +81,10 @@ const server = createServer((req, res) => {
 const port = (server.address() as { port: number }).port;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const f of files) {
-  const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: SIZE, height: SIZE } });
   page.on('pageerror', (e) => console.error('page error', e.message));
   await page.goto(`http://127.0.0.1:${port}/`);
-  const r = await page.evaluate(([u, v, up, focus]) => (window as any).shoot(u, v, up, focus), [`/f/${basename(f)}`, VIEWS, UP, FOCUS] as const) as { shots: Record<string, string>; gl: string };
+  const r = await page.evaluate(([u, v, up, focus, opts]) => (window as any).shoot(u, v, up, focus, opts), [`/f/${basename(f)}`, VIEWS, UP, FOCUS, { size: SIZE, settle: SETTLE }] as const) as { shots: Record<string, string>; gl: string };
   for (const [name, data] of Object.entries(r.shots)) writeFileSync(join(out, `${basename(f).replace(/\.[^.]+$/, '')}.${name}.png`), Buffer.from(data.split(',')[1], 'base64'));
   console.log(`${basename(f)} rendered (${r.gl})`);
   await page.close();

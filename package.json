@@ -215,6 +215,7 @@
     "docs:search-index:check": "npx tsx scripts/docs-search-index.ts --check",
     "docs:edits": "npx tsx scripts/offline/docs-edits.ts",
     "docs:build": "npx tsx scripts/docs-build.ts",
+    "offline:spaces": "npx tsx scripts/offline/space-completeness.ts",
     "release:burndown": "npx tsx scripts/offline/release-burndown.ts",
     "landing:data": "npx tsx scripts/landing-data.ts",
     "docs:build:check": "npx tsx scripts/docs-build.ts --check",

@@ -12,8 +12,8 @@
  * times measures consistency, not correctness. On 2026-10-07 qwen3-coder x3 was 30/30 unanimous
  * on `graph` while the terminology lacked the meaning most of those sites used; a mixed panel the
  * same day split on `export` and the dissenting model was right (the sites were the JS keyword).
- * Two of the three original voters were uninstalled on 2026-12-22; qwen4 and muse-glimmer replace them.
- * WEAKNESS: two of the three are now Qwen models, and muse-glimmer has not been scored on this task.
+ * mistral-small3.2 was uninstalled on 2026-12-22; qwen4 replaces it.
+ * WEAKNESS: two of the three are now Qwen models, so their errors may be correlated.
  *
  * Usage: OLLAMA_BASE_URL=http://localhost:11434 npx tsx scripts/offline/terminology-sweep.ts
  *          [--sample=30] [--models=a,b,c] [--dry-run]
@@ -23,7 +23,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { readTerms } from './term-usage.js';
 
-export const DEFAULT_MODELS = ['qwen3-coder:latest', 'qwen4:latest', 'muse-glimmer:30b-q8_0'];
+export const DEFAULT_MODELS = ['qwen3-coder:latest', 'qwen4:latest', 'gemma3:27b'];
 
 /** Words with two or more meanings in the terminology graph, most meanings first. Pure. */
 export function ambiguousWords(ttl: string): { word: string; meanings: number }[] {
