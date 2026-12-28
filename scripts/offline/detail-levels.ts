@@ -48,7 +48,7 @@
  *   npx tsx scripts/offline/detail-levels.ts --file=<ttl> --kb=<workspace-name> --hub=<hub-iri>
  *     [--queue=<path>] [--dry-run]
  *
- * Output goes to the APP'S live workspace queue (~/Desktop/reckons-private/knowledge.pending.jsonl
+ * Output goes to the APP'S live workspace queue (~/.local/share/reckons/private-workspace/knowledge.pending.jsonl
  * by default), where a person reviews it; never into this repository. `--dry-run` prints the
  * candidates or the hub plan and writes nothing.
  */
@@ -79,7 +79,7 @@ const KPRED = 'urn:kbase:predicate/';
 const SUPPORTS = `${KPRED}supports`;
 const SKOS_BROADER = 'http://www.w3.org/2004/02/skos/core#broader';
 const LEVELS: Altitude[] = ['decision', 'judgment', 'evidence', 'record', 'log'];
-const DEFAULT_QUEUE = join(homedir(), 'Desktop/reckons-private/knowledge.pending.jsonl');
+const DEFAULT_QUEUE = join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'), 'reckons/private-workspace/knowledge.pending.jsonl');
 const MAX_FACTS_IN_CONTEXT = 14;
 const MAX_LITERAL_LEN = 110;
 

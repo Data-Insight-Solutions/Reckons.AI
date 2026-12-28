@@ -374,22 +374,21 @@
   <section class="post-list registry" aria-label="Space registry">
     <h2 class="mono">space registry</h2>
     <p class="muted registry-note" data-testid="registry-note">
-      The index is a static file served from the registry root — loading it proves the root served
-      it, never who operates it. A listing says “signed by key …”, not “published by …”. Requesting
-      a listing is not in the app yet: until the registry backend exists (F217.5, speculative),
-      requests are handled out of band.
+      A registry is a public list of signed packages. Enter its web address to see what it
+      lists, then check a package you have against it. An entry shows which key signed a package,
+      not who that person is. You can't request a listing from the app yet.
     </p>
 
     <div class="registry-controls">
       <input
         type="text"
         bind:value={registryRoot}
-        placeholder="https://registry root URL"
+        placeholder="https://example.org/registry" aria-label="Registry web address"
         data-testid="registry-root"
         onkeydown={(e) => { if (e.key === 'Enter') loadRegistryIndex(); }}
       />
       <button class="primary" disabled={!registryRoot.trim() || registryLoading} onclick={loadRegistryIndex} data-testid="registry-load">
-        {registryLoading ? 'loading…' : 'load index'}
+        {registryLoading ? 'loading…' : 'load registry'}
       </button>
     </div>
 
@@ -402,7 +401,7 @@
       </p>
 
       <ul data-testid="registry-publications">
-        {#each registryIndex.publications as pub (pub.source)}
+        {#each registryIndex.publications as pub, i (i)}
           <li class="post-row">
             <span class="mono status-chip" class:published={pub.state === 'listed'}>{pub.state}</span>
             <span class="mono">{pub.source}</span>
@@ -416,14 +415,14 @@
       </ul>
 
       <label class="field registry-verify">
-        <span>Verify a local package <em class="hint">— unzip it and check it against this index, both layers</em></span>
+        <span>Check a package you have <em class="hint">(a .zip; it stays on this device)</em></span>
         <input type="file" accept=".zip" onchange={verifyPackageFile} data-testid="registry-verify-file" />
       </label>
 
       {#if registryCheck}
         <p class="ok mono" data-testid="registry-check-verdict">
-          {registryCheckName}: index verdict “{registryCheck.verdict}” ·
-          package bytes “{registryCheck.packageState}”
+          {registryCheckName}: {registryCheck.verdict === 'listed' ? 'listed in this registry' : registryCheck.verdict === 'not-listed' ? 'not listed in this registry' : 'not signed'} ·
+          files {registryCheck.packageState === 'intact' ? 'unchanged since signing' : registryCheck.packageState === 'altered' ? 'changed since signing' : 'could not be checked'}
         </p>
         {#if registryCheck.verdict === 'listed' && registryCheck.packageState !== 'intact'}
           <p class="err mono" data-testid="registry-check-altered">
@@ -433,7 +432,7 @@
         {/if}
       {/if}
     {:else if !registryError}
-      <p class="muted" data-testid="registry-empty">No index loaded. Enter a registry root URL above.</p>
+      <p class="muted" data-testid="registry-empty">No registry loaded yet.</p>
     {/if}
   </section>
 </div>

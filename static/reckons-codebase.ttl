@@ -1424,3 +1424,5 @@ code:scripts kpred:has-file "scripts/agent/lib/deputy-bench-score.ts", "scripts/
         "scripts/offline/worktree-hygiene.ts", "scripts/offline/lib/worktree-hygiene.ts" ;
     kpred:tested-by "scripts/agent/lib/__tests__/deputy-bench-score.test.ts", "scripts/content/__tests__/scan-state.test.ts",
         "scripts/offline/__tests__/queue-compact.test.ts", "scripts/offline/__tests__/worktree-hygiene.test.ts" .
+
+code:publish kpred:tested-by "scripts/registry/__tests__/listing-policy.test.ts" .
