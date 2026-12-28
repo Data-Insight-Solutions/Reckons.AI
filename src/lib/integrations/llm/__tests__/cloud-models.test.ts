@@ -12,7 +12,7 @@ describe('currentGeminiModel', () => {
     expect(currentGeminiModel('gemini-4-neon')).toBe('gemini-4-neon');
     expect(currentGeminiModel('gemini-2.0-flash-custom-tune')).toBe('gemini-2.0-flash-custom-tune');
   });
-  it('no source file falls back to a retired model by name', () => {
+  it('no app file falls back to a retired model by name', () => {
     const hits = execFileSync('git', ['grep', '-lE', "gemini-2\\.0-flash['\"]", '--', 'src'], { encoding: 'utf8' }).trim().split('\n');
     expect(hits.filter((f) => !f.includes('__tests__'))).toEqual([]);
   });
