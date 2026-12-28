@@ -1,7 +1,7 @@
 ---
 title: "Compare — finding out where two people actually disagree"
 slug: "compare"
-order: 1009
+order: 1010
 section: "Features"
 parent: "what-is-reckons-ai"
 template: doc

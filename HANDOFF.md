@@ -3,6 +3,32 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-28 (Claude, Opus 5.6) — dev review: security fixes, stale deputy work landed, two approved repairs finished
+
+Branch `integration/2026-12-28-dev-review`, for dev. Matt: "There is a lot of local and dev development, please review and fix."
+
+- **Security**: dev's Dependency audit had been red. Lockfile-only updates clear the critical vite advisory, semver,
+  es-toolkit, parse5, domutils and sanitize-html. The same advisories block release PR #758, so staging needs them too.
+- **Landed**: PR #754 (re-merged on current dev), the v0.3.0 docs gate, the v0.3.1 re-scope, the space nav-layer tool.
+- **Finished (approved by Matt 2026-12-27)**: routes naming removed models now name installed ones; the dead
+  `gemini-2.0-flash` default is `gemini-3.5-flash` everywhere, and a saved setting naming the old one migrates.
+- **Fixed**: the model inventory read device terms as models and never read the routing table; the scheduled visual
+  gate checked no page because nothing started its server; 3D views turned on their own (F328); a `?kb=` link to a
+  space this browser lacks said so only in the console.
+- **Vite 8.4 refuses a second dev server per checkout**, so `dev:test` passes `--bypass-lock`; 5173 and 5174 run together
+  as before. Starting two in the same second still failed once here; a few seconds apart works.
+- **Visual gate**: it now opens an example first (a new browser holds an empty space) and asks only about UI that
+  exists: 40 of 45 checks pass, 5 fail, not triaged.
+- **Generated examples**: `starter-everyday-reviewed.ttl` and `starter-data-insight-solutions.ttl` are written by scripts;
+  hand-added 3D models were dropped from both, and from `starter-everyday.ttl`, where stock models had replaced two real
+  photos and the Getting started video (the render smoke gate caught it). Never add `glbModel` to an entity with its own media.
+- **Numbering**: F325 was taken twice on 2026-12-18. Local validation keeps F325; custom filters is F331.
+- **Not landed**: `agent/local-plugin-sdk` beyond F328 (its modules are wired to nothing, and its notes hold private
+  detail: scrub before pushing); `agent/f217-registry-sharing` (its listing policy is Matt's to review);
+  `agent/local-mistral5-api-bench` (the account tier refuses the model); `agent/job-plan-grouping*` (two versions of
+  what #754 already does).
+- **Weakness**: extraction now routes to a model measured at 39% recall where the removed one measured 72%.
+
 ## 2026-12-26 (deputy, local qwen4-160k) — games+GIS merge candidate for dev; private data scrubbed out of history
 
 - **Matt's ask**: "get a few commands prepared, I want game updates and gis updates to dev." Candidate
@@ -482,6 +508,8 @@ Matt decided the three games' shape in chat (2026-12-18); all of it is now `kpre
 - Gates green on this branch: align 11/11, term-usage all 7 at baseline, graph-lint 0 errors
   (15 pre-existing warnings). Not pushed.
 
+
+
 ## 2026-12-15 (deputy, local qwen4-160k) — cut release v0.3.0, branch `integration/2026-12-15-0-3-0`
 
 One commit, mirroring 02e66d03 (the v0.2.9 cut) file for file: package.json + package-lock 0.3.0;
@@ -578,6 +606,39 @@ entry is the second file beyond the brief's named list (standing deputy rule, as
   re-import into IndexedDB; if the view is stale, restart the dev server (Vite watcher gotcha). The Meshtastic bridge
   background task failed exit 255 (SSH to a home-lab machine) and was NOT restarted. Open on Matt: airframe fork, fox view
   fork, plus the home-lab hardware steps kept in the private home-lab space.
+
+## 2026-12-14 — local deputy (qwen4-160k): VS Code agent sessions were dying on `.mcp.json`, branch `agent/local-mcp-vscode-fix`
+
+**Matt's report:** testing a VS Code agent with the Ollama qwen4 backend failed with
+`Error: (sendFailed) Request session.mcp.listConfigured failed with message: mcpServers.n8n-tools.url: Invalid url`.
+
+- **Diagnosis (complete, evidence in VS Code's own agent-host logs at
+  `~/.config/Code/logs/*/agenthost.log`, sessions 20261124→20261213):** the tracked `.mcp.json`'s
+  `n8n-tools` entry uses `"url": "${N8N_MCP_URL}"`. VS Code's agent host validates the MCP config with
+  zod and does NOT substitute `${NAME}` in HTTP `url` fields (official docs say substitution works in
+  stdio `command`/`args`/`env` and HTTP `header` values, but not `url`), so the literal placeholder
+  fails validation and aborts the whole inventory seeding — every agent session in this workspace
+  dies before the model is ever reached. The qwen4/Ollama backend itself is not implicated; Claude
+  Code substitutes `${NAME}` in url fine, which is why only VS Code broke.
+- **Fix on this branch:** remove the `n8n-tools` entry from the tracked `.mcp.json`. The `n8n-admin`
+  stdio entry stays and covers the same functionality for agent sessions that can spawn processes.
+  This also honors commit 8dde3427 (2026-08-26, "unpublish the host"), which deliberately kept the
+  n8n host out of the public tracked file — a literal URL would reverse that decision.
+- **NOT verified:** that Matt's VS Code session now succeeds. He should retest `test qwen4 agents`.
+- **Open questions for Matt/Opus (not decided here):**
+  1. If VS Code should keep the http n8n-tools endpoint, it belongs in Matt's user-level
+     `~/.copilot/mcp-config.json` (or VS Code's own MCP settings) with a LITERAL url + token — never
+     in the repo. Deputy can write that file (0600) on request.
+  2. Matt asked "could we get reckons.ai mcp from vscode.dev?" — answer given in chat: no, not
+     directly. The reckons MCP server is hand-rolled JSON-RPC over **stdio** (`mcp-server/src/index.ts`),
+     and vscode.dev is a browser sandbox with no process spawning; the n8n endpoint would be
+     CORS-blocked from a browser origin too. Realistic paths: VS Code desktop (this fix), GitHub
+     Codespaces (a real host can spawn the stdio server), or adding an HTTP transport to
+     `mcp-server/` — which is a product/architecture decision to plan in the graph first, not to build here.
+- Local review batch run alongside this (10 items): 0 accepted, 0 rejected, 10 deferred, 3 escalated
+  to Opus (F166-vs-F277 product scoping; "Enhance mode" product shape; a mission/product-identity
+  question quoting Matt). The queue head is dominated by open questions needing human verdicts, not
+  agent defects.
 
 ## 2026-12-09 (evening) — Claude Code (Opus): cameras in a space (`kb:camera-wall`, functional), branch `agent/local-camera-wall`
 

@@ -74,3 +74,12 @@ test:VR-Step4
     kpred:assertion   "pixel.isSolidFill === false" ;
     kpred:result      "ok" ;
     kpred:page        "/review" .
+
+# ---------------------------------------------------------------------------
+# 3D library models on hubs — added 2026-12-11 by local deputy (qwen4-160k).
+# Kenney CC0 kits (Nature/Furniture/Pirate), files in static/assets/models/,
+# served from the site root as /assets/models/…. The 3D view reads
+# urn:kbase:meta/glbModel per entity IRI. Library stand-ins, not bespoke art.
+# ---------------------------------------------------------------------------
+
+<urn:reckons:test/VisualReviewDemo> <urn:kbase:meta/glbModel> "/assets/models/spell-bookcase.glb" .

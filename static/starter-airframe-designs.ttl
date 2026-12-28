@@ -1,7 +1,7 @@
 ## ─────────────────────────────────────────────────────────────────────────────
 ## Reckons.AI — Airframe Designs (tethered balloon / wing-VTOL / aerostat)
 ## ─────────────────────────────────────────────────────────────────────────────
-## A dedicated SPACE for Matt's airframe design fork and its physics analysis.
+## A dedicated SPACE for an airframe design fork and its physics analysis.
 ## Each design is a node; the design under active study (tethered balloon) carries
 ## its physics visual as a node asset (asset:preview -> a looping GIF of the Blender
 ## physics render). This is the "visual summary of the design physics" Matt asked for.
@@ -22,7 +22,7 @@
 @prefix kpred:  <urn:kbase:predicate/> .
 @prefix kmeta:  <urn:kbase:meta/> .
 @prefix ktype:  <urn:kbase:type/> .
-@prefix asset:  <urn:kbase:asset/> .
+@prefix kasset: <urn:kbase:asset/> .
 @prefix hnav:   <urn:reckons:nav/> .
 
 ## ═════════════════════════════════════════════════════════════════════════════
@@ -32,7 +32,7 @@
 kb:airframe-designs
     rdf:type            ktype:KnowledgeBase ;
     rdfs:label          "Airframe Designs" ;
-    kmeta:description   "Matt's airframe design fork for the eye-in-the-sky relay: tethered balloon vs wing-VTOL vs aerostat/rotor, compared by physics. The designs under study carry their Blender physics renders as node GIFs." ;
+    kmeta:description   "An airframe design fork for an eye-in-the-sky relay: tethered balloon vs wing-VTOL vs aerostat/rotor, compared by physics. The designs under study carry their Blender physics renders as node GIFs." ;
     kpred:has-status    "in-progress" ;
     hnav:order          1 .
 
@@ -43,7 +43,7 @@ kb:airframe-designs
 kb:tethered-balloon
     rdf:type            ktype:Design ;
     rdfs:label          "Tethered balloon" ;
-    kmeta:description   "Helium-lift balloon tethered from the camper, <400 ft AGL, carrying IMU + weather + mesh-node payload. Raised/lowered on a reel. The physics is a scripted force integrator (scripts/sim/tether_balloon_sim.py), rendered in Blender." ;
+    kmeta:description   "Helium-lift balloon tethered from a ground station, <400 ft AGL, carrying IMU + weather + mesh-node payload. Raised/lowered on a reel. The physics is a scripted force integrator (scripts/sim/tether_balloon_sim.py), rendered in Blender." ;
     kpred:has-status    "in-progress" ;
     hnav:order          1 ;
     ## the physics visual: a looping GIF of the Blender render, attached to the node.
@@ -72,7 +72,7 @@ kb:tethered-balloon
 kb:wing-vtol
     rdf:type            ktype:Design ;
     rdfs:label          "Tethered wing VTOL" ;
-    kmeta:description   "Matt's alternative: a wing-shaped VTOL on the tether, downward camera to hold tether control, land in high wind. Physics sim (scripts/sim/wing_vtol_sim.py) and a Blender GIF exist; the design fork itself is still open." ;
+    kmeta:description   "The alternative: a wing-shaped VTOL on the tether, downward camera to hold tether control, land in high wind. Physics sim (scripts/sim/wing_vtol_sim.py) and a Blender GIF exist; the design fork itself is still open." ;
     kpred:has-status    "in-progress" ;
     hnav:order          2 ;
     ## same predicate split as the balloon: kmeta:gifPreview is the one the app's
@@ -88,7 +88,7 @@ kb:wing-vtol
 kb:wing-vtol
     kmeta:lift-law         "L = 0.5*rho*U^2*S*Cl; zero airspeed -> zero lift (the balloon's lift is constant buoyancy)" ;
     kmeta:lift-at-mean-wind "2.4806 N at 3 m/s mean wind, lift/weight 0.63; the 1.5 N VTOL thrust covers the rest" ;
-    kmeta:peak-tension     "22.55 N at baseline; ~301 N at 12 m/s wind — the gust-pumping case Matt flagged" ;
+    kmeta:peak-tension     "22.55 N at baseline; ~301 N at 12 m/s wind — the gust-pumping case to design for" ;
     kmeta:max-altitude      "58.66 m peak, 40.90 m steady, 113.6 m downwind drift at 3 m/s mean wind" ;
     kmeta:aero-damping      "cd=0.50 is deliberate: a clean wing (~0.05) lets the U^2 lift law pump the gusts (Jensen) instead of damping them" .
 
@@ -99,7 +99,7 @@ kb:wing-vtol
 kb:aerostat-rotor
     rdf:type            ktype:Design ;
     rdfs:label          "Aerostat / big-rotor wind generation" ;
-    kmeta:description   "Matt's kite/aerostat idea: one big rotor that generates wind power AND provides wing flight control. SPECULATIVE — no physics sim or visual exists yet." ;
+    kmeta:description   "A kite/aerostat idea: one big rotor that generates wind power AND provides wing flight control. SPECULATIVE — no physics sim or visual exists yet." ;
     kpred:has-status    "speculative" ;
     hnav:order          3 .
 
@@ -110,6 +110,6 @@ kb:aerostat-rotor
 kb:airframe-fork-open
     rdf:type            ktype:Question ;
     rdfs:label          "Which airframe? balloon vs wing-VTOL vs aerostat" ;
-    kmeta:description   "OPEN decision owned by Matt: which airframe the relay uses. The physics sims are the comparison instrument; the fork is not decided." ;
+    kmeta:description   "OPEN decision: which airframe the relay uses. The physics sims are the comparison instrument; the fork is not decided." ;
     kpred:has-status    "planned" ;
     hnav:order          4 .

@@ -1,7 +1,7 @@
 ---
 title: "Agent setup and installation permissions"
 slug: "agent-setup"
-order: 1006
+order: 1007
 section: "Features"
 parent: "story-system"
 template: doc

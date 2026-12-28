@@ -1,7 +1,7 @@
 ---
 title: "Compare two documents side by side as a Venn diagram"
 slug: "compare-two-documents"
-order: 1010
+order: 1011
 section: "Features"
 parent: "compare"
 template: doc
@@ -23,4 +23,4 @@ Put two documents next to each other and see what they have in common and where 
 
 **Honest Note**
 
-EARLY (SCAFFOLDED), AS OF 2026-11-26. Ingesting two documents was exercised only with a pretend reader (about 2 seconds for a whole run on that); it has not been measured with a real model, nor with a real PDF, which needs a Mistral key, and a side without one fails with the Document tab's message. Nobody has timed it against the five-minute bound on a real machine. The Venn layout passes its unit and browser tests on made-up data, but it has not yet been checked on a copy of real data. Whether a color choice applies everywhere or only here is not settled.
+MEASURED ON ONE MACHINE, 2026-12-08: the two-document read ran with the app's own Automatic model choice, which loaded mistral-small3.2:24b, and the numbers below are that one run on short synthetic documents. Page A 28.4 s (3 claims), page B 36.7 s (4), PDF A 9.8 s (4), PDF B 22.2 s (7) — every one inside the five-minute bound the plan proposes. The PDF text was read on the device by pdf.js, with no Mistral key: that is the local PDF path, and these runs were local end to end, the claims included. Said with the result: one run; short synthetic documents; the normalization step ran without embeddings, so a person who accepts the 33 MB download pays that time on the first run and it is not in these numbers; documents with CJK fonts may read poorly. The compare entry is also a plugin in Settings → plugins (filterable by kind and locality; five plugins there as of 2026-12-15), but a full run from that panel through to the canvas link on real documents has not been verified, and the chips show raw labels (local-service, this-device) that would read better as plain words. Whether a color choice applies everywhere or only here is not settled.

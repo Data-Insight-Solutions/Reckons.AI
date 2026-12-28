@@ -69,3 +69,18 @@ ktype:GameObject rdf:type ktype:EntityType ; rdfs:label "Game object" ;
     kpred:icon "octahedron" ; kpred:color "#79c6b6" ;
     kpred:description "An addressable object in a playable room. Position is x y z, each between -10 and 10; scale is 0.3–2 and rotation-y is degrees between -180 and 180. The kind chooses a supported behavior; the entity model attachment chooses its appearance." ;
     kpred:schema-predicate kpred:object-kind, kpred:position, kpred:object-scale, kpred:rotation-y .
+
+# ---------------------------------------------------------------------------
+# 3D library models on hubs — added 2026-12-11 by local deputy (qwen4-160k).
+# Kenney CC0 kits (Nature/Furniture/Pirate), files in static/assets/models/,
+# served from the site root as /assets/models/…. The 3D view reads
+# urn:kbase:meta/glbModel per entity IRI. Library stand-ins, not bespoke art.
+# ---------------------------------------------------------------------------
+
+<urn:kbase:concept/spell-grove> <urn:kbase:meta/glbModel> "/assets/models/spell-oak.glb" .
+<urn:kbase:concept/spell-grove-flowers> <urn:kbase:meta/glbModel> "/assets/models/spell-flowers.glb" .
+<urn:kbase:concept/spell-grove-rock> <urn:kbase:meta/glbModel> "/assets/models/spell-rock.glb" .
+<urn:kbase:concept/spell-grove-plant> <urn:kbase:meta/glbModel> "/assets/models/spell-plant.glb" .
+<urn:kbase:concept/spell-grove-chest> <urn:kbase:meta/glbModel> "/assets/models/spell-chest.glb" .
+<urn:kbase:concept/spell-grove-potion> <urn:kbase:meta/glbModel> "/assets/models/spell-bottle.glb" .
+<urn:kbase:concept/spell-grove-book> <urn:kbase:meta/glbModel> "/assets/models/spell-books.glb" .

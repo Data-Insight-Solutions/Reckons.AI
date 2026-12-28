@@ -1,21 +1,24 @@
 <script lang="ts">
   /**
-   * Standalone Gaussian splat viewer for the large/fullscreen asset viewer (F58.9.2) — an orbitable,
-   * slowly turning splat on its own Threlte canvas, the splat counterpart of AssetGlbViewer.
+   * Standalone Gaussian splat viewer for the large/fullscreen asset viewer (F58.9.2) — an orbitable
+   * splat on its own Threlte canvas, the splat counterpart of AssetGlbViewer.
+   *
+   * F328 (Matt, 2026-12-27): it no longer turns on its own. Motion is opt-in via `?spin=<rate>`.
    */
   import { Canvas, T } from '@threlte/core';
   import { OrbitControls } from '@threlte/extras';
   import SplatLayer from '$lib/3d/SplatLayer.svelte';
+  import { currentSpinRate } from '$lib/3d/auto-spin';
 
   let { url, orientation = 'triposplat' }: { url: string; orientation?: 'triposplat' | 'none' } = $props();
-  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const spin = currentSpinRate();
   let status = $state<'loading' | 'ready' | 'failed'>('loading');
 </script>
 
 <div class="splat-viewer" data-testid="splat-viewer" data-splat-status={status}>
   <Canvas>
     <T.PerspectiveCamera makeDefault position={[0, 0.6, 3.2]} fov={45}>
-      <OrbitControls enableDamping autoRotate={!still} autoRotateSpeed={1.2} target={[0, 0, 0]} />
+      <OrbitControls enableDamping autoRotate={spin !== 0} autoRotateSpeed={spin} target={[0, 0, 0]} />
     </T.PerspectiveCamera>
     <SplatLayer
       items={[{ key: 'asset', url, radius: 1, orientation }]}

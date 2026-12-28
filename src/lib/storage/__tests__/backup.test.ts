@@ -11,7 +11,7 @@ describe('parseSettingsProfile', () => {
     preferredBackend: 'claude',
     claudeModel: 'claude-haiku-4-5-20251001',
     openaiModel: 'gpt-4o-mini',
-    geminiModel: 'gemini-2.0-flash',
+    geminiModel: 'gemini-3.5-flash',
     ollamaModel: 'llama3.2',
     ollamaBaseUrl: 'http://localhost:11434',
     wasmModel: 'onnx-community/Qwen2.5-0.5B-Instruct',

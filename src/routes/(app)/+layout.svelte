@@ -168,6 +168,20 @@
             `[graph] no graph named "${requested}" in this browser — showing the default graph. ` +
             `Link the workspace folder and sync first, then reopen the link.`,
           );
+          // THE CONSOLE WARNING WAS NOT ENOUGH (Matt, 2026-12-27: "These spaces aren't opening on
+          // localhost...?"). A link that lands on a different graph than it names is the one failure
+          // a person cannot diagnose from the page in front of them: nothing looks broken. Say it on
+          // the page, with the action that fixes it. One notification per requested name, so a
+          // bookmark shared between two unresolved graphs does not overwrite its own message.
+          pushNotification({
+            id: `unresolved-kb-${requested}`,
+            type: 'warn',
+            title: `No space named "${requested}" in this browser`,
+            body: 'Your default space is showing instead. To open the one this link names, link the workspace folder that '
+              + 'holds it, let it sync, then open the link again. Each browser, and each web address, keeps its own list.',
+            action: { label: 'Link a folder', href: '/kb#local-folder-sync' },
+            oneTime: true,
+          });
         }
         // Ensure THIS graph is in the registry. The previous call was createKb(), which mints a
         // fresh `kbase_<timestamp>` id instead of registering dbName — so opening `?kb=roadmap`

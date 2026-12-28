@@ -6,6 +6,7 @@
  * respective provider endpoints — they never touch a backend server.
  */
 
+import { DEFAULT_GEMINI_MODEL } from './cloud-models';
 import { pickDefaultOllamaModel, NO_OLLAMA_MODEL_MESSAGE } from './model-for-task';
 
 export type ChatMessage = { role: 'user' | 'assistant'; content: string };
@@ -408,7 +409,7 @@ export async function chatGemini(
   messages: ChatMessage[],
   system: string,
   apiKey: string,
-  model = 'gemini-2.0-flash',
+  model = DEFAULT_GEMINI_MODEL,
   maxTokens = 1024,
   signal?: AbortSignal
 ): Promise<string> {

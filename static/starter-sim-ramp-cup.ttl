@@ -56,3 +56,15 @@ kb:cup-zone
     rdfs:comment "A region, not an obstacle: the ball must finish inside it." ;
     kmeta:sim-shape "box 1.3 0.8 1.8" ; kmeta:sim-sensor "true" ;
     kmeta:placed-at "5.35 0.4 0" .
+
+# ---------------------------------------------------------------------------
+# 3D library models on hubs — added 2026-12-11 by local deputy (qwen4-160k).
+# Kenney CC0 kits (Nature/Furniture/Pirate), files in static/assets/models/,
+# served from the site root as /assets/models/…. The 3D view reads
+# urn:kbase:meta/glbModel per entity IRI. Library stand-ins, not bespoke art.
+# ---------------------------------------------------------------------------
+
+<urn:kbase:concept/sim-ramp-cup> <urn:kbase:meta/glbModel> "/assets/models/spell-crate.glb" .
+<urn:kbase:concept/ball> <urn:kbase:meta/glbModel> "/assets/models/spell-rock.glb" .
+<urn:kbase:concept/ramp> <urn:kbase:meta/glbModel> "/assets/models/spell-table.glb" .
+<urn:kbase:concept/cup-zone> <urn:kbase:meta/glbModel> "/assets/models/spell-bottle.glb" .

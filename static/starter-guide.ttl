@@ -537,3 +537,19 @@ guide:WhoMakesThis
     hnav:order          19 ;
     skos:broader        guide:WhatIsReckonsAI ;
     skos:definition     "Reckons.AI is built by one person at a small consultancy, which is worth knowing before you decide how much to depend on it. It is open source and its data is plain text you can take with you, so the answer to what happens if they stop is that you keep the graph and the format is a published standard." .
+
+# ---------------------------------------------------------------------------
+# 3D library models on hubs — added 2026-12-11 by local deputy (qwen4-160k).
+# Kenney CC0 kits (Nature/Furniture/Pirate), files in static/assets/models/,
+# served from the site root as /assets/models/…. The 3D view reads
+# urn:kbase:meta/glbModel per entity IRI. Library stand-ins, not bespoke art.
+# ---------------------------------------------------------------------------
+
+<urn:reckons:guide/WhatIsReckonsAI> <urn:kbase:meta/glbModel> "/assets/models/spell-bookcase.glb" .
+<urn:reckons:docs/leap/LanguageModels> <urn:kbase:meta/glbModel> "/assets/models/spell-books.glb" .
+<urn:reckons:docs/leap/UseCases> <urn:kbase:meta/glbModel> "/assets/models/spell-books.glb" .
+<urn:reckons:docs/leap/Features> <urn:kbase:meta/glbModel> "/assets/models/spell-books.glb" .
+<urn:reckons:docs/leap/IntegrationsTech> <urn:kbase:meta/glbModel> "/assets/models/spell-books.glb" .
+<urn:reckons:docs/leap/TipsSecurity> <urn:kbase:meta/glbModel> "/assets/models/spell-books.glb" .
+<urn:reckons:docs/leap/TimelineEcosystem> <urn:kbase:meta/glbModel> "/assets/models/spell-books.glb" .
+<urn:reckons:docs/leap/Architecture> <urn:kbase:meta/glbModel> "/assets/models/spell-books.glb" .

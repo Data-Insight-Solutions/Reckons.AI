@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEFAULT_GEMINI_MODEL } from '$lib/integrations/llm/cloud-models';
   import SettingsHeader from '$lib/components/SettingsHeader.svelte';
   import { page } from '$app/state';
   import { onMount } from 'svelte';
@@ -79,7 +80,7 @@
       keyField: 'geminiApiKey',
       modelField: 'geminiModel',
       keyPlaceholder: 'AIza...',
-      modelDefault: 'gemini-2.0-flash',
+      modelDefault: DEFAULT_GEMINI_MODEL,
       features: ['ingest', 'analyze', 'chat'],
       docsUrl: 'https://aistudio.google.com/',
       note: 'Gemini 2.0 Flash: generous free tier (1,500 req/day). Great for ingest.'

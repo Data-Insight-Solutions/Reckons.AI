@@ -10,6 +10,7 @@
   import * as THREE from 'three';
   import type { GraphDef, OverlayNode, OverlayEdge } from '$lib/rdf/multi-graph-parse';
   import { MEMBERSHIP_PREDICATES, isProjectIri } from '$lib/rdf/multi-graph-parse';
+  import { currentSpinRate } from '$lib/3d/auto-spin';
 
   let {
     graphs = [],
@@ -42,6 +43,8 @@
   type OEdge = { a: ONode; b: ONode };
 
   // ── State ──────────────────────────────────────────────────────────────────
+  // F328: this scene used to spin on its own (autoRotate 0.2). It does not unless ?spin= asks.
+  const spin = currentSpinRate();
   let onodes: ONode[] = [];
   let oedges: OEdge[] = [];
   let lineGeom: THREE.BufferGeometry | undefined = $state();
@@ -396,8 +399,8 @@
   <OrbitControls
     enablePan={false}
     enableZoom={true}
-    autoRotate={true}
-    autoRotateSpeed={0.2}
+    autoRotate={spin !== 0}
+    autoRotateSpeed={spin}
     minDistance={10}
     maxDistance={55}
   />

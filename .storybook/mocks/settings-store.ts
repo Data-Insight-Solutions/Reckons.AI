@@ -5,7 +5,7 @@ const MOCK_SETTINGS: SettingsRecord = {
   key: 'main',
   claudeModel: 'claude-haiku-4-5-20251001',
   openaiModel: 'gpt-4o-mini',
-  geminiModel: 'gemini-2.0-flash',
+  geminiModel: 'gemini-3.5-flash',
   wasmModel: 'HuggingFaceTB/SmolLM2-360M-Instruct',
   preferredBackend: 'mock',
   ollamaModel: 'llama3.2',

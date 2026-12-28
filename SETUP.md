@@ -112,7 +112,7 @@ Open Settings (⌖ in the nav) → **backends** tab.
 |----------|-------|---------|
 | Anthropic Claude | claude-haiku-4-5-20251001 (fast/cheap) or claude-sonnet-4-6 | console.anthropic.com |
 | OpenAI | gpt-4o-mini | platform.openai.com |
-| Google Gemini | gemini-2.0-flash | aistudio.google.com |
+| Google Gemini | gemini-3.5-flash | aistudio.google.com |
 
 API keys are stored only in IndexedDB on your device and sent only to the respective provider's API endpoint.
 

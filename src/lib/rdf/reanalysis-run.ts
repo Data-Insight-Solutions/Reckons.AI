@@ -8,6 +8,7 @@
  * IT RETURNS PROPOSALS. Nothing here writes a statement, changes a status, or settles anything —
  * the caller shows the operations, and a person applies them or does not.
  */
+import { DEFAULT_GEMINI_MODEL } from '../integrations/llm/cloud-models';
 import {
   chatClaude, chatOpenAI, chatGemini, chatOllama, chatOpenRouter, chatReckons, chatChromeAI,
   type ChatMessage,
@@ -87,7 +88,7 @@ export async function runReanalysis(req: ReanalysisRequest, s: SettingsRecord): 
   let raw: string;
   try {
     if (provider === 'openai') raw = await chatOpenAI(messages, SYSTEM, s.openaiApiKey ?? '', s.openaiModel ?? 'gpt-4o-mini', 1024);
-    else if (provider === 'gemini') raw = await chatGemini(messages, SYSTEM, s.geminiApiKey ?? '', s.geminiModel ?? 'gemini-2.0-flash', 1024);
+    else if (provider === 'gemini') raw = await chatGemini(messages, SYSTEM, s.geminiApiKey ?? '', s.geminiModel ?? DEFAULT_GEMINI_MODEL, 1024);
     else if (provider === 'ollama') {
       // Resolve the model against the models the server has (a bare name runs as the installed
       // tag; nothing configured, or a chosen name not installed, picks the best installed model).

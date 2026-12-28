@@ -2,6 +2,7 @@
  * Extension background service worker.
  * Handles LLM calls, KB sync, and coordinates popup ↔ content script.
  */
+import { currentGeminiModel } from '../lib/integrations/llm/cloud-models';
 import type {
   ExtSettings, KBSnapshot, AnalysisResult, ResearchSession, ExtractedTriple, DiffSummary,
   ExtensionState, PopupRequest, BackgroundEvent, ContentCommand, ContentResponse,
@@ -212,7 +213,7 @@ async function callLLM(prompt: string): Promise<string> {
   } else {
     // Gemini
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${apiModel || 'gemini-2.0-flash'}:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${currentGeminiModel(apiModel)}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
