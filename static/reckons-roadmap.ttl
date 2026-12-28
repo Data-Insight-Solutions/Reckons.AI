@@ -13453,15 +13453,15 @@ kb:release-0-3-1 rdf:type ktype:Release ;
     rdfs:label "v0.3.1" ;
     kpred:version "0.3.1" ;
     kpred:has-status "planned" ;
-    kpred:description "A sharing update after v0.3.0, carrying the first part of collaborative space building. Scope not yet cut; see kb:collaborative-space-building." ;
-    kpred:has-part kb:collaborative-space-building, kb:registry-listing-policy, kb:registry-root, kb:registry-in-app .
+    kpred:description "The finished-work release after v0.3.0 (scope cut by Matt, 2026-12-18): the built work that was waiting in pull requests (3D library models on the hubs of the public examples, two new examples, the job-plan navigation layer, icons drawn by the local model, hover previews, dependency security fixes) plus two pieces built for it: view levels that hide log-level detail by default (F139.2) and local validation as a pre-configured plugin (F325). The sharing parts moved to v0.3.2." ;
+    kpred:has-part kb:entity-detail-levels, kb:local-space-validation, kb:example-space-review .
 
 kb:release-0-3-2 rdf:type ktype:Release ;
     rdfs:label "v0.3.2" ;
     kpred:version "0.3.2" ;
     kpred:has-status "planned" ;
-    kpred:description "A sharing update after v0.3.1, carrying the rest of collaborative space building. Scope not yet cut; see kb:collaborative-space-building." ;
-    kpred:has-part kb:collaborative-space-building .
+    kpred:description "The sharing update: collaborative building, the registry (listing policy, root index, in-app browsing), the Spell Canvas next pass and rule-checked ingest, all moved here from v0.3.1 by Matt on 2026-12-18. Scope not yet cut further; see kb:collaborative-space-building." ;
+    kpred:has-part kb:collaborative-space-building, kb:registry-listing-policy, kb:registry-root, kb:registry-in-app, kb:spell-canvas-next-pass, kb:rule-conflicts .
 
 kb:collaborative-space-building rdf:type ktype:Feature ;
     rdfs:label "Collaborative space building — ask another team's space, and receive the answer inside your own graph" ;
@@ -15225,7 +15225,6 @@ kb:spell-canvas-next-pass rdf:type ktype:Phase ;
     kpred:has-status "planned" ;
     kpred:part-of kb:spell-canvas ;
     kpred:description "The pass the 2026-11-28 notes named as next: a yard and house main-menu hub, levels opened by achievements, a mystery in each space, and difficulty that rises with the level. Moved out of 0.3.0 into 0.3.1 by Matt on 2026-12-09." .
-kb:release-0-3-1 kpred:has-part kb:spell-canvas-next-pass .
 
 ## 2026-12-01 — F285.0 free layout built (v0.3.0 headline, first part).
 kb:free-layout-positions kpred:has-file "src/lib/rdf/node-positions.ts", "src/lib/3d/KnowledgeGraph2D.svelte" ;
@@ -15288,7 +15287,6 @@ kb:rule-conflicts rdf:type ktype:Feature ;
     kpred:decided "MATT, 2026-12-02 (chat), on the release: 'F320 should go in 0.3.1 we need more ingest and review work. Lets work on more related items to core focus of 0.3.0'." ;
     kpred:done-test "F320.1: on a synthetic fixture, single-valued predicates and never-shared types become proposals with their counts, and confirming one turns a 'possible' conflict into a certain one. F320.2: the same fixture's incoming batch produces exactly the expected fired rules, including one chained conflict the current diff misses, each shown in review with its explanation; EYE JS loads only when checking; timed in the browser with a real-sized batch." .
 kb:rule-conflicts kpred:proposed "2026-12-02, from Matt's star of JayLZhou/nano-ontology (MIT, Python; read as data, not borrowed): two of its ideas fit F320. (1) REPLAY: when a person confirms a new rule, re-check what is ALREADY confirmed under it and show what would now conflict, the way nano-onto re-runs history under a changed rule; this belongs in F320.2. (2) Its rules are evaluated by code outside the model on every call, which is F320's premise too; its hash-chained audit log is a model for F217.2's audit log. It is an agent-permission system (actions, approvals, roles), not a knowledge reviewer, so nothing beyond these ideas carries over." .
-kb:release-0-3-1 kpred:has-part kb:rule-conflicts .
 kb:release-0-3-1 kpred:proposed "OPUS, 2026-12-02 (a proposal, NOT decided; Matt cuts the scope). Matt the same day: F320 goes in 0.3.1 because 'we need more ingest and review work'. From the unfinished ingest and review features that sit in no release, the ones that build on each other, in order: (1) F146, finishing what its scorer found. The scorer and its hand-checked corpus already exist (scripts/offline/extraction-score.ts, since 2026-09-04, with --repeat and medians), so the instrument is not the work. Checked 2026-12-02: proposeCoHyponyms (src/lib/rdf/co-hyponyms.ts) is still called by nothing in the app, so the parents it would propose never reach review; wiring it into ingest as its own stage is the work, then a fresh sweep on the models installed now, since the last one predates them. FIRST because every later extraction claim (F152, F320, any new strategy) is measured on that scorer; (2) F122 phases 2 to 4, reviewed source copies. Phase 1 (src/lib/rdf/source-cache.ts and its wrappers in workspace.svelte.ts) has been built and tested since 2026-07-31. Checked 2026-12-02: outside tests nothing writes a baseline (writeSourceBaseline) and no refresh asks the gate (classifySourceChange); only the evidence panels read a baseline, as a fallback. Wiring it into refresh makes re-reading a changed document cost only its changes; (3) F139 hierarchical review, scaffolded: decisions at the top, bookkeeping behind a count, which is what a queue of more than a thousand decisions needs; (4) F320.1, already in 0.3.1: proposing takes-one-value and never-both from the patterns a person has confirmed; (5) scanned PDFs without a cloud key, F221 phase 4 by way of F70.2's provider contract: pdf.js (in since F221.1) draws a page with no text layer and the local vision model reads it, as Graph-Me-Maybe does (starred 2026-12-02); F70.2 depends on the evidence anchors of F122.1, still in progress, which is what records the page a fact came from; (6) F287.5, ingest proposing the dates and parents it can find, by rule first; it depends on F287.2 and F287.3, both still planned, so they come with it or it waits. NOT proposed yet, because what they depend on is not built: F136.2 reviewable graph patches (depends on the ExtractionRun ledger, evidence anchors and shape validation) and F152 asking before extracting (depends on F146 and cascade aggregation)." .
 
 ## 2026-12-02 — F221.1 local PDF text pulled into v0.3.0 (Matt: "yes install local PDF tools").
@@ -15426,3 +15424,28 @@ kb:release-0-3-0 kpred:decided "MATT, 2026-12-09 (AskUserQuestion), cutting 0.3.
 kb:release-0-3-0 kpred:has-status "functional" ;
     kpred:progress "2026-12-15, CUT AND BUILT, NOT YET IN PRODUCTION. package.json 0.3.0; release notes at content/releases/v0-3-0.md; review space static/review-0.3.0.ttl (unlisted). Cut on integration/2026-12-15-0-3-0, to dev, then staging for Matt's review." ;
     kpred:honest-note "FUNCTIONAL HERE MEANS built and on its way through dev to staging for Matt's review, not in production." .
+
+## 2026-12-18 — v0.3.1 re-scoped to the built work; view levels and local validation added (Matt).
+kb:release-0-3-1 kpred:decided "MATT, 2026-12-18 (chat): 'Lets hurry up and release some big things 0.3.0 and 0.3.1'. Then (AskUserQuestion, 'Built + view levels/validation', chosen over shipping only the built work and over keeping the scope): v0.3.1 is the built pull requests #754, #757, #727, #750 and the dependency fixes, plus the F139.2 view-level fix and the F325 local validation plugin. F288, F217.2, F217.3, F217.4, F314.3 and F320 move to v0.3.2. This supersedes the 2026-12-02 decision that put F320 in v0.3.1 and the 2026-12-09 move of F314.3 into v0.3.1." .
+
+kb:entity-detail-levels kpred:decided "MATT, 2026-12-18 (chat): 'We really need to fix the view levels, like log and all those need to be better assigned.' In v0.3.1 (Matt, same day)." ;
+    kpred:proposed "OPUS, 2026-12-18 (the shape of the v0.3.1 fix; NOT built): DEFAULT LEVELS BY ENTITY TYPE. A deterministic table in static/reckons-vocabulary.ttl, read where the entity level is derived: run, log-entry, reading or measurement and scan-result types default to log; Decision to decision; Claim to judgment. A type with no row keeps today's derivation, and kpred:detail-level on an entity still wins. Measured motive (2026-12-18, the live job queue): the job-plan example held 265 job runs, 144 of them one recurring job; at the default detailed rung those runs should not draw at all. Also in scope: the remaining agent-tier job (propose a level for entities whose derived level is wrong, as pending entries; private proposals stay in the private workspace) and the unmet done-test clause (each rung draws a different, non-empty set on the starters)." .
+
+kb:plugin-library kpred:decided "MATT, 2026-12-18 (chat): 'Plugin Library should have certain pre-configured plugins for feature integration such as local space validation.' The library gains pre-configured feature plugins, on by default; local validation (F325, kb:local-space-validation) is the first." .
+
+kb:local-space-validation rdf:type ktype:Feature ;
+    rdfs:label "F325 — local validation: a pre-configured plugin that checks a space on export and save, and offers its configured model to fill the gaps" ;
+    kpred:feature-id   "F325" ;
+    kpred:has-status   "planned" ;
+    kpred:priority     "high" ;
+    kpred:part-of      kb:plugin-library ;
+    kpred:depends-on   kb:plugin-library-first-slice ;
+    kpred:relates-to   kb:entity-detail-levels ;
+    kpred:relates-to   kb:example-space-review ;
+    kpred:relates-to   kb:context-package ;
+    kpred:relates-to   kb:data-egress-model ;
+    kpred:relates-to   kb:content-safety ;
+    kpred:decided      "MATT, 2026-12-18 (chat): 'We should have warning level checks for spaces on export / save, that suggests the available LLM add new data to the space if it has access to it.' Then: 'Plugin Library should have certain pre-configured plugins for feature integration such as local space validation.'" ;
+    kpred:decided      "MATT, 2026-12-18 (AskUserQuestion, three answers): (1) checks show on export and on an explicit save, with a count on the space, and stay quiet on autosave; (2) errors BLOCK an export until fixed or explicitly overridden (chosen over 'never block'); (3) the fill action uses the space's configured model, with a one-time consent prompt before a private space is first sent to a cloud model." ;
+    kpred:description  "NOT BUILT as of 2026-12-18; this entity is the plan. A pre-configured plugin in the Plugin Library, on by default, that runs on the device with no model. WARNINGS never block: entities with no built-in type, entities with no detail level, hubs and people with no picture, orphans, one giant cluster, no story, nothing reviewed. ERRORS block an export until fixed or overridden: the file does not parse or round-trip, a referenced asset is missing, a statement points at an entity that no longer exists. An override is recorded in the export (who, when, which errors), so exporting stays a right (kb:data-egress-model) and an export that carries errors is a deliberate act. Each warning a model can help with offers 'fill with' the configured model, only when that model can do it: typing and describing need the model alone; facts or pictures about real things need web or document access, and the action says what it cannot reach. Whatever it adds arrives pending, for review; it never writes confirmed facts. Review bookkeeping (reified statements, the Source) is never counted as an orphan or an untyped entity. Builds on the example inventory's gap finder (scripts/offline/lib/example-space-inventory.ts) and the export advisory path (scanForExportAdvisory)." ;
+    kpred:done-test    "Unit: a synthetic fixture with one of each warning and each error yields exactly those findings at the right severity, and app-export bookkeeping never appears as a finding. E2E: an export with an error is blocked, the override exports it and records the override; a warnings-only export proceeds and shows the count; an autosave shows nothing. The plugin is listed pre-configured and on in Settings, plugins. The fill action on a private space whose model is a cloud model asks for consent once, then remembers." .
