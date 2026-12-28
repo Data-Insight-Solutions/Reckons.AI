@@ -243,7 +243,7 @@ job:detail-levels rdf:type          ktype:OfflineJob ;
     kpred:job-tier      "agent" ;
     kpred:job-kind      "classification-judgment" ;
     kpred:emits         "claim" ;
-    kpred:command       "npx tsx scripts/offline/detail-levels.ts --file=<workspace.ttl> --kb=<workspace-name>" ;
+    kpred:command       "npx tsx scripts/offline/detail-levels.ts" ;
     kpred:job-enabled   "false" ;
     kpred:job-blocking  "false" ;
     hnav:order          78 .
