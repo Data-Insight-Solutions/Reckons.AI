@@ -70,7 +70,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npx vite dev --port ${PORT} --strictPort`,
+    command: `npx vite dev --port ${PORT} --strictPort --bypass-lock`,
     url: BASE,
     reuseExistingServer: false,
     timeout: 120_000,

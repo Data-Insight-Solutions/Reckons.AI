@@ -15,6 +15,12 @@ Branch `integration/2026-12-28-dev-review`, for dev. Matt: "There is a lot of lo
 - **Fixed**: the model inventory read device terms as models and never read the routing table; the scheduled visual
   gate checked no page because nothing started its server; 3D views turned on their own (F328); a `?kb=` link to a
   space this browser lacks said so only in the console.
+- **Vite 8.4 refuses a second dev server per checkout**, so `dev:test` passes `--bypass-lock`; 5173 and 5174 run together
+  as before. Starting two in the same second still failed once here; a few seconds apart works.
+- **Visual gate**: it now opens an example first (a new browser holds an empty space) and asks only about UI that
+  exists: 40 of 45 checks pass, 5 fail, not triaged.
+- **Generated examples**: `starter-everyday-reviewed.ttl` and `starter-data-insight-solutions.ttl` are written by scripts;
+  hand-added 3D models were dropped from both. To keep models there, add them in the generators.
 - **Numbering**: F325 was taken twice on 2026-12-18. Local validation keeps F325; custom filters is F331.
 - **Not landed**: `agent/local-plugin-sdk` beyond F328 (its modules are wired to nothing, and its notes hold private
   detail: scrub before pushing); `agent/f217-registry-sharing` (its listing policy is Matt's to review);

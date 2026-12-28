@@ -25,6 +25,12 @@ const VIEWPORTS = [
   { label: 'desktop', width: 1280, height: 900 },
   { label: 'mobile', width: 390, height: 844 },
 ];
+/**
+ * The example each browser opens first. A new browser holds an empty space, so without this every
+ * "are statements shown?" check fails on a healthy page (all 19 failures of the 2026-12-28 run). This one
+ * has facts still waiting for review, which the /review checks need.
+ */
+const SEED_EXAMPLE = 'getting-started';
 /** Routes that render real space content with statements. */
 const ROUTES = [
   '/kb',     // main knowledge graph space
@@ -78,9 +84,9 @@ function unloadVLM(): Promise<void> {
 function gateCriteria(route: string, viewportLabel: string): string[] {
   const criteria: string[] = [];
 
-  if (viewportLabel === 'mobile' && !['/kb'].includes(route)) {
+  if (viewportLabel === 'mobile') {
     criteria.push('Is the page content readable on a narrow screen without horizontal scrolling?');
-  } else if (viewportLabel === 'desktop') {
+  } else if (route !== '/ingest') { // the add page is a form: it holds no statements by design
     criteria.push('Is there meaningful graph or space content visible in the viewport (nodes, statements, cards — not just chrome)?');
   }
 
@@ -91,19 +97,19 @@ function gateCriteria(route: string, viewportLabel: string): string[] {
   // Route-specific
   if (route === '/kb') {
     criteria.push('Can you see graph nodes or a knowledge space visualization on the canvas?');
-    criteria.push('Is the left navigation panel visible and not covering the graph?');
+    criteria.push('Is the navigation bar at the bottom of the screen visible, and not hiding the main content?');
   } else if (route === '/review') {
     criteria.push('Are pending assertions or review items listed in cards or rows?');
     criteria.push('Can you see a status indicator (badge, color) on each item?');
   } else if (route === '/ingest') {
-    criteria.push('Is the extract/source area visible with statement content?');
+    criteria.push('Is there a visible place to add a source, such as a text box, a file drop area or a list of source types?');
   } else if (route === '/') {
-    criteria.push('Is the Shelly prompt or call-to-action visible at the top of the page?');
+    criteria.push('Does the page show either a graph of labelled nodes or a clear call-to-action button?');
   }
 
   // Statement-specific gates (Matt's focus: validate that actual statements render correctly)
   criteria.push('If text is displayed as content, can you read it without ambiguity (not just blocks of identical characters)?');
-  criteria.push('If a statement or card shows a claim/predicate/object structure, are the different parts visually separated?');
+  if (route === '/review') criteria.push('Are the subject, relation and value of each listed statement visually separated?');
 
   return criteria;
 }
@@ -140,9 +146,16 @@ async function main() {
   const findings: { subject: string; predicate: string; question: string; kb: string; type: string; priority: string }[] = [];
   let totalChecks = 0, passed = 0, failed = 0, errored = 0, skippedPages = 0;
 
-  for (const route of ROUTES) {
-    for (const vp of VIEWPORTS) {
-      const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
+  for (const vp of VIEWPORTS) {
+    // One context per viewport: the seeded space lives in its IndexedDB and every route then shows it.
+    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+    const seed = await context.newPage();
+    await seed.goto(`${BASE}/about?example=${SEED_EXAMPLE}`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await seed.waitForURL((u) => !u.pathname.startsWith('/about'), { timeout: 60_000 });
+    await ready(seed);
+    await seed.close();
+    for (const route of ROUTES) {
+      const page = await context.newPage();
       try {
         console.log(`\n${route} (${vp.label}) …`);
 
@@ -195,6 +208,7 @@ async function main() {
         await page.close();
       }
     }
+    await context.close();
   }
 
   await browser.close();
