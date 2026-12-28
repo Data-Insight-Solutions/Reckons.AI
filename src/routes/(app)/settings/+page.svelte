@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEFAULT_GEMINI_MODEL } from '$lib/integrations/llm/cloud-models';
   import SettingsHeader from '$lib/components/SettingsHeader.svelte';
   import SigningKeyCard from '$lib/components/SigningKeyCard.svelte';
   import { settings, updateSettings } from '$lib/stores/settings.svelte';
@@ -1737,7 +1738,7 @@
           <tr><td><code>VITE_OPENAI_API_KEY</code></td><td>OpenAI API key</td><td>—</td></tr>
           <tr><td><code>VITE_OPENAI_MODEL</code></td><td>OpenAI model</td><td>gpt-4o-mini</td></tr>
           <tr><td><code>VITE_GEMINI_API_KEY</code></td><td>Gemini API key</td><td>—</td></tr>
-          <tr><td><code>VITE_GEMINI_MODEL</code></td><td>Gemini model</td><td>gemini-2.0-flash</td></tr>
+          <tr><td><code>VITE_GEMINI_MODEL</code></td><td>Gemini model</td><td>{DEFAULT_GEMINI_MODEL}</td></tr>
           <tr><td><code>VITE_PREFERRED_BACKEND</code></td><td>Default backend</td><td>claude</td></tr>
           <tr><td><code>VITE_OLLAMA_BASE_URL</code></td><td>Ollama URL</td><td>http://localhost:11434</td></tr>
           <tr><td><code>VITE_OLLAMA_MODEL</code></td><td>Ollama model</td><td>automatic</td></tr>

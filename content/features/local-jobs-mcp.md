@@ -1,7 +1,7 @@
 ---
 title: "Local jobs through MCP"
 slug: "local-jobs-mcp"
-order: 1035
+order: 1037
 section: "Features"
 parent: "mcp-workspace"
 template: doc
