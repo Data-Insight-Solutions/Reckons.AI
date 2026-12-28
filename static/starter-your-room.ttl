@@ -75,3 +75,12 @@ room:turtle rdf:type ktype:GaussianSplat ;
     kmeta:placed-at    "1.1 -0.9 0.7" ;
     kmeta:placed-scale "0.4" ;
     kmeta:placed-yaw   "-30" .
+
+# ---------------------------------------------------------------------------
+# 3D library models on hubs — added 2026-12-11 by local deputy (qwen4-160k).
+# Kenney CC0 kits (Nature/Furniture/Pirate), files in static/assets/models/,
+# served from the site root as /assets/models/…. The 3D view reads
+# urn:kbase:meta/glbModel per entity IRI. Library stand-ins, not bespoke art.
+# ---------------------------------------------------------------------------
+
+<urn:kbase:concept/your-room> <urn:kbase:meta/glbModel> "/assets/models/spell-chair.glb" .

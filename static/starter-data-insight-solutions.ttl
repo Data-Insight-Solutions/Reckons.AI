@@ -7035,3 +7035,17 @@ src:dis-website
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"dis-website\",\"updatedAt\":1794387600000}}" ;
     prov:wasDerivedFrom src:dis-website ;
     dc:created "2026-11-11T09:00:00.000Z"^^xsd:dateTime .
+
+# ---------------------------------------------------------------------------
+# 3D library models on hubs — added 2026-12-11 by local deputy (qwen4-160k).
+# Kenney CC0 kits (Nature/Furniture/Pirate), files in static/assets/models/,
+# served from the site root as /assets/models/…. The 3D view reads
+# urn:kbase:meta/glbModel per entity IRI. Library stand-ins, not bespoke art.
+# ---------------------------------------------------------------------------
+
+<urn:kbase:concept/dis-person-matthew-roe> <urn:kbase:meta/glbModel> "/assets/models/spell-chair.glb" .
+<urn:kbase:concept/dis-llc> <urn:kbase:meta/glbModel> "/assets/models/spell-bookcase.glb" .
+<urn:kbase:concept/dis-post-2024-bakery-automation> <urn:kbase:meta/glbModel> "/assets/models/spell-books.glb" .
+<urn:kbase:concept/dis-post-2024-busybee-bakery> <urn:kbase:meta/glbModel> "/assets/models/spell-books.glb" .
+<urn:kbase:concept/dis-post-2024-healthyconnections> <urn:kbase:meta/glbModel> "/assets/models/spell-books.glb" .
+<urn:kbase:concept/dis-post-2024-legacy-software> <urn:kbase:meta/glbModel> "/assets/models/spell-books.glb" .

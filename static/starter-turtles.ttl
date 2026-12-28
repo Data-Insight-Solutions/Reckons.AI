@@ -660,3 +660,14 @@ kb:ascension-island
     p:month         "December to May" ;
     p:leg-order     "2"^^xsd:integer ;
     p:part-of       kb:ascension-crossing .
+
+# ---------------------------------------------------------------------------
+# 3D library models on hubs — added 2026-12-11 by local deputy (qwen4-160k).
+# Kenney CC0 kits (Nature/Furniture/Pirate), files in static/assets/models/,
+# served from the site root as /assets/models/…. The 3D view reads
+# urn:kbase:meta/glbModel per entity IRI. Library stand-ins, not bespoke art.
+# ---------------------------------------------------------------------------
+
+<urn:kbase:concept/testudines> <urn:kbase:meta/glbModel> "/assets/models/spell-rock.glb" .
+<urn:kbase:concept/cryptodira> <urn:kbase:meta/glbModel> "/assets/models/spell-oak.glb" .
+<urn:kbase:concept/cheloniidae> <urn:kbase:meta/glbModel> "/assets/models/spell-pine.glb" .

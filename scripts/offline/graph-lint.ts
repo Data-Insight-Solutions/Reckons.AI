@@ -687,12 +687,22 @@ if (JSON_OUT) {
 if (PENDING_OUT && findings.length) {
   const now = new Date().toISOString();
   const existing = readTextOr(PENDING, '');
-  // Each finding goes to the space whose graph holds its file; an unscoped row is retained by the
-  // drain rather than imported. A file no space links to stays unscoped, and is counted below.
+  /*
+   * UNSCOPED FINDINGS ARE PRINTED, NEVER QUEUED.
+   *
+   * A finding about a file no workspace space links to has no `kb` to carry, and since the row
+   * contract landed (2026-11-10, 57f75023) a row without `kb` is refused outright — stampRow
+   * throws, and that throw used to kill graph-lint mid-run, after the report but before the exit
+   * code. The contract is right and stays right: a row must name the space it is for; it is never
+   * guessed. So this keeps the old "retained rather than imported" outcome honestly, at the
+   * source: an unscoped finding is counted and printed (check, subject, file) on stdout, and
+   * never appended. Scoped findings queue exactly as before.
+   */
   const spaceOf = spaceForFileMap();
   let queued = 0;
-  let unscoped = 0;
+  const unscoped: Finding[] = [];
   for (const f of findings) {
+    if (!spaceOf.has(f.file)) { unscoped.push(f); continue; }
     const question = `[graph-lint/${f.check}] ${short(f.subject)} — ${f.msg}`;
     if (existing.includes(JSON.stringify(question).slice(1, -1))) continue; // idempotent re-runs
     appendQueueText(PENDING, JSON.stringify({
@@ -707,10 +717,12 @@ if (PENDING_OUT && findings.length) {
       addedByMcp: true,
     }) + '\n');
     queued++;
-    if (!spaceOf.has(f.file)) unscoped++;
   }
   console.log(`\n${queued} finding(s) queued → ${PENDING} (review in Reckons.AI).`);
-  if (unscoped) console.log(`${unscoped} of them name a file no workspace space links to: the app will not import those.`);
+  if (unscoped.length) {
+    console.log(`${unscoped.length} finding(s) name a file no workspace space links to — not queued (the row contract refuses a row with no kb):`);
+    for (const f of unscoped) console.log(`  ${f.check} — ${short(f.subject)} — ${f.file}`);
+  }
 }
 
 process.exit(errors.length ? 1 : 0);
