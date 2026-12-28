@@ -128,6 +128,8 @@ code:rdf  rdf:type     ktype:Concept ;
           kpred:has-file "src/lib/rdf/diff-summary.ts" ;
           kpred:has-file "src/lib/rdf/semantic-diff.ts" ;
           kpred:has-file "src/lib/rdf/entity-types.ts" ;
+          kpred:has-file "src/lib/rdf/entity-description.ts" ;
+          kpred:tested-by "src/lib/rdf/__tests__/entity-description.test.ts" ;
           kpred:has-file "src/lib/rdf/normalize-entities.ts" ;
           kpred:has-file "src/lib/rdf/hierarchy.ts" ;
           kpred:has-file "src/lib/rdf/ghost-graph.ts" ;
