@@ -205,7 +205,7 @@ rev:gap-f203-7 rdf:type ktype:Concept ;
 
 rev:gap-f248 rdf:type ktype:Concept ;
     rdfs:label "F248 Getting started shows where facts came from and a person reviewing them" ;
-    rdfs:comment "Status in the roadmap: functional. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists scripts/starter/__tests__/draft-sample-sources.test.ts, scripts/starter/__tests__/build-everyday.test.ts, tests/e2e/starter-provenance.test.ts)." .
+    rdfs:comment "Status in the roadmap: functional. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists scripts/starter/__tests__/draft-sample-sources.test.ts, scripts/starter/__tests__/build-everyday.test.ts, tests/e2e/starter-provenance.test.ts, tests/visual/first-visit-surfaces.test.ts, tests/visual/mobile/first-visit.test.ts)." .
 
 rev:gap-term-ratchet-counts-prose-only-not-code-identifiers rdf:type ktype:Concept ;
     rdfs:label "Term ratchet counts prose only, not code identifiers" ;
