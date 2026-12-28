@@ -13509,15 +13509,15 @@ kb:release-0-3-1 rdf:type ktype:Release ;
     rdfs:label "v0.3.1" ;
     kpred:version "0.3.1" ;
     kpred:has-status "planned" ;
-    kpred:description "The finished-work release after v0.3.0 (scope cut by Matt, 2026-12-18): the built work that was waiting in pull requests (3D library models on the hubs of the public examples, two new examples, the job-plan navigation layer, icons drawn by the local model, hover previews, dependency security fixes) plus two pieces built for it: view levels that hide log-level detail by default (F139.2) and local validation as a pre-configured plugin (F325). The sharing parts moved to v0.3.2." ;
-    kpred:has-part kb:entity-detail-levels, kb:local-space-validation, kb:example-space-review .
+    kpred:description "The finished-work release after v0.3.0 (scope cut by Matt, 2026-12-18): the built work that was waiting in pull requests (3D library models on the hubs of the public examples, two new examples, the job-plan navigation layer, icons drawn by the local model, hover previews, dependency security fixes) plus two pieces built for it: view levels that hide log-level detail by default (F139.2) and local validation as a pre-configured plugin (F325). Public sharing through the registry (F217.2 to F217.4) joined it on 2026-12-28; collaborative building stays in v0.3.2." ;
+    kpred:has-part kb:entity-detail-levels, kb:local-space-validation, kb:example-space-review, kb:registry-listing-policy, kb:registry-root, kb:registry-in-app .
 
 kb:release-0-3-2 rdf:type ktype:Release ;
     rdfs:label "v0.3.2" ;
     kpred:version "0.3.2" ;
     kpred:has-status "planned" ;
-    kpred:description "The sharing update: collaborative building, the registry (listing policy, root index, in-app browsing), the Spell Canvas next pass and rule-checked ingest, all moved here from v0.3.1 by Matt on 2026-12-18. Scope not yet cut further; see kb:collaborative-space-building." ;
-    kpred:has-part kb:collaborative-space-building, kb:registry-listing-policy, kb:registry-root, kb:registry-in-app, kb:spell-canvas-next-pass, kb:rule-conflicts .
+    kpred:description "Collaborative building, the Spell Canvas next pass and rule-checked ingest, moved here from v0.3.1 by Matt on 2026-12-18; the registry moved back to v0.3.1 on 2026-12-28. Scope not yet cut further; see kb:collaborative-space-building." ;
+    kpred:has-part kb:collaborative-space-building, kb:spell-canvas-next-pass, kb:rule-conflicts .
 
 kb:collaborative-space-building rdf:type ktype:Feature ;
     rdfs:label "Collaborative space building — ask another team's space, and receive the answer inside your own graph" ;
@@ -13973,7 +13973,9 @@ kb:demo-visual-qa rdf:type ktype:Phase ;
 kb:video-frame-sampling rdf:type ktype:Phase ;
     rdfs:label "F93.1 — frame sampling as a working part of the visual testing suite" ;
     kpred:part-of      kb:video-asset-analysis ;
-    kpred:has-status   "planned" ;
+    kpred:has-status   "functional" ;
+    kpred:has-file     "tests/visual/vision-frames.ts" ;
+    kpred:tested-by    "tests/visual/vision-frames.test.ts" ;
     kpred:relates-to   kb:visual-testing ;
     kpred:relates-to   kb:asset-qa-loop ;
     kpred:decided      "MATT, 2026-11-05: 'Visual testing suite should be re-used and video sampling should be a working part of the visual testing suite.'" ;
@@ -15670,3 +15672,17 @@ kb:payload-hostinger-spike kpred:measured "2026-12-01, ON HOSTINGER (Opus, over 
 kb:payload-hostinger-spike kpred:measured "2026-12-01, DEPLOYED BY HOSTINGER (commit 9c6ec00, Matt confirmed 'yes working'): the admin page answers at the test subdomain in 0.36 s and the API in about 0.2 s; the app migrated into the data folder outside the deployed one (payload.db created there); the running server uses 168 MB. Hostinger deploys Next.js in standalone form, a server.js and only the packages traced as needed at run time: 2,484 files (444 folders, 99 MB). The 61,000-file install exists only during the build, and the whole account holds 4,326 inodes afterwards. CORRECTION to the measurement above: inodes do not cap the number of Payload apps on this plan; the binding limits are five Node.js apps, about 2 GB of memory per build (so builds one at a time), and the shared 3 GB at run time. Still to measure: content surviving a restart and a redeploy, and the first request after the app is stopped for being idle." .
 kb:payload-hostinger-spike kpred:progress "2026-12-01 (Opus): status planned -> functional; the done-test is met, and the answer is yes: Payload runs as one shared multi-tenant CMS on the Hostinger web plan. Matt created the super-admin account (the first account received the role, checked read-only in the database) and a real customer tenant with a Home page. The page survived a restart (the app's process stopped on the server; the next request was answered in 1.8 s and the app came back at 223 MB) and a redeploy (a new version folder; first request 1.9 s; the database file outside the deployed folder untouched). Hostinger keeps the previous version's folder, about 2,900 files each. Honest limits: the idle-start figure comes from a forced stop, not from waiting out Hostinger's own idle stop, whose timeout was not observed; the build passes only with the three glibc and memory changes recorded above; and nothing yet backs up the data folder off the plan, which the hosting terms require of the account holder." ;
     kpred:remaining "Back up ~/payload-data off the plan on a schedule (the terms say the servers are not an archive). Publish a tenant's pages as a static site into its own domain's folder. A customer login scoped to one tenant. The script half of the F319.7 terms check before the next publish." .
+
+## 2026-12-28 — Matt, in chat, on the dev review (Opus records).
+kb:release-0-3-1 kpred:decided "MATT, 2026-12-28 (chat), asked whether registry sharing goes in 0.3.1 or later: 'Yes we can start pushing any public share to 0.3.1'. F217.2, F217.3 and F217.4 move back from v0.3.2. This supersedes that part of the 2026-12-18 decision." .
+kb:extraction-scoring kpred:decided "MATT, 2026-12-28 (chat), asked whether 39% recall was acceptable in exchange for disk: 'no that is much weaker on one of the worste aspects of the app right now, ingest / add and review are weak, we need to work on that further later. Reinstall that.' gemma3:27b is installed and first on the extraction route again; qwen3-coder is no longer an extraction candidate." .
+kb:release-pipeline kpred:decided "MATT, 2026-12-28 (chat): 'Yes to logical security PRs, that can fast track to Production if passing automated tests.' Applies to pull requests that hold security fixes only. They still go through staging, because the promotion gate allows no other route to main, and a promotion that also carries features stays Matt's merge." .
+
+kb:space-data-buildout rdf:type ktype:Feature ;
+    rdfs:label "F330 — space completeness: count what a space holds and what it lacks, without quoting it" ;
+    kpred:feature-id "F330" ;
+    kpred:has-status "scaffolded" ;
+    kpred:relates-to kb:multi-kb, kb:provenance-view ;
+    kpred:description "npm run offline:spaces reports, per space, how many entities are named, described, connected or waiting on an answer. It prints counts only, never a literal, so a private space can be measured without being shown. It is a report from the command line; nothing in the app shows it yet." ;
+    kpred:has-file "scripts/offline/space-completeness.ts" ;
+    kpred:tested-by "scripts/offline/__tests__/space-completeness.test.ts" .

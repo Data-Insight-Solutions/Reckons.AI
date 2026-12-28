@@ -3,6 +3,22 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-28, later (Claude, Opus 5.6) — second dev batch, 0.3.0 release prep, worktree cleanup
+
+Matt: "merge any remaining work to dev that seems useful, I want to review dev thoroughly, and you should try to get 0.3.0 ready."
+
+- **0.3.0**: #771 (security only) and #772 (docs gate, retired Gemini default) go to staging; #758 (staging → main) is Matt's merge.
+- **Decided (Matt)**: security-only PRs may fast-track to production when automated tests pass; public sharing through
+  the registry (F217.2 to F217.4) is v0.3.1; `gemma3:27b` is back for extraction, because ingest and review are the weakest part.
+- **Landed in this batch**: hover descriptions (F322), registry sharing on the publish page (listing policy still a DRAFT),
+  Context Rooting guide, detail-level proposals (F139.2), review queue compaction, producer state, worktree hygiene report,
+  scan crop fix, ring parts, video frame sampling (F93.1), space completeness report (F330), Shelly footer fix, F319 plan.
+- **Left out, with reasons**: #657 and #656 use the workflow page format F300.5 replaced; the Spell Canvas v5 draft is already
+  in dev in a later version; the site-importer branch is superseded; the twin and source-jump modules, enclosure alerts and layout
+  drafts are wired to nothing; the Mistral 5 bench needs an account tier we do not have.
+- **Worktrees**: 43 clean, merged ones removed, branches kept. Two held review rows found nowhere else; those are archived
+  under `~/.local/state/reckons/worktree-queues-2026-12-28`.
+
 ## 2026-12-28 (Claude, Opus 5.6) — dev review: security fixes, stale deputy work landed, two approved repairs finished
 
 Branch `integration/2026-12-28-dev-review`, for dev. Matt: "There is a lot of local and dev development, please review and fix."
@@ -27,7 +43,7 @@ Branch `integration/2026-12-28-dev-review`, for dev. Matt: "There is a lot of lo
   detail: scrub before pushing); `agent/f217-registry-sharing` (its listing policy is Matt's to review);
   `agent/local-mistral5-api-bench` (the account tier refuses the model); `agent/job-plan-grouping*` (two versions of
   what #754 already does).
-- **Weakness**: extraction now routes to a model measured at 39% recall where the removed one measured 72%.
+- **Extraction** had moved to a model measured at 39% recall; reversed the same day (entry above).
 
 ## 2026-12-26 (deputy, local qwen4-160k) — games+GIS merge candidate for dev; private data scrubbed out of history
 

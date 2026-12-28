@@ -7,11 +7,11 @@ import { parseJobs } from '../../lib/jobs-graph-read.js';
 import { newJob, parseQueue } from '../session-queue.js';
 
 const GB = 1e9;
-// Fake Ollama sizes (bytes): the install after Matt's 2026-12-22 cleanup (no small general model, and
+// Fake Ollama sizes (bytes): the install on 2026-12-28, gemma3:27b back (no small general model, and
 // qwen4 at 37 GB exceeds this host's 31 GiB of system RAM).
 const SIZES = new Map<string, number>([
   ['qwen3-coder:latest', 18.6 * GB], ['qwen3-coder-160k:latest', 18.6 * GB], ['muse-glimmer:30b-q8_0', 31.0 * GB],
-  ['qwen4:latest', 37.0 * GB], ['qwen2.5vl:7b', 6.0 * GB],
+  ['qwen4:latest', 37.0 * GB], ['gemma3:27b', 17.4 * GB], ['qwen2.5vl:7b', 6.0 * GB],
 ]);
 const ttl = readFileSync(path.join(__dirname, '../../../static/reckons-jobs.ttl'), 'utf8');
 const table = parseRoutingTable(ttl);
@@ -30,12 +30,14 @@ describe('the routing table in the jobs graph', () => {
   });
   it('extraction leads with the one installed model that has been measured', () => {
     const c = table.get('extraction')!.candidates;
-    expect(c[0]).toMatchObject({ model: 'qwen3-coder-160k:latest', grade: 'measured' });
+    expect(c[0]).toMatchObject({ model: 'gemma3:27b', grade: 'measured' });
     expect(c.slice(1).every((x) => x.grade === 'guess')).toBe(true);
+    // Matt, 2026-12-28: 39% recall is too weak for the part of the app that most needs work.
+    expect(c.some((x) => x.model.startsWith('qwen3-coder'))).toBe(false);
   });
   it('no routed candidate is a model that was uninstalled (2026-11-13, 2026-12-06, 2026-12-22)', () => {
     const names = [...table.values()].flatMap((k) => k.candidates.map((c) => c.model));
-    for (const gone of ['devstral', 'phi4', 'lfm2', 'llama3.2', 'command-r', 'qwen3.6', 'qwen3.8', 'gemma3', 'mistral-small3.2', 'nuextract']) expect(names.some((n) => n.startsWith(gone))).toBe(false);
+    for (const gone of ['devstral', 'phi4', 'lfm2', 'llama3.2', 'command-r', 'qwen3.6', 'qwen3.8', 'mistral-small3.2', 'nuextract']) expect(names.some((n) => n.startsWith(gone))).toBe(false);
   });
   it('the jobs reader still parses the same graph', () => { expect(parseJobs(ttl).length).toBeGreaterThan(50); });
   it('rejects a route with an unknown kind or no grade', () => {
@@ -132,8 +134,8 @@ describe('chooseRoute', () => {
   it('the deputy cold-starts on free VRAM when system RAM cannot hold it; short VRAM falls down the rungs, then waits (Matt, 2026-12-06)', () => {
     const need = (gb: number) => Math.ceil(gb * GB / 1048576) + DEFAULT_FLOOR_MIB; // size + floor
     expect(chooseRoute({ ...base, kind: 'classification-judgment', availMiB: 500, vramFreeMiB: need(37.0) })).toMatchObject({ ok: true, model: 'qwen4:latest', rung: 1 });
-    // one MiB short of the deputy: rung 1 waits, and the job lands on the next rung that fits (qwen3-coder, 18.6 GB)
-    expect(chooseRoute({ ...base, kind: 'classification-judgment', availMiB: 500, vramFreeMiB: need(37.0) - 1 })).toMatchObject({ ok: true, model: 'qwen3-coder-160k:latest', rung: 2 });
+    // one MiB short of the deputy: rung 1 waits, and the job lands on the next rung that fits (gemma3, 17.4 GB)
+    expect(chooseRoute({ ...base, kind: 'classification-judgment', availMiB: 500, vramFreeMiB: need(37.0) - 1 })).toMatchObject({ ok: true, model: 'gemma3:27b', rung: 2 });
     // less VRAM than any candidate needs, and no system RAM: the job waits
     expect(chooseRoute({ ...base, kind: 'classification-judgment', availMiB: 500, vramFreeMiB: need(15.2) - 1 })).toMatchObject({ ok: false, code: 'wait' });
   });

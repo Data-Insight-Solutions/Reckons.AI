@@ -1416,3 +1416,11 @@ code:detail-levels-job rdf:type ktype:Concept ;
     skos:definition "detail-levels.ts reads a workspace file with the app's own importer, computes each entity's derived level with the app's own entityDetailLevels, and selects the two classes whose derived level a rule cannot settle: judgment resting purely on unclassified-predicate defaults, and subjects of reviewed supports links (a decision is never a candidate — it has no rung above it and is never lowered). A local panel proposes the rung each candidate truly belongs on; unanimous (or majority with --accept=majority) verdicts whose level differs from the derived one become kpred:detail-level suggestions in the app's review queue. --hub re-parents a broader-hub's children by the reviewed claims they support: exactly one claim is a proposal, zero or many is a question. A clean file's statements are treated as confirmed to match the app's example import; annotated files keep their recovered statuses. Proposals only — the person reviewing accepts or rejects each." ;
     kpred:has-file "scripts/offline/detail-levels.ts" ;
     kpred:tested-by "scripts/offline/__tests__/detail-levels.test.ts" .
+
+# 2026-12-28 dev batch: files that arrived with their branches unlinked.
+code:mcp-server kpred:has-file "mcp-server/src/review-open.ts" ;
+    kpred:tested-by "mcp-server/src/__tests__/review-open.test.ts" .
+code:scripts kpred:has-file "scripts/agent/lib/deputy-bench-score.ts", "scripts/content/scan-state.ts", "scripts/offline/queue-compact.ts",
+        "scripts/offline/worktree-hygiene.ts", "scripts/offline/lib/worktree-hygiene.ts" ;
+    kpred:tested-by "scripts/agent/lib/__tests__/deputy-bench-score.test.ts", "scripts/content/__tests__/scan-state.test.ts",
+        "scripts/offline/__tests__/queue-compact.test.ts", "scripts/offline/__tests__/worktree-hygiene.test.ts" .
