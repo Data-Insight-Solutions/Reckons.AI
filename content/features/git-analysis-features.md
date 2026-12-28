@@ -1,7 +1,7 @@
 ---
 title: "Git Analysis"
 slug: "git-analysis-features"
-order: 1026
+order: 1027
 section: "Features"
 parent: "mcp-workspace"
 template: doc

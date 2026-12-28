@@ -1,3 +1,4 @@
+import { DEFAULT_GEMINI_MODEL } from '../lib/integrations/llm/cloud-models';
 /** Shared types for the Reckons.AI browser extension. */
 
 export interface HighlightSettings {
@@ -45,7 +46,7 @@ const _envKey =
 
 const _envModel =
   _extProvider === 'openai' ? (import.meta.env.VITE_OPENAI_MODEL ?? 'gpt-4o-mini')
-  : _extProvider === 'gemini' ? (import.meta.env.VITE_GEMINI_MODEL ?? 'gemini-2.0-flash')
+  : _extProvider === 'gemini' ? (import.meta.env.VITE_GEMINI_MODEL ?? DEFAULT_GEMINI_MODEL)
   : (import.meta.env.VITE_CLAUDE_MODEL ?? 'claude-haiku-4-5-20251001');
 
 export const DEFAULT_SETTINGS: ExtSettings = {

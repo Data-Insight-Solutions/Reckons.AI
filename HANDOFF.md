@@ -3,6 +3,30 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-18 (deputy, local qwen4-160k) — release-notes docs gate cleared, branch `fix/0-3-0-release-gates`
+
+Inherited task: the Opus session hit its weekly limit with the v0.3.0 PR #758 blocked on the
+"Release notes (next version)" CI check — 13 roadmap features reached scaffolded-or-beyond with no
+entity in `static/docs-*.ttl` relating to them. Gate (a) (vite advisory) was already fixed at 9fbbc5b0.
+
+- **Gate (b) is cleared locally:** `release-notes.ts --base=origin/main --head=HEAD --check-docs`
+  exits 0. Fixes: two new docs entities (`feat:InteractiveMode` for F285.0–.2,
+  `feat:SignedShareManifest` for F217.1, both with honest-notes dated 2026-12-18 and mapped to their
+  roadmap entities); `kpred:relates-to` added to `feat:CompareTwoDocuments` (+3), `feat:SpellCanvas`
+  (+3), `feat:LocalJobsOnThisDevice` (+1), `int:PDFImport` (+1). The stale "EARLY (SCAFFOLDED),
+  AS OF 2026-11-26" note on Compare was replaced with measured facts from the 2026-12-08 run.
+- **Two term-ratchet baselines raised, with reason recorded in the graph:** space 704→711,
+  share 143→146 (`static/reckons-terminology.ttl`, dated `kpred:measured` entry). space = the product
+  word in the two new pages; share = the page slug `signed-share-manifest` in front matter and links.
+  **Opus/Matt should confirm these raises** — a raised ratchet is a deliberate act, not a fix.
+- Generated pages regenerated via `align --fix`: 2 new (`interactive-mode.md`,
+  `signed-share-manifest.md`), 58 modified (mostly `order:` renumbering). All 11 align gates ✓,
+  term-usage --check ✓ (all 7 at baseline), privacy scan of the diff ✓ (no home-network/device
+  content; the n8n workflow id in the search index is pre-existing at HEAD).
+- **Unverified / not mine:** nothing pushed, no CI run (pushing and the PR are Opus/Matt's); svelte-check
+  not re-run (no `src/` changed); PR #750's Visual (Chromium) failure still suspected flake; the two
+  "Dependencies (.)" failures on #758 should clear with 9fbbc5b0 — confirm after push.
+
 ## 2026-12-15 (deputy, local qwen4-160k) — cut release v0.3.0, branch `integration/2026-12-15-0-3-0`
 
 One commit, mirroring 02e66d03 (the v0.2.9 cut) file for file: package.json + package-lock 0.3.0;

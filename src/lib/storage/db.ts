@@ -1,3 +1,4 @@
+import { currentGeminiModel } from '../integrations/llm/cloud-models';
 import Dexie, { type Table } from 'dexie';
 import { resolveKbParam } from './kb-registry';
 import type { ExtractionRun, Statement, Source, TurtleSettings } from '../rdf/types';
@@ -317,7 +318,7 @@ export const DEFAULT_SETTINGS: SettingsRecord = {
   openaiApiKey: import.meta.env.VITE_OPENAI_API_KEY || undefined,
   openaiModel: import.meta.env.VITE_OPENAI_MODEL ?? 'gpt-4o-mini',
   geminiApiKey: import.meta.env.VITE_GEMINI_API_KEY || undefined,
-  geminiModel: import.meta.env.VITE_GEMINI_MODEL ?? 'gemini-2.0-flash',
+  geminiModel: currentGeminiModel(import.meta.env.VITE_GEMINI_MODEL),
   wasmModel: import.meta.env.VITE_WASM_MODEL ?? 'onnx-community/Qwen2.5-0.5B-Instruct',
   preferredBackend: (import.meta.env.VITE_PREFERRED_BACKEND as SettingsRecord['preferredBackend']) ?? 'claude',
   ingestBackend: (import.meta.env.VITE_INGEST_BACKEND as SettingsRecord['ingestBackend']) || undefined,
@@ -564,6 +565,12 @@ export async function getSettings(): Promise<SettingsRecord> {
       base[field] = undefined;
       db.settings.update('main', { [field]: undefined }).catch(() => {});
     }
+  }
+
+  // Google shut gemini-2.0-flash down on 2026-06-01; a saved setting naming it can only fail.
+  if (base.geminiModel !== currentGeminiModel(base.geminiModel)) {
+    base.geminiModel = currentGeminiModel(base.geminiModel);
+    db.settings.update('main', { geminiModel: base.geminiModel }).catch(() => {});
   }
 
   // Test-only override: Playwright sets localStorage['__reckons_test_backend__']

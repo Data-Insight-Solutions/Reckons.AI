@@ -1,3 +1,4 @@
+import { DEFAULT_GEMINI_MODEL } from '$lib/integrations/llm/cloud-models';
 import { v4 as uuid } from 'uuid';
 import { ollamaModelFor } from '../integrations/llm/model-for-task';
 import { installedOllamaModels, ollamaReachable } from '../integrations/llm/prefer-local';
@@ -243,7 +244,7 @@ export async function ingest(
   const executionModel = turtleStatements ? 'turtle-import' :
     backend === 'claude'     ? (s.claudeModel     ?? 'claude-opus-5-5')                        :
     backend === 'openai'     ? (s.openaiModel     ?? 'gpt-4o-mini')                            :
-    backend === 'gemini'     ? (s.geminiModel     ?? 'gemini-2.0-flash')                       :
+    backend === 'gemini'     ? (s.geminiModel     ?? DEFAULT_GEMINI_MODEL)                       :
     backend === 'ollama'     ? (ollamaModel ?? ollamaModelFor('ingest', s) ?? 'ollama (automatic)') :
     backend === 'wasm'       ? (s.wasmIngestModel || s.wasmModel || 'onnx-community/Qwen2.5-0.5B-Instruct') :
     backend === 'openrouter' ? (s.openrouterModel ?? 'meta-llama/llama-3.2-3b-instruct:free')  :
