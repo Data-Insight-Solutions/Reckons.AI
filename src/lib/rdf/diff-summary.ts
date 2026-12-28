@@ -4,6 +4,7 @@
  * conflicting information from a computed diff, using the configured LLM.
  */
 
+import { DEFAULT_GEMINI_MODEL } from '../integrations/llm/cloud-models';
 import type { Diff, DiffEntry } from './diff';
 import { ollamaModelFor } from '../integrations/llm/model-for-task';
 import type { Statement } from './types';
@@ -100,7 +101,7 @@ export async function generateDiffSummary(
     if (provider === 'openai') {
       raw = await chatOpenAI(messages, SUMMARY_SYSTEM, s.openaiApiKey ?? '', s.openaiModel ?? 'gpt-4o-mini', 512);
     } else if (provider === 'gemini') {
-      raw = await chatGemini(messages, SUMMARY_SYSTEM, s.geminiApiKey ?? '', s.geminiModel ?? 'gemini-2.0-flash', 512);
+      raw = await chatGemini(messages, SUMMARY_SYSTEM, s.geminiApiKey ?? '', s.geminiModel ?? DEFAULT_GEMINI_MODEL, 512);
     } else if (provider === 'ollama') {
       // Resolve the model against the models the server has (a bare name runs as the installed
       // tag; nothing configured, or a chosen name not installed, picks the best installed model).

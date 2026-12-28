@@ -1,10 +1,11 @@
+import { DEFAULT_GEMINI_MODEL } from '../lib/integrations/llm/cloud-models';
 import type { ExtSettings, HighlightSettings } from './types';
 import { DEFAULT_SETTINGS, DEFAULT_HIGHLIGHT_SETTINGS } from './types';
 
 const MODEL_DEFAULTS: Record<string, string> = {
   claude:  'claude-haiku-4-5-20251001',
   openai:  'gpt-4o-mini',
-  gemini:  'gemini-2.0-flash',
+  gemini:  DEFAULT_GEMINI_MODEL,
 };
 
 // ── LLM fields ────────────────────────────────────────────────────────────────

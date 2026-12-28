@@ -1,3 +1,4 @@
+import { DEFAULT_GEMINI_MODEL } from './cloud-models';
 import { chatClaude, chatOpenAI, chatGemini, chatOllama, chatReckons, chatChromeAI, type ChatMessage } from './providers';
 import { ollamaModelFor } from './model-for-task';
 import { chatWithWasm } from './wasm';
@@ -271,7 +272,7 @@ export function resolveChatProvider(s: {
 
   const model =
     provider === 'openai' ? (s.openaiModel ?? (pref === 'openrouter' ? s.openrouterModel : 'gpt-4o-mini'))
-    : provider === 'gemini' ? (s.geminiModel ?? 'gemini-2.0-flash')
+    : provider === 'gemini' ? (s.geminiModel ?? DEFAULT_GEMINI_MODEL)
     // Sync path: last-known-good installed list from the probe (which preferLocalBackendSync
     // above keeps refreshing in the background); null when no probe has succeeded, in which
     // case resolution is exactly what it was before.
@@ -424,7 +425,7 @@ export async function turtleChat(opts: TurtleChatOptions): Promise<TurtleChatRes
   if (provider === 'openai') {
     raw = await chatOpenAI(messages, system, apiKey, model ?? 'gpt-4o-mini');
   } else if (provider === 'gemini') {
-    raw = await chatGemini(messages, system, apiKey, model ?? 'gemini-2.0-flash');
+    raw = await chatGemini(messages, system, apiKey, model ?? DEFAULT_GEMINI_MODEL);
   } else if (provider === 'ollama') {
     raw = await chatOllama(messages, system, model, ollamaBaseUrl);
   } else if (provider === 'wasm') {

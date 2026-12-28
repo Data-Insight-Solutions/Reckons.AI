@@ -35,6 +35,13 @@
   import { roomView, focalPick } from './room-view';
   import { roomCentreWorld } from './room-focus';
   import { layoutSpread, formatSpread } from './layout-metrics';
+  import { currentSpinRate } from './auto-spin';
+
+  // F328 (Matt, 2026-12-27): "stop the automatic and relentless rotation of the gaussian splats."
+  // These two were 0.35 (every splat node) and 0.02 (the background). Both are 0 now, and become
+  // whatever `?spin=<rate>` asks for. SplatLayer still honours prefers-reduced-motion on top.
+  const nodeSpin = currentSpinRate();
+  const bgSpin = currentSpinRate();
 
   interactivity();
 
@@ -241,7 +248,7 @@
         });
         continue;
       }
-      items.push({ key: n.key, url, orientation: splatOrientationFor(statements as Statement[], url), radius: Math.max(1.6, markerWorldRadius(n.degree) * 3), position: () => n.pos, spin: 0.35, occludes: true, deferrable: true });
+      items.push({ key: n.key, url, orientation: splatOrientationFor(statements as Statement[], url), radius: Math.max(1.6, markerWorldRadius(n.degree) * 3), position: () => n.pos, spin: nodeSpin, occludes: true, deferrable: true });
     }
     const bg = backgroundSplatFrom(statements as Statement[]);
     if (bg) {
@@ -264,7 +271,7 @@
         // Sized to the graph and sat beneath it, so the graph floats above the scene whatever the
         // space's size; recomputed each frame because the layout keeps moving.
         items.push({
-          key: 'background', url: bg, orientation, radius: 10, opacity: set.opacity, spin: 0.02, quaternion: () => quat,
+          key: 'background', url: bg, orientation, radius: 10, opacity: set.opacity, spin: bgSpin, quaternion: () => quat,
           // size() runs first each frame (SplatLayer), so the frame is computed once per frame.
           size: () => graphFrame().radius * set.scale,
           position: () => bgRoomCentre.copy(bgFrame.anchor).add(bgOffset.set(set.offset[0], set.offset[1], set.offset[2])),

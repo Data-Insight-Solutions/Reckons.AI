@@ -4,7 +4,9 @@
  * via Playwright, runs local VLM gate checks on each, queues findings for review.
  *
  * Uses qwen2.5vl:7b locally instead of Claude tokens for per-shot cost of ~$0.
- * Requires OLLAMA_BASE_URL and a dev server at BASE_URL (defaults to :5174 mock).
+ * Requires OLLAMA_BASE_URL. Uses the dev server at BASE_URL (defaults to :5174 mock); when nothing answers there
+ * and the address is this checkout's own mock port, it starts `npm run dev:test` and stops it afterwards. Until
+ * 2026-12-28 it only reported the missing server, so the scheduled run checked no page at all.
  *
  * Usage:
  *   OLLAMA_BASE_URL=http://localhost:11434 npx tsx scripts/offline/space-visual-gate.ts [--base=http://localhost:5174]
@@ -13,6 +15,7 @@ import { E2E_BASE } from '../lib/e2e-port';
 import { chromium, type Page } from '@playwright/test';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import path from 'path';
+import { spawn } from 'node:child_process';
 
 // ── Config ───────────────────────────────────────────────────────────────────
 const OLLAMA_URL = process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434';
@@ -105,10 +108,34 @@ function gateCriteria(route: string, viewportLabel: string): string[] {
   return criteria;
 }
 
+// ── Dev server ───────────────────────────────────────────────────────────────
+const answers = (url: string) => fetch(url, { signal: AbortSignal.timeout(3_000) }).then(() => true, () => false);
+
+/** Start the mock dev server if nothing answers at BASE. Returns the function that stops what was started. */
+async function ensureServer(): Promise<() => void> {
+  if (BASE !== E2E_BASE || await answers(BASE)) return () => {};
+  console.log(`No server at ${BASE}; starting npm run dev:test …`);
+  // Its own process group, so stopping it also stops vite, which npm runs as a grandchild.
+  const child = spawn('npm', ['run', 'dev:test'], { detached: true, stdio: 'ignore' });
+  let exited = false;
+  child.on('exit', () => { exited = true; });
+  child.on('error', () => { exited = true; });
+  const stop = () => { if (!exited && child.pid) { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ } } };
+  process.on('exit', stop);
+  for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => process.exit(130));
+  for (let i = 0; i < 60 && !exited; i++) {
+    if (await answers(BASE)) return stop;
+    await new Promise((r) => setTimeout(r, 1_000));
+  }
+  console.error(`✗ the dev server did not answer at ${BASE} within 60 s`);
+  return stop;
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 async function main() {
   console.log(`Space visual gate — ${BASE} · ${ROUTES.length} routes × ${VIEWPORTS.length} viewports · qwen2.5vl:7b\n`);
 
+  await ensureServer(); // stopped by its process 'exit' handler
   const browser = await chromium.launch({ headless: true });
   const findings: { subject: string; predicate: string; question: string; kb: string; type: string; priority: string }[] = [];
   let totalChecks = 0, passed = 0, failed = 0, errored = 0, skippedPages = 0;
@@ -218,4 +245,4 @@ async function main() {
   }
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+main().then(() => process.exit(0)).catch(e => { console.error(e); process.exit(1); });

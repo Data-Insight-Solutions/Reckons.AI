@@ -949,8 +949,8 @@ job:visual-streams rdf:type          ktype:OfflineJob ;
 ## A job declares kpred:job-kind (a schedule or an offline job); scripts/agent/model-routing.ts picks the first
 ## candidate that is installed AND fits the RAM gate (model size + floor). kpred:job-model is an explicit override.
 ## Order = hnav:order. kpred:evidence-grade: measured (a bench or calibration cited in the evidence) or guess (to be measured).
-## INSTALLED SET after Matt's 2026-11-13 cleanup and his 2026-12-06 qwen3.8→qwen4 swap (all qwen3.8 variants removed by hand): qwen4 (+160k alias), qwen3-coder, mistral-small3.2:24b, gemma3:27b, qwen2.5vl:7b, nuextract, nomic-embed-text.
-## NO SMALL GENERAL MODEL REMAINS: the smallest general model is mistral-small3.2 at 15.2 GB, so "small first" applies only to vision (6 GB), extraction (nuextract, 2.2 GB, unmeasured) and embeddings.
+## INSTALLED SET verified against /api/tags 2026-12-27, after Matt's 2026-12-22 cleanup removed gemma3:27b, both mistral-small3.2 tags, nuextract, phi4:14b and lfm2.5: qwen4 (37 GB; tags qwen4-160k, qwen4:latest, qwen4:35b-a3b-q4_K_M share ONE blob — only num_ctx differs), qwen3-coder (18.6 GB; :latest and :160k tags share one blob), qwen2.5vl:7b (6 GB), nomic-embed-text (0.3 GB), plus mistral-5-nano (53 GB) and muse-glimmer:30b-q8_0 (31 GB), both installed but unrouted.
+## UNROUTABLE: mistral-5-nano at 53 GB exceeds BOTH system RAM (31 GiB) and the 48 GB of combined VRAM, so no gate path can ever admit it; no rung names it. Flagged as an inventory observation for Matt, not a deletion. The smallest general model is now qwen3-coder at 18.6 GB; there is no sub-6 GB general model, so "small first" applies only to vision (6 GB) and embeddings (0.3 GB).
 ## WEAKNESS: only the extraction, visual and code rows rest on a head-to-head bench; the rest are "in use" or guesses.
 ## RAM-GATE CONSEQUENCE (measured 2026-12-06): qwen4 is 37 GB on a host with 31 GiB of system RAM, so the system-RAM path of the size gate (model size + 2 GiB floor) can NEVER pass a routed job naming qwen4 from cold. DECIDED (Matt, 2026-12-06): "yeah probably need to account for vram, and never load deputy into only system ram?" — the gate now also passes when free VRAM (nvidia-smi memory.free, summed over GPUs) covers size + floor. That is qwen4's only lawful room, and because a model bigger than system RAM can enter ONLY via the VRAM path, the gate structurally refuses the 2026-11-04 failure mode (whole model staged in system RAM without CUDA): short VRAM means it WAITS, never a system-RAM-only fallback.
 ## ---------------------------------------------------------------------------
@@ -980,11 +980,11 @@ kind:prose-draft rdf:type ktype:JobKind ;
     kpred:route-local "true" .
 
 route:prose-draft-1 rdf:type ktype:ModelRoute ;
-    rdfs:label "prose-draft 1: gemma3:27b" ;
+    rdfs:label "prose-draft 1: qwen4:latest" ;
     kpred:route-kind kind:prose-draft ;
-    kpred:model "gemma3:27b" ;
+    kpred:model "qwen4:latest" ;
     kpred:evidence-grade "guess" ;
-    kpred:evidence "17.4 GB. The prose model of the kept set: first of six at reading prose (72% extraction recall, kb:extraction-scoring) but never benched at WRITING it, so the grade is a guess for drafting." ;
+    kpred:evidence "37 GB. Retargeted 2026-12-27 from gemma3:27b (removed in the 2026-12-22 cleanup) per Matt's approved mapping (prose/summarize → qwen4). HONEST NOTE: this duplicates rung 2's weights — until a distinct model is benched for drafting, exactly one capable prose model exists on this host, so the ladder is [qwen4, qwen4, qwen3-coder]. chooseRoute takes the first candidate that fits, so rung 2 is never reached; both rows stay so the three-rung shape of every kind survives until a bench changes it. No prose bench exists here at all: grade is a guess." ;
     hnav:order 1 .
 
 route:prose-draft-2 rdf:type ktype:ModelRoute ;
@@ -992,15 +992,15 @@ route:prose-draft-2 rdf:type ktype:ModelRoute ;
     kpred:route-kind kind:prose-draft ;
     kpred:model "qwen4:latest" ;
     kpred:evidence-grade "guess" ;
-    kpred:evidence "37 GB (56.4B Q4_K_M). Replaced qwen3.8 here on 2026-12-06 (Matt removed every qwen3.8 variant by hand); qwen4 is the harness default (DEFAULT_REASONING_MODEL) describe-entities and the docs jobs now run on, but it has NO bench on this fixture — grade is a guess, not \"in use\". Gate consequence: a 37 GB rung never passes the size gate on a 31 GiB host from cold; it starts only when resident." ;
+    kpred:evidence "37 GB (56.4B Q4_K_M). Replaced qwen3.8 here on 2026-12-06 (Matt removed every qwen3.8 variant by hand); qwen4 is the harness default (DEFAULT_REASONING_MODEL) describe-entities and the docs jobs now run on, but it has NO bench on this fixture — grade is a guess, not \"in use\". Gate consequence (corrected 2026-12-27): the system-RAM path can NEVER admit a 37 GB model on a 31 GiB host; the free-VRAM path does whenever ~36.5 GiB of VRAM is free (quiet window, or any time the deputy has unloaded) — the old \"resident only\" wording predated the 2026-12-06 VRAM decision." ;
     hnav:order 2 .
 
 route:prose-draft-3 rdf:type ktype:ModelRoute ;
-    rdfs:label "prose-draft 3: mistral-small3.2:24b" ;
+    rdfs:label "prose-draft 3: qwen3-coder-160k:latest" ;
     kpred:route-kind kind:prose-draft ;
-    kpred:model "mistral-small3.2:24b" ;
+    kpred:model "qwen3-coder-160k:latest" ;
     kpred:evidence-grade "guess" ;
-    kpred:evidence "15.2 GB. Smallest general model left. Unmeasured for drafting here." ;
+    kpred:evidence "18.6 GB. Retargeted 2026-12-27 from mistral-small3.2:24b (removed). A code model is the wrong tool for prose by this table's own evidence (39% extraction vs gemma3's measured 72%), so this row is a size-diverse fallback, not a preference: it can enter when free VRAM covers ~19.3 GiB (deputy unloaded, or a quiet window) even when qwen4's ~36.5 GiB is unavailable. Unmeasured for drafting; same weights as the extraction rung 1, so a panel here is one family twice." ;
     hnav:order 3 .
 
 kind:extraction rdf:type ktype:JobKind ;
@@ -1009,27 +1009,27 @@ kind:extraction rdf:type ktype:JobKind ;
     kpred:route-local "true" .
 
 route:extraction-1 rdf:type ktype:ModelRoute ;
-    rdfs:label "extraction 1: gemma3:27b" ;
+    rdfs:label "extraction 1: qwen3-coder-160k:latest" ;
     kpred:route-kind kind:extraction ;
-    kpred:model "gemma3:27b" ;
+    kpred:model "qwen3-coder-160k:latest" ;
     kpred:evidence-grade "measured" ;
-    kpred:evidence "17.4 GB. 72% strict recall, first of six (kb:extraction-scoring, 2026-09-04); 68% in the 48 GB-class rerun. The measured leader among installed models (qwen3:32b, 74%, is no longer installed)." ;
+    kpred:evidence "18.6 GB. Retargeted 2026-12-27 from gemma3:27b (removed 2026-12-22) per Matt's approved mapping (extraction/classification → qwen3-coder). CONFLICT, flagged not hidden: this table's own measurement put gemma3 at 72% strict recall vs qwen3-coder at 39% on extraction (kb:extraction-scoring, 2026-09-04). The mapping trades measured recall for a model that fits the gate during the day; if extraction quality matters more than throughput, the fix is putting a general model back, and that is an open question (queued 2026-12-27), not a settled one." ;
     hnav:order 1 .
 
 route:extraction-2 rdf:type ktype:ModelRoute ;
-    rdfs:label "extraction 2: mistral-small3.2:24b" ;
+    rdfs:label "extraction 2: qwen4:latest" ;
     kpred:route-kind kind:extraction ;
-    kpred:model "mistral-small3.2:24b" ;
-    kpred:evidence-grade "measured" ;
-    kpred:evidence "15.2 GB. 53% strict recall, 68% loose, 0 invented (2026-09-04 48 GB-class run): 19 points under gemma3:27b and only 2 GB smaller, so a fallback when room is short by a little, not a small-model answer." ;
+    kpred:model "qwen4:latest" ;
+    kpred:evidence-grade "guess" ;
+    kpred:evidence "37 GB. Retargeted 2026-12-27 from mistral-small3.2:24b (removed; its measured 53% strict recall went with it). The strongest local model as the quiet-window rung; because it is the LARGEST model in the ladder it is never the first to fit, so chooseRoute reaches it only if a smaller rung stops fitting. Kept for ladder shape and as the row a future bench can promote. qwen4 has no extraction bench: grade is a guess." ;
     hnav:order 2 .
 
 route:extraction-3 rdf:type ktype:ModelRoute ;
-    rdfs:label "extraction 3: nuextract:latest" ;
+    rdfs:label "extraction 3: muse-glimmer:30b-q8_0" ;
     kpred:route-kind kind:extraction ;
-    kpred:model "nuextract:latest" ;
+    kpred:model "muse-glimmer:30b-q8_0" ;
     kpred:evidence-grade "guess" ;
-    kpred:evidence "2.2 GB. A model built for structured extraction and the only small model left, but NOT measured on this repository's extraction bench (a 5% figure for it sits in .env.example from an earlier, different setup). Highest-value measurement in this table: if it nears 53% on the current bench it becomes the first rung and extraction stops needing a 15 to 17 GB model." ;
+    kpred:evidence "31 GB. Retargeted 2026-12-27 from nuextract:latest (removed 2026-12-22; nuextract's 5% figure was never verified on this bench). muse-glimmer is installed but has NEVER been routed or measured — its capability profile (instruct? extraction?) is unknown to this table. Kept as the size-diverse, different-family candidate for the extraction bench: if it measures near or above qwen3-coder-160k, it replaces rung 1. Until then it is structurally unreachable (31 GB > 18.6 GB, so rung 1 always fits first when anything fits)." ;
     hnav:order 3 .
 
 kind:classification-judgment rdf:type ktype:JobKind ;
@@ -1042,23 +1042,23 @@ route:classification-judgment-1 rdf:type ktype:ModelRoute ;
     kpred:route-kind kind:classification-judgment ;
     kpred:model "qwen4:latest" ;
     kpred:evidence-grade "guess" ;
-    kpred:evidence "37 GB. Replaced qwen3.8 here on 2026-12-06 (removed by Matt); qwen4 is the local-panel default (DEFAULT_REASONING_MODEL, 3 votes) but has NOT been scored on the 2026-09-30 calibration fixture (30 hand-labelled sites) that measured qwen3.6 at 13/13 — neither qwen3.6 nor qwen3.8 is installed any more. Grade was downgraded measured→guess because the measurement named a different model. Gate consequence: starts from cold never on a 31 GiB host; resident only." ;
+    kpred:evidence "37 GB. Replaced qwen3.8 here on 2026-12-06 (removed by Matt); qwen4 is the local-panel default (DEFAULT_REASONING_MODEL, 3 votes) but has NOT been scored on the 2026-09-30 calibration fixture (30 hand-labelled sites) that measured qwen3.6 at 13/13 — neither qwen3.6 nor qwen3.8 is installed any more. Grade was downgraded measured→guess because the measurement named a different model. Gate consequence (corrected 2026-12-27): the system-RAM path can never admit it; the free-VRAM path does when ~36.5 GiB of VRAM is free — a quiet window, or any time the deputy has unloaded." ;
     hnav:order 1 .
 
 route:classification-judgment-2 rdf:type ktype:ModelRoute ;
-    rdfs:label "classification-judgment 2: gemma3:27b" ;
+    rdfs:label "classification-judgment 2: qwen3-coder-160k:latest" ;
     kpred:route-kind kind:classification-judgment ;
-    kpred:model "gemma3:27b" ;
+    kpred:model "qwen3-coder-160k:latest" ;
     kpred:evidence-grade "guess" ;
-    kpred:evidence "17.4 GB. Larger-general-model rung named by the ledger decision for hard judgment; the mixed panel that included it did not beat one model voting thrice (local-panel.ts header)." ;
+    kpred:evidence "18.6 GB. Retargeted 2026-12-27 from gemma3:27b (removed) per Matt's approved mapping (classification → qwen3-coder). The panel-decorrelation rationale that motivated this row (errors less correlated across families) is weaker here: qwen3-coder and qwen4 share a vendor lineage, so a qwen4+qwen3-coder panel is less diverse than the old mistral row provided. qwen3-coder has NOT been scored on the 2026-09-30 calibration fixture (30 hand-labelled sites): grade is a guess." ;
     hnav:order 2 .
 
 route:classification-judgment-3 rdf:type ktype:ModelRoute ;
-    rdfs:label "classification-judgment 3: mistral-small3.2:24b" ;
+    rdfs:label "classification-judgment 3: muse-glimmer:30b-q8_0" ;
     kpred:route-kind kind:classification-judgment ;
-    kpred:model "mistral-small3.2:24b" ;
+    kpred:model "muse-glimmer:30b-q8_0" ;
     kpred:evidence-grade "guess" ;
-    kpred:evidence "15.2 GB. Different model family from qwen4, so its errors are less correlated; usable as a panel member. WEAKNESS: no small general model remains (llama3.2:3b, phi4:14b and lfm2.5 were uninstalled 2026-11-13), so no coarse-label rung under 15 GB exists to measure." ;
+    kpred:evidence "31 GB. Retargeted 2026-12-27 from mistral-small3.2:24b (removed). Different family from qwen4, so in principle its errors are less correlated — but muse-glimmer is installed and NEVER routed or measured, so this is a candidate row, not a usable one until the judgment bench scores it. WEAKNESS: no small general model remains (llama3.2:3b, phi4:14b, lfm2.5, gemma3:27b and mistral-small3.2 are all uninstalled), so no coarse-label rung under 6 GB exists to measure." ;
     hnav:order 3 .
 
 kind:verification rdf:type ktype:JobKind ;
@@ -1067,11 +1067,11 @@ kind:verification rdf:type ktype:JobKind ;
     kpred:route-local "true" .
 
 route:verification-1 rdf:type ktype:ModelRoute ;
-    rdfs:label "verification 1: mistral-small3.2:24b" ;
+    rdfs:label "verification 1: qwen4:latest" ;
     kpred:route-kind kind:verification ;
-    kpred:model "mistral-small3.2:24b" ;
-    kpred:evidence-grade "measured" ;
-    kpred:evidence "15.2 GB. DEFAULT_VERIFIER in presettle.ts: the only one of four models that refused an off-topic quote (2026-10-28, two cases, one run: a choice, not a measurement)." ;
+    kpred:model "qwen4:latest" ;
+    kpred:evidence-grade "guess" ;
+    kpred:evidence "37 GB. Retargeted 2026-12-27 from mistral-small3.2:24b (removed). presettle.ts DEFAULT_VERIFIER still named the removed model, so every verification call 404'd and its .catch returned decides:false — verification silently passed everything on this host; the one-line code fix ships in this branch. INDEPENDENCE CAVEAT: this kind is defined as \"a DIFFERENT model checking another model's answer\"; when answerer and verifier are both qwen4 that property is gone until a second family is installed and measured. The mistral refusal behavior (2026-10-28, two cases) does not transfer. Gate consequence: the VRAM path admits it when ~36.5 GiB is free." ;
     hnav:order 1 .
 
 kind:visual rdf:type ktype:JobKind ;
@@ -1097,15 +1097,15 @@ route:summarize-1 rdf:type ktype:ModelRoute ;
     kpred:route-kind kind:summarize ;
     kpred:model "qwen4:latest" ;
     kpred:evidence-grade "guess" ;
-    kpred:evidence "37 GB. Default for kb_local_summarize since 2026-12-06 (replaced qwen3.8, removed by Matt); in use, never benchmarked against a smaller model. Gate consequence: starts from cold never on a 31 GiB host; resident only." ;
+    kpred:evidence "37 GB. Default for kb_local_summarize since 2026-12-06 (replaced qwen3.8, removed by Matt); in use, never benchmarked against a smaller model. Gate consequence (corrected 2026-12-27): the system-RAM path can never admit it; the free-VRAM path does when ~36.5 GiB of VRAM is free — a quiet window, or any time the deputy has unloaded." ;
     hnav:order 1 .
 
 route:summarize-2 rdf:type ktype:ModelRoute ;
-    rdfs:label "summarize 2: mistral-small3.2:24b" ;
+    rdfs:label "summarize 2: qwen3-coder-160k:latest" ;
     kpred:route-kind kind:summarize ;
-    kpred:model "mistral-small3.2:24b" ;
+    kpred:model "qwen3-coder-160k:latest" ;
     kpred:evidence-grade "guess" ;
-    kpred:evidence "15.2 GB. The smallest general model left. WEAKNESS: the 5 to 9 GB small summarizers (phi4:14b, lfm2.5) that were candidates were uninstalled 2026-11-13 before being measured." ;
+    kpred:evidence "18.6 GB. Retargeted 2026-12-27 from mistral-small3.2:24b (removed). The size-diverse fallback that can enter during the day while the deputy is resident (needs ~19.3 GiB free VRAM vs qwen4's ~36.5 GiB), so summarize jobs move instead of only waiting for a quiet window. WEAKNESS: the 5 to 9 GB small summarizers that were candidates (phi4:14b, lfm2.5, gemma3) are all uninstalled, so no cheap summarizer exists to measure; unmeasured here." ;
     hnav:order 2 .
 
 kind:embed rdf:type ktype:JobKind ;

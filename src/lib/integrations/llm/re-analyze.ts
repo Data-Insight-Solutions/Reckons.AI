@@ -1,3 +1,4 @@
+import { DEFAULT_GEMINI_MODEL } from './cloud-models';
 import { chatClaude, chatOpenAI, chatGemini, chatOllama, chatOpenRouter, chatReckons, chatChromeAI } from './providers';
 import { chatWithWasm } from './wasm';
 import { BUILT_IN_TYPES } from '$lib/rdf/entity-types';
@@ -361,7 +362,7 @@ export async function reAnalyze(opts: ReAnalyzeOptions): Promise<ReAnalyzeRespon
 
   const DEFAULT_CLAUDE     = 'claude-sonnet-4-6';
   const DEFAULT_OPENAI     = 'gpt-4o-mini';
-  const DEFAULT_GEMINI     = 'gemini-2.0-flash';
+  const DEFAULT_GEMINI     = DEFAULT_GEMINI_MODEL;
   const DEFAULT_OPENROUTER = 'meta-llama/llama-3.2-3b-instruct:free';
 
   const systemPrompt = ETHICS_PREAMBLE.trim();
