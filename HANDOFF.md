@@ -482,6 +482,8 @@ Matt decided the three games' shape in chat (2026-12-18); all of it is now `kpre
 - Gates green on this branch: align 11/11, term-usage all 7 at baseline, graph-lint 0 errors
   (15 pre-existing warnings). Not pushed.
 
+
+
 ## 2026-12-15 (deputy, local qwen4-160k) — cut release v0.3.0, branch `integration/2026-12-15-0-3-0`
 
 One commit, mirroring 02e66d03 (the v0.2.9 cut) file for file: package.json + package-lock 0.3.0;
