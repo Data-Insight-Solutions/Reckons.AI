@@ -15686,3 +15686,5 @@ kb:space-data-buildout rdf:type ktype:Feature ;
     kpred:description "npm run offline:spaces reports, per space, how many entities are named, described, connected or waiting on an answer. It prints counts only, never a literal, so a private space can be measured without being shown. It is a report from the command line; nothing in the app shows it yet." ;
     kpred:has-file "scripts/offline/space-completeness.ts" ;
     kpred:tested-by "scripts/offline/__tests__/space-completeness.test.ts" .
+
+kb:registry-in-app kpred:known-issue "2026-12-28 (Opus, found in a real browser; the unit tests inject fetch, so they could not see it): the app's content security policy refuses a registry on any other web address. The publish page now also opens a downloaded index.json, and says why an outside address failed. Allowing more addresses is a security decision for Matt; hosting our registry on the app's own address needs no change." .

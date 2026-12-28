@@ -26,7 +26,7 @@
   } from '$lib/stores/workspace.svelte';
   import { unzipSync } from 'fflate';
   import {
-    fetchIndex, checkLocalPackage,
+    fetchIndex, parseIndex, checkLocalPackage,
     type RegistryIndex, type LocalPackageCheck,
   } from '$lib/publish/registry-client';
 
@@ -213,9 +213,29 @@
       registryIndex = await fetchIndex(root);
     } catch (e) {
       registryIndex = null;
-      registryError = e instanceof Error ? e.message : String(e);
+      // The content security policy (app.html) lets the app read only its own address and a fixed list of
+      // services, so a registry anywhere else is refused before it is sent. Say so, with the way round it.
+      const elsewhere = URL.canParse(root) && new URL(root).origin !== location.origin;
+      registryError = elsewhere
+        ? 'This app can only load a registry from its own web address. Download the index.json file from that registry and open it here instead.'
+        : e instanceof Error ? e.message : String(e);
     } finally {
       registryLoading = false;
+    }
+  }
+
+  async function openRegistryFile(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    registryError = '';
+    registryCheck = null;
+    try {
+      registryIndex = parseIndex(await file.text());
+    } catch (e) {
+      registryIndex = null;
+      registryError = `${file.name}: ${e instanceof Error ? e.message : String(e)}`;
     }
   }
 
@@ -374,7 +394,7 @@
   <section class="post-list registry" aria-label="Space registry">
     <h2 class="mono">space registry</h2>
     <p class="muted registry-note" data-testid="registry-note">
-      A registry is a public list of signed packages. Enter its web address to see what it
+      A registry is a public list of signed packages. Open its index.json file to see what it
       lists, then check a package you have against it. An entry shows which key signed a package,
       not who that person is. You can't request a listing from the app yet.
     </p>
@@ -391,6 +411,11 @@
         {registryLoading ? 'loading…' : 'load registry'}
       </button>
     </div>
+
+    <label class="field registry-verify">
+      <span>Or open a registry file <em class="hint">(index.json)</em></span>
+      <input type="file" accept=".json,application/json" onchange={openRegistryFile} data-testid="registry-file" />
+    </label>
 
     {#if registryError}<p class="err mono" data-testid="registry-error">{registryError}</p>{/if}
 
