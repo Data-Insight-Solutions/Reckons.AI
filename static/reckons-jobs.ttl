@@ -1024,15 +1024,15 @@ route:extraction-1 rdf:type ktype:ModelRoute ;
     kpred:route-kind kind:extraction ;
     kpred:model "gemma3:27b" ;
     kpred:evidence-grade "measured" ;
-    kpred:evidence "17.4 GB. 72% strict recall, first of six (kb:extraction-scoring, 2026-09-04); 68% in the 48 GB-class rerun. The measured leader among installed models (qwen3:32b, 74%, is no longer installed). Reinstalled 2026-12-28 at Matt's request after its removal on 2026-12-22, because the stand-in (qwen3-coder, 39%) made reading prose much weaker." ;
+    kpred:evidence "17.4 GB. 72% strict recall, first of six (kb:extraction-scoring, 2026-09-04); 69% on 2026-12-28 after the reinstall, with 5 invented facts; 68% in the 48 GB-class rerun. The measured leader among installed models (qwen3:32b, 74%, is no longer installed). Reinstalled 2026-12-28 at Matt's request after its removal on 2026-12-22, because the stand-in (qwen3-coder, 39%) made reading prose much weaker." ;
     hnav:order 1 .
 
 route:extraction-2 rdf:type ktype:ModelRoute ;
     rdfs:label "extraction 2: qwen4:latest" ;
     kpred:route-kind kind:extraction ;
     kpred:model "qwen4:latest" ;
-    kpred:evidence-grade "guess" ;
-    kpred:evidence "37 GB. Retargeted 2026-12-27 from mistral-small3.2:24b (removed; its measured 53% strict recall went with it). The strongest local model as the quiet-window rung; because it is the LARGEST model in the ladder it is never the first to fit, so chooseRoute reaches it only if a smaller rung stops fitting. Kept for ladder shape and as the row a future bench can promote. qwen4 has no extraction bench: grade is a guess." ;
+    kpred:evidence-grade "measured" ;
+    kpred:evidence "37 GB. 50% strict recall, 72% loose, 2 invented (first run on this bench, 2026-12-28, one repeat, 32 expected facts), against 69% strict, 81% loose, 5 invented for gemma3:27b in the same run. A fallback when gemma3 is unavailable; it invents less, so it is worth a repeated run before the ingest work." ;
     hnav:order 2 .
 
 route:extraction-3 rdf:type ktype:ModelRoute ;

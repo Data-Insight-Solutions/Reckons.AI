@@ -28,10 +28,9 @@ describe('the routing table in the jobs graph', () => {
   it('code review has NO local route (retired 2026-10-13)', () => {
     expect(table.get('code-review')).toMatchObject({ local: false, candidates: [] });
   });
-  it('extraction leads with the one installed model that has been measured', () => {
+  it('extraction leads with the best measured model', () => {
     const c = table.get('extraction')!.candidates;
     expect(c[0]).toMatchObject({ model: 'gemma3:27b', grade: 'measured' });
-    expect(c.slice(1).every((x) => x.grade === 'guess')).toBe(true);
     // Matt, 2026-12-28: 39% recall is too weak for the part of the app that most needs work.
     expect(c.some((x) => x.model.startsWith('qwen3-coder'))).toBe(false);
   });
