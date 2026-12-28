@@ -1,5 +1,5 @@
 {
-  "built": 221,
+  "built": 222,
   "pages": [
     {
       "path": "architecture/claude-md-minimal",
@@ -500,10 +500,10 @@
       "path": "features/add-menu",
       "entity": "urn:reckons:feature/AddMenu",
       "graph": "docs-features.ttl",
-      "factHash": "55f776935b6b145b",
-      "factCount": 2,
+      "factHash": "2a8dcfe8d064ec7c",
+      "factCount": 3,
       "floor": "evidence",
-      "pageHash": "041c4a76ac3b5dd9"
+      "pageHash": "00237de45c2e7d04"
     },
     {
       "path": "features/agent-setup",
@@ -521,7 +521,7 @@
       "factHash": "6f6558b79e598689",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "9624707b560d4ad4"
+      "pageHash": "c23e625172a589cc"
     },
     {
       "path": "features/cameras-in-a-space",
@@ -578,13 +578,22 @@
       "pageHash": "9aacad0d8d5f5c9b"
     },
     {
+      "path": "features/context-rooting",
+      "entity": "urn:reckons:feature/ContextRooting",
+      "graph": "docs-features.ttl",
+      "factHash": "c051b2bc6bf2c5c7",
+      "factCount": 7,
+      "floor": "evidence",
+      "pageHash": "8cf1b7d1e97019a7"
+    },
+    {
       "path": "features/currents",
       "entity": "urn:reckons:feature/Currents",
       "graph": "docs-features.ttl",
       "factHash": "3705d78a5b264ee1",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "4fa2d5b932bf6362"
+      "pageHash": "2613074a6bdb1530"
     },
     {
       "path": "features/demo-videos",
@@ -593,7 +602,7 @@
       "factHash": "ca4d76f098af667c",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "461ac368ba40d97d"
+      "pageHash": "a8b78c97ebcfc1af"
     },
     {
       "path": "features/detail-levels",
@@ -602,7 +611,7 @@
       "factHash": "9f10f6ad77d96802",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "45ac32dd0686bd3b"
+      "pageHash": "2fc6923f7de605a0"
     },
     {
       "path": "features/entity-normalization",
@@ -611,7 +620,7 @@
       "factHash": "81b1bc0dcf6fad53",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "010a1c4b460fb8a8"
+      "pageHash": "2e3118bf9389fbd9"
     },
     {
       "path": "features/generation-quality",
@@ -620,7 +629,7 @@
       "factHash": "44243121d2729914",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "2c361521b10f5828"
+      "pageHash": "73325247db04c8fd"
     },
     {
       "path": "features/generation-setup",
@@ -629,7 +638,7 @@
       "factHash": "84f8311d6cf6c7a5",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "129c69cf24a556f7"
+      "pageHash": "a423242e641c7076"
     },
     {
       "path": "features/git-analysis-features",
@@ -638,7 +647,7 @@
       "factHash": "21eb340da27155d8",
       "factCount": 4,
       "floor": "evidence",
-      "pageHash": "105c56d64322c45b"
+      "pageHash": "afeda313c34b34c0"
     },
     {
       "path": "features/graph3-d",
@@ -656,7 +665,7 @@
       "factHash": "090c5163536b7efd",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "73825a5d324058fe"
+      "pageHash": "8f8fa91872787046"
     },
     {
       "path": "features/human-recheck",
@@ -674,7 +683,7 @@
       "factHash": "465581c742fbaec0",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "f75814821428fa5e"
+      "pageHash": "42dc88390a94cdd2"
     },
     {
       "path": "features/interactive-mode",
@@ -683,7 +692,7 @@
       "factHash": "615c6befee94bc1e",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "204c9679a69f67a9"
+      "pageHash": "f7e76bbe6612de6a"
     },
     {
       "path": "features/kb-leap",
@@ -692,7 +701,7 @@
       "factHash": "26d2975f30496e90",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "ddf6320e605cd5a5"
+      "pageHash": "9336a1f0713a2ccc"
     },
     {
       "path": "features/llm-backends",
@@ -701,7 +710,7 @@
       "factHash": "44b5418ac77aa8f1",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "56772fa1213edb3f"
+      "pageHash": "d0256f0be6a06bdf"
     },
     {
       "path": "features/local-jobs-mcp",
@@ -710,7 +719,7 @@
       "factHash": "939a8a1e87f10625",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "8855a8cddd92b309"
+      "pageHash": "d0c2cb4b04cc31fb"
     },
     {
       "path": "features/local-jobs-on-this-device",
@@ -719,7 +728,7 @@
       "factHash": "743fd69ceaabdfa1",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "23669795940ac242"
+      "pageHash": "cc360d6d828c02cd"
     },
     {
       "path": "features/making-assets",
@@ -728,7 +737,7 @@
       "factHash": "1984a9267a48c5f2",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "4fb3333ceec3eec5"
+      "pageHash": "ccda8d0807bf428c"
     },
     {
       "path": "features/mcp-workspace",
@@ -737,7 +746,7 @@
       "factHash": "b0d43d673c1331e6",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "d2b075d9d4c1e2bb"
+      "pageHash": "b838312a7e8c8809"
     },
     {
       "path": "features/multi-kb",
@@ -746,7 +755,7 @@
       "factHash": "c9cf93810fcba2ca",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "559cfadc8b38c18d"
+      "pageHash": "157787dd32dcf6a4"
     },
     {
       "path": "features/node-sources",
@@ -755,7 +764,7 @@
       "factHash": "1b7e729ec7434ee5",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "8a54826f6a1c7e33"
+      "pageHash": "97c182ee11a9613e"
     },
     {
       "path": "features/open-from-github",
@@ -764,7 +773,7 @@
       "factHash": "047f9a5c8b5e3535",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "a3a8a6bc57423baa"
+      "pageHash": "245ce6f72a38d934"
     },
     {
       "path": "features/open-in-source",
@@ -773,7 +782,7 @@
       "factHash": "52683461601a8e0f",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "1ac28e26b596ae6a"
+      "pageHash": "6cd1abde262d0d6e"
     },
     {
       "path": "features/passage-grounding",
@@ -782,7 +791,7 @@
       "factHash": "d505068e4efd1090",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "ba97d2cce9b5bf75"
+      "pageHash": "9a2629ac2fb0d943"
     },
     {
       "path": "features/physical-scene-simulator",
@@ -791,7 +800,7 @@
       "factHash": "81cf4041f76dca8e",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "61b98af75b8e20b4"
+      "pageHash": "9bcdb87245711c27"
     },
     {
       "path": "features/pod-view",
@@ -800,7 +809,7 @@
       "factHash": "44fa9a8f91722fe6",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "2bc5fcf0229c63a0"
+      "pageHash": "0820476d52575ace"
     },
     {
       "path": "features/prefer-local",
@@ -809,7 +818,7 @@
       "factHash": "cd3c8fce000a8bae",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "fe448aa60c5c4d48"
+      "pageHash": "e6ca552ead195b91"
     },
     {
       "path": "features/proposals",
@@ -818,7 +827,7 @@
       "factHash": "f5d268d7ae20bcb4",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "55166e9600f8ac28"
+      "pageHash": "8c5f7955d586209e"
     },
     {
       "path": "features/published-docs",
@@ -827,7 +836,7 @@
       "factHash": "59ce634b4e121abf",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "0c40347435a5e5de"
+      "pageHash": "f1e62942480994fb"
     },
     {
       "path": "features/question-presettle",
@@ -836,7 +845,7 @@
       "factHash": "4d516eeec2b131ac",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "2b421b31de22ef45"
+      "pageHash": "3a092091b67cff41"
     },
     {
       "path": "features/reckoning-simulator",
@@ -845,7 +854,7 @@
       "factHash": "590d782e12de88d8",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "a96580f71de67a5a"
+      "pageHash": "839963cb6d8cee51"
     },
     {
       "path": "features/review-row-lanes",
@@ -854,7 +863,7 @@
       "factHash": "af285a97577ad8fb",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "87adf19da98d4801"
+      "pageHash": "8510b48079c12c38"
     },
     {
       "path": "features/review-system",
@@ -863,7 +872,7 @@
       "factHash": "97e2d75b4c9ee768",
       "factCount": 8,
       "floor": "evidence",
-      "pageHash": "64dc9f0bc386ce8e"
+      "pageHash": "8e0db1afa69cb536"
     },
     {
       "path": "features/review-workbench",
@@ -872,7 +881,7 @@
       "factHash": "56028d3c8e0a96e8",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "86b0a02e3cec5cf0"
+      "pageHash": "e7e8fcdc98e554b0"
     },
     {
       "path": "features/room-scan",
@@ -881,7 +890,7 @@
       "factHash": "33d530c7b9161261",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "d1821eb9078b806a"
+      "pageHash": "dc871bab45a08015"
     },
     {
       "path": "features/scan-real-objects",
@@ -890,7 +899,7 @@
       "factHash": "c6016081367c8c54",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "6d06ad168d9aa6a0"
+      "pageHash": "24494d0734345558"
     },
     {
       "path": "features/shelly",
@@ -899,7 +908,7 @@
       "factHash": "9ce7701798b1640b",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "0e2b8b808891edcb"
+      "pageHash": "2d3d8009b3bf4ce8"
     },
     {
       "path": "features/showcase-example",
@@ -935,7 +944,7 @@
       "factHash": "7c2f9667eaeaf25a",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "bc564f5436f1de6a"
+      "pageHash": "33117f9bfc880050"
     },
     {
       "path": "features/space-background",
@@ -962,7 +971,7 @@
       "factHash": "9728462aec9a2edd",
       "factCount": 4,
       "floor": "evidence",
-      "pageHash": "584d04014e8d1a59"
+      "pageHash": "81d727292ac5ff1d"
     },
     {
       "path": "features/splats",
@@ -980,7 +989,7 @@
       "factHash": "c18cf3a022acc0ba",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "e490086a47c9935a"
+      "pageHash": "f4efbc9320818313"
     },
     {
       "path": "features/starter-reviewed",
@@ -989,7 +998,7 @@
       "factHash": "f48817b2179270b0",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "98453ba733fe0f58"
+      "pageHash": "ff504c032d15335c"
     },
     {
       "path": "features/story-system",
@@ -998,7 +1007,7 @@
       "factHash": "5979162acdaddff2",
       "factCount": 4,
       "floor": "evidence",
-      "pageHash": "02d6c03825117d55"
+      "pageHash": "970f9889aafbe527"
     },
     {
       "path": "features/story-variety",
@@ -1007,7 +1016,7 @@
       "factHash": "036d044dd731229e",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "062d9bef4b074cea"
+      "pageHash": "59e1d4f24fb8c060"
     },
     {
       "path": "features/text-chunking",
@@ -1016,7 +1025,7 @@
       "factHash": "cbb1c67122d6a9f6",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "a2bf4d53777f14e3"
+      "pageHash": "98e522fded49396d"
     },
     {
       "path": "features/threejs-examples",
@@ -1025,7 +1034,7 @@
       "factHash": "4f7c66244d33d12f",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "d27a29ccae8f34d6"
+      "pageHash": "a5f854ba230ba7d0"
     },
     {
       "path": "features/triple-check",
@@ -1034,7 +1043,7 @@
       "factHash": "be3ef735790510fb",
       "factCount": 6,
       "floor": "evidence",
-      "pageHash": "d6fbceedda359f1f"
+      "pageHash": "924eadf955bd2a8a"
     },
     {
       "path": "features/triple-check-local-search",
@@ -1043,7 +1052,7 @@
       "factHash": "05a704b1b2b1dbb9",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "129d922cee47a8f1"
+      "pageHash": "3a4f0db4d855cc81"
     },
     {
       "path": "features/ttl-export",
@@ -1052,7 +1061,7 @@
       "factHash": "6c90aecf25a1fd5a",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "74eb7ac3947c74ea"
+      "pageHash": "51daff48fc6f0153"
     },
     {
       "path": "features/your-room",
@@ -1061,7 +1070,7 @@
       "factHash": "6c58358b0db864a8",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "86cfe309fb6a1fdf"
+      "pageHash": "803dd2473905eede"
     },
     {
       "path": "guide/getting-started",

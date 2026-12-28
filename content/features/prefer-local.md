@@ -1,7 +1,7 @@
 ---
 title: "Prefer-Local Routing"
 slug: "prefer-local"
-order: 1051
+order: 1052
 section: "Features"
 parent: "llm-backends"
 template: doc
