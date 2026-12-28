@@ -20,7 +20,8 @@ Branch `integration/2026-12-28-dev-review`, for dev. Matt: "There is a lot of lo
 - **Visual gate**: it now opens an example first (a new browser holds an empty space) and asks only about UI that
   exists: 40 of 45 checks pass, 5 fail, not triaged.
 - **Generated examples**: `starter-everyday-reviewed.ttl` and `starter-data-insight-solutions.ttl` are written by scripts;
-  hand-added 3D models were dropped from both. To keep models there, add them in the generators.
+  hand-added 3D models were dropped from both, and from `starter-everyday.ttl`, where stock models had replaced two real
+  photos and the Getting started video (the render smoke gate caught it). Never add `glbModel` to an entity with its own media.
 - **Numbering**: F325 was taken twice on 2026-12-18. Local validation keeps F325; custom filters is F331.
 - **Not landed**: `agent/local-plugin-sdk` beyond F328 (its modules are wired to nothing, and its notes hold private
   detail: scrub before pushing); `agent/f217-registry-sharing` (its listing policy is Matt's to review);

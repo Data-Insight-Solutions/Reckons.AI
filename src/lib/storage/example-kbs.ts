@@ -168,7 +168,7 @@ export const EXAMPLE_KBS: ExampleKb[] = [
     space: 'Matthew Roe — personal',
     unlisted: true,
     entities: 5,
-    triples: 33
+    triples: 29
   },
   {
     // F303.7: UNLISTED until Matt decides whether it is shown publicly; opens only by
