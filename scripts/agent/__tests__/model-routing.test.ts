@@ -7,11 +7,11 @@ import { parseJobs } from '../../lib/jobs-graph-read.js';
 import { newJob, parseQueue } from '../session-queue.js';
 
 const GB = 1e9;
-// Fake Ollama sizes (bytes), the 2026-12-06 install after Matt's qwen3.8→qwen4 swap (no small
-// general model, and qwen4 at 37 GB exceeds this host's 31 GiB of system RAM).
+// Fake Ollama sizes (bytes): the install after Matt's 2026-12-22 cleanup (no small general model, and
+// qwen4 at 37 GB exceeds this host's 31 GiB of system RAM).
 const SIZES = new Map<string, number>([
-  ['qwen3-coder:latest', 18.6 * GB], ['mistral-small3.2:24b', 15.2 * GB], ['gemma3:27b', 17.4 * GB],
-  ['nuextract:latest', 2.2 * GB], ['qwen4:latest', 37.0 * GB], ['qwen2.5vl:7b', 6.0 * GB],
+  ['qwen3-coder:latest', 18.6 * GB], ['qwen3-coder-160k:latest', 18.6 * GB], ['muse-glimmer:30b-q8_0', 31.0 * GB],
+  ['qwen4:latest', 37.0 * GB], ['qwen2.5vl:7b', 6.0 * GB],
 ]);
 const ttl = readFileSync(path.join(__dirname, '../../../static/reckons-jobs.ttl'), 'utf8');
 const table = parseRoutingTable(ttl);
@@ -28,14 +28,14 @@ describe('the routing table in the jobs graph', () => {
   it('code review has NO local route (retired 2026-10-13)', () => {
     expect(table.get('code-review')).toMatchObject({ local: false, candidates: [] });
   });
-  it('extraction leads with the measured winner, not the unmeasured small model', () => {
+  it('extraction leads with the one installed model that has been measured', () => {
     const c = table.get('extraction')!.candidates;
-    expect(c[0]).toMatchObject({ model: 'gemma3:27b', grade: 'measured' });
-    expect(c.find((x) => x.model === 'nuextract:latest')?.grade).toBe('guess');
+    expect(c[0]).toMatchObject({ model: 'qwen3-coder-160k:latest', grade: 'measured' });
+    expect(c.slice(1).every((x) => x.grade === 'guess')).toBe(true);
   });
-  it('no routed candidate is a model that was uninstalled (2026-11-13 and 2026-12-06)', () => {
+  it('no routed candidate is a model that was uninstalled (2026-11-13, 2026-12-06, 2026-12-22)', () => {
     const names = [...table.values()].flatMap((k) => k.candidates.map((c) => c.model));
-    for (const gone of ['devstral', 'phi4', 'lfm2', 'llama3.2', 'command-r', 'qwen3.6', 'qwen3.8']) expect(names.some((n) => n.startsWith(gone))).toBe(false);
+    for (const gone of ['devstral', 'phi4', 'lfm2', 'llama3.2', 'command-r', 'qwen3.6', 'qwen3.8', 'gemma3', 'mistral-small3.2', 'nuextract']) expect(names.some((n) => n.startsWith(gone))).toBe(false);
   });
   it('the jobs reader still parses the same graph', () => { expect(parseJobs(ttl).length).toBeGreaterThan(50); });
   it('rejects a route with an unknown kind or no grade', () => {
@@ -88,23 +88,30 @@ describe('chooseRoute', () => {
     expect(chooseRoute({ ...base, kind: 'code-draft', availMiB: 30000 })).toMatchObject({ ok: true, model: 'qwen3-coder:latest', rung: 1, grade: 'measured' });
     expect(chooseRoute({ ...base, kind: 'code-draft', availMiB: 9000 })).toMatchObject({ ok: false, code: 'wait' });
   });
-  it('extraction with 20 GiB free uses gemma3:27b; with 17 GiB it falls to mistral-small3.2 (rung 2) and says why', () => {
-    expect(chooseRoute({ ...base, kind: 'extraction', availMiB: mib(20) })).toMatchObject({ model: 'gemma3:27b', rung: 1 });
-    const r = chooseRoute({ ...base, kind: 'extraction', availMiB: mib(17.5) });
-    expect(r).toMatchObject({ ok: true, model: 'mistral-small3.2:24b', rung: 2 });
-    expect(r.skipped[0]).toMatch(/gemma3:27b: system RAM available/);
-  });
-  it('with 4 GiB free extraction runs on nuextract (2.2 GB) as the last rung', () => {
-    expect(chooseRoute({ ...base, kind: 'extraction', availMiB: mib(4.5) })).toMatchObject({ ok: true, model: 'nuextract:latest', rung: 3, grade: 'guess' });
+  // The ladder rules, on a fixture table: the live table's rungs change with every install.
+  const route = (n: number, model: string) => `<urn:r:${n}> rdf:type ktype:ModelRoute ; kpred:route-kind <urn:k:x> ; kpred:model "${model}" ; kpred:evidence-grade "guess" ; kpred:evidence "a fixture rung" ; hnav:order ${n} .`;
+  const ladder = {
+    table: parseRoutingTable(`@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . @prefix ktype: <urn:kbase:type/> . @prefix kpred: <urn:kbase:predicate/> . @prefix hnav: <urn:reckons:nav/> .
+      <urn:k:x> rdf:type ktype:JobKind ; rdfs:label "x" ; kpred:route-local "true" . ${route(1, 'big:1')} ${route(2, 'mid:1')} ${route(3, 'small:1')}`),
+    sizes: new Map([['big:1', 17.4 * GB], ['mid:1', 15.2 * GB], ['small:1', 2.2 * GB]]), kind: 'x',
+  };
+  it('takes the first rung that fits, and says why it skipped the ones above', () => {
+    expect(chooseRoute({ ...ladder, availMiB: mib(20) })).toMatchObject({ model: 'big:1', rung: 1 });
+    const r = chooseRoute({ ...ladder, availMiB: mib(17.5) });
+    expect(r).toMatchObject({ ok: true, model: 'mid:1', rung: 2 });
+    expect(r.skipped[0]).toMatch(/big:1: system RAM available/);
+    expect(chooseRoute({ ...ladder, availMiB: mib(4.5) })).toMatchObject({ ok: true, model: 'small:1', rung: 3 });
   });
   it('with 1 GiB free nothing starts: it waits and names every model', () => {
-    const r = chooseRoute({ ...base, kind: 'extraction', availMiB: 1024 });
+    const r = chooseRoute({ ...ladder, availMiB: 1024 });
     expect(r).toMatchObject({ ok: false, code: 'wait' });
-    expect(!r.ok && r.reason).toMatch(/gemma3:27b.*mistral-small3\.2:24b/);
+    expect(!r.ok && r.reason).toMatch(/big:1.*mid:1.*small:1/);
   });
-  it('a not-installed rung is skipped, not fatal (a removed model is never called)', () => {
-    const t = new Map(SIZES); t.delete('gemma3:27b');
-    expect(chooseRoute({ ...base, sizes: t, kind: 'extraction', availMiB: 30000 })).toMatchObject({ ok: true, model: 'mistral-small3.2:24b', rung: 2 });
+  it('a not-installed rung is skipped, not fatal, and is never described as waiting for room (2026-12-28)', () => {
+    const sizes = new Map(ladder.sizes); sizes.delete('big:1');
+    expect(chooseRoute({ ...ladder, sizes, availMiB: 30000 })).toMatchObject({ ok: true, model: 'mid:1', rung: 2 });
+    const r = chooseRoute({ ...ladder, sizes, availMiB: 1024 });
+    expect(!r.ok && r.reason).toMatch(/^waiting for room: mid:1: .*\(not installed, never will fit: big:1\)$/);
   });
   it('an override is never substituted', () => {
     expect(chooseRoute({ ...base, override: 'qwen3-coder:latest', availMiB: mib(10) })).toMatchObject({ ok: false, code: 'wait' });
@@ -125,8 +132,8 @@ describe('chooseRoute', () => {
   it('the deputy cold-starts on free VRAM when system RAM cannot hold it; short VRAM falls down the rungs, then waits (Matt, 2026-12-06)', () => {
     const need = (gb: number) => Math.ceil(gb * GB / 1048576) + DEFAULT_FLOOR_MIB; // size + floor
     expect(chooseRoute({ ...base, kind: 'classification-judgment', availMiB: 500, vramFreeMiB: need(37.0) })).toMatchObject({ ok: true, model: 'qwen4:latest', rung: 1 });
-    // one MiB short of the deputy: rung 1 waits, and the job lands on the next rung that fits (gemma3, 17.4 GB)
-    expect(chooseRoute({ ...base, kind: 'classification-judgment', availMiB: 500, vramFreeMiB: need(37.0) - 1 })).toMatchObject({ ok: true, model: 'gemma3:27b', rung: 2 });
+    // one MiB short of the deputy: rung 1 waits, and the job lands on the next rung that fits (qwen3-coder, 18.6 GB)
+    expect(chooseRoute({ ...base, kind: 'classification-judgment', availMiB: 500, vramFreeMiB: need(37.0) - 1 })).toMatchObject({ ok: true, model: 'qwen3-coder-160k:latest', rung: 2 });
     // less VRAM than any candidate needs, and no system RAM: the job waits
     expect(chooseRoute({ ...base, kind: 'classification-judgment', availMiB: 500, vramFreeMiB: need(15.2) - 1 })).toMatchObject({ ok: false, code: 'wait' });
   });

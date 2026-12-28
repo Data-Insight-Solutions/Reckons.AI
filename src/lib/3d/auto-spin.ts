@@ -3,7 +3,7 @@
  *
  * MATT, 2026-12-27: "We need to stop the automatic and relentless rotation of the gaussian
  * splats." Four viewers spun on their own — the knowledge-graph splat nodes at 0.35 rad/s, the
- * space background splat at 0.02, the graph scene's OrbitControls at 0.2, and the standalone
+ * space background splat at 0.02, the overlay scene's OrbitControls at 0.2, and the standalone
  * splat/GLB asset viewer at 1.2/1.4. None of them asked. A view that will not hold still takes
  * the camera out of the person's hands, and it makes every screenshot, every visual test and
  * every "look at this" moment a moving target.
@@ -12,7 +12,7 @@
  * `?spin=<rate>` in the URL. Default 0. `prefers-reduced-motion` still wins over the flag:
  * a person who has said their system should not move does not get motion because a link said so.
  *
- * This is a decision about product behaviour, recorded in the graph as kb:auto-rotation-off
+ * This is a decision about product behaviour, recorded as kb:auto-rotation-off
  * (F328). It is one function so that reversing it is one decision, not four edits.
  */
 

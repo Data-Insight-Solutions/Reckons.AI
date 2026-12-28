@@ -3,6 +3,25 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-28 (Claude, Opus 5.6) — dev review: security fixes, stale deputy work landed, two approved repairs finished
+
+Branch `integration/2026-12-28-dev-review`, for dev. Matt: "There is a lot of local and dev development, please review and fix."
+
+- **Security**: dev's Dependency audit had been red. Lockfile-only updates clear the critical vite advisory, semver,
+  es-toolkit, parse5, domutils and sanitize-html. The same advisories block release PR #758, so staging needs them too.
+- **Landed**: PR #754 (re-merged on current dev), the v0.3.0 docs gate, the v0.3.1 re-scope, the space nav-layer tool.
+- **Finished (approved by Matt 2026-12-27)**: routes naming removed models now name installed ones; the dead
+  `gemini-2.0-flash` default is `gemini-3.5-flash` everywhere, and a saved setting naming the old one migrates.
+- **Fixed**: the model inventory read device terms as models and never read the routing table; the scheduled visual
+  gate checked no page because nothing started its server; 3D views turned on their own (F328); a `?kb=` link to a
+  space this browser lacks said so only in the console.
+- **Numbering**: F325 was taken twice on 2026-12-18. Local validation keeps F325; custom filters is F331.
+- **Not landed**: `agent/local-plugin-sdk` beyond F328 (its modules are wired to nothing, and its notes hold private
+  detail: scrub before pushing); `agent/f217-registry-sharing` (its listing policy is Matt's to review);
+  `agent/local-mistral5-api-bench` (the account tier refuses the model); `agent/job-plan-grouping*` (two versions of
+  what #754 already does).
+- **Weakness**: extraction now routes to a model measured at 39% recall where the removed one measured 72%.
+
 ## 2026-12-26 (deputy, local qwen4-160k) — games+GIS merge candidate for dev; private data scrubbed out of history
 
 - **Matt's ask**: "get a few commands prepared, I want game updates and gis updates to dev." Candidate
