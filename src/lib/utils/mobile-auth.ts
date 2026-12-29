@@ -35,22 +35,22 @@ export function validateMobileToken(
   now: number = Date.now()
 ): MobileTokenResult {
   if (!token) {
-    return { state: 'invalid', reason: 'No token in URL. Scan a fresh QR code from Settings → Integrations.' };
+    return { state: 'invalid', reason: 'No token in URL. Scan a fresh QR code from Settings → Open on a phone.' };
   }
 
   // Token must look like a UUID v4 — rules out random URL manipulation.
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   if (!UUID_RE.test(token)) {
-    return { state: 'invalid', reason: 'Malformed token. Scan a fresh QR code from Settings → Integrations.' };
+    return { state: 'invalid', reason: 'Malformed token. Scan a fresh QR code from Settings → Open on a phone.' };
   }
 
   if (expires === null) {
-    return { state: 'invalid', reason: 'No expiry in URL. Scan a fresh QR code from Settings → Integrations.' };
+    return { state: 'invalid', reason: 'No expiry in URL. Scan a fresh QR code from Settings → Open on a phone.' };
   }
 
   const exp = parseInt(expires, 10);
   if (isNaN(exp)) {
-    return { state: 'invalid', reason: 'Invalid expiry in URL. Scan a fresh QR code from Settings → Integrations.' };
+    return { state: 'invalid', reason: 'Invalid expiry in URL. Scan a fresh QR code from Settings → Open on a phone.' };
   }
 
   if (exp < now) {

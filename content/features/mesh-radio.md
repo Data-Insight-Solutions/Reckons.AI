@@ -17,7 +17,7 @@ generated: "docs-kb"
 
 Meshtastic radios are small, cheap boxes that pass short texts to each other over long distances, with no internet, no phone network and no bill. If you have one, Reckons.AI can use it.
 
-Open Settings, find Mesh radio among the plugins, and choose Set it up. Plug the radio in, press Connect a radio, and pick it from the list your browser shows. You see who else is on the mesh, what they write, and whether your own texts arrived.
+Open Settings, search for Mesh radio, and open it. Plug the radio in, press Connect a radio, and pick it from the list your browser shows. You see who else is on the mesh, what they write, and whether your own texts arrived.
 
 **What the words under a text mean.** Delivered: the radio it was for confirmed it. Passed on: another radio was heard repeating it. Sent: it went out, and nobody confirmed anything, which is normal for a text to everyone. Not sent comes with the reason.
 

@@ -9,7 +9,7 @@
 
 <svelte:head><title>Set up AI — Reckons.AI</title></svelte:head>
 <main>
-  <SettingsHeader />
+  <SettingsHeader title="Set up an AI on this computer" />
   <AiSetup {waiting} />
 </main>
 

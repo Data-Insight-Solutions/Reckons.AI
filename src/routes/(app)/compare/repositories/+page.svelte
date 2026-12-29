@@ -79,7 +79,7 @@
   {/if}
   {#if error}<p role="alert">{error}</p>{/if}
   {#if settings().researchViews?.length}<h2>Saved views</h2>{#each settings().researchViews ?? [] as view}<p><a href={`/?view=${encodeURIComponent(view.id)}`}>{view.name}</a> ({view.entities.length} selected entities) <button onclick={() => removeView(view.id)}>Remove view</button></p>{/each}{/if}
-  <p><a href="/settings/triple-check">Configure Triple Check →</a></p>
+  <p><a href="/settings#triple-check">Configure Triple Check →</a></p>
 </main>
 <style>
   main { max-width: 1250px; margin: 1.5rem auto; padding: 0 1rem 5rem; color: var(--ink); } p { line-height: 1.6; } a, summary { color: var(--accent); }

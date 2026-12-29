@@ -2,12 +2,12 @@ import { test, expect } from '@playwright/test';
 import { clearStorage, waitForApp } from './helpers';
 
 /**
- * kb:camera-wall: the go2rtc address is set in Integrations settings. A refused address says why and
+ * kb:camera-wall: the go2rtc address is set in Settings. A refused address says why and
  * is not saved; an accepted one is normalized and survives a reload. Synthetic addresses only.
  */
 test('the go2rtc address field refuses credentials and saves a plain address', async ({ page }) => {
   await clearStorage(page); await waitForApp(page);
-  await page.goto('/settings/integrations', { waitUntil: 'domcontentloaded' });
+  await page.goto('/settings#s-go2rtc', { waitUntil: 'domcontentloaded' });
   const input = page.getByTestId('go2rtc-base-input');
   await expect(input).toBeVisible({ timeout: 30_000 });
 

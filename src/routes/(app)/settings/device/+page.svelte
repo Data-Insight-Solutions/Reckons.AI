@@ -117,15 +117,7 @@
   };
 </script>
 
-<SettingsHeader>
-  {#snippet toc()}
-    <nav class="section-toc">
-      <a href="#d-agents">agents</a>
-      <a href="#d-specs">specs</a>
-      <a href="#d-installed">installed</a>
-    </nav>
-  {/snippet}
-</SettingsHeader>
+<SettingsHeader title="What runs on this device" />
 
 
 <section id="d-services" class="card">
@@ -376,9 +368,6 @@
   }
   .nav-link:hover { color: var(--ink-2); border-color: var(--muted-2); }
   .nav-link.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-  .section-toc { display: flex; gap: 0.75rem; margin-top: 0.6rem; font-family: var(--font-mono); font-size: 0.72rem; }
-  .section-toc a { color: var(--muted); text-decoration: none; }
-  .section-toc a:hover { color: var(--accent); }
 
   .card + .card { margin-top: 1rem; }
   .card h3 { font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; margin: 0; }

@@ -1,18 +1,20 @@
 /**
- * Where a link into the old single settings page now leads (F334). Links to `/settings#s-claude` and
- * the like are in saved bookmarks, old notes and the browser extension, so they keep working.
+ * Where a link into an older settings page now leads (F334.4). Links such as `/settings#s-chrome` and
+ * `/settings/models#s-claude` are in bookmarks, old notes and the browser extension, so they keep
+ * working. Every setting is on /settings now, under the same id wherever it had one.
  */
-const MOVED: Record<string, string> = {
-  's-status': '/settings/models', 's-backends': '/settings/models', 's-chrome': '/settings/models#s-chrome-ai',
-  's-analyze': '/settings/plugins#ai-jobs',
-  ...Object.fromEntries(['claude', 'openai', 'gemini', 'openrouter', 'ollama', 'wasm'].map((id) => [`s-${id}`, `/settings/models#s-${id}`])),
-  ...Object.fromEntries(['mistral', 'meshy', 'google'].map((id) => [`s-${id}`, `/settings/integrations#s-${id}`])),
+const RENAMED: Record<string, string> = {
+  '#s-status': '#s-choice', '#s-backends': '#s-choice', '#s-preference': '#s-choice', '#s-chrome': '#s-chrome-ai',
+  '#s-analyze': '#job-improve', '#s-features': '?for=ai',
 };
-const MOVED_FROM_CONNECTIONS: Record<string, string> = {
-  's-models': '/settings/models#s-models', 's-features': '/settings/plugins#ai-jobs', 's-preference': '/settings/models',
+const OLD_PAGES: Record<string, string> = {
+  '/settings/models': '?for=ai', '/settings/integrations': '?by=provider', '/settings/turtle': '?for=shelly',
+  '/settings/publishing': '#publishing', '/settings/triple-check': '#triple-check',
 };
 
+/** The new address, or null when this one is right as it is. */
 export function movedSetting(pathname: string, hash: string): string | null {
-  const table = pathname.replace(/\/$/, '') === '/settings/integrations' ? MOVED_FROM_CONNECTIONS : MOVED;
-  return table[hash.replace(/^#/, '')] ?? null;
+  const page = OLD_PAGES[pathname.replace(/\/$/, '')];
+  if (RENAMED[hash]) return `/settings${RENAMED[hash]}`;
+  return page ? `/settings${hash || page}` : null;
 }

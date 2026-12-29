@@ -1222,7 +1222,7 @@
       <span class="lbl mono">upload file</span>
       <input type="file" accept=".txt,.md,.markdown,.json,.csv,.pdf,text/*,image/*,application/pdf" onchange={onFile} />
       {#if !settings().mistralApiKey}
-        <p class="hint">PDFs and images are read <strong>on this device</strong>, with no key. A scanned PDF (pictures of pages, no text in them) needs a Mistral API key: add it in <a href="/settings/integrations#s-mistral">Connections</a>.</p>
+        <p class="hint">PDFs and images are read <strong>on this device</strong>, with no key. A scanned PDF (pictures of pages, no text in them) needs a Mistral API key: add it in <a href="/settings#s-mistral">Settings</a>.</p>
       {/if}
     </label>
     {#if docText}
@@ -1327,7 +1327,7 @@
       </div>
     </label>
     {#if !settings().githubToken}
-      <p class="hint">For private repos and higher rate limits, add a GitHub token in <a href="/settings/integrations#s-github">Connections</a>.</p>
+      <p class="hint">For private repos and higher rate limits, add a GitHub token in <a href="/settings#s-github">Settings</a>.</p>
     {/if}
     {#if repoMeta}
       {@const existing = findExistingRepoSource(repoMeta.owner, repoMeta.repo)}
@@ -1577,7 +1577,7 @@
 {#if mode === 'drive'}
   <div class="card gcard">
     {#if !googleReady}
-      <p class="hint">set a Google OAuth client ID in <a href="/settings/integrations#s-google">Connections</a> first.</p>
+      <p class="hint">set a Google OAuth client ID in <a href="/settings#s-google">Settings</a> first.</p>
     {:else if driveLoading}
       <p class="hint mono">loading files…</p>
     {:else if driveFiles.length === 0}
@@ -1619,7 +1619,7 @@
 
     {#if calSource === 'google'}
       {#if !googleReady}
-        <p class="hint">set a Google OAuth client ID in <a href="/settings/integrations#s-google">Connections</a> first.</p>
+        <p class="hint">set a Google OAuth client ID in <a href="/settings#s-google">Settings</a> first.</p>
       {:else if calLoading}
         <p class="hint mono">loading calendars…</p>
       {:else}
@@ -1673,7 +1673,7 @@
       <p class="sub" style="margin-bottom: 0.75rem;">
         Fetch community events from your Indico server.
         {#if !settings().indicoServerUrl}
-          <a href="/settings/integrations#s-indico">Set up the server →</a>
+          <a href="/settings#s-indico">Set up the server →</a>
         {/if}
       </p>
       {#if settings().indicoServerUrl}
@@ -1691,7 +1691,7 @@
           <p class="hint mono ok">{indicoImportResult}</p>
         {/if}
       {:else}
-        <p class="hint">No Indico server configured. Add its address in <a href="/settings/integrations#s-indico">Connections</a>.</p>
+        <p class="hint">No Indico server configured. Add its address in <a href="/settings#s-indico">Settings</a>.</p>
       {/if}
       {#if indicoError}<p class="err indico-err">{indicoError}</p>{/if}
 

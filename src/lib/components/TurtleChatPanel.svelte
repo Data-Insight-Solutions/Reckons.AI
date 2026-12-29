@@ -86,11 +86,11 @@
         : raw.includes('Failed to fetch') || raw.includes('NetworkError') ? 'network error'
         : raw.length > 80 ? raw.slice(0, 70) + '…' : raw;
       errorMsg = `No AI backend available (local: ${short}). Add an API key or install Ollama.`;
-      errorLink = { label: 'Settings', href: '/settings/models' };
+      errorLink = { label: 'Settings', href: '/settings?for=ai' };
     } else if (provider === 'ollama') {
       // Pass through the CORS-aware message from chatOllama
       errorMsg = raw;
-      errorLink = { label: 'Ollama setup', href: '/settings/models#s-ollama' };
+      errorLink = { label: 'Ollama setup', href: '/settings#s-ollama' };
     } else {
       errorMsg = raw;
       errorLink = null;
@@ -1707,7 +1707,7 @@
         {#if !voiceEnabled}
           <button
             class="mic-btn voice-off"
-            onclick={() => goto('/settings/turtle')}
+            onclick={() => goto('/settings?for=shelly')}
             title="Voice is off by default — enable it in Shelly settings"
             aria-label="Voice is off; open voice settings"
           >🎤×</button>
@@ -1723,7 +1723,7 @@
               onvolume={(v) => { voiceVolume = v; }}
             />
           {:catch}
-            <a class="voice-error-link mono" href="/settings/turtle">voice unavailable</a>
+            <a class="voice-error-link mono" href="/settings?for=shelly">voice unavailable</a>
           {/await}
         {:else}
           <button
@@ -1824,7 +1824,7 @@
                 <button class="story-btn story-voice-blocked mono" onclick={() => { voiceBlocked = false; speakText(blockedText || (currentStory?.steps[storyStepIdx] ? `${currentStory.steps[storyStepIdx].title}. ${currentStory.steps[storyStepIdx].content}` : '')); }}
                   title="Your browser holds sound back until you click the page once" aria-label="Tap to hear Shelly">▶ tap to hear</button>
               {:else if ttsBroken}
-                <a href="/settings/turtle" class="tts-broken-hint mono">try Hume.AI voice</a>
+                <a href="/settings?for=shelly" class="tts-broken-hint mono">try Hume.AI voice</a>
               {:else if turtleSettings().voiceEnabled && !kokoroReady}
                 <span class="tts-loading mono" title="Downloading Kokoro voice model — first time only">{kokoroPhase === 'init' ? 'starting voice…' : kokoroLoadPct > 0 ? `voice ${kokoroLoadPct}%` : 'loading voice…'}</span>
               {:else}

@@ -333,8 +333,8 @@ test.describe('Mobile — element visibility', () => {
     );
     expect(overflows).toBe(false);
 
-    // "This space" is the h1, "Plugins" is a tab
-    const text = await analyzeText(page, ['this space', 'plugins']);
+    // "Settings" is the h1, "Backup and sync" one of the groups
+    const text = await analyzeText(page, ['settings', 'backup and sync']);
     expect(text.expectedMissing).toHaveLength(0);
   });
 

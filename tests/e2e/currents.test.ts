@@ -30,7 +30,7 @@ test('opt-in Currents delivers pending facts and preserves dismissal after reloa
   await currents.getByRole('button', { name: 'save currents', exact: true }).click();
   await expect(currents.getByRole('button', { name: 'save currents', exact: true })).toBeEnabled();
 
-  await page.goto('/settings/integrations');
+  await page.goto('/settings#s-n8n');
   const integration = page.locator('#s-n8n');
   await integration.getByRole('textbox').fill('http://localhost:5678');
   await integration.getByRole('button', { name: 'save', exact: true }).click();

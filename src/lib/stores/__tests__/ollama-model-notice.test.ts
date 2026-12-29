@@ -27,7 +27,7 @@ describe('substitution notice', () => {
     expect(shown[0].title).toContain('mistral-small3.2:24b');
     expect(shown[0].title).toContain('qwen3:32b');
     expect(shown[0].body).toContain('ollama pull qwen3:32b');
-    expect(shown[0].action?.href).toBe('/settings/models#s-ollama');
+    expect(shown[0].action?.href).toBe('/settings#s-ollama');
   });
 
   it('shows once per chosen → used pair, however many times the model is resolved', () => {

@@ -23,8 +23,8 @@ let featuresOff: ReadonlySet<AiFeatureId> = new Set();
 export class AiOffError extends Error {
   constructor(feature?: AiFeatureId) {
     super(feature && !off
-      ? `“${aiFeature(feature).name}” is turned off in this space. You can turn it on under Settings, Plugins.`
-      : 'This space uses no AI, because you chose to work by hand. You can change that under Settings, Plugins.');
+      ? `“${aiFeature(feature).name}” is turned off in this space. You can turn it on in Settings.`
+      : 'This space uses no AI, because you chose to work by hand. You can change that in Settings, AI on or off.');
     this.name = 'AiOffError';
   }
 }

@@ -509,10 +509,10 @@
       "path": "features/agent-setup",
       "entity": "urn:reckons:feature/AgentSetup",
       "graph": "docs-features.ttl",
-      "factHash": "0e0701f120a05bf8",
+      "factHash": "42c4ec3a907d7e8b",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "db8f1a0d11a8f099"
+      "pageHash": "e5c3f115144db428"
     },
     {
       "path": "features/agent-trust-checks",
@@ -761,10 +761,10 @@
       "path": "features/mesh-radio",
       "entity": "urn:reckons:feature/MeshRadio",
       "graph": "docs-features.ttl",
-      "factHash": "8bd60d468ef465f0",
+      "factHash": "d63a2ba9e8247433",
       "factCount": 5,
       "floor": "evidence",
-      "pageHash": "1d481908796f0371"
+      "pageHash": "f0daf70420448165"
     },
     {
       "path": "features/multi-kb",
@@ -824,10 +824,10 @@
       "path": "features/plugins",
       "entity": "urn:reckons:feature/Plugins",
       "graph": "docs-features.ttl",
-      "factHash": "e3a4a78525ce7739",
+      "factHash": "0f49d736edc01653",
       "factCount": 5,
       "floor": "evidence",
-      "pageHash": "9948bfd7b1494147"
+      "pageHash": "692c369ad455f571"
     },
     {
       "path": "features/pod-view",

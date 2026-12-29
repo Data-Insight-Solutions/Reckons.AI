@@ -1305,7 +1305,7 @@ code:search kpred:tested-by "src/lib/integrations/search/__tests__/searxng.test.
 code:storage kpred:tested-by "src/lib/storage/__tests__/triple-check-local-only.test.ts" .
 code:llm kpred:has-file "src/lib/integrations/loopback.ts" .
 # Review and settings polish, and the build-and-change workflow (2026-10-27).
-code:components kpred:has-file "src/lib/components/SettingsHeader.svelte" .
+code:components kpred:has-file "src/lib/components/SettingsHeader.svelte", "src/lib/components/FacetBar.svelte", "src/lib/components/MovedSettings.svelte", "src/lib/components/settings/SpaceSettings.svelte", "src/lib/components/settings/ConnectionSettings.svelte", "src/lib/components/settings/ModelSettings.svelte", "src/lib/components/settings/ShellySettings.svelte", "src/lib/components/settings/PublishingSettings.svelte", "src/lib/components/settings/TripleCheckSettings.svelte", "src/lib/components/settings/AiMode.svelte", "src/lib/components/settings/AiJob.svelte" .
 code:llm kpred:has-file "src/lib/integrations/llm/corpus-fixture.ts" ;
     kpred:tested-by "src/lib/integrations/llm/__tests__/corpus-fixture.test.ts" .
 code:scripts kpred:has-file "scripts/content/gen-assets-walk.ttl" ;

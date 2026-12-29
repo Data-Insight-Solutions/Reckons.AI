@@ -26,6 +26,6 @@ Reckons.AI includes a developer task runner at `scripts/agent/runner.ts`. For a 
 
 ### Optional service setup
 
-[Indico installation](https://docs.getindico.io/en/stable/installation/) and [n8n hosting](https://docs.n8n.io/deploy/host-n8n/) are service-specific guides. An authorized external agent with appropriate SSH access can follow them on a server you control; server provisioning is not a built-in Reckons.AI feature. Connect the resulting service through [Integrations settings](/settings/integrations). These services are optional and per-user. Reckons.AI remains usable without either server.
+[Indico installation](https://docs.getindico.io/en/stable/installation/) and [n8n hosting](https://docs.n8n.io/deploy/host-n8n/) are service-specific guides. An authorized external agent with appropriate SSH access can follow them on a server you control; server provisioning is not a built-in Reckons.AI feature. Connect the resulting service through [Settings](/settings?by=provider). These services are optional and per-user. Reckons.AI remains usable without either server.
 
 For model jobs, see [the local agent tier](/docs/coding-workflow/agent-tier). The broader [portable orchestration design](/docs/coding-workflow/agent-orchestration) and in-app agent dashboard remain planned; they are not prerequisites for an external agent helping you with an approved install.
