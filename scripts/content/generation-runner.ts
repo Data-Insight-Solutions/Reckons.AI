@@ -16,7 +16,7 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import {
   GENERATION_DIR, GENERATION_STAGES, OUTPUT_FILES, parseJob, parseRequest,
-  validJobId, validateReceipt, type GenerationJob, type GenerationRequest,
+  reportStages, validJobId, validateReceipt, type GenerationJob, type GenerationRequest,
 } from '../../src/lib/generation/protocol.js';
 import { generationAvailability, generateStage } from './gen-assets.js';
 import { addJobs, mutateQueue, newJob, readQueue } from '../agent/session-queue.js';
@@ -47,6 +47,13 @@ function verifiedBytes(path: string, receipt: NonNullable<GenerationJob['receipt
 }
 
 export function prepareParent(jobs: string, request: GenerationRequest, directory: string): void {
+  if (request.pictureSha256) {
+    // The browser put the item's picture here. It is a person's file, so it is only believed by its hash and size.
+    const picture = join(directory, OUTPUT_FILES.image), at = lstatSync(picture, { throwIfNoEntry: false });
+    if (!at?.isFile() || at.size > 20 * 1024 * 1024) throw new Error('The picture for this 3D model is missing or larger than 20 MB');
+    if (createHash('sha256').update(readFileSync(picture)).digest('hex') !== request.pictureSha256) throw new Error('The picture for this 3D model is not the one that was chosen');
+    return;
+  }
   if (!request.parentId) return;
   const parentDir = join(jobs, request.parentId);
   if (lstatSync(parentDir).isSymbolicLink()) throw new Error('Source job must not be a symlink');
@@ -79,7 +86,7 @@ export async function worker(directory: string) {
       attempt: async (seed, i) => {
         const dir = join(attempts, String(i));
         safeDirectory(attempts); safeDirectory(dir);
-        if (request.parentId) copyFileSync(join(directory, OUTPUT_FILES.image), join(dir, OUTPUT_FILES.image));
+        if (request.stage !== 'image') copyFileSync(join(directory, OUTPUT_FILES.image), join(dir, OUTPUT_FILES.image));
         const r = await generateStage(request.stage, {
           slug: request.id, label: 'Generated asset', imagePrompt: request.prompt, videoPrompt: request.prompt,
           seed, gaussians: 32768, role: 'node',
@@ -182,7 +189,7 @@ export class GenerationRunner {
     if (this.stopping) return false;
     atomic(join(this.root, 'capabilities.json'), {
       version: 1, workspaceId: this.workspaceId, heartbeat: Date.now(),
-      stages: GENERATION_STAGES.map(stage => ({ stage, ...generationAvailability(stage) })),
+      ...reportStages(GENERATION_STAGES.map(stage => ({ stage, ...generationAvailability(stage) }))),
     });
     const queued = new Set(readQueue().map(job => job.name));
     let added = false;

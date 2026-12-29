@@ -76,7 +76,7 @@ export async function importSplatFile(file: File | (Blob & { name: string }), da
 
 /** Store a file that arrived with an imported space (kb-import), under the name it was exported with. */
 export async function storeSplatBytes(database: KBaseDB, id: string, bytes: Uint8Array, filename = id): Promise<void> {
-  if (!/^[A-Za-z0-9_-]+\.(ply|spz|sog)$/.test(id)) return;
+  if (!/^[A-Za-z0-9_-]+\.(ply|spz|sog|glb)$/.test(id)) return;
   await database.splatFiles.put({ id, blob: new Blob([bytes as BlobPart]), filename, size: bytes.length, importedAt: Date.now() });
 }
 

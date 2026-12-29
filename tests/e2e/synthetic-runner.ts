@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test';
  * `run-job` operation (tests/e2e/story-runner.ts), so a story that starts a job exercises the same channel.
  */
 
-export interface QueuedRequest { id: string; stage: string; parentId?: string; spaceId: string; prompt: string }
+export interface QueuedRequest { id: string; stage: string; parentId?: string; pictureSha256?: string; forEntity?: string; spaceId: string; prompt: string }
 
 /** Advertise the stages and keep the heartbeat fresh. `unavailable` names stages the runner reports as missing. */
 export async function advertiseRunner(page: Page, unavailable: string[] = []) {
@@ -24,6 +24,7 @@ export async function advertiseRunner(page: Page, unavailable: string[] = []) {
           stage, available: !unavailable.includes(stage),
           ...(unavailable.includes(stage) ? { reason: `${stage}: synthetic missing model` } : {}),
         })),
+        moreStages: [{ stage: 'mesh', available: !unavailable.includes('mesh') }],
       }));
       await writable.close();
     };
@@ -71,13 +72,14 @@ export async function finishJob(page: Page, id: string, state: 'completed' | 'fa
       await write('status.json', JSON.stringify({ request, state, error: 'Synthetic generation failure' }));
       return;
     }
-    const filename = { image: 'image.webp', video: 'video.webm', splat: 'splat.ply' }[request.stage as 'image' | 'video' | 'splat'];
+    const filename = { image: 'image.webp', video: 'video.webm', splat: 'splat.ply', mesh: 'model.glb' }[request.stage as 'image' | 'video' | 'splat' | 'mesh'];
     const fixture = await (await fetch('/generated/carved-turtle/receipt.json')).json();
-    const receipt = fixture.stages[request.stage];
-    const bytes = await (await fetch(`/generated/carved-turtle/${filename}`)).arrayBuffer();
+    const mesh = request.stage === 'mesh';
+    const receipt = mesh ? { ...fixture.stages.splat, stage: 'mesh', input: { imageSha256: request.pictureSha256 } } : fixture.stages[request.stage];
+    const bytes = await (await fetch(mesh ? '/glb/Meshy_AI_Turtle_1.glb' : `/generated/carved-turtle/${filename}`)).arrayBuffer();
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
     receipt.settings.seed = request.seed;
-    if (request.stage !== 'splat') receipt.input.prompt = request.prompt;
+    if (request.stage !== 'splat' && !mesh) receipt.input.prompt = request.prompt;
     receipt.output = { file: filename, bytes: bytes.byteLength, sha256: corrupt ? '0'.repeat(64) : hash };
     await write(filename, bytes);
     await write('status.json', JSON.stringify({ request, state, receipt }));

@@ -21,9 +21,13 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { loaded } from '$lib/stores/kb.svelte';
-  import { groupByStanding, newReckoningId, readReckoning, questionTargets, TARGET_ASSET_TYPES, type ReckoningTarget } from '$lib/rdf/reckoning-entity';
+  import { groupByStanding, newReckoningId, readReckoning, questionTargets, TARGET_ASSET_TYPES, MODEL_3D, type ReckoningTarget } from '$lib/rdf/reckoning-entity';
   import { labelFromIRI } from '$lib/rdf/semantic-diff';
-  import { saveReckoning, saveProposal } from '$lib/stores/reckoning.svelte';
+  import { modelProposal } from '$lib/rdf/reckoning-model';
+  import type { ParsedProposal } from '$lib/rdf/reckoning-proposal';
+  import type { ProposalIssue } from '$lib/rdf/proposal';
+  import { entityChoices } from '$lib/stores/kb.svelte';
+  import { saveReckoning, saveProposal, picturesOf, closeProposalIfReached } from '$lib/stores/reckoning.svelte';
   import { onMount } from 'svelte';
   import { useGenerationJobs } from '$lib/stores/generation-jobs.svelte';
   import OptionDecision from '$lib/components/OptionDecision.svelte';
@@ -55,6 +59,10 @@
   let targetStatementId = $state<string | null>(null);
   let targetAssetType = $state<string | null>(null);
   let targetSearch = $state('');
+  // F58.4 / F321.3: a 3D model is made FOR an item, from one of its pictures or from a new drawing.
+  let targetItem = $state<string | null>(null);
+  let itemSearch = $state('');
+  let pictureRef = $state<string | null>(null);
   let target = $state('');
 
   const entityLabels = $derived.by(() => {
@@ -78,20 +86,34 @@
   const questions = $derived(questionTargets(statements(), targetSearch, labelOf));
   const targetQuestion = $derived(targetStatementId ? statements().find((st) => st.id === targetStatementId) ?? null : null);
   const assetLabel = $derived(TARGET_ASSET_TYPES.find((a) => a.iri === targetAssetType)?.label ?? '');
+  const wantsModel = $derived(targetKind === 'asset' && targetAssetType === MODEL_3D);
+  /** What a model could be made for. A record with no name shows only its ID, which nobody could choose by. */
+  const itemMatches = $derived.by(() => {
+    if (!wantsModel) return [];
+    const q = itemSearch.trim().toLowerCase();
+    const inSituation = new Set(chosenRows.flatMap((st) => [st.s.value, st.o.value]));
+    return entityChoices()
+      .filter((c) => !c.iri.startsWith('urn:kbase:type/') && !/^urn:kbase:concept\/(reckoning|job)-/.test(c.iri) && !/^[0-9a-f]{8}([ -][0-9a-f]{4}){3}/i.test(labelOf(c.iri)) && (!q || labelOf(c.iri).toLowerCase().includes(q)))
+      .sort((a, b) => Number(inSituation.has(b.iri)) - Number(inSituation.has(a.iri)));
+  });
+  const pictures = $derived(wantsModel && targetItem ? picturesOf(targetItem) : []);
+  /** The chosen picture, or the item's best one until the person picks. */
+  const picture = $derived(pictures.find((p) => p.ref === pictureRef) ?? pictures[0] ?? null);
   /** What is saved on the Reckoning entity: only the kind the person is on counts. */
   const targetChoice = $derived<ReckoningTarget>({
     statementId: targetKind === 'question' ? targetStatementId : null,
     assetType: targetKind === 'asset' ? targetAssetType : null,
     note: target.trim(),
+    ...(wantsModel && targetItem ? { itemIri: targetItem } : {}),
   });
   const targetReady = $derived(
-    targetKind === 'question' ? !!targetQuestion : targetKind === 'asset' ? !!targetAssetType : target.trim().length >= 10
+    targetKind === 'question' ? !!targetQuestion : targetKind === 'asset' ? !!targetAssetType && (!wantsModel || !!targetItem) : target.trim().length >= 10
   );
   /** The target as the proposal prompt reads it. */
   const targetText = $derived(
     [
       targetKind === 'question' && targetQuestion ? `Answer this open question: ${targetQuestion.question ?? describe(targetQuestion)}` : '',
-      targetKind === 'asset' && assetLabel ? `Make this asset: ${assetLabel}` : '',
+      targetKind === 'asset' && assetLabel ? `Make this asset: ${assetLabel}${wantsModel && targetItem ? ` for ${labelOf(targetItem)}` : ''}` : '',
       target.trim(),
     ].filter(Boolean).join('\n')
   );
@@ -146,6 +168,9 @@
     target = found.target.note;
     targetStatementId = found.target.statementId;
     targetAssetType = found.target.assetType;
+    targetItem = found.target.itemIri ?? null;
+    pictureRef = null;
+    void closeProposalIfReached(id); // the asset may have been kept in review since
     targetKind = found.target.statementId ? 'question' : found.target.assetType ? 'asset' : 'text';
     if (found.target.statementId || found.target.assetType || found.target.note) step = 'target';
     // F312: a Reckoning that already holds a proposal (written by a generator or an earlier session) shows it.
@@ -313,6 +338,26 @@ After proposing, ask: "Does that work for you, or should I adjust?"`;
     };
   }
 
+  /** Write the options down as proposals and show them. False when this data is read-only. */
+  async function keepProposal(made: ParsedProposal, warnings: ProposalIssue[]): Promise<boolean> {
+    const id = reckoningId ?? newReckoningId();
+    if (!reckoningId && await saveReckoning(id, chosen, situation, targetChoice)) reckoningId = id;
+    const result = reckoningId ? await saveProposal(reckoningId, made, warnings) : null;
+    if (!result) return false;
+    written = {
+      options: made.options.map((o, i) => {
+        const po = result.proposal.options[i];
+        return { id: po.id, label: o.label, rationale: o.rationale, recommended: po.id === result.proposal.recommendedId,
+          statements: o.statements.length, jobs: o.jobs.length, missing: o.missingInputs.length, cites: o.citations };
+      }),
+      blocked: result.blocked.map((b) => `${b.what}: ${b.reasons.join(', ')}`),
+      warnings: result.warnings.map((w) => w.message),
+      rows: result.written,
+    };
+    step = 'done';
+    return true;
+  }
+
   async function generateProposal() {
     busy = true;
     error = null;
@@ -322,6 +367,13 @@ After proposing, ask: "Does that work for you, or should I adjust?"`;
     step = 'proposal';
 
     try {
+      // The ways to make a 3D model are fixed, so its options are written by rule and no language model is asked.
+      if (wantsModel && targetItem) {
+        const ways = modelProposal({ itemIri: targetItem, itemLabel: labelOf(targetItem), words: target, picture: picture?.ref ?? null, citations: chosen });
+        if (await keepProposal(ways, [])) return;
+        throw new Error('This data is read-only, so nothing could be written.');
+      }
+
       const prov = getProvider();
       const kbContext = buildKBContext();
 
@@ -340,26 +392,7 @@ After proposing, ask: "Does that work for you, or should I adjust?"`;
       const parsed = parseProposalReply(structured.message, chosen);
       let reason: string | null = null;
       if (parsed.ok) {
-        const id = reckoningId ?? newReckoningId();
-        if (!reckoningId) {
-          const saved = await saveReckoning(id, chosen, situation, targetChoice);
-          if (saved) reckoningId = id;
-        }
-        const result = reckoningId ? await saveProposal(reckoningId, parsed.proposal, parsed.warnings) : null;
-        if (result) {
-          written = {
-            options: parsed.proposal.options.map((o, i) => {
-              const po = result.proposal.options[i];
-              return { id: po.id, label: o.label, rationale: o.rationale, recommended: po.id === result.proposal.recommendedId,
-                statements: o.statements.length, jobs: o.jobs.length, missing: o.missingInputs.length, cites: o.citations };
-            }),
-            blocked: result.blocked.map((b) => `${b.what}: ${b.reasons.join(', ')}`),
-            warnings: result.warnings.map((w) => w.message),
-            rows: result.written,
-          };
-          step = 'done';
-          return;
-        }
+        if (await keepProposal(parsed.proposal, parsed.warnings)) return;
         reason = 'This data is read-only, so nothing could be written.';
       } else {
         reason = parsed.reason;
@@ -486,6 +519,9 @@ Do NOT include <kb-actions> blocks.`;
     targetKind = 'text';
     targetStatementId = null;
     targetAssetType = null;
+    targetItem = null;
+    itemSearch = '';
+    pictureRef = null;
     proposal = '';
     written = null;
     proseReason = null;
@@ -632,16 +668,44 @@ Do NOT include <kb-actions> blocks.`;
               <label><input type="radio" name="target-asset" value={a.iri} bind:group={targetAssetType} /> {a.label}</label>
             {/each}
           </div>
+          {#if wantsModel}
+            <div class="pick" data-testid="model-item-picker">
+              <h4 class="pick-head mono">Which item is it for?</h4>
+              <input class="pick-search" type="search" placeholder="Search items…" aria-label="Search items" bind:value={itemSearch} />
+              <ul class="pick-list">
+                {#each itemMatches.slice(0, 40) as c (c.iri)}
+                  <li><label class="pick-row"><input type="radio" name="model-item" value={c.iri} bind:group={targetItem} /> <span>{labelOf(c.iri)}</span></label></li>
+                {/each}
+              </ul>
+              {#if itemMatches.length === 0}<p class="stp-desc">No items match.</p>{/if}
+              {#if itemMatches.length > 40}<p class="stp-desc">Showing 40 of {itemMatches.length}. Search to narrow them.</p>{/if}
+            </div>
+            {#if targetItem}
+              {#if pictures.length > 0}
+                <p class="stp-desc">Its pictures. The model can be made from the one you choose. Use only pictures you have the rights to.</p>
+                <div class="pictures" role="radiogroup" aria-label="Picture to use" data-testid="model-pictures">
+                  {#each pictures as p, i (p.ref)}
+                    <label class:chosen={p.ref === picture?.ref}>
+                      <input type="radio" name="model-picture" checked={p.ref === picture?.ref} onchange={() => (pictureRef = p.ref)} aria-label={`Picture ${i + 1}`} />
+                      <img src={p.url} alt="" />
+                    </label>
+                  {/each}
+                </div>
+              {:else}
+                <p class="stp-desc">{labelOf(targetItem)} has no picture yet, so one will be drawn first.</p>
+              {/if}
+            {/if}
+          {/if}
         {/if}
       {:else if targetKind === 'question' && targetQuestion}
         <p class="stp-desc">Answer: {targetQuestion.question ?? describe(targetQuestion)}</p>
       {:else if targetKind === 'asset' && assetLabel}
-        <p class="stp-desc">Make: {assetLabel}</p>
+        <p class="stp-desc">Make: {assetLabel}{wantsModel && targetItem ? ` for ${labelOf(targetItem)}` : ''}</p>
       {/if}
       <textarea
         class="stp-input"
         bind:value={target}
-        placeholder={targetKind === 'asset' ? 'Describe what it should show (this becomes the generation prompt).' : targetKind === 'question' ? 'Anything that helps answer it (optional).' : 'e.g. Choose the framework that minimises engineering risk while giving us the best long-term scalability for 10M+ users.'}
+        placeholder={wantsModel ? 'Describe the object, for a new drawing (optional).' : targetKind === 'asset' ? 'Describe what it should show (this becomes the generation prompt).' : targetKind === 'question' ? 'Anything that helps answer it (optional).' : 'e.g. Choose the framework that minimises engineering risk while giving us the best long-term scalability for 10M+ users.'}
         rows="3"
         disabled={step === 'confirm'}
       ></textarea>
@@ -864,6 +928,12 @@ Do NOT include <kb-actions> blocks.`;
   .pick-search { width: 100%; box-sizing: border-box; padding: 0.4rem 0.6rem; margin-bottom: 0.4rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad-sm); color: var(--ink); }
   .kind-row { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-bottom: 0.6rem; font-size: 0.85rem; color: var(--ink); }
   .kind-row label { display: flex; gap: 0.35rem; align-items: center; cursor: pointer; }
+  .pictures { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem; }
+  .pictures label { position: relative; display: block; border: 2px solid var(--line); border-radius: var(--rad-sm); cursor: pointer; line-height: 0; }
+  .pictures label.chosen { border-color: var(--accent); }
+  .pictures label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pictures input { position: absolute; top: 0.3rem; left: 0.3rem; }
+  .pictures img { width: 6rem; height: 6rem; object-fit: cover; }
   .pick-head { font-size: 0.75rem; text-transform: uppercase; color: var(--accent); margin: 0.6rem 0 0.2rem; }
   .pick-list { list-style: none; margin: 0 0 0.6rem; padding: 0; }
   .pick-row { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.2rem 0; font-size: 0.85rem; color: var(--ink); cursor: pointer; }

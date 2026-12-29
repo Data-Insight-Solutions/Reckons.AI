@@ -20,11 +20,13 @@
         const draco = new DRACOLoader();
         draco.setDecoderPath('/draco/gltf/');
         loader.setDRACOLoader(draco);
-        return new Promise<THREE.Object3D>((resolve, reject) =>
-          loader.load(url, (gltf) => resolve(gltf.scene), undefined, reject)
-        );
+        const { openModelUrl } = await import('$lib/storage/model-files');
+        const file = await openModelUrl(url);
+        try { return (await loader.loadAsync(file.url)).scene as THREE.Object3D; }
+        finally { file.release(); }
       })();
       _gltfCache.set(url, p);
+      p.catch(() => _gltfCache.delete(url)); // a file that arrives later can still load
     }
     return _gltfCache.get(url)!;
   }

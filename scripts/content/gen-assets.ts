@@ -38,6 +38,7 @@ import { validateReceipt, type ScanReceipt } from './scan-room-lib.js';
 import { cadPartId, cadSpecId, cadTtl } from './cad/example-ttl.js';
 import { checkReceipt as checkCadReceipt, type CadReceipt } from './cad/receipt.js';
 import { checkGlb } from './blender-render.js';
+import { makeMesh, MESH_DEFAULTS, TRELLIS_HOME, TRELLIS_PYTHON } from './gen-mesh.js';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const OUT_ROOT = join(ROOT, 'static/generated');
@@ -78,7 +79,7 @@ export interface Brief {
 /** `path` is relative to RECKONS_GEN_HOME/models, or absolute (a bench candidate kept in its own folder). */
 export interface ModelFile { role: string; path: string; source: string; license: string }
 /** The incumbent model set per stage. The bench (gen-bench.ts, F183.1) READS this and never edits it. */
-export const MODELS: Record<'image' | 'video' | 'splat', ModelFile[]> = {
+export const MODELS: Record<'image' | 'video' | 'splat' | 'mesh', ModelFile[]> = {
   image: [
     { role: 'diffusion', path: 'zimage/z_image_turbo-Q8_0.gguf', source: 'https://huggingface.co/leejet/Z-Image-Turbo-GGUF', license: 'Apache-2.0' },
     { role: 'text encoder', path: 'zimage/Qwen3-4B-Instruct-2507-Q8_0.gguf', source: 'https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF', license: 'Apache-2.0' },
@@ -93,16 +94,31 @@ export const MODELS: Record<'image' | 'video' | 'splat', ModelFile[]> = {
     'vae/triposplat_vae_encoder_fp16.safetensors', 'clip_vision/dino_v3_vit_h.safetensors',
     'vae/flux2-vae.safetensors', 'background_removal/birefnet.safetensors']
     .map((p) => ({ role: p.split('/')[0], path: `triposplat/${p}`, source: 'https://huggingface.co/VAST-AI/TripoSplat', license: 'MIT' })),
+  // Base TRELLIS.2 through TRELLIS Studio's worker; never Studio's own profiles, whose materials come from FLUX (non-commercial).
+  mesh: [
+    ...['ss_flow_img_dit_1_3B_64_bf16', 'ss_dec_conv3d_16l8_fp16', 'slat_flow_img2shape_dit_1_3B_512_bf16', 'slat_flow_img2shape_dit_1_3B_1024_bf16',
+      'shape_dec_next_dc_f16c32_fp16', 'shape_enc_next_dc_f16c32_fp16', 'slat_flow_imgshape2tex_dit_1_3B_1024_bf16', 'tex_dec_next_dc_f16c32_fp16']
+      .map((f) => ({ role: 'TRELLIS.2', path: join(TRELLIS_HOME, 'models/trellis2/ckpts', `${f}.safetensors`), source: 'https://huggingface.co/microsoft/TRELLIS.2-4B', license: 'MIT' })),
+    { role: 'DINOv3', path: join(TRELLIS_HOME, 'engine/MODELS/dinov3/model.safetensors'), source: 'https://github.com/facebookresearch/dinov3', license: 'DINOv3 License' },
+    { role: 'background removal', path: join(TRELLIS_HOME, 'models/rembg/u2net.onnx'), source: 'https://github.com/xuebinqin/U-2-Net', license: 'Apache-2.0' },
+  ],
 };
 
 /** Output file name per stage, inside static/generated/<slug>/. */
-export const OUTPUTS = { image: 'image.webp', video: 'video.webm', splat: 'splat.ply' } as const;
+export const OUTPUTS = { image: 'image.webp', video: 'video.webm', splat: 'splat.ply', mesh: 'model.glb' } as const;
 export type Stage = keyof typeof OUTPUTS;
+/** Stages the committed demonstration assets have. A mesh is 16 to 21 MB, so none is committed. */
+const COMMITTED: Stage[] = ['image', 'video', 'splat'];
 
 /** Capability discovery for the optional workspace runner; no model download or GPU work. */
 export function generationAvailability(stage: Stage, platform: NodeJS.Platform = process.platform): { available: boolean; reason?: string } {
   if (stage === 'splat' && platform === 'darwin') {
     return { available: false, reason: 'splat: TripoSplat needs an NVIDIA GPU with CUDA, which macOS does not have. Pictures and videos still work.' };
+  }
+  if (stage === 'mesh') {
+    if (platform === 'darwin') return { available: false, reason: '3D model: TRELLIS.2 needs an NVIDIA GPU with CUDA, which macOS does not have.' };
+    const missing = [TRELLIS_PYTHON, join(TRELLIS_HOME, 'worker.py'), ...MODELS.mesh.map(m => m.path)].filter(path => !existsSync(path));
+    return missing.length ? { available: false, reason: '3D model: TRELLIS Studio is not installed on the runner machine. Its installer (github.com/yoslo59/TRELLIS-Studio) shows the agreements you must accept.' } : { available: true };
   }
   const required = [
     ...(stage === 'splat' ? [PY, join(TRIPO_SRC, '.git')] : [join(SD_DIR, 'sd-cli')]),
@@ -115,7 +131,7 @@ export function generationAvailability(stage: Stage, platform: NodeJS.Platform =
 
 /** The caller supplies a private job directory. The existing demonstration CLI keeps its paths. */
 export async function generateStage(stage: Stage, brief: Brief, directory: string): Promise<StageReceipt> {
-  const run = { image: stageImage, video: stageVideo, splat: stageSplat };
+  const run = { image: stageImage, video: stageVideo, splat: stageSplat, mesh: stageMesh };
   return run[stage](brief, directory);
 }
 
@@ -259,6 +275,18 @@ async function stageSplat(b: Brief, dir: string): Promise<StageReceipt> {
   return r;
 }
 
+/** Image → GLB with TRELLIS.2 (F321.2). The GLB is checked as a file; nobody has looked at it until review. */
+async function stageMesh(b: Brief, dir: string): Promise<StageReceipt> {
+  const src = sourceImage(dir), out = join(dir, OUTPUTS.mesh), t = Date.now();
+  const run = await makeMesh(src, out, { seed: b.seed, scratch: dir, say: console.log });
+  const { ok, reason, bytes, meshes, vertices } = run.check;
+  return finish('mesh', b, dir, out, t,
+    { seed: b.seed, triangles: run.triangles, textureSize: MESH_DEFAULTS.texture, resolution: MESH_DEFAULTS.resolution, peakCardMiB: run.peakCardMiB },
+    { image: OUTPUTS.image, imageSha256: await sha256File(src, false) },
+    { name: 'TRELLIS.2 (TRELLIS Studio worker)', license: 'MIT', version: `commit ${execFileSync('git', ['-C', TRELLIS_HOME, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim()}`, repo: 'https://github.com/microsoft/TRELLIS.2' },
+    { pass: ok, problems: ok ? [] : [reason ?? 'the GLB did not pass'], notes: [], measured: { bytes, meshes, vertices, triangles: run.triangles } });
+}
+
 /**
  * The COMMITTED WebP, never a scratch file: the receipt records its hash, so anyone holding the
  * repository can re-run the video or splat stage from exactly the input this run used.
@@ -377,7 +405,7 @@ export async function checkCommitted(root = OUT_ROOT): Promise<{ ok: boolean; li
       continue;
     }
     const receipt = parsed as Receipt;
-    for (const stage of Object.keys(OUTPUTS) as Stage[]) {
+    for (const stage of COMMITTED) {
       const r = receipt.stages[stage];
       if (receipt.showcase && stage === 'video') continue;
       if (receipt.showcase && stage === 'splat' && r?.compressed) {
@@ -411,11 +439,12 @@ export const EXAMPLE_TTL = join(ROOT, 'static/starter-generated-assets.ttl');
  */
 export const WALK_TTL = join(ROOT, 'scripts/content/gen-assets-walk.ttl');
 const lit = (v: string | number) => JSON.stringify(String(v));
-const KIND: Record<Stage, string> = { image: 'Image', video: 'Video', splat: 'GaussianSplat' };
+const KIND: Record<Stage, string> = { image: 'Image', video: 'Video', splat: 'GaussianSplat', mesh: 'Model3D' };
 const MODEL_NAMES: Record<Stage, string> = {
   image: 'Z-Image-Turbo (Q8) on stable-diffusion.cpp',
   video: 'Wan2.2 TI2V-5B (Q8) on stable-diffusion.cpp',
   splat: 'TripoSplat',
+  mesh: 'TRELLIS.2',
 };
 
 /**
@@ -484,7 +513,7 @@ export function exampleTtl(receipts: Receipt[], cad: CadReceipt[] = []): string 
     const id = (k: string) => `kb:gen-${r.slug}-${k}`;
     out.push(`${id('prompt')} rdf:type ktype:Prompt ;`, `    rdfs:label ${lit(`Prompt: ${r.label}`)} ;`,
       `    rdfs:comment ${lit(img?.input.prompt ?? '')} .`, '');
-    for (const stage of Object.keys(OUTPUTS) as Stage[]) {
+    for (const stage of COMMITTED) {
       const st = r.stages[stage];
       if (!st) continue;
       const noun = stage === 'image' ? 'Image' : stage === 'video' ? 'Video' : 'Splat';
@@ -543,6 +572,7 @@ async function main() {
   // --stage=compress: add the compressed copy to splats that already exist (no GPU, no regeneration).
   const backfill = stageArg === 'compress';
   const stages = (backfill ? '' : stageArg).split(',').filter(Boolean) as Stage[];
+  if (stages.some((s) => !COMMITTED.includes(s))) throw new Error(`--stage is one of ${COMMITTED.join(', ')}. For a 3D model use npm run gen:mesh.`);
   let failed = false;
   for (const b of briefs.filter((x) => !only || x.slug === only)) {
     const dir = join(OUT_ROOT, b.slug);

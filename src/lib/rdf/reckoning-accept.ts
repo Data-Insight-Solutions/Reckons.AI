@@ -110,12 +110,19 @@ const isProposedJobState = (st: Statement) => st.p.value === JOB_PREDICATES.stat
 function plannedJobs(rows: readonly Statement[]): { jobs: PlannedJob[]; skipped: string[] } {
   const jobs: PlannedJob[] = [];
   const skipped: string[] = [];
-  for (const state of rows.filter(isProposedJobState)) {
+  const states = rows.filter(isProposedJobState);
+  for (const state of states) {
     const entity = state.s.value;
     const stage = rows.find((r) => r.s.value === entity && r.p.value === JOB_PREDICATES.stage)?.o.value;
     const prompt = rows.find((r) => r.s.value === entity && r.p.value === COMMENT)?.o.value;
     if (!stage || !prompt || !(GENERATION_STAGES as readonly string[]).includes(stage)) { skipped.push(entity); continue; }
-    jobs.push({ entity, stateRowId: state.id, item: { stage: stage as GenerationStage, prompt } });
+    const value = (p: string) => rows.find((r) => r.s.value === entity && r.p.value === p)?.o.value;
+    const source = value(JOB_PREDICATES.waitsFor);
+    const parent = source === undefined ? undefined : jobs.findIndex((j) => j.entity === source);
+    if (parent !== undefined && parent < 0) { skipped.push(entity); continue; } // its picture job is gone or out of order
+    const forEntity = value(JOB_PREDICATES.madeFor), pictureRef = value(JOB_PREDICATES.fromPicture);
+    jobs.push({ entity, stateRowId: state.id, item: { stage: stage as GenerationStage, prompt,
+      ...(parent !== undefined ? { parent } : {}), ...(forEntity ? { forEntity } : {}), ...(pictureRef ? { pictureRef } : {}) } });
   }
   return { jobs, skipped };
 }

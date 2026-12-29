@@ -12,6 +12,7 @@
  * are tested with fakes; scripts/agent/gen-watch.ts wires the real ones.
  */
 import { SERVICE_PURPOSES, describeService, type ServiceDescriptor, type ServicePurpose } from '../../src/lib/generation/services.js';
+import { reportStages } from '../../src/lib/generation/protocol.js';
 export const SERVICE_STAGES = SERVICE_PURPOSES;
 export type ServiceStage = ServicePurpose;
 export const DEFAULT_IDLE_SECONDS = 600;
@@ -88,7 +89,7 @@ export class GenWatch {
     // Same shape as the runner's capabilities.json, so the browser can read either one.
     d.write(this.folder, {
       version: 1, workspaceId: d.workspaceId(this.folder), heartbeat: now, pid: process.pid,
-      stages: avail.map(a => ({ stage: a.stage, available: a.available, ...(a.reason ? { reason: a.reason } : {}) })),
+      ...reportStages(avail.map(a => ({ stage: a.stage, available: a.available, ...(a.reason ? { reason: a.reason } : {}) }))),
       services, runner: this.runnerOn ? 'on' : this.external ? 'external' : 'stopped', idleSeconds: this.idleLimitMs / 1000,
     });
     return decision;

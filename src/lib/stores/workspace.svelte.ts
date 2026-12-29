@@ -197,6 +197,7 @@ async function loadWorkspaceInner(): Promise<void> {
   // App-level, with a one-time adoption of any handle an older version left in this graph's
   // own database. See app-db.ts: the handle describes the browser, not the graph.
   const row = await getWorkspaceRow(legacyWorkspaceStores());
+  if (_handle) return; // a folder was linked while the remembered one was being looked up: keep it
   if (!row) { state = 'none'; return; }
   name = row.name;
   // Restore the last-seen revision baseline BEFORE the initial pull, so a reconnect skips files

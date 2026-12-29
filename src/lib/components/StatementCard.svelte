@@ -2,6 +2,8 @@
   import type { Statement } from '$lib/rdf/types';
   import { isIRI, isLit, termKey } from '$lib/rdf/types';
   import { sources } from '$lib/stores/kb.svelte';
+  import { MODEL_PREDICATE, isModelUrl } from '$lib/3d/model';
+  import ModelPreview from './ModelPreview.svelte';
   import { svgImageSrc } from '$lib/svg/svg-object';
 
   let {
@@ -30,6 +32,8 @@
 
   function termLabel(t: Statement['s']): string {
     if (isIRI(t)) return short(t.value);
+    // The bytes of a picture are not something to read; the picture itself is shown below.
+    if (isLit(t) && /^data:(image|video|model)\//.test(t.value)) return `(${t.value.slice(5, t.value.indexOf('/'))} file)`;
     if (isLit(t)) return `"${t.value}"`;
     return `_:${t.value}`;
   }
@@ -38,6 +42,8 @@
   // the local generator — F58.11), show it. Rendered via <img>, so the browser
   // isolates it: no script, no external fetch — safe for an untrusted queue row.
   let svgPreviewSrc = $derived(svgImageSrc(statement.o?.value));
+  const picture = $derived(!svgPreviewSrc && /^data:image\//.test(statement.o?.value ?? '') ? statement.o.value : null);
+  const model = $derived(statement.p.value === MODEL_PREDICATE && isLit(statement.o) && isModelUrl(statement.o.value) ? statement.o.value : null);
   let svgBroken = $state(false);
   $effect(() => {
     // reset the broken flag when the object value changes
@@ -95,6 +101,8 @@
       <img src={svgPreviewSrc} alt="proposed vector asset" loading="lazy" onerror={() => (svgBroken = true)} />
     </div>
   {/if}
+  {#if picture}<img class="picture-preview" src={picture} alt="The proposed one" loading="lazy" />{/if}
+  {#if model}<ModelPreview url={model} />{/if}
   <div class="meta">
     {#if showGraph}
       <!-- The source's NAME: its graph IRI ends in an internal id ("d5bcd700-…"), which told a reviewer nothing. -->
@@ -206,6 +214,7 @@
   .term-action.obj:hover {
     background: var(--data-soft);
   }
+  .picture-preview { display: block; max-width: 100%; max-height: 14rem; margin: 0.5rem 0; border-radius: var(--rad-sm); }
   .svg-preview {
     margin-top: 0.6rem;
     display: inline-flex;

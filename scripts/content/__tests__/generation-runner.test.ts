@@ -69,6 +69,17 @@ describe('private generation queue', () => {
     writeFileSync(join(dir, 'cancel.json'), '{}');
     expect(() => prepareParent(jobs, request, output)).toThrow('completed image');
   });
+  it('takes the picture of an item only when it is the one that was chosen (F321.3)', () => {
+    const jobs = temp(), output = join(jobs, request.id), bytes = Buffer.from('a picture');
+    const { parentId: _none, ...rest } = request;
+    const mesh: GenerationRequest = { ...rest, stage: 'mesh', pictureSha256: createHash('sha256').update(bytes).digest('hex') };
+    mkdirSync(output);
+    expect(() => prepareParent(jobs, mesh, output)).toThrow('missing');
+    writeFileSync(join(output, 'image.webp'), 'another picture');
+    expect(() => prepareParent(jobs, mesh, output)).toThrow('not the one');
+    writeFileSync(join(output, 'image.webp'), bytes);
+    expect(() => prepareParent(jobs, mesh, output)).not.toThrow();
+  });
   it('keeps one runner per workspace and records missing models without claiming an asset', () => {
     const workspace = temp();
     const runner = new GenerationRunner(workspace);

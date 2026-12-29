@@ -1,6 +1,6 @@
 import {
   GENERATION_DIR, OUTPUT_FILES, parseCapabilities, parseJob, parseRequest, sameRequest, validJobId,
-  verifyOutput, type GenerationCapabilities, type GenerationJob, type GenerationRequest,
+  sha256Hex, verifyOutput, type GenerationCapabilities, type GenerationJob, type GenerationRequest,
 } from './protocol';
 
 function notConnected(error: unknown): Error {
@@ -42,7 +42,8 @@ export class WorkspaceGenerationClient {
     try { return parseCapabilities(await this.read(root, 'watcher.json')); }
     catch (error) { throw notConnected(error); }
   }
-  async submit(input: GenerationRequest): Promise<void> {
+  /** `picture` is the WebP a 3D model is made from, when the request names one by its hash. */
+  async submit(input: GenerationRequest, picture?: Blob): Promise<void> {
     const request = parseRequest(input);
     const caps = await this.capabilities();
     const capability = caps.stages.find(s => s.stage === request.stage);
@@ -55,7 +56,21 @@ export class WorkspaceGenerationClient {
     } catch (e) {
       if (!(e instanceof DOMException) || e.name !== 'NotFoundError') throw e;
     }
+    if (request.pictureSha256) {
+      // The picture goes in first: the runner starts on request.json and must find it complete.
+      const file = picture ?? await this.sourcePicture(request);
+      const bytes = await file.arrayBuffer();
+      if (await sha256Hex(bytes) !== request.pictureSha256) throw new Error('The picture for this job is not the one that was chosen.');
+      const writer = await (await dir.getFileHandle(OUTPUT_FILES.image, { create: true })).createWritable();
+      await writer.write(bytes);
+      await writer.close();
+    }
     await this.write(dir, 'request.json', request);
+  }
+  /** The picture an earlier submit of this same request left in its folder (for a retry or a reload). */
+  async sourcePicture(request: GenerationRequest): Promise<File> {
+    try { return await (await (await this.jobDir(request.id)).getFileHandle(OUTPUT_FILES.image)).getFile(); }
+    catch { throw new Error('The picture for this job is gone from the workspace folder. Start it again from the item.'); }
   }
   async status(request: GenerationRequest): Promise<GenerationJob> {
     const dir = await this.jobDir(request.id);

@@ -30,13 +30,16 @@ export const RECKONING_PREDICATES = {
   targetAsset: `${P}target-asset`,
   /** F223.12.2: a written outcome, or the generation prompt that goes with an asset target. */
   targetNote: `${P}target-note`,
+  /** F58.4: the item a made asset is for. Matt, 2026-07-23: an asset output names the item that receives it. */
+  targetItem: `${P}target-item`,
 } as const;
 
+export const MODEL_3D = 'urn:kbase:type/Model3D';
 /** Asset kinds a Reckoning can aim to make, in the order the target step offers them. */
 export const TARGET_ASSET_TYPES = [
   { iri: 'urn:kbase:type/Image', label: 'Image' },
   { iri: 'urn:kbase:type/Video', label: 'Video' },
-  { iri: 'urn:kbase:type/Model3D', label: '3D model' },
+  { iri: MODEL_3D, label: '3D model' },
   { iri: 'urn:kbase:type/GaussianSplat', label: 'Gaussian splat' },
 ] as const;
 
@@ -44,7 +47,7 @@ export const TARGET_ASSET_TYPES = [
  * What the person is aiming at. At most one of statementId / assetType; `note` is free text on its own, or the
  * outcome or generation prompt that goes with the other two. All empty means no target chosen yet.
  */
-export type ReckoningTarget = { statementId: string | null; assetType: string | null; note: string };
+export type ReckoningTarget = { statementId: string | null; assetType: string | null; note: string; /** The item the asset is for; 3D models only so far. */ itemIri?: string };
 export const NO_TARGET: ReckoningTarget = { statementId: null, assetType: null, note: '' };
 
 /** The entity the asset target stands for; it does not exist until the asset is made. */
@@ -88,6 +91,7 @@ export function reckoningStatements(
   // Only one of question or asset is kept; the note goes with either, or stands alone.
   if (target.statementId) add('target-statement', RECKONING_PREDICATES.targetStatement, reckoningStatementIri(target.statementId), true);
   else if (target.assetType) add('target-asset', RECKONING_PREDICATES.targetAsset, target.assetType, true);
+  if (!target.statementId && target.assetType && target.itemIri) add('target-item', RECKONING_PREDICATES.targetItem, target.itemIri, true);
   if (target.note.trim()) add('target-note', RECKONING_PREDICATES.targetNote, target.note.trim());
   return rows;
 }
@@ -99,6 +103,7 @@ export function readReckoning(all: readonly Statement[], id: string): ReadReckon
   const entity = reckoningEntity(id);
   const own = all.filter((s) => s.s.kind === 'iri' && s.s.value === entity && s.status !== 'rejected' && s.status !== 'superseded');
   if (!own.some((s) => s.p.value === RDF_TYPE && s.o.value === RECKONING_TYPE)) return null;
+  const itemIri = own.find((s) => s.p.value === RECKONING_PREDICATES.targetItem)?.o.value;
   const statementIds = own
     .filter((s) => s.p.value === RECKONING_PREDICATES.situationStatement)
     .map((s) => statementIdOfIri(s.o.value))
@@ -112,6 +117,7 @@ export function readReckoning(all: readonly Statement[], id: string): ReadReckon
       statementId: statementIdOfIri(own.find((s) => s.p.value === RECKONING_PREDICATES.targetStatement)?.o.value ?? ''),
       assetType: own.find((s) => s.p.value === RECKONING_PREDICATES.targetAsset)?.o.value ?? null,
       note: own.find((s) => s.p.value === RECKONING_PREDICATES.targetNote)?.o.value ?? '',
+      ...(itemIri ? { itemIri } : {}),
     },
   };
 }
@@ -181,15 +187,24 @@ export function questionTargets(all: readonly Statement[], query: string, labelO
  * outcome has no requirement a rule can check, so it never closes a proposal by itself).
  * Question: the question's subject and predicate must be held with any object, which an answer provides.
  * Asset: the asset entity must exist, typed as the chosen kind.
+ * Asset for an item: that item must be given the asset this Reckoning's own job made, so an older model never counts.
  * Null too when the chosen question is gone from the statements, so a stale choice cannot pass for a target.
  */
 export function targetShapeFor(reckoning: Pick<ReadReckoning, 'id' | 'target'>, all: readonly Statement[]): TargetShape | null {
-  const { statementId, assetType } = reckoning.target;
+  const { statementId, assetType, itemIri } = reckoning.target;
   const id = `reckoning-${reckoning.id}-target`;
   if (statementId) {
     const q = all.find((st) => st.id === statementId);
     if (!q || q.s.kind !== 'iri') return null;
     return { id, requirements: [{ s: q.s.value, p: q.p.value }] };
+  }
+  if (assetType === MODEL_3D && itemIri) {
+    // proposed job -> the real job it was queued as -> what that job makes (reckoning.svelte.ts writes the first link)
+    const mine = `urn:kbase:concept/reckoning-${reckoning.id}-option-`;
+    const isMesh = new Set(all.filter((st) => st.p.value === `${P}job-stage` && st.o.value === 'mesh').map((st) => st.s.value));
+    const job = all.find((st) => st.p.value === `${P}queued-as` && st.s.value.startsWith(mine) && isMesh.has(st.s.value))?.o.value;
+    const made = job?.replace('concept/job-', 'concept/generated-') ?? targetAssetEntity(reckoning.id);
+    return { id, requirements: [{ s: itemIri, p: `${P}generated-asset`, o: made }] };
   }
   if (assetType) return { id, requirements: [{ s: targetAssetEntity(reckoning.id), p: RDF_TYPE, o: assetType }] };
   return null;

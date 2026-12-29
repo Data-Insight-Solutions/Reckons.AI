@@ -39,6 +39,7 @@
   import PlacementBar from '$lib/components/PlacementBar.svelte';
   import { placement as placementMode, stopPlacing } from '$lib/stores/placement-mode.svelte';
   import { splatMapFrom, backgroundSplatFrom, splatOrientationFor, SPACE_SUBJECT, BACKGROUND_SPLAT_PREDICATE } from '$lib/3d/splat';
+  import { modelMapFrom } from '$lib/3d/model';
   import { focusOnMount } from '$lib/actions/focus-on-mount';
   import StatementCard from '$lib/components/StatementCard.svelte';
   import LandingPage from '$lib/components/LandingPage.svelte';
@@ -1653,16 +1654,7 @@
   let assetFullscreen = $state(false);
   // Rich assets beyond images: 3D models (glbModel) and video. Resolved per node
   // so the viewer can render <img> / <video> / a GLB canvas.
-  const glbModelMap = $derived.by(() => {
-    const m = new Map<string, string>();
-    for (const s of statements()) {
-      if (s.p.value === 'urn:kbase:meta/glbModel' && s.s.kind === 'iri' && s.o.kind === 'literal') {
-        const v = s.o.value;
-        if (v.startsWith('/') || v.startsWith('http') || v.startsWith('data:')) m.set(s.s.value, v);
-      }
-    }
-    return m;
-  });
+  const glbModelMap = $derived(modelMapFrom(statements()));
   const videoMap = $derived.by(() => {
     const m = new Map<string, string>();
     for (const s of statements()) {

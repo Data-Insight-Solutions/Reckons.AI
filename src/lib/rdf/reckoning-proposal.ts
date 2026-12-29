@@ -2,6 +2,7 @@ import type { Statement } from './types';
 import { validateProposal, ACTION_STATUS, type Proposal, type ProposalIssue } from './proposal';
 import { reckoningEntity, reckoningSourceId, reckoningStatementIri, targetShapeFor, type ReadReckoning } from './reckoning-entity';
 import { GENERATION_STAGES, STAGE_LABELS, type GenerationStage } from '../generation/protocol';
+import { modelPicturePrompt } from '../generation/mesh-prompt';
 import { JOB_TYPE, JOB_PREDICATES } from '../generation/job-node';
 import { filterBlockedStatements } from '../safety/content-policy';
 
@@ -24,7 +25,33 @@ import { filterBlockedStatements } from '../safety/content-policy';
 export const PROPOSAL_LIMITS = { statements: 6, jobs: 3, missingInputs: 3, text: 300 } as const;
 
 export type ProposedStatement = { s: string; p: string; o: string };
-export type ProposedJob = { kind: GenerationStage; prompt: string };
+export type ProposedJob = {
+  kind: GenerationStage; prompt: string;
+  /** Index of the earlier picture job in this option it is made from. */
+  from?: number;
+  /** The item the result is offered to. */
+  item?: string;
+  /** Which picture of that item it is made from (reckoning-model.ts ItemPicture.ref). */
+  picture?: string;
+};
+
+/**
+ * A video, splat or 3D model is made from a picture. A model that proposes one without naming a picture used to
+ * produce an option that could never be accepted (the request was refused as invalid), so the picture is added.
+ */
+export function withPictures(jobs: readonly ProposedJob[]): ProposedJob[] {
+  const out: ProposedJob[] = [];
+  let last = -1;
+  for (const j of jobs) {
+    if (j.kind === 'image') last = out.push(j) - 1;
+    else if (j.from !== undefined || j.picture) out.push(j);
+    else {
+      if (last < 0) last = out.push({ kind: 'image', prompt: j.kind === 'mesh' ? modelPicturePrompt(j.prompt) : j.prompt }) - 1;
+      out.push({ ...j, from: last });
+    }
+  }
+  return out;
+}
 export type MissingInput = { about: string; question: string };
 export type ParsedOption = {
   /** 'a', 'b', ... in the order the model gave them. */
@@ -52,7 +79,7 @@ export const PROPOSAL_REPLY_SHAPE = `{
       "label": "short plain-language title",
       "rationale": "one or two sentences: why this option, and its main tradeoff",
       "statements": [ { "s": "an entity name", "p": "a relationship name", "o": "a value or entity name" } ],
-      "jobs": [ { "kind": "image | video | splat", "params": { "prompt": "what to generate" } } ],
+      "jobs": [ { "kind": "image | video | splat | mesh", "params": { "prompt": "what to generate" } } ],
       "missingInputs": [ { "about": "an entity name", "question": "what is missing, e.g. Upload an image of the logo" } ],
       "citations": [ "ids copied from the numbered situation statements, e.g. st-1" ]
     }
@@ -71,7 +98,7 @@ Rules:
 - "recommended" is the letter of one option: a, b, c or d, in the order listed.
 - Each option proposes at least one of: statements, jobs, missingInputs. Up to ${PROPOSAL_LIMITS.statements} statements, ${PROPOSAL_LIMITS.jobs} jobs, ${PROPOSAL_LIMITS.missingInputs} missing inputs.
 - "statements" are NEW claims the option would add. They are proposals; a person decides.
-- "jobs" are work the option needs. Kinds: ${GENERATION_STAGES.join(', ')}. Each needs a prompt.
+- "jobs" are work the option needs. Kinds: ${GENERATION_STAGES.join(', ')}. Each needs a prompt. "mesh" is a 3D model.
 - "missingInputs" name what you would need but do not have (an image, a document, a figure) as a question.
 - "citations" are ids written in {{ }} before each situation statement. Cite only those.
 - Every text is under ${PROPOSAL_LIMITS.text} characters. Plain language, no raw IRIs.`;
@@ -147,7 +174,7 @@ export function parseProposalReply(raw: string, situationIds: readonly string[])
       });
       return {
         key: KEYS[i] ?? String(i), label: text(o.label, `${where} label`), rationale: text(o.rationale, `${where} rationale`),
-        statements, jobs, missingInputs, citations: [...new Set(citations)],
+        statements, jobs: withPictures(jobs), missingInputs, citations: [...new Set(citations)],
       };
     });
     const recommendedKey = typeof root.recommended === 'string' ? root.recommended.trim().toLowerCase() : '';
@@ -277,6 +304,9 @@ export function buildProposalRows(
           row(k, `job-${i}-stage`, je, JOB_PREDICATES.stage, { literal: j.kind }),
           row(k, `job-${i}-state`, je, JOB_PREDICATES.state, { literal: PROPOSED_JOB_STATE }),
           row(k, `job-${i}-by`, je, JOB_PREDICATES.requestedBy, { literal: `Reckoning proposal, option ${k.toUpperCase()}: waits for your acceptance` }),
+          ...(j.from !== undefined ? [row(k, `job-${i}-from`, je, JOB_PREDICATES.waitsFor, { iri: proposedJobEntity(reckoning.id, k, j.from) })] : []),
+          ...(j.item ? [row(k, `job-${i}-item`, je, JOB_PREDICATES.madeFor, { iri: j.item })] : []),
+          ...(j.picture ? [row(k, `job-${i}-picture`, je, JOB_PREDICATES.fromPicture, { literal: j.picture })] : []),
           row(k, `job-${i}-link`, oe, PROPOSAL_PREDICATES.proposesJob, { iri: je }),
         ],
       });

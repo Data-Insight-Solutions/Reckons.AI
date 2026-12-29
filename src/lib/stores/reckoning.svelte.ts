@@ -3,6 +3,10 @@ import { submitJobs, connectJobs, generationJobs } from '$lib/stores/generation-
 import { jobEntity } from '$lib/generation/job-node';
 import type { Statement } from '$lib/rdf/types';
 import { acceptOption, rejectOption, readStoredProposal, settleIfReached, type StoredProposal } from '$lib/rdf/reckoning-accept';
+import { itemPictures } from '$lib/rdf/reckoning-model';
+import { pictureToWebp } from '$lib/generation/picture-file';
+import { icon2dOverrides } from '$lib/stores/icon2d-overrides.svelte';
+import { gifOverrides } from '$lib/stores/gif-overrides.svelte';
 import { officialKbActive } from '$lib/stores/official-kb.svelte';
 import { buildProposalRows, proposalRowPrefix, PROPOSAL_PREDICATES, type BuiltProposal, type ParsedProposal } from '$lib/rdf/reckoning-proposal';
 import { readReckoning, reckoningSource, reckoningSourceId, reckoningStatements, NO_TARGET, type ReckoningTarget } from '$lib/rdf/reckoning-entity';
@@ -75,6 +79,15 @@ export async function closeProposalIfReached(reckoningId: string): Promise<boole
   return true;
 }
 
+/** The pictures of an item a 3D model can be made from: named in the data, or added in the editor. */
+export const picturesOf = (iri: string) => itemPictures(statements(), iri, { icon: icon2dOverrides().get(iri), preview: gifOverrides().get(iri) });
+
+async function chosenPicture(iri: string, ref: string): Promise<Blob> {
+  const found = picturesOf(iri).find((p) => p.ref === ref);
+  if (!found) throw new Error('the picture this option uses is no longer on the item.');
+  return pictureToWebp(found.url);
+}
+
 export type AcceptOutcome = { ok: true; queued: number; closed: boolean } | { ok: false; message: string };
 
 /**
@@ -94,7 +107,11 @@ export async function acceptProposalOption(reckoningId: string, optionId: string
   if (plan.jobs.length > 0) {
     // The page may have been opened before the runner was reachable: look once more, without asking for a folder.
     if (!generationJobs.capabilities) await connectJobs();
-    try { created = await submitJobs(plan.jobs.map((j) => j.item), 'shelly'); }
+    try {
+      const items = [];
+      for (const { item } of plan.jobs) items.push(item.pictureRef ? { ...item, picture: await chosenPicture(item.forEntity ?? '', item.pictureRef) } : item);
+      created = await submitJobs(items, 'reckoning');
+    }
     catch (e) { return { ok: false, message: `Nothing was changed: ${e instanceof Error ? e.message : String(e)}` }; }
   }
   await setStatuses([

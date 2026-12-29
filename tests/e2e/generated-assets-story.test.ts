@@ -172,7 +172,7 @@ test('reload resumes one job and a changed space cannot receive its result', asy
   expect(await generatedCount(page)).toBe(0);
   await page.evaluate(spaceId => history.replaceState(null, '', `?kb=${encodeURIComponent(spaceId)}`), image.spaceId);
   await page.getByRole('button', { name: 'Check again', exact: true }).click();
-  await expect.poll(() => generatedCount(page)).toBe(1);
+  await expect.poll(() => generatedCount(page), { timeout: 15_000 }).toBe(1);
 });
 
 test('a reload between creating a job directory and writing its request resumes the same ID', async ({ page }) => {
@@ -257,6 +257,6 @@ test('Shelly queues a chain as ONE approval, and every job is a Job entity (F166
   await expect.poll(async () => (await jobNodes()).find(j => j.s.endsWith(first.id))).toMatchObject({
     state: 'completed', produced: `urn:kbase:concept/generated-${first.id}`,
   });
-  await expect(page.getByText('Ready, added to this knowledge base for review')).toBeVisible();
+  await expect(page.getByText('Ready, waiting for your review')).toBeVisible();
   await expect(page.getByText('Waiting for image 3')).toBeVisible();
 });

@@ -11,7 +11,8 @@
   import { Box3, Vector3 } from 'three';
   import { currentSpinRate } from '$lib/3d/auto-spin';
 
-  let { url }: { url: string } = $props();
+  /** `snug` fills a frame at least as wide as it is high; the default leaves room for a narrow phone screen. */
+  let { url, snug = false }: { url: string; snug?: boolean } = $props();
   const spin = currentSpinRate();
 
   let scene = $state<import('three').Object3D | null>(null);
@@ -29,7 +30,7 @@
         const center = box.getCenter(new Vector3());
         const size = box.getSize(new Vector3());
         s.position.sub(center);
-        dist = (Math.max(size.x, size.y, size.z) || 1) * 2.4;
+        dist = snug ? (size.length() || 1) * 1.35 : (Math.max(size.x, size.y, size.z) || 1) * 2.4;
         scene = s;
       })
       .catch(() => { scene = null; });

@@ -12,7 +12,11 @@ Matt asked whether React is needed for modern WebGPU work (it is not: TSL is thr
 - **TRELLIS Studio is installed** (outside the repo) and `npm run gen:mesh -- --title=Dragon` or `--image=FILE` makes a mesh in about 2 to 3 minutes
   once the model files are cached. It calls Studio's worker, not its server: the server's profiles all need non-commercial parts (F321 has the finding).
 - **CUDA programs cannot start while the Vulkan image tool runs** on this machine. `gen:mesh` waits; other CUDA jobs may simply fail.
-- **Not in the app yet.** Next: which entities may ask for a model (F321.2, F321.3), and where TSL objects live (open question on F305.1).
+- **"Make a 3D model" is a Reckoning goal now** (F58.4, F321.2, F321.3): choose the goal and the item, accept an option, keep or reject the result on the option.
+- **The shape was broken under the texture.** `gen:mesh` now rebuilds the whole surface; check meshes without texture (`F321` has the finding).
+- **Next on shape: F321.5**, characters made in parts. A head on its own came out far better than the same head on a whole figure.
+- **TSL objects are not in the app**; where they live is an open question on F305.1.
+- **Blender and CUDA block each other too**: use `blender --gpu-backend opengl` while a mesh job runs.
 - **Disk is tight** (about 36 GB free after the install).
 
 ## 2026-12-28, later (Claude, Opus 5.6) — second dev batch, 0.3.0 release prep, worktree cleanup

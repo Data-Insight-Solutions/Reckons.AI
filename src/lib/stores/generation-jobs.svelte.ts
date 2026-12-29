@@ -20,7 +20,7 @@ import { WorkspaceGenerationClient } from '$lib/generation/workspace-client';
 import { jobSource, jobSourceId, jobStatements, jobStateRowId, producedStatement, type JobOrigin } from '$lib/generation/job-node';
 import type { JobPlanItem } from '$lib/generation/job-plan';
 import {
-  parseRequest, type GenerationCapabilities, type GenerationJob, type GenerationRequest, type GenerationStage,
+  parseRequest, sha256Hex, type GenerationCapabilities, type GenerationJob, type GenerationRequest, type GenerationStage,
 } from '$lib/generation/protocol';
 
 type Saved = { requests: GenerationRequest[]; origins: Record<string, JobOrigin>; queuedAt: Record<string, number>; generationWorkspaceId: string | null };
@@ -70,7 +70,7 @@ function load(knowledgeBaseId: string) {
     const saved = JSON.parse(raw ?? legacy ?? 'null') as Partial<Saved> | null;
     if (!saved) return;
     requests = (saved.requests ?? []).map(parseRequest).filter(r => r.spaceId === knowledgeBaseId);
-    origins = Object.fromEntries(requests.map(r => [r.id, saved.origins?.[r.id] === 'shelly' ? 'shelly' : 'story']));
+    origins = Object.fromEntries(requests.map(r => [r.id, (['shelly', 'reckoning'] as const).find(o => o === saved.origins?.[r.id]) ?? 'story']));
     queuedAt = Object.fromEntries(requests.map(r => [r.id, Number(saved.queuedAt?.[r.id]) || Date.now()]));
     generationWorkspaceId = typeof saved.generationWorkspaceId === 'string' ? saved.generationWorkspaceId : null;
   } catch { error = 'Saved generation jobs could not be restored. You can queue new ones.'; }
@@ -156,8 +156,11 @@ export async function pollJobs() {
       catch (e) {
         if (!(e instanceof DOMException) || e.name !== 'NotFoundError') throw e;
         // A saved request whose submit was interrupted can be resumed with the same ID.
-        await client.submit(request);
-        job = { request, state: 'queued' };
+        try { await client.submit(request); job = { request, state: 'queued' }; }
+        catch (again) {
+          if (!request.pictureSha256) throw again;
+          job = { request, state: 'failed', error: message(again) }; // its picture never reached the folder: do not hold up the others
+        }
       }
       if (getCurrentKbId() !== spaceId) return;
       jobs = [...jobs.filter(j => j.request.id !== request.id), job];
@@ -172,7 +175,7 @@ export async function pollJobs() {
         if (inOwnSpace(request)) await persistSourceBatch(jobSource(request, queuedAt[request.id] ?? Date.now()),
           await prepareStatementsForWrite([producedStatement(request, Date.now())], jobSourceId(request.id), { origin: 'manual' }));
         attached = [...attached, request.id];
-        if (request.stage !== 'splat') previews = { ...previews, [request.id]: URL.createObjectURL(file) };
+        if (request.stage === 'image' || request.stage === 'video') previews = { ...previews, [request.id]: URL.createObjectURL(file) };
         // Selecting automatically opens a competing details sheet on phones. Highlight the
         // result while keeping the conversation reachable; the Show button selects it.
         applyShellyViewAdjust({ spotlight: [entity] });
@@ -198,11 +201,13 @@ export function useGenerationJobs(): () => void {
  * Queue a plan of jobs. Derivations name an earlier item in the same plan (`parent`), or an
  * existing request ID (`parentId`). The whole plan is checked before any job is written.
  */
-export async function submitJobs(items: (JobPlanItem & { parentId?: string; seed?: number })[], origin: JobOrigin): Promise<GenerationRequest[]> {
+export async function submitJobs(items: (JobPlanItem & { parentId?: string; seed?: number; picture?: Blob })[], origin: JobOrigin): Promise<GenerationRequest[]> {
   if (busy) throw new Error('Another job is being added. Try again in a moment.');
   followSpace();
   if (!client || !capabilities) throw new Error('No local generation runner is connected.');
   if (officialKbActive()) throw new Error('Open an editable copy of this space before generating assets.');
+  // Every stage is checked before anything is written, so a plan is never half queued.
+  for (const { stage } of items) if (!generationJobs.available(stage)) throw new Error(generationJobs.reason(stage));
   const currentFolder = workspaceHandle();
   if (getCurrentKbId() !== spaceId || !folder || !currentFolder || !(await folder.isSameEntry(currentFolder))) {
     throw new Error('Return to the originating space and workspace before submitting.');
@@ -211,20 +216,23 @@ export async function submitJobs(items: (JobPlanItem & { parentId?: string; seed
   error = '';
   try {
     const created: GenerationRequest[] = [];
+    const pictures = new Map<string, Blob>();
     for (const item of items) {
       const parentId = item.parent !== undefined ? created[item.parent]?.id : item.parentId;
       created.push(parseRequest({
         version: 1, id: crypto.randomUUID(), spaceId, stage: item.stage, prompt: item.prompt,
         seed: item.seed ?? Math.floor(Math.random() * 2147483648),
-        ...(item.stage !== 'image' ? { parentId } : {}),
+        ...(item.picture ? { pictureSha256: await sha256Hex(await item.picture.arrayBuffer()) } : item.stage !== 'image' ? { parentId } : {}),
+        ...(item.forEntity ? { forEntity: item.forEntity } : {}),
       }));
+      if (item.picture) pictures.set(created[created.length - 1].id, item.picture);
     }
     const now = Date.now();
     for (const request of created) { origins[request.id] = origin; queuedAt[request.id] = now; }
     requests = [...requests, ...created];
     save();
     for (const request of created) {
-      await client.submit(request);
+      await client.submit(request, pictures.get(request.id));
       jobs = [...jobs, { request, state: 'queued' }];
       await record(request);
     }
@@ -235,7 +243,8 @@ export async function submitJobs(items: (JobPlanItem & { parentId?: string; seed
 }
 
 export async function retryJob(request: GenerationRequest, origin: JobOrigin) {
-  return submitJobs([{ stage: request.stage, prompt: request.prompt, seed: request.seed, parentId: request.parentId }], origin);
+  const picture = request.pictureSha256 ? await client?.sourcePicture(request) : undefined;
+  return submitJobs([{ stage: request.stage, prompt: request.prompt, seed: request.seed, parentId: request.parentId, forEntity: request.forEntity, picture }], origin);
 }
 
 export async function cancelJob(request: GenerationRequest) {

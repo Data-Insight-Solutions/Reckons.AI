@@ -10,9 +10,12 @@
   const rows = $derived(ids.map(id => gen.requests.find(r => r.id === id)).filter((r): r is GenerationRequest => !!r));
   const indexOf = (id?: string) => rows.findIndex(r => r.id === id) + 1;
 
+  const what = (request: GenerationRequest) => request.pictureSha256 ? `${request.prompt}, from its picture`
+    : request.parentId ? `from image ${indexOf(request.parentId) || '?'}` : request.prompt;
+
   function status(request: GenerationRequest): string {
     const job = gen.jobOf(request.id);
-    if (gen.attached.includes(request.id)) return 'Ready, added to this knowledge base for review';
+    if (gen.attached.includes(request.id)) return 'Ready, waiting for your review';
     if (job?.state === 'failed') return `Failed: ${job.error || 'no checked result'}`;
     if (job?.state === 'cancelled') return 'Cancelled';
     if (job?.state === 'completed') return 'Checking and adding…';
@@ -31,7 +34,7 @@
     {@const job = gen.jobOf(request.id)}
     <li>
       <span class="stage">{STAGE_LABELS[request.stage]}</span>
-      <span class="what">{request.parentId ? `from image ${indexOf(request.parentId) || '?'}` : request.prompt}</span>
+      <span class="what">{what(request)}</span>
       <span class="state" class:failed={job?.state === 'failed'}>{status(request)}</span>
       {#if gen.previews[request.id] && request.stage === 'image'}
         <img src={gen.previews[request.id]} alt={`Generated: ${request.prompt}`} />

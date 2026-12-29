@@ -550,6 +550,7 @@ export const JOB_ATTRIBUTE_PREDICATES = [
   'urn:kbase:predicate/job-error',
   'urn:kbase:predicate/requested-by',
   'urn:kbase:predicate/queued-at',
+  'urn:kbase:predicate/job-picture',
 ] as const;
 
 /** Predicates whose object is a presentation asset (2D icon / photo / video).

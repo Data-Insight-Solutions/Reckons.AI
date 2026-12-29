@@ -6,7 +6,7 @@
  * 'running' means a request for it is being worked and 'idle' means installed and waiting.
  */
 export type ServiceStatus = 'not-installed' | 'installed' | 'running' | 'idle';
-export type ServicePurpose = 'image' | 'video' | 'splat';
+export type ServicePurpose = 'image' | 'video' | 'splat' | 'mesh';
 
 export interface ServiceDescriptor {
   id: string;
@@ -29,6 +29,7 @@ const BASE: Record<ServicePurpose, Pick<ServiceDescriptor, 'id' | 'name' | 'requ
   image: { id: 'generation-image', name: 'image generation', requirements: ['stable-diffusion.cpp', 'Z-Image Turbo model files', 'a GPU with enough memory'] },
   video: { id: 'generation-video', name: 'video generation', requirements: ['stable-diffusion.cpp', 'Wan 2.2 model files', 'a GPU with enough memory', 'ffmpeg'] },
   splat: { id: 'generation-splat', name: 'splat generation', requirements: ['TripoSplat and its Python environment', 'its model files', 'an NVIDIA GPU with CUDA (not available on macOS)'] },
+  mesh: { id: 'generation-mesh', name: '3D model generation', requirements: ['TRELLIS Studio, installed separately; its installer shows the DINOv3 agreement', 'about 26 GB of disk', 'an NVIDIA GPU with 16 GB free and CUDA (not available on macOS)'] },
 };
 export const SERVICE_PURPOSES = Object.keys(BASE) as ServicePurpose[];
 
@@ -36,7 +37,9 @@ export function describeService(purpose: ServicePurpose, i: { available: boolean
   const b = BASE[purpose];
   return {
     ...b, kind: 'local-service', purposes: [purpose],
-    install: { label: `Install ${b.name}`, docs: SETUP, command: 'bash scripts/content/gen-setup.sh', perServiceInstaller: false },
+    // gen-setup.sh does not install TRELLIS Studio: its installer asks for an agreement only the person can give.
+    install: purpose === 'mesh' ? { label: `Install ${b.name}`, docs: 'https://github.com/yoslo59/TRELLIS-Studio', perServiceInstaller: true }
+      : { label: `Install ${b.name}`, docs: SETUP, command: 'bash scripts/content/gen-setup.sh', perServiceInstaller: false },
     status: !i.available ? 'not-installed' : i.active ? 'running' : 'idle',
     ...(i.reason ? { reason: i.reason } : {}),
     settings: [{ key: 'idleSeconds', label: 'Stop the runner after this many idle seconds', value: i.idleSeconds }],

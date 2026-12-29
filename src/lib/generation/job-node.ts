@@ -16,7 +16,7 @@ import { generationEntity, STAGE_LABELS, type GenerationJob, type GenerationRequ
  */
 export const JOB_TYPE = 'urn:kbase:type/Job';
 export const JOB_STATES = ['queued', 'running', 'completed', 'failed', 'cancelled'] as const;
-export type JobOrigin = 'story' | 'shelly';
+export type JobOrigin = 'story' | 'shelly' | 'reckoning';
 
 const P = 'urn:kbase:predicate/';
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
@@ -31,6 +31,9 @@ export const JOB_PREDICATES = {
   requestedBy: `${P}requested-by`,
   queuedAt: `${P}queued-at`,
   seed: `${P}generated-seed`,
+  /** The item the result is offered to, and which of its pictures it is made from (F321.3). */
+  madeFor: `${P}made-for`,
+  fromPicture: `${P}job-picture`,
 } as const;
 
 export const jobEntity = (id: string) => `urn:kbase:concept/job-${id}`;
@@ -65,9 +68,10 @@ export function jobStatements(request: GenerationRequest, origin: JobOrigin, que
   add('prompt', COMMENT, request.prompt);
   add('stage', JOB_PREDICATES.stage, request.stage);
   add('seed', JOB_PREDICATES.seed, String(request.seed));
-  add('requested-by', JOB_PREDICATES.requestedBy, origin === 'shelly' ? 'Shelly, approved by you' : 'Generated assets story');
+  add('requested-by', JOB_PREDICATES.requestedBy, origin === 'shelly' ? 'Shelly, approved by you' : origin === 'reckoning' ? 'A Reckoning option you accepted' : 'Generated assets story');
   add('queued-at', JOB_PREDICATES.queuedAt, new Date(queuedAt).toISOString());
   if (request.parentId) add('waits-for', JOB_PREDICATES.waitsFor, jobEntity(request.parentId), true);
+  if (request.forEntity) add('made-for', JOB_PREDICATES.madeFor, request.forEntity, true);
   add('state', JOB_PREDICATES.state, job?.state ?? 'queued');
   if (job?.state === 'failed') add('error', JOB_PREDICATES.error, (job.error || 'The runner did not produce a checked result.').slice(0, 500));
   return rows;

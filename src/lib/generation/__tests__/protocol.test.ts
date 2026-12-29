@@ -2,7 +2,7 @@
 import { webcrypto } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  parseCapabilities, parseJob, parseRequest, validateReceipt, verifyOutput,
+  parseCapabilities, parseJob, parseRequest, reportStages, validateReceipt, verifyOutput,
   type GenerationReceipt, type GenerationRequest,
 } from '../protocol';
 
@@ -17,6 +17,29 @@ const receipt: GenerationReceipt = {
   input: { prompt: request.prompt }, settings: { seed: 42 }, ranAt: '2026-10-20T12:00:00Z',
   durationS: 1, output: { file: 'image.webp', sha256: 'a'.repeat(64), bytes: 3 }, check: { pass: true },
 };
+
+describe('3D model requests (F321.3)', () => {
+  const hash = 'b'.repeat(64), other = '6c6da8a8-1574-46bb-97fd-453db308379d';
+  const mesh: GenerationRequest = { ...request, stage: 'mesh', pictureSha256: hash, forEntity: 'urn:kbase:concept/tower' };
+  const made = { ...receipt, stage: 'mesh' as const, input: { imageSha256: hash }, output: { ...receipt.output, file: 'model.glb' } };
+  it('is made from exactly one thing: an earlier picture job, or a named picture', () => {
+    expect(parseRequest(mesh)).toEqual(mesh);
+    expect(parseRequest({ ...mesh, pictureSha256: undefined, parentId: other }).parentId).toBe(other);
+    for (const bad of [{ pictureSha256: undefined }, { parentId: other }, { pictureSha256: '../x' }, { stage: 'splat' }, { stage: 'image' }]) {
+      expect(() => parseRequest({ ...mesh, ...bad })).toThrow('Invalid generation request');
+    }
+  });
+  it('accepts a result only when it was made from that same picture', () => {
+    expect(() => validateReceipt(made, mesh)).not.toThrow();
+    expect(() => validateReceipt({ ...made, input: { imageSha256: 'c'.repeat(64) } }, mesh)).toThrow();
+  });
+  it('reports the new stage beside the three an older app insists on', () => {
+    const all = (['image', 'video', 'splat', 'mesh'] as const).map((stage) => ({ stage, available: true }));
+    const written = { version: 1, workspaceId: request.id, heartbeat: 10_000, ...reportStages(all) };
+    expect(written.stages).toHaveLength(3);
+    expect(parseCapabilities(written, 10_000).stages).toEqual(all);
+  });
+});
 
 describe('generation authority and receipts', () => {
   it('preserves literal prompts while dropping executable fields', () => {
@@ -52,7 +75,9 @@ describe('generation authority and receipts', () => {
       version: 1, workspaceId: request.id, heartbeat: 10_000,
       stages: ['image', 'video', 'splat'].map(stage => ({ stage, available: true })),
     };
-    expect(parseCapabilities(caps, 20_000)).toEqual(caps);
+    // a runner from before 3D models still connects; it only cannot make them
+    expect(parseCapabilities(caps, 20_000).stages.slice(0, 3)).toEqual(caps.stages);
+    expect(parseCapabilities(caps, 20_000).stages[3]).toMatchObject({ stage: 'mesh', available: false });
     expect(() => parseCapabilities(caps, 41_000)).toThrow('offline');
     expect(() => parseCapabilities({ ...caps, stages: [caps.stages[0], caps.stages[0], caps.stages[2]] }, 20_000)).toThrow();
   });

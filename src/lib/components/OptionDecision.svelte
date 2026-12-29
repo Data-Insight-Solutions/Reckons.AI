@@ -8,8 +8,13 @@
    * how many statements of the other options are superseded. The rules are in rdf/reckoning-accept.ts; this only shows them.
    */
   import { statements } from '$lib/stores/kb.svelte';
-  import { acceptProposalOption, rejectProposalOption, answerOpenQuestion } from '$lib/stores/reckoning.svelte';
+  import { acceptProposalOption, rejectProposalOption, answerOpenQuestion, closeProposalIfReached } from '$lib/stores/reckoning.svelte';
   import { readStoredProposal, reckoningOfOption, acceptOption, describeAccept, optionState } from '$lib/rdf/reckoning-accept';
+  import { PROPOSAL_PREDICATES } from '$lib/rdf/reckoning-proposal';
+  import { generationJobs } from '$lib/stores/generation-jobs.svelte';
+  import JobStatusList from './JobStatusList.svelte';
+  import GeneratedResult from './GeneratedResult.svelte';
+  import RunnerConnect from './RunnerConnect.svelte';
   import { ACTION_STATUS } from '$lib/rdf/proposal';
 
   let { optionId }: { optionId: string } = $props();
@@ -20,6 +25,9 @@
   const waiting = $derived(stored?.proposal.status === ACTION_STATUS.potential);
   const preview = $derived(stored && waiting ? acceptOption(stored.proposal, optionId, statements(), stored.statusRowId) : null);
   const questions = $derived(standing === 'accepted' ? statements().filter((st) => st.proposalOption === optionId && st.needsObject && st.status === 'pending') : []);
+
+  /** The jobs this option queued, so their progress shows where the person accepted them. */
+  const jobIds = $derived(statements().filter((st) => st.proposalOption === optionId && st.p.value === PROPOSAL_PREDICATES.queuedAs).map((st) => st.o.value.replace('urn:kbase:concept/job-', '')));
 
   let confirming = $state<'accept' | 'reject' | null>(null);
   let working = $state(false);
@@ -61,6 +69,7 @@
       {:else if confirming === 'accept'}
         <div class="confirm" data-testid="accept-confirm">
           <p>{preview?.ok ? describeAccept(preview.plan) : (preview?.message ?? 'This option cannot be accepted.')}</p>
+          {#if preview?.ok && preview.plan.jobs.length > 0 && !generationJobs.capabilities}<RunnerConnect compact />{/if}
           <div class="row">
             <button class="d-btn d-accept" data-testid="accept-confirm-yes" disabled={working || !preview?.ok} onclick={accept}>{working ? 'Working…' : 'Yes, accept'}</button>
             <button class="d-btn" disabled={working} onclick={() => (confirming = null)}>Cancel</button>
@@ -77,6 +86,8 @@
       {/if}
     {:else if standing === 'accepted'}
       <p class="d-state">Accepted by you.{stored.proposal.status === ACTION_STATUS.completed ? ' The proposal is completed: its target is reached.' : ' The proposal is active until its target is reached.'}</p>
+      {#if jobIds.length > 0}<JobStatusList ids={jobIds} />{/if}
+      {#each jobIds as id (id)}<GeneratedResult {id} ondecided={() => reckoningId && closeProposalIfReached(reckoningId)} />{/each}
       {#each questions as q (q.id)}
         <div class="q" data-testid="open-question">
           <p>{q.question ?? 'A missing input'}</p>

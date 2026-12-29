@@ -15,6 +15,10 @@ export interface JobPlanItem {
   stage: GenerationStage;
   prompt: string;
   parent?: number;
+  /** The item the result is offered to in review. */
+  forEntity?: string;
+  /** Which picture of that item to use instead of an earlier job (reckoning-model.ts). */
+  pictureRef?: string;
 }
 
 /** Enough for "a few images, each with a video and a splat"; a GPU queue is not a batch farm. */
@@ -51,7 +55,7 @@ export function validateJobPlan(steps: unknown, capabilities: GenerationCapabili
     if (!Number.isInteger(from) || (from as number) < 0 || (from as number) >= index || items[from as number].stage !== 'image') {
       return { ok: false, error: `Job ${n} (${STAGE_LABELS[stage]}) must name an earlier image job in this plan to be made from.` };
     }
-    // A splat is made from the picture alone; a video may add motion words, else it reuses the picture's prompt.
+    // A splat or a 3D model is made from the picture alone; a video may add motion words, else it reuses the picture's prompt.
     const own = typeof step.prompt === 'string' ? step.prompt.trim() : '';
     if (own.length > 2000) return { ok: false, error: `Job ${n}'s prompt is longer than 2000 characters.` };
     items.push({ stage, prompt: stage === 'video' && own ? own : items[from as number].prompt, parent: from as number });

@@ -430,6 +430,6 @@ describe('gen-assets.ts refactor: the default model sets and outputs are unchang
     expect(MODELS.image.map((m) => m.role)).toEqual(['diffusion', 'text encoder', 'vae']);
     expect(MODELS.video.map((m) => m.path)).toEqual(['wan22/Wan2.2-TI2V-5B-Q8_0.gguf', 'wan22/umt5-xxl-encoder-Q8_0.gguf', 'wan22/Wan2.2_VAE.safetensors']);
     expect(MODELS.splat).toHaveLength(6);
-    expect(OUTPUTS).toEqual({ image: 'image.webp', video: 'video.webm', splat: 'splat.ply' });
+    expect(OUTPUTS).toEqual({ image: 'image.webp', video: 'video.webm', splat: 'splat.ply', mesh: 'model.glb' });
   });
 });

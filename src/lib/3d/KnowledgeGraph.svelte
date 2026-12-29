@@ -13,6 +13,7 @@
   import { interactivity, OrbitControls } from '@threlte/extras';
   import * as THREE from 'three';
   import type { Statement } from '$lib/rdf/types';
+  import { modelMapFrom } from './model';
   import { termKey, isIRI, isLit, isMetaPredicate, displayLiteralLabel } from '$lib/rdf/types';
   import { parseGraphDate, EVENT_DATE_PREDICATES } from '$lib/rdf/parse-date';
   import { buildNodeTimes, timelineRange, undatedCount } from '$lib/rdf/timeline-layout';
@@ -208,11 +209,8 @@
       map.set('i:' + iri, url);
     }
     // Also pick up urn:kbase:meta/glbModel from statements (TTL-embedded GLB refs)
-    for (const st of statements as Statement[]) {
-      if (st.p.value === 'urn:kbase:meta/glbModel' && st.s.kind === 'iri' && st.o.kind === 'literal') {
-        const k = 'i:' + st.s.value;
-        if (!map.has(k)) map.set(k, st.o.value);
-      }
+    for (const [iri, url] of modelMapFrom(statements as Statement[])) {
+      if (!map.has('i:' + iri)) map.set('i:' + iri, url);
     }
     return map;
   });
