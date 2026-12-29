@@ -1,10 +1,13 @@
 import type { Source, Statement, Term } from './types';
 import { iri, lit, termKey, isMetaPredicate } from './types';
 import { RDF_TYPE, RDFS_LABEL } from './entity-types';
+import { isPlacement } from './node-positions';
 import { readSets, PREF_LABEL, MEMBER_PREDICATE } from './sets';
 
 export const MAX_PROVENANCE_SOURCES = 5;
 export const DEFAULT_PROVENANCE_SOURCES = 3;
+/** Most sources drawn at once on the free canvas and the time layout; the rest stay in the picker, and it says so. */
+export const MAX_CANVAS_SOURCES = 200;
 export type ProvenanceReviewState = 'all' | 'confirmed' | 'pending';
 /** View controls live with the page, so flipping perspectives preserves each filter set. */
 export function createProvenanceControls() {
@@ -18,7 +21,27 @@ const VIEW = 'urn:reckons:view:provenance/';
 const active = (st: Statement) => st.status !== 'rejected' && st.status !== 'superseded';
 const localName = (value: string) => value.split(/[/#]/).pop() || value;
 const sourceIdOf = (st: Statement) => st.sourceId || '__unrecorded__';
+/** The entity a source's place on the canvas is saved on: the IRI its own record has in the exported file. */
+const SOURCE_RECORD = 'urn:kbase:source/';
 const viewIri = (kind: string, id: string) => `${VIEW}${kind}/${encodeURIComponent(id)}`;
+
+/** The key a source is drawn under in this view. */
+export const sourceNodeKey = (sourceId: string) => termKey(iri(viewIri('source', sourceId)));
+
+/** Source view key -> the source record's own IRI, or null when the key is not a source. */
+export function sourceRecordIri(key: string): string | null {
+  const prefix = `i:${VIEW}source/`;
+  return key.startsWith(prefix) ? SOURCE_RECORD + decodeURIComponent(key.slice(prefix.length)) : null;
+}
+
+/** Saved places of sources, keyed the way this view draws them. Places of other entities belong to Statements. */
+export function sourcePlaces(places: ReadonlyMap<string, { x: number; y: number }>): Map<string, { x: number; y: number }> {
+  const out = new Map<string, { x: number; y: number }>();
+  for (const [value, at] of places) {
+    if (value.startsWith(SOURCE_RECORD)) out.set(sourceNodeKey(value.slice(SOURCE_RECORD.length)), at);
+  }
+  return out;
+}
 
 export type ProvenanceGroup = {
   key: string;
@@ -72,7 +95,7 @@ export function buildProvenanceIndex(statements: Statement[], sources: Source[])
   const bySource = new Map<string, ProvenanceSource>();
   const addSource = (id: string, source?: Source): ProvenanceSource => {
     const entry: ProvenanceSource = {
-      id, key: termKey(iri(viewIri('source', id))), source,
+      id, key: sourceNodeKey(id), source,
       title: source?.title || (id === 'manual' ? 'Your own statements' :
         id === '__unrecorded__' ? 'Source not recorded' : `Source details unavailable (${id})`),
       statements: [], entityKeys: [], groups: [],
@@ -84,6 +107,7 @@ export function buildProvenanceIndex(statements: Statement[], sources: Source[])
   const keysBySource = new Map<string, Set<string>>();
   const statementsByEntity = new Map<string, Map<string, Set<string>>>();
   for (const st of statements) {
+    if (isPlacement(st)) continue; // where a person put something is not a contribution
     const id = sourceIdOf(st);
     const source = bySource.get(id) ?? addSource(id);
     source.statements.push(st);
@@ -165,7 +189,14 @@ export function filterProvenanceIndex(index: ProvenanceIndex, state: ProvenanceR
  * Source groups summarize recorded entity mentions, not newly created entities or verified truth.
  * Original statements remain intact in the index for review and provenance inspection.
  */
-export function projectProvenance(index: ProvenanceIndex, selectedIds: string[], expanded: Set<string>) {
+export function projectProvenance(
+  index: ProvenanceIndex, selectedIds: string[], expanded: Set<string>,
+  /**
+   * Every document to draw, for arranging them by hand or by time (F332). A selected one shows its
+   * sets; the others are drawn alone, so the selection limit still bounds how much is on screen.
+   */
+  shelf: readonly ProvenanceSource[] = [],
+) {
   const ids = new Set(selectedIds.slice(0, MAX_PROVENANCE_SOURCES));
   const sources = index.sources.filter((s) => ids.has(s.id));
   const nodes = new Map<string, ProvenanceNode>();
@@ -201,7 +232,11 @@ export function projectProvenance(index: ProvenanceIndex, selectedIds: string[],
       }
     }
   }
-  return { sources, nodes, statements, edges };
+  const shelved = shelf.filter((s) => s.source && !ids.has(s.id)).slice(0, Math.max(0, MAX_CANVAS_SOURCES - sources.length));
+  for (const source of shelved) {
+    node(source.key, { kind: 'source', source, label: source.title }, 'urn:kbase:type/Document', source);
+  }
+  return { sources, shelved, nodes, statements, edges };
 }
 
 /** Only recorded joins count: a latest-run pointer alone does not attribute every fact to it. */

@@ -4,11 +4,11 @@
    * Same prop interface as KnowledgeGraph.svelte so the parent can swap them.
    * Physics constants mirror the 3D version; camScale bridges the unit gap.
    */
-  import { onMount, onDestroy } from 'svelte';
+  import { onMount, onDestroy, untrack } from 'svelte';
   import type { Source, Statement } from '$lib/rdf/types';
   import { termKey, isIRI, isLit, isMetaPredicate, displayLiteralLabel } from '$lib/rdf/types';
   import { parseGraphDate } from '$lib/rdf/parse-date';
-  import { buildNodeTimes, timelineRange, undatedCount } from '$lib/rdf/timeline-layout';
+  import { buildNodeTimes, fineTickInterval, fineTickLabel, timelineRange, undatedCount } from '$lib/rdf/timeline-layout';
   import { buildMapLayout, mapCoverageSummary } from '$lib/rdf/map-layout';
   import { typeMap } from '$lib/stores/entity-types.svelte';
   import { RDF_TYPE, RDFS_LABEL, type EntityTypeDef, type GeometryName } from '$lib/rdf/entity-types';
@@ -493,6 +493,7 @@
     } else if (layout === 'timeline') {
       const r = buildTimelineAnchors2D();
       activeAnchors = r.anchors; markerData = r.markers;
+      scheduleStructuredFit2D(activeAnchors, 'timeline', TIMELINE_SPREAD_X / 2);
       anchorStrength = 0.85; nodeColorMap = new Map(); hubNodeKeys = [];
     } else if (layout === 'order') {
       activeAnchors  = buildOrderAnchors();
@@ -609,6 +610,9 @@
     return { anchors, markers };
   }
 
+  /** World width of the time axis. Zoom changes the dates across it, never its width. */
+  const TIMELINE_SPREAD_X = 40;
+
   function buildTimelineAnchors2D(): { anchors: Map<string, { x: number; y: number }>; markers: Marker[] } {
     // One shared rule (rdf/timeline-layout.ts). In event mode an UNDATED node is deliberately
     // absent from this map: it goes to the undated lane below the axis rather than being
@@ -622,7 +626,7 @@
     const viewMin = center - visibleRange / 2;
     const viewMax = center + visibleRange / 2;
 
-    const SPREAD_X = 40;
+    const SPREAD_X = TIMELINE_SPREAD_X;
     const SPREAD_Y = 12;
     const UNDATED_ROWS = 5;
 
@@ -657,7 +661,11 @@
     let tickInterval: number;
     let formatTick: (d: Date) => string;
 
-    if (visibleRange <= MS_DAY * 2) {
+    const fine = fineTickInterval(visibleRange);
+    if (fine !== null) {
+      tickInterval = fine;
+      formatTick = (d) => fineTickLabel(d, fine);
+    } else if (visibleRange <= MS_DAY * 2) {
       tickInterval = MS_HOUR * (visibleRange <= MS_HOUR * 12 ? 1 : 3);
       formatTick = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     } else if (visibleRange <= MS_WEEK * 2) {
@@ -994,7 +1002,7 @@
    * fails in the safe direction: a new layout gets the offset by default rather than silently
    * missing out, which is how this gap happened in the first place.
    */
-  const STRUCTURED_FIT_LAYOUTS = new Set(['hub', 'hierarchy', 'map', 'source', 'compare']);
+  const STRUCTURED_FIT_LAYOUTS = new Set(['hub', 'hierarchy', 'map', 'source', 'compare', 'timeline']);
 
   /**
    * A NEW LAYOUT IS A NEW PICTURE, so the old framing does not carry over.
@@ -1024,15 +1032,36 @@
   let _rect = { left: 0, top: 0, width: 0, height: 0 };
 
   /** Frame structured anchors as a whole instead of cropping their outer clusters below overlays. */
-  function scheduleStructuredFit2D(anchors: Map<string, { x: number; y: number }>, expectedLayout: 'hub' | 'hierarchy' | 'map' | 'source' | 'compare') {
+  // Numbers, not the object: the page re-measures twice a second and hands over a new object each time.
+  const coveredWidth = $derived((viewportInsets?.left ?? 0) + (viewportInsets?.right ?? 0));
+  const insetX = $derived(insetOffset.x);
+  // Panels are measured after the first layout, and open and close later. Frame again when they do.
+  $effect(() => {
+    void coveredWidth; void insetX;
+    untrack(() => {
+      if (userMovedCamera) return;
+      if (layout === 'timeline') scheduleStructuredFit2D(activeAnchors, 'timeline', TIMELINE_SPREAD_X / 2);
+      else if (layout === 'source') scheduleStructuredFit2D(activeAnchors, 'source');
+    });
+  });
+
+  /*
+   * `halfWidth` frames a fixed span instead of the anchors. The timeline needs it: at the resting
+   * scale its axis is 1600px wide, so on a 1440px screen the earliest and latest things sat outside
+   * the canvas, and with two things that was all of them (F332). Its anchors cannot be the frame,
+   * because zooming in on a date pushes the others far outside the axis on purpose. Dragging the
+   * time slider re-runs the layout, so a camera the person has moved is left alone.
+   */
+  function scheduleStructuredFit2D(anchors: Map<string, { x: number; y: number }>, expectedLayout: 'hub' | 'hierarchy' | 'map' | 'source' | 'compare' | 'timeline', halfWidth?: number) {
     requestAnimationFrame(() => {
       if (layout !== expectedLayout || activeAnchors !== anchors || anchors.size === 0) return;
+      if (halfWidth !== undefined && userMovedCamera) return;
       const width = canvasEl?.clientWidth ?? _rect.width;
       const height = canvasEl?.clientHeight ?? _rect.height;
       if (width <= 0 || height <= 0) return;
       const points = [...anchors.values()];
-      const minX = Math.min(...points.map((point) => point.x));
-      const maxX = Math.max(...points.map((point) => point.x));
+      const minX = halfWidth !== undefined ? -halfWidth : Math.min(...points.map((point) => point.x));
+      const maxX = halfWidth !== undefined ? halfWidth : Math.max(...points.map((point) => point.x));
       const minY = Math.min(...points.map((point) => point.y));
       const maxY = Math.max(...points.map((point) => point.y));
       // Nodes render at a screen-space radius (nodeRadius * 4), so reserve that radius separately
@@ -1045,7 +1074,8 @@
       const inset = nodeMargin + outerGutter;
       // Source anchors are cluster centers; leave room for the entities around each center.
       const clusterPadding = expectedLayout === 'source' ? 8 : 0;
-      const fitX = Math.max(1, width - inset * 2) / Math.max(maxX - minX + clusterPadding, 1);
+      const covered = halfWidth !== undefined || expectedLayout === 'source' ? coveredWidth : 0;
+      const fitX = Math.max(1, width - covered - inset * 2) / Math.max(maxX - minX + clusterPadding, 1);
       const fitY = Math.max(1, height - inset * 2) / Math.max(maxY - minY + clusterPadding, 1);
       camScale = Math.max(MIN_CAMERA_SCALE, Math.min(40, fitX, fitY));
       reportedCamScale = camScale;

@@ -69,7 +69,7 @@
     {
       name: 'new',
       actions: [
-        { href: '/ingest?mode=document', label: 'source', glyph: '▤', hint: 'a whole document — its facts are read for review' },
+        { href: '/?add=source', label: 'source', glyph: '▤', hint: 'a document or text, kept as it is; no AI needed' },
         { href: '/ingest?mode=triples', label: 'statement', glyph: '⟶', hint: 'a fact, written by hand' },
         { href: '/?add=set', label: 'collection', glyph: '⬡', hint: 'group nodes you select in your space' },
         { href: '/kb?new=space', label: 'space', glyph: '◯', hint: 'a new, empty space' },

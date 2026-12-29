@@ -99,15 +99,13 @@ test('a quick-menu entry opens the Add page already in that mode', async ({ page
   await expect(page.locator('.tabs button.active')).toHaveText(/^url$/i);
 });
 
-test('the quick menu leads with a source, which opens document mode', async ({ page }) => {
+test('the quick menu leads with a source, which opens Sources ready to add one', async ({ page }) => {
   await page.locator('nav').getByRole('button', { name: /^add$/i }).click();
   const items = page.getByRole('menu', { name: 'Ways to add' }).getByRole('menuitem');
   await expect(items.first()).toHaveText(/source/);
-  await Promise.all([
-    page.waitForURL((url) => url.searchParams.get('mode') === 'document'),
-    items.first().click(),
-  ]);
-  await expect(page.locator('.tabs button.active')).toHaveText(/^document$/i);
+  await items.first().click();
+  await expect(page.getByRole('form', { name: 'Add a source' })).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(/perspective=sources/);
 });
 
 test('the quick menu closes on Escape and returns focus to its trigger', async ({ page }) => {

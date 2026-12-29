@@ -1,25 +1,30 @@
 <script lang="ts">
   import { liveQuery } from 'dexie';
-  import { untrack, type Snippet } from 'svelte';
+  import { tick, untrack, type Snippet } from 'svelte';
   import SetBrowser from './SetBrowser.svelte';
   import AdaptivePanel from './AdaptivePanel.svelte';
   import StatementCard from './StatementCard.svelte';
   import ExtractionTrail from './ExtractionTrail.svelte';
   import StatementEvidence from './StatementEvidence.svelte';
   import SourceDocument from './SourceDocument.svelte';
+  import AddSourcePanel from './AddSourcePanel.svelte';
   import type { ExtractionRun, Source, Statement } from '$lib/rdf/types';
   import {
     buildProvenanceIndex, filterProvenanceIndex, projectProvenance, statementsForProvenanceNode,
-    MAX_PROVENANCE_SOURCES, DEFAULT_PROVENANCE_SOURCES, createProvenanceControls,
+    MAX_PROVENANCE_SOURCES, DEFAULT_PROVENANCE_SOURCES, MAX_CANVAS_SOURCES, createProvenanceControls, sourceNodeKey,
   } from '$lib/rdf/provenance-view';
   import { extractionRunsForSource } from '$lib/storage/extraction-runs';
   import { officialKbActive } from '$lib/stores/official-kb.svelte';
   import { isCompact } from '$lib/stores/viewport.svelte';
 
-  let { statements, sources, onentity, onscene, graphTools, assetFor, selected = $bindable(null), controls = $bindable(createProvenanceControls()) } = $props<{
+  let { statements, sources, onentity, onscene, graphTools, assetFor, showAll = false, adding = $bindable(false), selected = $bindable(null), controls = $bindable(createProvenanceControls()) } = $props<{
     controls?: ReturnType<typeof createProvenanceControls>;
     statements: Statement[];
     sources: Source[];
+    /** Draw every source, not only the selected ones: the free canvas and the time layout (F332). */
+    showAll?: boolean;
+    /** The add form is open. */
+    adding?: boolean;
     selected?: string | null;
     onscene: (scene: ReturnType<typeof projectProvenance>) => void;
     graphTools?: Snippet;
@@ -51,7 +56,7 @@
     (controls.sourceKind === 'all' || (source.source?.kind ?? 'unrecorded') === controls.sourceKind) &&
     (!controls.capturedSince || (source.source?.ingestedAt != null && source.source.ingestedAt >= new Date(`${controls.capturedSince}T00:00:00`).getTime()))));
   const scopedIds = $derived(controls.selectedIds.filter((id: string) => eligibleSources.some((s) => s.id === id)));
-  const graph = $derived(projectProvenance(index, scopedIds, controls.expanded));
+  const graph = $derived(projectProvenance(index, scopedIds, controls.expanded, showAll ? eligibleSources : []));
   $effect(() => onscene(graph));
   const node = $derived(selected ? graph.nodes.get(selected) : undefined);
   const nodeStatements = $derived(node ? statementsForProvenanceNode(index, node, scopedIds) : []);
@@ -83,6 +88,15 @@
   function toggleSource(id: string) {
     if (controls.selectedIds.includes(id)) controls.selectedIds = controls.selectedIds.filter((value: string) => value !== id);
     else if (controls.selectedIds.length < MAX_PROVENANCE_SOURCES) controls.selectedIds = [...controls.selectedIds, id];
+  }
+  async function sourceAdded(source: Source) {
+    // Make room for it: a new source is what the person wants to see next.
+    controls.sourceKind = 'all'; controls.capturedSince = ''; controls.reviewState = 'all'; controls.search = '';
+    controls.selectedIds = [...new Set([source.id, ...controls.selectedIds])].slice(0, MAX_PROVENANCE_SOURCES);
+    adding = false;
+    if (isCompact()) pickerOpen = false;
+    await tick();
+    selected = sourceNodeKey(source.id);
   }
   function toggleGroup(key: string) {
     const next = new Set(controls.expanded);
@@ -116,6 +130,8 @@
 <div class="sources-shell" class:graph-mode={controls.presentation === 'graph'}>
   <details class="source-picker" bind:open={pickerOpen}>
     <summary>Sources · {controls.selectedIds.length} selected</summary>
+    <button class="add-source" aria-expanded={adding} onclick={() => adding = !adding}>{adding ? 'Close' : '+ Add a source'}</button>
+    {#if adding}<AddSourcePanel onadded={sourceAdded} />{/if}
     <div class="presentation-switch" role="group" aria-label="Source presentation">
       {#each ['graph', 'folders', 'list', 'gallery'] as mode}
         <button aria-pressed={controls.presentation === mode} onclick={() => controls.presentation = mode as typeof controls.presentation}>{mode === 'graph' ? 'Graph' : mode === 'folders' ? 'Folders' : mode === 'list' ? 'List' : 'Gallery'}</button>
@@ -140,7 +156,8 @@
     </fieldset>
     </details>
     <label class="source-search">Find a source<input type="search" bind:value={controls.search} placeholder="Source title" /></label>
-    <p class="selection-count" aria-live="polite">{controls.selectedIds.length} of {MAX_PROVENANCE_SOURCES} source slots used · {graph.sources.length} shown · {index.sources.length} available</p>
+    <p class="selection-count" aria-live="polite">{controls.selectedIds.length} of {MAX_PROVENANCE_SOURCES} source slots used · {graph.sources.length + graph.shelved.length} shown · {index.sources.length} available</p>
+    {#if showAll}<p class="selection-count">Every source is on the canvas{eligibleSources.length > MAX_CANVAS_SOURCES ? `, up to ${MAX_CANVAS_SOURCES}` : ''}. Tick one to show what came from it.</p>{/if}
     <div class="source-options">
       {#each matchingSources as source (source.id)}
         <div class="source-option">
@@ -150,7 +167,7 @@
               onchange={() => toggleSource(source.id)} />
             <span>{source.title}<small>{source.entityKeys.length} entities · {source.statements.length} retained statements</small></span>
           </label>
-          {#if controls.selectedIds.includes(source.id)}
+          {#if graph.nodes.has(source.key)}
             <button class="inspect-source" aria-label={`Inspect source ${source.title}`} onclick={() => selectNode(source.key)}>↗</button>
           {/if}
         </div>
@@ -193,7 +210,7 @@
         <ExtractionTrail source={source.source} statements={fullIndex.sources.find((s) => s.id === source.id)?.statements ?? []}
           runs={runs.filter((run) => run.sourceId === source.id)} loading={loadingRuns} error={runError} />
         <!-- Every statement of the source, whatever the review filter, so a passage's counts are its whole yield. -->
-        <SourceDocument sourceId={source.id} sourceHash={source.source?.hash}
+        <SourceDocument source={source.source} sourceId={source.id} sourceHash={source.source?.hash}
           statements={fullIndex.sources.find((s) => s.id === source.id)?.statements ?? []} onterm={selectNode}
           jump={jump && jump.sourceKey === source.key ? jump : null} />
         <h4>Extracted entity groups</h4>
@@ -244,6 +261,7 @@
   .source-picker { pointer-events: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad); padding: 0.9rem; overflow: auto; }
   summary { cursor: pointer; font-weight: 700; }
   p { font-size: 0.83rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .add-source { width: 100%; min-height: 44px; margin: 0.6rem 0; color: var(--accent); border-color: var(--accent); }
   .intro, .selection-count, .statement-hint { color: var(--muted); }
   .source-search { display: grid; gap: 0.35rem; font-size: 0.8rem; }
   .source-search input { width: 100%; min-width: 0; }

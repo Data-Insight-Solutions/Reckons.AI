@@ -3,6 +3,17 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-29 (Claude, Opus 5.6) — F332: a space by hand, starting from its sources
+
+Branch `feat/f332-no-model-space`, for dev, not merged. The plan and what remains: `kb:source-first-space`.
+
+- **Built**: add a source in Sources with no model; every source on the free and time canvases; saved places (2D); write a
+  statement from selected words; "keep, no AI" on the Add page. Declining the model no longer saves invented statements.
+- **Plugin boundary**: ingest goes through `src/lib/integrations/llm/extractors.ts`. Internal only: nothing installs or removes one.
+- **Next**: voice as the first removable plugin (F61, F266). Four places name Hume, Kokoro or Whisper directly; F266 lists them.
+- **Seen, not fixed**: the merge-grouping step after ingest compares keys with `kb:` while ids start `urn:kbase:`, so it
+  looks like it never runs; names and relations in non-Latin scripts are saved as `anon-…` and `related-to`.
+
 ## 2026-12-28, later (Claude, Opus 5.6) — second dev batch, 0.3.0 release prep, worktree cleanup
 
 Matt: "merge any remaining work to dev that seems useful, I want to review dev thoroughly, and you should try to get 0.3.0 ready."

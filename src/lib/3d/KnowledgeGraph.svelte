@@ -10,12 +10,13 @@
    *   hub    — high-degree hubs at center, leaves at periphery
    */
   import { T, useTask, useThrelte } from '@threlte/core';
+  import { untrack } from 'svelte';
   import { interactivity, OrbitControls } from '@threlte/extras';
   import * as THREE from 'three';
   import type { Statement } from '$lib/rdf/types';
   import { termKey, isIRI, isLit, isMetaPredicate, displayLiteralLabel } from '$lib/rdf/types';
   import { parseGraphDate, EVENT_DATE_PREDICATES } from '$lib/rdf/parse-date';
-  import { buildNodeTimes, timelineRange, undatedCount } from '$lib/rdf/timeline-layout';
+  import { buildNodeTimes, fineTickInterval, fineTickLabel, timelineRange, undatedCount } from '$lib/rdf/timeline-layout';
   import { cameraPosition, CAMERA_PRESETS, type CameraSpec } from './camera-presets';
   import { resolveOverlaps, previewWorldRadius, SELECTED_NODE_SCALE, markerWorldRadius, glbWorldRadius, focusRingRadius } from './preview-collage';
   import GraphNode, { loadGltfTemplate } from '$lib/components/GraphNode.svelte';
@@ -422,7 +423,9 @@
     if (direction.lengthSq() === 0) direction.set(0, 0, 1);
     direction.normalize();
     const verticalFov = THREE.MathUtils.degToRad(cam.fov);
-    const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * Math.max(cam.aspect, 0.1));
+    // The timeline is as wide as its frame, so the width the panels cover has to come off.
+    const free = layout === 'timeline' ? Math.max(0.4, 1 - coveredWidth / Math.max(1, previousCanvasWidth || window.innerWidth)) : 1;
+    const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * Math.max(cam.aspect * free, 0.1));
     const limitingHalfFov = Math.max(0.05, Math.min(verticalFov, horizontalFov) / 2);
     const distance = Math.max(8, (sphere.radius / Math.sin(limitingHalfFov)) * 1.18);
 
@@ -437,6 +440,36 @@
       orbitRef.update?.();
     }
   }
+
+  const coveredWidth = $derived((viewportInsets?.left ?? 0) + (viewportInsets?.right ?? 0));
+  let timelineFrame: Map<string, THREE.Vector3> | null = null;
+  let timelineEnteredAt = 0;
+
+  /**
+   * F332: frame the whole axis, its labels and the undated lane when the timeline opens. Without
+   * this the axis ran under the nav bar and undated things sat below the screen, unmentioned.
+   * Once per visit: zooming in time re-runs the layout and must not pull the camera back. The frame
+   * is the fixed axis, not the anchors, which a time zoom pushes far outside it on purpose.
+   */
+  function frameTimelineOnEntry(anchors: Map<string, THREE.Vector3>, markers: LayoutMarker[]) {
+    if (timelineFrame || anchors.size === 0) return;
+    const ys = [...anchors.values()].map((a) => a.y).concat(markers.map((m) => m.pos.y));
+    timelineFrame = new Map([
+      ['start', new THREE.Vector3(-20, Math.min(...ys), 0)],
+      ['end', new THREE.Vector3(20, Math.max(...ys), 0)],
+    ]);
+    timelineEnteredAt = performance.now();
+    fitStructuredCamera3D(timelineFrame);
+  }
+  $effect(() => { if (layout !== 'timeline') timelineFrame = null; });
+  // On a direct link the panels are measured just after the first frame. Fit once more for those,
+  // but not for a panel opened later, when the camera may be where the person put it.
+  $effect(() => {
+    if (coveredWidth > 0 && timelineFrame && performance.now() - timelineEnteredAt < 1500) {
+      const frame = timelineFrame;
+      untrack(() => fitStructuredCamera3D(frame));
+    }
+  });
 
   // ── Semantic distance heuristic ─────────────────────────────────────────────
   /**
@@ -1196,7 +1229,11 @@
     let tickInterval: number;
     let formatTick: (d: Date) => string;
 
-    if (visibleRange <= MS_DAY * 2) {
+    const fine = fineTickInterval(visibleRange);
+    if (fine !== null) {
+      tickInterval = fine;
+      formatTick = (d) => fineTickLabel(d, fine);
+    } else if (visibleRange <= MS_DAY * 2) {
       // ≤2 days: show hours
       tickInterval = MS_HOUR * (visibleRange <= MS_HOUR * 12 ? 1 : 3);
       formatTick = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
@@ -1230,6 +1267,15 @@
         label: formatTick(new Date(ts)),
         color: '#7a8a9d',
         kind: 'sector'
+      });
+    }
+
+    // Name the undated lane, as the 2D renderer does.
+    const undated = undatedCount(nodes.map((n) => n.key), nodeTime);
+    if (undated > 0) {
+      markers.push({
+        key: 'undated-lane', pos: new THREE.Vector3(-SPREAD_X / 2, -SPREAD_Y * 1.15 + 1.2, 0),
+        label: `no date (${undated})`, color: '#6b7a8f', kind: 'sector',
       });
     }
 
@@ -1305,6 +1351,7 @@
       const { anchors, markers } = buildTimelineAnchors();
       activeAnchors = anchors;
       layoutMarkers = markers;
+      untrack(() => frameTimelineOnEntry(anchors, markers));
       layoutRingRadii = [];
       anchorStrength = 0.85;
       nodeColorMap = new Map();
@@ -1728,7 +1775,7 @@
         // renderer resize (including rotation and split panes) without reheating the simulation.
         if ((layout === 'hierarchy' || layout === 'source' || layout === 'compare') && activeAnchors.size > 0) {
           fitStructuredCamera3D(activeAnchors);
-        }
+        } else if (timelineFrame) fitStructuredCamera3D(timelineFrame);
       }
 
       if (!reportedReady && nodes.length > 0 && canvas.width > 0 && canvas.height > 0) {
