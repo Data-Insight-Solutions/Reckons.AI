@@ -14,6 +14,7 @@
 
   const SETTINGS_PAGES = [
     { href: '/settings/plugins', label: 'plugins' },
+    { href: '/settings/local-ai', label: 'set up AI' },
     { href: '/settings', label: 'backends' },
     { href: '/settings/integrations', label: 'integrations' },
     { href: '/settings/triple-check', label: 'triple check' },

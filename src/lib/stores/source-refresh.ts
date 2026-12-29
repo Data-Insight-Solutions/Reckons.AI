@@ -13,6 +13,7 @@
  * compare/diff pipeline shows what changed. The old source is preserved.
  */
 
+import { aiOff } from '../ai-setup/ai-switch';
 import type { Source, Statement } from '../rdf/types';
 import { ingest, type IngestInput, type IngestProgress } from './ingest.svelte';
 import { sources, statementsForSource } from './kb.svelte';
@@ -57,6 +58,9 @@ export async function refreshSource(
 
   try {
     let input: IngestInput;
+
+    // Refreshing means reading the new version. By hand, the person decides when to add one (F333.1).
+    if (aiOff()) return { sourceId: source.id, title: source.title, status: 'skipped', error: 'AI is off in this space' };
 
     switch (source.kind) {
       case 'url':

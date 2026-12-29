@@ -1,25 +1,30 @@
 <script lang="ts">
   import { liveQuery } from 'dexie';
-  import { untrack, type Snippet } from 'svelte';
+  import { tick, untrack, type Snippet } from 'svelte';
   import SetBrowser from './SetBrowser.svelte';
   import AdaptivePanel from './AdaptivePanel.svelte';
   import StatementCard from './StatementCard.svelte';
   import ExtractionTrail from './ExtractionTrail.svelte';
   import StatementEvidence from './StatementEvidence.svelte';
   import SourceDocument from './SourceDocument.svelte';
+  import AddSourcePanel from './AddSourcePanel.svelte';
   import type { ExtractionRun, Source, Statement } from '$lib/rdf/types';
   import {
     buildProvenanceIndex, filterProvenanceIndex, projectProvenance, statementsForProvenanceNode,
-    MAX_PROVENANCE_SOURCES, DEFAULT_PROVENANCE_SOURCES, createProvenanceControls,
+    MAX_PROVENANCE_SOURCES, DEFAULT_PROVENANCE_SOURCES, MAX_CANVAS_SOURCES, createProvenanceControls, sourceNodeKey,
   } from '$lib/rdf/provenance-view';
   import { extractionRunsForSource } from '$lib/storage/extraction-runs';
   import { officialKbActive } from '$lib/stores/official-kb.svelte';
   import { isCompact } from '$lib/stores/viewport.svelte';
 
-  let { statements, sources, onentity, onscene, graphTools, assetFor, selected = $bindable(null), controls = $bindable(createProvenanceControls()) } = $props<{
+  let { statements, sources, onentity, onscene, graphTools, assetFor, showAll = false, adding = $bindable(false), selected = $bindable(null), controls = $bindable(createProvenanceControls()) } = $props<{
     controls?: ReturnType<typeof createProvenanceControls>;
     statements: Statement[];
     sources: Source[];
+    /** Draw every source, not only the selected ones: the free canvas and the time layout (F332). */
+    showAll?: boolean;
+    /** The add form is open. */
+    adding?: boolean;
     selected?: string | null;
     onscene: (scene: ReturnType<typeof projectProvenance>) => void;
     graphTools?: Snippet;
@@ -34,7 +39,9 @@
   let loadingRuns = $state(false);
   let runError = $state('');
   let pickerOpen = $state(true);
-  $effect(() => { pickerOpen = !isCompact(); });
+  // On a phone the picker folds away to leave room for the canvas, except when there is nothing on the
+  // canvas yet or the reader came to add something: folded, the form they asked for is not on the page.
+  $effect(() => { pickerOpen = !isCompact() || adding || sources.length === 0; });
 
   $effect(() => {
     sourceScope;
@@ -51,7 +58,7 @@
     (controls.sourceKind === 'all' || (source.source?.kind ?? 'unrecorded') === controls.sourceKind) &&
     (!controls.capturedSince || (source.source?.ingestedAt != null && source.source.ingestedAt >= new Date(`${controls.capturedSince}T00:00:00`).getTime()))));
   const scopedIds = $derived(controls.selectedIds.filter((id: string) => eligibleSources.some((s) => s.id === id)));
-  const graph = $derived(projectProvenance(index, scopedIds, controls.expanded));
+  const graph = $derived(projectProvenance(index, scopedIds, controls.expanded, showAll ? eligibleSources : []));
   $effect(() => onscene(graph));
   const node = $derived(selected ? graph.nodes.get(selected) : undefined);
   const nodeStatements = $derived(node ? statementsForProvenanceNode(index, node, scopedIds) : []);
@@ -84,6 +91,15 @@
     if (controls.selectedIds.includes(id)) controls.selectedIds = controls.selectedIds.filter((value: string) => value !== id);
     else if (controls.selectedIds.length < MAX_PROVENANCE_SOURCES) controls.selectedIds = [...controls.selectedIds, id];
   }
+  async function sourceAdded(source: Source) {
+    // Make room for it: a new source is what the person wants to see next.
+    controls.sourceKind = 'all'; controls.capturedSince = ''; controls.reviewState = 'all'; controls.search = '';
+    controls.selectedIds = [...new Set([source.id, ...controls.selectedIds])].slice(0, MAX_PROVENANCE_SOURCES);
+    adding = false;
+    if (isCompact()) pickerOpen = false;
+    await tick();
+    selected = sourceNodeKey(source.id);
+  }
   function toggleGroup(key: string) {
     const next = new Set(controls.expanded);
     if (next.has(key)) next.delete(key); else next.add(key);
@@ -110,18 +126,23 @@
     try { const url = new URL(uri); return ['http:', 'https:'].includes(url.protocol) ? url.href : null; }
     catch { return null; }
   }
+  /** Nobody and nothing has read it: it is a document, with no statements to list or review (F333.1). */
+  const isDocument = (source: { source?: Source; statements: Statement[]; id: string }) =>
+    !!source.source && !source.source.extractionBackend && !fullIndex.sources.find((s) => s.id === source.id)?.statements.length;
   const date = (time: number) => new Date(time).toLocaleString();
 </script>
 
 <div class="sources-shell" class:graph-mode={controls.presentation === 'graph'}>
   <details class="source-picker" bind:open={pickerOpen}>
     <summary>Sources · {controls.selectedIds.length} selected</summary>
+    <button class="add-source" aria-expanded={adding} onclick={() => adding = !adding}>{adding ? 'Close' : '+ Add a source'}</button>
+    {#if adding}<AddSourcePanel onadded={sourceAdded} />{/if}
     <div class="presentation-switch" role="group" aria-label="Source presentation">
       {#each ['graph', 'folders', 'list', 'gallery'] as mode}
         <button aria-pressed={controls.presentation === mode} onclick={() => controls.presentation = mode as typeof controls.presentation}>{mode === 'graph' ? 'Graph' : mode === 'folders' ? 'Folders' : mode === 'list' ? 'List' : 'Gallery'}</button>
       {/each}
     </div>
-    <p class="intro">Sources → sets → entities. Each set contains only the members this source contributed to.</p>
+    {#if fullIndex.sources.some((s) => s.statements.length)}<p class="intro">Sources → sets → entities. Each set contains only the members this source contributed to.</p>{/if}
     {#if controls.presentation === 'graph'}
       <details class="graph-tools"><summary>Graph controls</summary>{@render graphTools?.()}</details>
     {/if}
@@ -140,7 +161,8 @@
     </fieldset>
     </details>
     <label class="source-search">Find a source<input type="search" bind:value={controls.search} placeholder="Source title" /></label>
-    <p class="selection-count" aria-live="polite">{controls.selectedIds.length} of {MAX_PROVENANCE_SOURCES} source slots used · {graph.sources.length} shown · {index.sources.length} available</p>
+    <p class="selection-count" aria-live="polite">{controls.selectedIds.length} of {MAX_PROVENANCE_SOURCES} source slots used · {graph.sources.length + graph.shelved.length} shown · {index.sources.length} available</p>
+    {#if showAll}<p class="selection-count">Every source is on the canvas{eligibleSources.length > MAX_CANVAS_SOURCES ? `, up to ${MAX_CANVAS_SOURCES}` : ''}.{#if fullIndex.sources.some((s) => s.statements.length)}{' '}Tick one to show what came from it.{/if}</p>{/if}
     <div class="source-options">
       {#each matchingSources as source (source.id)}
         <div class="source-option">
@@ -148,9 +170,9 @@
             <input type="checkbox" checked={controls.selectedIds.includes(source.id)}
               disabled={!controls.selectedIds.includes(source.id) && controls.selectedIds.length >= MAX_PROVENANCE_SOURCES}
               onchange={() => toggleSource(source.id)} />
-            <span>{source.title}<small>{source.entityKeys.length} entities · {source.statements.length} retained statements</small></span>
+            <span>{source.title}<small>{isDocument(source) ? source.source?.kind ?? 'document' : `${source.entityKeys.length} entities · ${source.statements.length} retained statements`}</small></span>
           </label>
-          {#if controls.selectedIds.includes(source.id)}
+          {#if graph.nodes.has(source.key)}
             <button class="inspect-source" aria-label={`Inspect source ${source.title}`} onclick={() => selectNode(source.key)}>↗</button>
           {/if}
         </div>
@@ -181,26 +203,36 @@
           <p>{source.source.kind} · added {date(source.source.ingestedAt)}</p>
           {@const link = webLink(source.source.uri)}
           {#if link}<a href={link} target="_blank" rel="noopener noreferrer">Open source ↗</a>
-          {:else if source.source.uri}<p class="source-uri">{source.source.uri}</p>{/if}
+          {:else if source.source.uri && !/^(note|manual|document|reminder):\/\//.test(source.source.uri)}<p class="source-uri">{source.source.uri}</p>{/if}
         {:else}
           <p>{source.id === 'manual' ? 'These statements were entered directly by you.' : source.id === '__unrecorded__'
             ? 'No source association was recorded on these statements.'
             : 'The source metadata is unavailable. The recorded source ID remains on the statements.'}</p>
         {/if}
-        <div class="lineage" aria-label="Source extraction summary">
+        {@const plain = isDocument(source)}
+        {#if !plain}<div class="lineage" aria-label="Source extraction summary">
           <span>Source</span><span aria-hidden="true">→</span><span>{source.statements.length} retained statements</span><span aria-hidden="true">→</span><span>{source.entityKeys.length} entities</span>
-        </div>
-        <ExtractionTrail source={source.source} statements={fullIndex.sources.find((s) => s.id === source.id)?.statements ?? []}
-          runs={runs.filter((run) => run.sourceId === source.id)} loading={loadingRuns} error={runError} />
+        </div>{/if}
+        {#snippet trail()}
+          <!-- A source nobody has read has no reading to explain (F333). -->
+          {#if !source.source || source.source.extractionBackend || source.statements.length || runError || runs.some((run) => run.sourceId === source.id)}
+            <ExtractionTrail source={source.source} statements={fullIndex.sources.find((s) => s.id === source.id)?.statements ?? []}
+              runs={runs.filter((run) => run.sourceId === source.id)} loading={loadingRuns} error={runError} />
+          {/if}
+        {/snippet}
+        <!-- What to do with an unread source comes before the record of a reading that failed. -->
+        {@const unread = !!source.source && !source.source.extractionBackend}
+        {#if !unread}{@render trail()}{/if}
         <!-- Every statement of the source, whatever the review filter, so a passage's counts are its whole yield. -->
-        <SourceDocument sourceId={source.id} sourceHash={source.source?.hash}
+        <SourceDocument source={source.source} sourceId={source.id} sourceHash={source.source?.hash}
           statements={fullIndex.sources.find((s) => s.id === source.id)?.statements ?? []} onterm={selectNode}
           jump={jump && jump.sourceKey === source.key ? jump : null} />
-        <h4>Extracted entity groups</h4>
+        {#if unread}{@render trail()}{/if}
+        {#if !plain}<h4>Entity groups</h4>
         {#each source.groups as group (group.key)}
           <button class="detail-row" onclick={() => selected = group.key}>{group.label} <span>{group.members.length} entities →</span></button>
         {/each}
-        {#if !source.groups.length}<p>No active entity statements are retained for this source.</p>{/if}
+        {#if !source.groups.length}<p>No active entity statements are retained for this source.</p>{/if}{/if}
       {:else if node.kind === 'group'}
         {@const group = node.group}
         <p>{group.setIri ? 'Grouped using an existing set. Only members mentioned by this source are included.' : 'A summary of the entities mentioned by this source.'}</p>
@@ -220,6 +252,7 @@
           <button class="detail-row" onclick={() => selected = source.key}>{source.title} <span>extraction history →</span></button>
         {/each}
       {/if}
+      {#if node.kind !== 'source' || !isDocument(node.source)}
       <h4>{controls.reviewState === 'all' ? 'Retained' : 'Matching'} statements ({nodeStatements.length})</h4>
       <p class="statement-hint">Each status belongs to the original statement. {controls.reviewState === 'all' ? 'Rejected and superseded records remain in the source history.' : 'The source review-state filter is applied.'}</p>
       <div class="statement-list">
@@ -235,6 +268,7 @@
         {/each}
       </div>
       {#if nodeStatements.length > statementLimit}<button onclick={() => statementLimit += 20}>Show more statements</button>{/if}
+      {/if}
     </section>
   </AdaptivePanel>
 {/if}
@@ -244,6 +278,7 @@
   .source-picker { pointer-events: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad); padding: 0.9rem; overflow: auto; }
   summary { cursor: pointer; font-weight: 700; }
   p { font-size: 0.83rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .add-source { width: 100%; min-height: 44px; margin: 0.6rem 0; color: var(--accent); border-color: var(--accent); }
   .intro, .selection-count, .statement-hint { color: var(--muted); }
   .source-search { display: grid; gap: 0.35rem; font-size: 0.8rem; }
   .source-search input { width: 100%; min-width: 0; }

@@ -78,7 +78,7 @@ function buildEntitySummaries(): EntitySummary[] {
  * Returns the new analysis sourceId, or null if skipped / failed.
  */
 export async function runAndStoreAnalysis(trigger: AnalysisTrigger = 'manual', analysisType: AnalysisType = 'enrich'): Promise<string | null> {
-  if (running) return null;
+  if (running || settings().byHandMode) return null; // by hand, nothing analyzes (F333.1)
 
   const s = settings();
   // Use per-task analyzeBackend, falling back to preferredBackend.
@@ -289,7 +289,7 @@ export function stopScheduler() {
 // Registered once when this module is first imported.
 
 onAfterAddSource((src) => {
-  if (src.kind !== 'analysis' && settings().autoAnalyzeOnImport) {
+  if (src.kind !== 'analysis' && settings().autoAnalyzeOnImport && !settings().byHandMode) {
     // Small delay so the import's statements are committed first
     setTimeout(() => runAndStoreAnalysis('import'), 1500);
   }

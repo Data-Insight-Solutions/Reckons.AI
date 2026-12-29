@@ -15688,3 +15688,72 @@ kb:space-data-buildout rdf:type ktype:Feature ;
     kpred:tested-by "scripts/offline/__tests__/space-completeness.test.ts" .
 
 kb:registry-in-app kpred:known-issue "2026-12-28 (Opus, found in a real browser; the unit tests inject fetch, so they could not see it): the app's content security policy refuses a registry on any other web address. The publish page now also opens a downloaded index.json, and says why an outside address failed. Allowing more addresses is a security decision for Matt; hosting our registry on the app's own address needs no change." .
+
+## 2026-12-29 — Matt, in chat: a space built by hand, starting from its sources (Opus records and builds).
+kb:source-first-space rdf:type ktype:Feature ;
+    rdfs:label "F332 — a space built by hand, starting from its sources, with no model" ;
+    kpred:feature-id "F332" ;
+    kpred:has-status "functional" ;
+    kpred:priority "high" ;
+    kpred:decided "MATT, 2026-12-29 (chat): '... manual space creation, by adding sources manually and editing space manually should be possible without much reliance on large models.'" ;
+    kpred:decided "MATT, 2026-12-29 (chat): 'One way to reduce ingest dependeny is to start in Source view. There should be similar infinite canvas, manual positioning for free organization, but also all the view options, like timeline, etc.'" ;
+    kpred:description "Sources is where a space can start. Add a source there (a title with pasted text, or a text file or PDF read on the device) and it is kept as it is, with no model and no network request. In the free layout and the time layout every source is on the canvas, up to 200; drag one in 2D and its place is saved with the space. Open a source, select some words, and write a statement that quotes them. A space that has sources and no statements opens in Sources." ;
+    kpred:principle "KEEPING A SOURCE AND READING IT ARE TWO STEPS. The first never needs a model. Before this, a source whose extraction found nothing, or whose model download was declined, was lost or was given placeholder statements nobody had written." ;
+    kpred:done "2026-12-29: built. The Add page has 'keep, no AI' beside its extract button. Declining the in-browser model keeps the source, records the run as failed and says so; it no longer saves three placeholder statements. Statements typed by hand no longer ask to download the 33 MB matching model: exact names always match, and similar names only when that model is already loaded." ;
+    kpred:done "2026-12-29, time layout, both perspectives: the 2D axis was 1600px wide at the resting zoom, so on a 1440px screen its first and last items were outside the canvas; in 3D the axis ran under the nav bar and undated things sat below the screen, unlabeled. Both now open framed to the space the panels leave, a single date sits mid-axis, and items minutes or seconds apart get clock marks. In Sources, time is the day each source was added." ;
+    kpred:remaining "Dragging to a place works in 2D only. Folders, List and Gallery do not use saved places. A relation written only in a non-Latin script is refused by the form, because extractor.ts would save it as 'related-to'. The group of hand-written things is still headed 'Extracted entities'. A link kept with a source is not fetched. The 3D framing was checked by eye on a copy of a real space, and no test covers it. Not yet tried by a person." ;
+    kpred:relates-to kb:provenance-view, kb:free-layout-positions, kb:add-source-first-sync, kb:add-quick-menu, kb:integration-plugin-sdk, kb:source-corpus ;
+    kpred:has-file "src/lib/ingest/keep-source.ts", "src/lib/ingest/passage-statement.ts", "src/lib/ingest/source-hash.ts", "src/lib/components/AddSourcePanel.svelte", "src/lib/components/PassageStatementForm.svelte", "src/lib/components/SourcesExplorer.svelte", "src/lib/components/SourceDocument.svelte", "src/lib/rdf/provenance-view.ts", "src/lib/rdf/timeline-layout.ts", "src/lib/3d/KnowledgeGraph.svelte", "src/lib/3d/KnowledgeGraph2D.svelte" ;
+    kpred:tested-by "tests/e2e/source-first-space.test.ts", "src/lib/ingest/__tests__/passage-statement.test.ts", "src/lib/rdf/__tests__/provenance-view.test.ts", "src/lib/rdf/__tests__/timeline-layout.test.ts", "src/lib/stores/__tests__/ingest-archive.test.ts" .
+
+kb:add-quick-menu kpred:progress "2026-12-29 (F332): 'source' in the nav's + add opens Sources with the add form, instead of the Add page in document mode. The Add page is one link away and still under 'all ways to add'." .
+
+kb:integration-plugin-sdk kpred:progress "2026-12-29 (Opus), status unchanged: the first capability the app itself goes through. src/lib/integrations/llm/extractors.ts is a registry of extractors, each with an id, where it runs (this device or a remote service), whether it is ready, and an extract function loaded only when used. Ingest asks the registry instead of a ten-branch list of providers, and no extractor is a valid answer: the source is kept unread. It is an internal boundary, not yet a plugin a person can install or remove." ;
+    kpred:has-file "src/lib/integrations/llm/extractors.ts" ;
+    kpred:proposed "OPUS, 2026-12-29: voice next, as decided 2026-10-08, with the manifest in the unmerged local-plugin-sdk work trimmed to the two capabilities something uses, extract and speech. Its done-test: the app installs, builds and passes its tests with the voice packages absent." .
+
+kb:optional-dependency-plugins kpred:measured "2026-12-29 INVENTORY, first pass, installed size on disk: node_modules is 1.8 GB. kokoro-js is 378 MB of it, for one voice feature, because it carries its own onnxruntime-node (208 MB), onnxruntime-web (92 MB) and transformers (48 MB). The large packages (transformers, kokoro-js, hume, pdfjs, tesseract, the splat viewer) are already loaded in the browser only when used, so the cost is in installing, not in opening the app. Always loaded: three and threlte, bits-ui, dexie, n3, marked, fflate, qrcode, sanitize-html." ;
+    kpred:known-issue "2026-12-29: Hume, Kokoro and Whisper are named directly in the Shelly chat panel, ShellyVoice, provider-status and the Shelly settings page, so none of the three can be removed yet. Those four places are the work of the voice slice." .
+
+## 2026-12-29 — Matt, in chat: the choice on a source, and setting up local AI (Opus records and builds).
+kb:ai-or-by-hand rdf:type ktype:Feature ;
+    rdfs:label "F333 — simplify with AI, or do it by hand; and a guide that sets up AI on your own computer" ;
+    kpred:feature-id "F333" ;
+    kpred:has-status "functional" ;
+    kpred:priority "high" ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"We need a clever way to give the user an option, 'simplify with AI' 'I'll do it by hand' We need a much better local AI setup process and guidance also.\"" ;
+    kpred:description "The choice sits on the source, after the source is saved. 'Simplify with AI' reads it in place and its statements wait in Review; 'I'll do it by hand' turns AI off for the space and opens the statement form (kb:by-hand-mode). Neither is final. The line under the buttons says what would read it and whether the text leaves this computer. With nothing set up, the AI button opens the guide and the guide leads back to that source." ;
+    kpred:principle "SAVE FIRST, THEN ASK. A choice made before the source is safe is a gate; made after, both answers cost nothing and can be changed." ;
+    kpred:principle "LOOK BEFORE INSTRUCTING. The guide (/settings/local-ai) tells apart Ollama absent, running but refusing this site, refused by the browser, and running with no model, and shows only that fix for that system. It keeps looking, so a step ticks itself. The command it gives names this one site, never a wildcard. It downloads a model without a terminal, reads a sample in front of the person, and turns nothing on until they have seen the result." ;
+    kpred:measured "2026-12-29: the guide against a real Ollama 0.40.25 with gemma3:27b on this machine read the three-sentence sample in 26 s including loading the model, and returned its facts correctly. Download sizes in the guide (3.4, 8.2 and 17.4 GB for gemma3 4b, 12b and 27b) were read from the Ollama registry the same day." ;
+    kpred:remaining "gemma3:4b and gemma3:12b have not been measured on our notes, and the guide says so; most laptops will be offered one of them, so that bench comes first. The macOS and Windows commands follow Ollama's documentation and common practice and have not been run on those systems. The browser permission question on the public site has not been seen in a real browser. The hosted app can reach only this computer's own Ollama. Shelly's chat still asks with the plain download question." ;
+    kpred:depends-on kb:source-first-space ;
+    kpred:relates-to kb:ollama-auto-model, kb:integration-plugin-sdk, kb:provenance-view ;
+    kpred:has-file "src/lib/ai-setup/ollama-setup.ts", "src/lib/ai-setup/reader.ts", "src/lib/stores/reading.svelte.ts", "src/lib/components/ReadingChoice.svelte", "src/lib/components/AiSetup.svelte", "src/routes/(app)/settings/local-ai/+page.svelte", "src/lib/components/DownloadConsentDialog.svelte" ;
+    kpred:tested-by "tests/e2e/ai-or-by-hand.test.ts", "src/lib/ai-setup/__tests__/ollama-setup.test.ts", "tests/e2e/first-run-model.test.ts" .
+
+kb:by-hand-mode rdf:type ktype:Feature ;
+    rdfs:label "F333.1 — by hand is a way of working: AI off for the whole space, and an unread source is just a document" ;
+    kpred:feature-id "F333.1" ;
+    kpred:has-status "functional" ;
+    kpred:priority "high" ;
+    kpred:part-of kb:ai-or-by-hand ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"If the source has not had triples extracted, then it is just a document, no statements for review... I'll do it by hand would remove most automatic ingest statement extraction, analyze, and other features.\"" ;
+    kpred:description "One setting per space. While it is on, every way of adding a source keeps it as a document, captured notes stay notes, and nothing is refreshed, analyzed, summarized, matched by meaning or fact-checked by a model. The bar loses analyze, and loses reckon unless the space already holds decisions to settle. Review loses re-analyze and the AI summary, merging loses its AI panel, Shelly loses chat and keeps her guides and stories. One line says AI is off and turns it back on: on the source, on the add page, in the setup guide. A source nobody has read shows its text and nothing else: no counts of statements or entities, no passages, no review wording." ;
+    kpred:principle "ONE SWITCH UNDER THE SCREENS. ai-setup/ai-switch.ts is asked by every language-model provider, the in-browser model and the matching model before anything is sent or downloaded, so hiding a button is a courtesy and the refusal is the guarantee." ;
+    kpred:honest-note "Not covered: dictation, reading aloud and reading the text off a photo, which a person starts and which only change the form of their own words; and the setup guide's sample. The browser extension runs its own copy of the providers and does not know this setting. A new space starts with AI available, whatever the last one chose." ;
+    kpred:depends-on kb:source-first-space ;
+    kpred:has-file "src/lib/ai-setup/ai-switch.ts", "src/lib/components/AiOffNote.svelte", "src/lib/stores/settings.svelte.ts" ;
+    kpred:tested-by "src/lib/ai-setup/__tests__/ai-switch.test.ts", "tests/e2e/ai-or-by-hand.test.ts" .
+
+kb:chrome-built-in-reader rdf:type ktype:Feature ;
+    rdfs:label "F333.4 — the AI built into Chrome, offered when this Chrome has it" ;
+    kpred:feature-id "F333.4" ;
+    kpred:has-status "scaffolded" ;
+    kpred:priority "medium" ;
+    kpred:part-of kb:ai-or-by-hand ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"Is Ollama the easiest way or is there more portable model runtimes without as much server setup? ... Just because I have Ollama running, doesn't mean its the only option.\"" ;
+    kpred:description "Desktop Chrome 148 and newer carries its own small model behind the Prompt API. The adapter had called an interface Chrome removed, so choosing it could only fail. It now uses the current one, holds the reply to our schema, and the setup guide lists it only in a browser that reports it. The click that chooses it also starts Chrome's one-time download, because Chrome refuses a download without one." ;
+    kpred:honest-note "Tested against a stand-in written from Google's documentation (read 2026-12-29), never against a real Chrome: none is installed here. How well it reads our sources is unmeasured, and the guide says so. That is why the status is scaffolded." ;
+    kpred:has-file "src/lib/integrations/llm/providers.ts", "src/lib/components/AiSetup.svelte" ;
+    kpred:tested-by "src/lib/integrations/llm/__tests__/chrome-ai.test.ts", "tests/e2e/ai-or-by-hand.test.ts" .

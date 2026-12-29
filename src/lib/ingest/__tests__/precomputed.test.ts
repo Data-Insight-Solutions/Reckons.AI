@@ -79,7 +79,7 @@ describe('commitPrecomputedIngest (F97.3)', () => {
       statements: [rawStatement],
     }, deps);
 
-    expect(deps.normalize).toHaveBeenCalledWith([rawStatement], [existingStatement]);
+    expect(deps.normalize).toHaveBeenCalledWith([rawStatement], [existingStatement], { onlyIfModelReady: true });
     expect(deps.resolveArchiveReferences).toHaveBeenCalledWith({
       sourceTitle: source.title,
       statements: [normalizedStatement],

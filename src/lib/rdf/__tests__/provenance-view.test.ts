@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildProvenanceIndex, filterProvenanceIndex, projectProvenance, statementsForProvenanceNode, MAX_PROVENANCE_SOURCES } from '../provenance-view';
+import { buildProvenanceIndex, filterProvenanceIndex, projectProvenance, statementsForProvenanceNode, MAX_PROVENANCE_SOURCES, MAX_CANVAS_SOURCES, sourceNodeKey, sourcePlaces, sourceRecordIri } from '../provenance-view';
+import { positionsFrom, positionWrites } from '../node-positions';
 import { iri, lit, termKey, type Source, type Statement } from '../types';
 import { COLLECTION, MEMBER, PREF_LABEL } from '../sets';
 import { RDF_TYPE } from '../entity-types';
@@ -117,5 +118,33 @@ describe('provenance source summaries', () => {
     expect(filtered.sources[0].statements.map((st) => st.id)).toEqual(['confirmed', 'refined']);
     expect(filtered.sources[0].groups[0].members).toEqual([key('confirmed'), key('refined')]);
     expect([...filtered.statements.keys()]).toEqual(['confirmed', 'refined']);
+  });
+});
+
+describe('every source on the free canvas (F332)', () => {
+  const src = (id: string) => ({ id, title: `Source ${id}`, uri: `note://${id}`, kind: 'note' as const, ingestedAt: Number(id) || 1 });
+
+  it('draws unselected sources alone and keeps the selection limit for their sets', () => {
+    const index = buildProvenanceIndex([], Array.from({ length: 8 }, (_, n) => src(String(n))));
+    const view = projectProvenance(index, ['1', '2'], new Set(), index.sources);
+    expect(view.sources).toHaveLength(2);
+    expect(view.shelved).toHaveLength(6);
+    expect(view.nodes.size).toBe(8);
+  });
+
+  it('caps the canvas', () => {
+    const index = buildProvenanceIndex([], Array.from({ length: MAX_CANVAS_SOURCES + 5 }, (_, n) => src(String(n))));
+    expect(projectProvenance(index, ['1'], new Set(), index.sources).nodes.size).toBe(MAX_CANVAS_SOURCES);
+  });
+
+  it('saves a place on the source record and reads it back under the drawn key', () => {
+    const drawn = sourceNodeKey('a/b 1');
+    const record = sourceRecordIri(drawn)!;
+    expect(record).toBe('urn:kbase:source/a/b 1');
+    const { adds } = positionWrites(record, 12, -3, []);
+    expect(sourcePlaces(positionsFrom(adds)).get(drawn)).toEqual({ x: 12, y: -3 });
+    expect(sourceRecordIri('i:urn:kbase:concept/pier')).toBeNull();
+    // Moving a source is not a statement that a source contributed.
+    expect(buildProvenanceIndex(adds, [src('1')]).sources.map((s) => s.id)).toEqual(['1']);
   });
 });

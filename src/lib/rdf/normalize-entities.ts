@@ -13,7 +13,7 @@
  * avoid false merges. The review queue is the safety net for borderline cases.
  */
 
-import { embedMany, cosine } from '../embed';
+import { embedMany, cosine, isEmbedderReady } from '../embed';
 import type { Statement } from './types';
 import { labelFromIRI, arePredicateLabelsOpposed } from './semantic-diff';
 
@@ -61,7 +61,13 @@ export interface NormalizeResult {
  */
 export async function normalizeEntities(
   incoming: Statement[],
-  existing: Statement[]
+  existing: Statement[],
+  /**
+   * onlyIfModelReady: match by exact name always, and by meaning only when the embedding model is
+   * already on this device. For statements no model produced (typed, imported, a calendar), where
+   * saving them must not raise a model-download prompt (F332).
+   */
+  opts: { onlyIfModelReady?: boolean } = {},
 ): Promise<NormalizeResult> {
   const identity: NormalizeResult = {
     statements: incoming,
@@ -73,7 +79,8 @@ export async function normalizeEntities(
   if (incoming.length === 0 || existing.length === 0) return identity;
 
   try {
-    return await _normalize(incoming, existing);
+    const byMeaning = !opts.onlyIfModelReady || await isEmbedderReady();
+    return await _normalize(incoming, existing, byMeaning);
   } catch (err) {
     console.warn('[normalize] entity normalisation failed, using raw statements:', err);
     return identity;
@@ -82,7 +89,8 @@ export async function normalizeEntities(
 
 async function _normalize(
   incoming: Statement[],
-  existing: Statement[]
+  existing: Statement[],
+  byMeaning: boolean,
 ): Promise<NormalizeResult> {
   // ── Collect unique IRIs ──────────────────────────────────────────────────
 
@@ -160,7 +168,7 @@ async function _normalize(
       .map((iri, i) => entityRemap.has(iri) ? -1 : i)
       .filter(i => i >= 0);
 
-    if (unmatchedIndices.length > 0) {
+    if (byMeaning && unmatchedIndices.length > 0) {
       const unmatchedLabels = unmatchedIndices.map(i => newLabels[i]);
       const [unmatchedVecs, existingVecs] = await Promise.all([
         embedMany(unmatchedLabels),
@@ -211,7 +219,7 @@ async function _normalize(
       .map((iri, i) => predicateRemap.has(iri) ? -1 : i)
       .filter(i => i >= 0);
 
-    if (unmatchedPredIndices.length > 0) {
+    if (byMeaning && unmatchedPredIndices.length > 0) {
       const unmatchedPredLabels = unmatchedPredIndices.map(i => newPredLabels[i]);
       const [unmatchedPredVecs, existingPredVecs] = await Promise.all([
         embedMany(unmatchedPredLabels),
