@@ -15880,3 +15880,44 @@ kb:3d-engine-comparison rdf:type ktype:Decision ;
     kpred:measured "2026-12-29, one computer, the same three.js scene, graphics card shared with other work: 300 separate objects drew at 184 frames a second in WebGL and 544 in WebGPU; 1500 at 115 and 143. WebGPU used more processor time per object (1.75 against 1.2 ms, and 6.9 against 4.0). An earlier, noisier run had WebGPU slower at 1500." ;
     kpred:suggestion "Instancing first: it cuts the per-object cost that limits both. WebGPU after it, behind a setting, since the browser already uses it for the built-in AI and Threlte can draw with it." ;
     kpred:honest-note "No screen in the app draws with WebGPU today. The measurement is a test scene, not the graph." .
+
+kb:reference-targets rdf:type ktype:Feature ;
+    rdfs:label "F336 — a target made of statements and real examples, so a proposal can be tested and pursued" ;
+    kpred:feature-id "F336" ;
+    kpred:has-status "planned" ;
+    kpred:priority "high" ;
+    kpred:depends-on kb:reckoning-selections, kb:asset-data-model ;
+    kpred:relates-to kb:proposal-shape, kb:reckoning-gaps, kb:reckoning-loop, kb:proposal-outcome-assets, kb:mvg-vision-grade ;
+    kpred:has-phase kb:reference-target-data, kb:reference-target-checks, kb:reference-target-compare, kb:reference-target-pursue ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"The Target should also be a set of statements, but we should allow 'real world examples' that are a direct test comparison for development of the 'similar' thing/entity in the current Situation. The Proposal is then a test-able and automatically pursuit-able thing ... Target is therefor suggested to be a selection of real world examples to replicate, the combination of multiple references may come with clear relationships and weighting. I want a video game, about 40% like this game, in these ways, and 60% like this game in art style. That is a clear objective, and AI can help determine the right tools to properly test results, like visual testing and playwright browser usage differ in strengths.\"" ;
+    kpred:evidence "2026-12-29 (Opus, read from the code): today a target is ONE question, ONE kind of asset, or free text. An asset target asks only that a thing of that kind exists (targetShapeFor), so any video reaches a video target, good or bad. Free text has no requirement at all, so such a proposal never closes. Citations, gaps, options, acceptance and jobs exist; the measure of 'like what?' does not." ;
+    kpred:description "A target holds statements that must be true and references: real things to be like. Each reference names the aspects it is a reference for (how it plays, its art style, its pace), a weight, and what is NOT wanted from it. Each aspect becomes observations of the reference, and each observation becomes a check with a named instrument. The same check runs on the thing being made, which is the entity in the situation. What fails is the gap list, the proposal's options are ways to close gaps, and approved work runs, is checked again and goes on until every check passes, is waived, or the person stops it." ;
+    kpred:principle "THE WEIGHT ORDERS THE WORK, IT NEVER AVERAGES AWAY A FAILURE. Percentages say which gap to close first and which reference wins where two disagree. A total such as 82% is not a finish line, because a good art style must not hide a game that does not run." ;
+    kpred:principle "CHECK THE CHECK FIRST. Before a check judges our work it must pass on the reference it came from and fail on something plainly different. One that cannot tell them apart is not used." ;
+    kpred:principle "CHEAPEST INSTRUMENT THAT CAN SEE IT: a rule or measurement, then a browser that uses the thing, then a side by side picture judged by a local vision model, then the person. A model's judgment is a proposal; how it feels is decided by the person." ;
+    kpred:principle "LIKE IT, NOT A COPY OF IT. A reference is something to measure against. Its files, names and characters are not taken unless its license allows that, and the license is recorded with it." ;
+    kpred:honest-note "Nothing is built (2026-12-29). Whether a local vision model can judge 'the same art style' well enough is not measured; the existing visual checks were measured on screenshots of our own pages." .
+
+kb:reference-target-data rdf:type ktype:Phase ;
+    rdfs:label "F336.1 — the target holds many statements and weighted references" ;
+    kpred:feature-id "F336.1" ; kpred:part-of kb:reference-targets ; kpred:has-status "planned" ; kpred:order 1 ;
+    kpred:description "In the Reckoning's target step: choose any number of statements, and add references (a source, an entity, a picture, an address). Per reference: its aspects, its weight, what is not wanted. Written on the Reckoning like the situation is, restored on reload, and possible by hand with no AI." ;
+    kpred:done-test "Two references at 40 and 60 with different aspects and two statements are saved, survive a reload, and give one requirement per statement and per aspect; an older single target still opens." .
+
+kb:reference-target-checks rdf:type ktype:Phase ;
+    rdfs:label "F336.2 — each aspect becomes checks, with the instrument that can see it" ;
+    kpred:feature-id "F336.2" ; kpred:part-of kb:reference-targets ; kpred:has-status "planned" ; kpred:order 2 ; kpred:depends-on kb:reference-target-data ;
+    kpred:description "AI drafts observations and checks from the reference, and the person accepts, edits or writes them. The instruments are a table in the graph with what each is good and bad at: file measurements, palette and layout measurements, Playwright, a vision model, a person." ;
+    kpred:done-test "A check that passes on both the reference and a deliberately different example is refused with that reason; every accepted check names its aspect, its instrument and its bar." .
+
+kb:reference-target-compare rdf:type ktype:Phase ;
+    rdfs:label "F336.3 — side by side: the reference, ours, and what still differs" ;
+    kpred:feature-id "F336.3" ; kpred:part-of kb:reference-targets ; kpred:has-status "planned" ; kpred:order 3 ; kpred:depends-on kb:reference-target-checks ;
+    kpred:description "Runs the checks on our version and shows reference and ours next to each other per aspect, with pass, fail, waived or not checked. Failures become gaps, ordered by weight. A waiver is recorded beside the failing number, as decided for F284." ;
+    kpred:done-test "A changed version closes one gap and opens none; a run whose instrument could not start is 'not checked', never a pass." .
+
+kb:reference-target-pursue rdf:type ktype:Phase ;
+    rdfs:label "F336.4 — an accepted proposal is pursued: make, check, compare, again, within a limit" ;
+    kpred:feature-id "F336.4" ; kpred:part-of kb:reference-targets ; kpred:has-status "planned" ; kpred:order 4 ; kpred:depends-on kb:reference-target-compare, kb:reckoning-loop ;
+    kpred:description "Accepting an option gives the local queue the gaps it is meant to close, a limit on rounds and time, and the checks as its done-test. Each round is a new version; a round that makes a passing check fail is not kept. It stops when all checks pass, at the limit, or after two rounds with no gap closed, and says which. The result waits for the person." ;
+    kpred:done-test "A small page with three failing checks reaches its reference through the queue in at most three rounds with no one touching it; a target that cannot be reached stops at the limit and names the check that failed." .
