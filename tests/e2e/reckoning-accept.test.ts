@@ -112,8 +112,8 @@ test('accepting option A confirms its statement, queues its job once, supersedes
   await page.locator('.btn-next').click();
   await expect(page).toHaveURL(/[?&]r=/);
   const id = new URL(page.url()).searchParams.get('r')!;
-  await page.getByLabel('Answer a question').check();
-  const choice = page.locator('[data-testid="target-picker"] input[type="radio"]').first();
+  await page.getByLabel('Statements that must be true').check();
+  const choice = page.locator('[data-testid="target-picker"] input[type="checkbox"]').first();
   await expect(choice).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('What does Sample Company still need?')).toBeVisible();
   await choice.check();

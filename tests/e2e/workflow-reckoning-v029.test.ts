@@ -103,7 +103,7 @@ const cards = (page: Page) => page.locator('[data-testid="proposal-option"]');
  *   - select-on-canvas: the node to select is found from the data at run time, the button is found by its
  *     name, and the reckoning id is read from the address for the later steps.
  *   - choose-situation: statements are ticked by position and the count is read before the next press.
- *   - choose-target: the "Answer a question" radio and the first choice are picked by label and position.
+ *   - choose-target: "Statements that must be true" and the first choice are picked by label and position.
  *   - generate-proposal: the synthetic runner is set up first, and the per-option row checks (status,
  *     job-state, one open question) read fields no expectation kind reads.
  *   - show-on-canvas: a second browser tab, a modified click and relinking the runner.
@@ -154,10 +154,10 @@ const exceptions: Record<string, StepException> = {
   },
 
   'choose-target': {
-    why: 'the radio is picked by its label and the first choice by position, before the next press',
+    why: 'the box is ticked by its label and the first choice by position, before the next press',
     before: async (page, snap) => {
-      await page.getByLabel('Answer a question').check();
-      const choice = page.locator('[data-testid="target-picker"] input[type="radio"]').first();
+      await page.getByLabel('Statements that must be true').check();
+      const choice = page.locator('[data-testid="target-picker"] input[type="checkbox"]').first();
       await expect(choice).toBeVisible({ timeout: 10_000 });
       await expect(page.getByText('What does Data Pipeline v2 still need?')).toBeVisible();
       await choice.check();

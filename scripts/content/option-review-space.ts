@@ -25,7 +25,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileS
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Statement, Source } from '../../src/lib/rdf/types';
-import { reckoningStatements, reckoningSource } from '../../src/lib/rdf/reckoning-entity';
+import { NO_TARGET, reckoningStatements, reckoningSource } from '../../src/lib/rdf/reckoning-entity';
 import { buildProposalRows, optionEntity, slugOf, type ParsedProposal } from '../../src/lib/rdf/reckoning-proposal';
 import { toTurtleFull } from '../../src/lib/rdf/serialize';
 import { ASSET_ICON } from '../../src/lib/storage/kb-assets';
@@ -159,8 +159,8 @@ export function buildOptionReviewSpace(input: SpaceInput, opts: { allow: readonl
     });
 
     sources.push(reckoningSource(rid, d.question, AT));
-    out.push(...reckoningStatements(rid, [], d.question, AT, { statementId: questionId, assetType: null, note: '' }));
-    const built = buildProposalRows(proposal, { reckoning: { id: rid, target: { statementId: questionId, assetType: null, note: '' } }, at: AT, all });
+    out.push(...reckoningStatements(rid, [], d.question, AT, { ...NO_TARGET, statementIds: [questionId] }));
+    const built = buildProposalRows(proposal, { reckoning: { id: rid, target: { ...NO_TARGET, statementIds: [questionId] } }, at: AT, all });
     if (built.blocked.length > 0) fail(`Decision "${rid}" was refused by the content filter: ${built.blocked.map((b) => `${b.what}: ${b.reasons.join(', ')}`).join('; ')}`);
     out.push(...built.rows);
   }

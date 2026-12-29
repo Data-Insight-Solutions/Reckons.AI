@@ -21,19 +21,20 @@ const label = (iri: string) => iri.split('/').pop()!;
 
 describe('reckoning target', () => {
   it('writes and reads a question target, an asset target and a written outcome', () => {
-    expect(withTarget({ statementId: 'q1' }).target).toEqual({ statementId: 'q1', assetType: null, note: '' });
+    expect(withTarget({ statementIds: ['q1'] }).target).toEqual({ ...NO_TARGET, statementIds: ['q1'] });
     expect(withTarget({ assetType: 'urn:kbase:type/Image', note: 'A logo' }).target)
-      .toEqual({ statementId: null, assetType: 'urn:kbase:type/Image', note: 'A logo' });
-    expect(withTarget({ note: ' Pick one ' }).target).toEqual({ statementId: null, assetType: null, note: 'Pick one' });
+      .toEqual({ ...NO_TARGET, assetType: 'urn:kbase:type/Image', note: 'A logo' });
+    expect(withTarget({ note: ' Pick one ' }).target).toEqual({ ...NO_TARGET, note: 'Pick one' });
     expect(withTarget({}).target).toEqual(NO_TARGET);
   });
-  it('keeps only the question when both a question and an asset are given, and writes confirmed rows', () => {
-    const rows = reckoningStatements('r1', ['a'], '', 1, { statementId: 'q1', assetType: 'urn:kbase:type/Image', note: '' });
-    expect(rows.some((r) => r.p.value === RECKONING_PREDICATES.targetAsset)).toBe(false);
+  it('keeps every part of a target that has several, and writes confirmed rows', () => {
+    const rows = reckoningStatements('r1', ['a'], '', 1, { ...NO_TARGET, statementIds: ['q1', 'h1'], assetType: 'urn:kbase:type/Image' });
+    expect(rows.some((r) => r.p.value === RECKONING_PREDICATES.targetAsset)).toBe(true);
+    expect(rows.filter((r) => r.p.value === RECKONING_PREDICATES.targetStatement)).toHaveLength(2);
     expect(rows.find((r) => r.p.value === RECKONING_PREDICATES.targetStatement)?.status).toBe('confirmed');
   });
   it('a question target needs its missing object filled: not reached while open, reached once answered', () => {
-    const shape = targetShapeFor(withTarget({ statementId: 'q1' }), [question])!;
+    const shape = targetShapeFor(withTarget({ statementIds: ['q1'] }), [question])!;
     expect(shape.requirements).toEqual([{ s: 'urn:kbase:concept/vendor', p: 'urn:kbase:predicate/price' }]);
     expect(targetReached(shape, [question]).reached).toBe(false);
     expect(targetReached(shape, [st('a1', '40 dollars')]).reached).toBe(true);
@@ -50,7 +51,7 @@ describe('reckoning target', () => {
   });
   it('has no shape for free text only, or for a question that is gone', () => {
     expect(targetShapeFor(withTarget({ note: 'Choose well' }), [])).toBeNull();
-    expect(targetShapeFor(withTarget({ statementId: 'gone' }), [question])).toBeNull();
+    expect(targetShapeFor(withTarget({ statementIds: ['q1', 'gone'] }), [question])).toBeNull();
   });
   it('lists open questions, filtered by search, and nothing held', () => {
     const all = [question, st('h1', '40')];
