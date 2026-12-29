@@ -1,5 +1,5 @@
 {
-  "built": 222,
+  "built": 223,
   "pages": [
     {
       "path": "architecture/claude-md-minimal",
@@ -803,6 +803,15 @@
       "pageHash": "9bcdb87245711c27"
     },
     {
+      "path": "features/plugins",
+      "entity": "urn:reckons:feature/Plugins",
+      "graph": "docs-features.ttl",
+      "factHash": "e3a4a78525ce7739",
+      "factCount": 5,
+      "floor": "evidence",
+      "pageHash": "628d5dec5da3b3d9"
+    },
+    {
       "path": "features/pod-view",
       "entity": "urn:reckons:feature/PodView",
       "graph": "docs-features.ttl",
@@ -1040,10 +1049,10 @@
       "path": "features/triple-check",
       "entity": "urn:reckons:feature/TripleCheck",
       "graph": "docs-features.ttl",
-      "factHash": "be3ef735790510fb",
+      "factHash": "2a8d3800c1718b95",
       "factCount": 6,
       "floor": "evidence",
-      "pageHash": "924eadf955bd2a8a"
+      "pageHash": "a39ced7dab72a9fc"
     },
     {
       "path": "features/triple-check-local-search",
@@ -1097,7 +1106,7 @@
       "factHash": "5ed0b11c43405c28",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "9aa168683ebf86e8"
+      "pageHash": "2fbc08251b1a05f6"
     },
     {
       "path": "guide/who-makes-this",
@@ -1265,10 +1274,10 @@
       "path": "llm/local-models",
       "entity": "urn:reckons:llm/LocalModels",
       "graph": "docs-llm.ttl",
-      "factHash": "ac53895e46895eb9",
+      "factHash": "2e3bdd5d0d606f07",
       "factCount": 4,
       "floor": "evidence",
-      "pageHash": "ea6c6241fdeaa4e2"
+      "pageHash": "d314c812f337741c"
     },
     {
       "path": "llm/retrieval-augmented",
@@ -1322,7 +1331,7 @@
       "factHash": "009c37c94770182f",
       "factCount": 5,
       "floor": "evidence",
-      "pageHash": "58f7742c92ee8908"
+      "pageHash": "d180197f1045afdc"
     },
     {
       "path": "project/where-it-is-going",
@@ -1358,7 +1367,7 @@
       "factHash": "d9600c88557cd268",
       "factCount": 1,
       "floor": "evidence",
-      "pageHash": "a98f1181d164ba51"
+      "pageHash": "a30248f0ec041873"
     },
     {
       "path": "testing/release-review-spaces",

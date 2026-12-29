@@ -96,7 +96,7 @@
   import { onMount, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
-  import { byHand, settings, updateSettings } from '$lib/stores/settings.svelte';
+  import { aiOn, settings, updateSettings } from '$lib/stores/settings.svelte';
   import { page } from '$app/state';
   import type { GraphFilter } from '$lib/types/turtle-chat';
   import { parseViewParams, writeViewParams, type ViewParamValues } from '$lib/view-state/view-params';
@@ -538,8 +538,8 @@
         type: 'info',
         oneTime: true,
         title: 'Meet Shelly',
-        body: byHand() ? 'Guides and stories for finding your way around.' : 'Ask questions, add knowledge, or take a guided tour of your graph.',
-        action: { label: byHand() ? 'Open Shelly' : 'Open Shelly chat', onclick: () => setShellyChatOpen(true) }
+        body: !aiOn('chat') ? 'Guides and stories for finding your way around.' : 'Ask questions, add knowledge, or take a guided tour of your graph.',
+        action: { label: !aiOn('chat') ? 'Open Shelly' : 'Open Shelly chat', onclick: () => setShellyChatOpen(true) }
       });
     });
   });
@@ -3090,7 +3090,7 @@
   statements={perspective === 'sources' ? [...visible, ...statements()] : statements()}
   onselectnode={selectGraphNode}
   onselectstatement={(_, subjectKey) => selectGraphNode(subjectKey)}
-  onshellyquery={byHand() ? null : (q) => requestShellyChat(q)}
+  onshellyquery={!aiOn('chat') ? null : (q) => requestShellyChat(q)}
   onshellyopen={() => setShellyChatOpen(true)}
 />
 {/if}

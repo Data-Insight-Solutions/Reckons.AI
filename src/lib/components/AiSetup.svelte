@@ -195,7 +195,7 @@
 
   {#if platform === 'mobile'}
     <div class="step"><h3>This needs a computer</h3>
-      <p>Phones and tablets do not have the memory for it. Here you can work by hand, or <a href="/settings#s-claude">use a cloud AI with your own key</a>, which sends the text to that company.</p></div>
+      <p>Phones and tablets do not have the memory for it. Here you can work by hand, or <a href="/settings/models#s-claude">use a cloud AI with your own key</a>, which sends the text to that company.</p></div>
   {:else}
     <div class="step" class:done={connected}>
       <h3>1. Connect {#if connected}<span class="ok">✓ Ollama is running</span>{/if}</h3>
@@ -261,9 +261,9 @@
   <details class="others">
     <summary>Other ways to use AI</summary>
     <ul>
-      <li><a href="/settings#s-claude">A cloud AI with your own key</a>. The strongest reading, usually paid, and your text is sent to that company.</li>
+      <li><a href="/settings/models#s-claude">A cloud AI with your own key</a>. The strongest reading, usually paid, and your text is sent to that company.</li>
       {#if chromeAI !== 'unavailable'}<li><button type="button" class="link" onclick={useChrome}>The AI built into this Chrome</button>. Nothing to install{chromeAI === 'available' ? '' : '; Chrome downloads it the first time'}, and your text stays on this device. We have not measured how well it reads.{#if chromeNote}<span role="status"> {chromeNote}</span>{/if}</li>{/if}
-      <li><a href="/settings#s-wasm">A small AI inside this browser</a>. Nothing to install, about 500 MB, and it misses a lot.</li>
+      <li><a href="/settings/models#s-wasm">A small AI inside this browser</a>. Nothing to install, about 500 MB, and it misses a lot.</li>
     </ul>
   </details>
 </section>

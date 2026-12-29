@@ -1377,7 +1377,7 @@
           {driveLoading ? 'loading…' : driveLoaded ? 'refresh' : 'browse drive'}
         </button>
       {:else}
-        <a href="/settings" class="hint-link mono">connect Google →</a>
+        <a href="/settings/integrations#s-google" class="hint-link mono">connect Google →</a>
       {/if}
     </div>
 

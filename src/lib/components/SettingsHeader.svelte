@@ -10,33 +10,31 @@
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
 
-  let { aside, toc }: { aside?: Snippet; toc?: Snippet } = $props();
+  let { title = 'Settings', aside, toc }: { title?: string; aside?: Snippet; toc?: Snippet } = $props();
 
+  // Everything optional is reached from Plugins (F334), so its own page (Triple Check, publishing,
+  // connections, Shelly, the AI guide) marks Plugins as current instead of adding a tab here.
   const SETTINGS_PAGES = [
     { href: '/settings/plugins', label: 'plugins' },
-    { href: '/settings/local-ai', label: 'set up AI' },
-    { href: '/settings', label: 'backends' },
-    { href: '/settings/integrations', label: 'integrations' },
-    { href: '/settings/triple-check', label: 'triple check' },
-    { href: '/settings/publishing', label: 'publishing' },
-    { href: '/settings/turtle', label: 'turtle' },
+    { href: '/settings/models', label: 'AI models' },
+    { href: '/settings', label: 'this space' },
     { href: '/settings/entity-types', label: 'entity types' },
     { href: '/settings/device', label: 'this device' },
   ];
-  const current = $derived(page.url.pathname.replace(/\/$/, '') || '/settings');
+  const path = $derived(page.url.pathname.replace(/\/$/, '') || '/settings');
+  const current = $derived(SETTINGS_PAGES.some((p) => p.href === path) ? path : path === '/settings/local-ai' ? '/settings/models' : '/settings/plugins');
 </script>
 
 <header class="settings-head">
   <p class="settings-kicker mono">settings</p>
   <div class="settings-title-row">
-    <h1>system configuration</h1>
+    <h1>{title}</h1>
     {@render aside?.()}
   </div>
   <nav class="settings-pages" aria-label="Settings pages">
     {#each SETTINGS_PAGES as p (p.href)}
-      <a href={p.href} class="settings-page-link" class:active={current === p.href} aria-current={current === p.href ? 'page' : undefined}>{p.label}</a>
+      <a href={p.href} class="settings-page-link" class:active={current === p.href} aria-current={path === p.href ? 'page' : undefined}>{p.label}</a>
     {/each}
-    <a href="/analyze" class="settings-page-link">analyze history ↗</a>
   </nav>
   {@render toc?.()}
 </header>

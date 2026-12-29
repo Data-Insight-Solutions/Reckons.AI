@@ -26,7 +26,7 @@ export function substitutionNotice(sub: OllamaSubstitution): Omit<AppNotificatio
     title: `Ollama ran ${sub.used} instead of ${sub.chosen}`,
     body: `${sub.chosen} is not installed on your Ollama server, so ${TASK_LABEL[sub.task]} used ${sub.used}. `
       + `Results come from a different model than the one you chose. Install it with "ollama pull ${sub.chosen}", or choose an installed model in Settings.`,
-    action: { label: 'Ollama settings', href: '/settings#s-ollama' },
+    action: { label: 'Ollama settings', href: '/settings/models#s-ollama' },
     // The person is waiting on this work right now; a collapsed tray would hide it (see AppNotification.important).
     important: true,
   };

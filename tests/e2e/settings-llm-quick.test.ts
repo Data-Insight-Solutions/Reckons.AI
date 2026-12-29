@@ -2,42 +2,53 @@ import { test, expect } from '@playwright/test';
 import { clearStorage, waitForApp } from './helpers';
 
 /**
- * LLM config Quick Setup (Matt: "configuration of the LLM seems painfully difficult").
- * The old settings showed ~8 per-task backend dropdowns up front. The simple path is now one
- * control — "use one model for everything" — with an honest readiness line, and the per-task grid
- * moved behind an Advanced disclosure.
+ * AI models (F334.2). Matt found configuring the LLM "painfully difficult", so one control still sets
+ * every job; and he asked (2026-12-29) for "clear transparent sourcing of the AI models", so each
+ * one says who makes it, where the text goes, what it costs and under what license.
  */
-
 test.beforeEach(async ({ page }) => {
   await clearStorage(page);
   await waitForApp(page);
 });
 
-test('Quick Setup is the simple path; the per-task grid is behind Advanced', async ({ page }) => {
-  await page.goto('/settings');
+test('one choice gives every job to the same AI, says when a key is missing, and is kept', async ({ page }) => {
+  await page.goto('/settings/models');
+  const all = page.getByTestId('one-for-all');
+  await all.getByRole('combobox', { name: 'Use one AI for everything' }).selectOption('openai');
+  await expect(all).toContainText('OpenAI needs a key first');
 
-  // The quick-setup card is present and the per-task grid is collapsed by default.
-  const quick = page.locator('.quick-setup');
-  await expect(quick).toBeVisible({ timeout: 8_000 });
-  await expect(page.locator('.quick-status')).toBeVisible();
-  const advanced = page.locator('.advanced-backends');
-  expect(await advanced.evaluate((el) => el.hasAttribute('open'))).toBe(false);
+  const card = page.getByTestId('provider-openai');
+  await expect(card).toContainText('In use for: simplify sources, suggest improvements');
+  await card.getByLabel('Key', { exact: true }).fill('sk-test-key');
+  await card.getByLabel('Key', { exact: true }).blur();
+  await expect(card).toContainText('A key is saved');
+  await expect(all).not.toContainText('needs a key first');
+
+  await page.reload();
+  await expect(card.getByLabel('Key', { exact: true })).toHaveValue('sk-test-key');
+  await page.goto('/settings/plugins');
+  await expect(page.getByRole('combobox', { name: 'Who does “Simplify sources”' })).toHaveValue('openai');
 });
 
-test('picking one backend applies it to every task, and the status reflects key readiness', async ({ page }) => {
-  await page.goto('/settings');
-  await expect(page.locator('.quick-setup')).toBeVisible({ timeout: 8_000 });
+test('every model says who makes it, where the text goes, its cost and its license', async ({ page }) => {
+  await page.goto('/settings/models');
+  const cards = page.locator('[data-testid^="provider-"]');
+  await expect(cards).toHaveCount(8);
+  for (const card of await cards.all()) {
+    for (const term of ['Made by', 'Your text goes', 'Cost', 'License', 'Needs']) await expect(card.getByText(term, { exact: true })).toBeVisible();
+  }
+  await expect(page.getByTestId('provider-claude').getByRole('link', { name: /What it does with your text/ })).toHaveAttribute('href', /anthropic|claude\.com/);
+});
 
-  // Pick a cloud provider via the quick-setup dropdown (bits-ui Select: click trigger, then option).
-  await page.locator('.quick-setup .ui-select-trigger').click();
-  await page.getByRole('option', { name: /^Claude/i }).first().click();
+test('Ollama is described from its own answer, license included', async ({ page }) => {
+  await page.route('http://localhost:11434/api/tags', (r) => r.fulfill({ json: { models: [{ name: 'tiny:1b', size: 1_300_000_000, capabilities: ['completion'] }] } }));
+  await page.route('http://localhost:11434/api/show', (r) => r.fulfill({ json: { license: '\n  Apache License\n Version 2.0', details: { family: 'tiny', parameter_size: '1.2B', quantization_level: 'Q4_K_M' } } }));
+  await page.goto('/settings/models');
+  await expect(page.getByTestId('provider-ollama')).toContainText('tiny:1b tiny family, 1.2B, Q4_K_M, 1.3 GB on the disk, Apache License');
+});
 
-  // The status line recomputes for the chosen backend — either it's ready (key present) or it names
-  // the missing key. Both are honest; it must not stay silent.
-  await expect(page.locator('.quick-status')).toContainText(/ready|needs an API key/i, { timeout: 5_000 });
-
-  // "One model for everything" really propagated: open Advanced and the ingest task now inherits it.
-  await page.locator('.advanced-backends > summary').click();
-  const ingestTrigger = page.locator('.task-row', { hasText: /extraction/i }).locator('.ui-select-trigger').first();
-  await expect(ingestTrigger).toContainText(/claude/i, { timeout: 5_000 });
+test('Ollama that does not answer is a warning with a way on', async ({ page }) => {
+  await page.route('http://localhost:11434/**', (r) => r.abort());
+  await page.goto('/settings/models');
+  await expect(page.getByTestId('provider-ollama')).toContainText('did not answer');
 });

@@ -7,7 +7,7 @@
    * and the way back stays here. What AI writes waits in Review.
    */
   import { goto } from '$app/navigation';
-  import { byHand, settings, updateSettings } from '$lib/stores/settings.svelte';
+  import { aiOn, settings, updateSettings } from '$lib/stores/settings.svelte';
   import AiOffNote from './AiOffNote.svelte';
   import { page } from '$app/state';
   import { reading, readWithAI, stopReading } from '$lib/stores/reading.svelte';
@@ -43,8 +43,8 @@
   }
 </script>
 
-{#if byHand()}
-  <AiOffNote />
+{#if !aiOn('read')}
+  <AiOffNote feature="read" />
 {:else}
 <div class="reading-choice" class:quiet={started}>
   {#if running}

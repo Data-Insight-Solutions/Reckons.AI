@@ -17,7 +17,7 @@
   import { termKey, isIRI, isLit, type Statement } from '$lib/rdf/types';
   import { RDF_TYPE } from '$lib/rdf/entity-types';
   import { findTemporalConflicts } from '$lib/rdf/temporal';
-  import { byHand } from '$lib/stores/settings.svelte';
+  import { aiOn } from '$lib/stores/settings.svelte';
   import { analyzeMerge } from '$lib/integrations/llm/merge-analysis';
 
   interface Props {
@@ -496,7 +496,7 @@
       {/if}
 
       <!-- AI Analysis (lazy) -->
-      {#if !byHand()}<section class="mr-section mr-ai-section">
+      {#if aiOn('merge')}<section class="mr-section mr-ai-section">
         <button
           class="mr-ai-toggle"
           onclick={() => { aiOpen = !aiOpen; if (aiOpen) initAI(); }}

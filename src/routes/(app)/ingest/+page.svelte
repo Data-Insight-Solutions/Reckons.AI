@@ -8,7 +8,7 @@
   import { commitPrecomputedIngest } from '$lib/ingest/precomputed';
   import type { Source, ShareSignature } from '$lib/rdf/types';
   import AiOffNote from '$lib/components/AiOffNote.svelte';
-  import { byHand, settings, updateSettings } from '$lib/stores/settings.svelte';
+  import { aiOn, settings, updateSettings } from '$lib/stores/settings.svelte';
   import { requestManualLLM } from '$lib/stores/manual-llm.svelte';
   import { parseTriplesJSON, triplesToStatements } from '$lib/integrations/llm/extractor';
   import { computeDiff } from '$lib/rdf/diff';
@@ -990,14 +990,14 @@
 
         // Prepend wikilink hints for better entity extraction
         // By hand the file is kept word for word; these hints are for a model.
-        if (wikilinks.length > 0 && !byHand()) {
+        if (wikilinks.length > 0 && aiOn('read')) {
           text = `[Entities mentioned in this note: ${wikilinks.join(', ')}]\n\n${text}`;
         }
 
         // Strip YAML frontmatter — pass as context hint instead
         const fmMatch = text.match(/^---\n([\s\S]*?)\n---\n/);
         const fmText = fmMatch ? `[Frontmatter: ${fmMatch[1].replace(/\n/g, ' | ')}]\n\n` : '';
-        if (fmMatch && !byHand()) text = fmText + text.slice(fmMatch[0].length);
+        if (fmMatch && aiOn('read')) text = fmText + text.slice(fmMatch[0].length);
 
         item.status = 'extracting';
         vaultQueue = [...vaultQueue];
@@ -1178,7 +1178,7 @@
   <p class="kicker mono">add</p>
   <h1>add to your space.</h1>
   <p class="sub">
-    a single document, note, url or reminder. {byHand() ? 'it is kept as it is, and you write what you take from it.' : 'keep it as it is, or let AI draft facts from it for you to review.'}
+    a single document, note, url or reminder. {!aiOn('read') ? 'it is kept as it is, and you write what you take from it.' : 'keep it as it is, or let AI draft facts from it for you to review.'}
   </p>
 </header>
 
@@ -1222,7 +1222,7 @@
       <span class="lbl mono">upload file</span>
       <input type="file" accept=".txt,.md,.markdown,.json,.csv,.pdf,text/*,image/*,application/pdf" onchange={onFile} />
       {#if !settings().mistralApiKey}
-        <p class="hint">PDFs and images are read <strong>on this device</strong>, with no key. A scanned PDF (pictures of pages, no text in them) needs a Mistral API key: add it in <a href="/settings/integrations">Settings → Integrations</a>.</p>
+        <p class="hint">PDFs and images are read <strong>on this device</strong>, with no key. A scanned PDF (pictures of pages, no text in them) needs a Mistral API key: add it in <a href="/settings/integrations#s-mistral">Connections</a>.</p>
       {/if}
     </label>
     {#if docText}
@@ -1269,7 +1269,7 @@
                 <span class="vault-error">{item.error}</span>
               {/if}
               {#if item.sourceId}
-                <a class="vault-review" href={byHand() ? `/?perspective=sources&layout=force&sel=${encodeURIComponent(sourceNodeKey(item.sourceId))}` : `/review?view=compare&source=${item.sourceId}`}>{byHand() ? 'open' : 'review'} →</a>
+                <a class="vault-review" href={!aiOn('read') ? `/?perspective=sources&layout=force&sel=${encodeURIComponent(sourceNodeKey(item.sourceId))}` : `/review?view=compare&source=${item.sourceId}`}>{!aiOn('read') ? 'open' : 'review'} →</a>
               {/if}
             </div>
             <span class="vault-status mono">{item.status}</span>
@@ -1287,7 +1287,7 @@
           <span class="hint mono">processing… do not close this tab</span>
         {/if}
         {#if !vaultRunning && vaultDone === vaultQueue.length && vaultDone > 0}
-          <a href={byHand() ? '/?perspective=sources&layout=force' : '/review'} class="btn-primary">{byHand() ? 'See your sources' : 'Review all'} →</a>
+          <a href={!aiOn('read') ? '/?perspective=sources&layout=force' : '/review'} class="btn-primary">{!aiOn('read') ? 'See your sources' : 'Review all'} →</a>
         {/if}
         <button class="btn-secondary" onclick={clearVault}>clear</button>
       </div>
@@ -1327,7 +1327,7 @@
       </div>
     </label>
     {#if !settings().githubToken}
-      <p class="hint">For private repos and higher rate limits, add a GitHub token in <a href="/settings/integrations">Settings → Integrations</a>.</p>
+      <p class="hint">For private repos and higher rate limits, add a GitHub token in <a href="/settings/integrations#s-github">Connections</a>.</p>
     {/if}
     {#if repoMeta}
       {@const existing = findExistingRepoSource(repoMeta.owner, repoMeta.repo)}
@@ -1406,7 +1406,7 @@
     </div>
   {:else}
     <div class="row">
-      {#if byHand()}<span></span>
+      {#if !aiOn('read')}<span></span>
       <div class="action-group">
         <button class="primary" data-testid="ingest-keep" onclick={() => submit(false)} disabled={!canSubmit}>{busy ? 'saving…' : 'Add source →'}</button>
       </div>
@@ -1432,9 +1432,9 @@
       </div>
       {/if}
     </div>
-    {#if byHand()}<AiOffNote />{/if}
+    {#if !aiOn('read')}<AiOffNote feature="read" />{/if}
 
-    {#if busy && !byHand()}
+    {#if busy && aiOn('read')}
       <div class="ingest-progress" role="status" aria-live="polite">
         <div
           class="ingest-progress-bar"
@@ -1577,7 +1577,7 @@
 {#if mode === 'drive'}
   <div class="card gcard">
     {#if !googleReady}
-      <p class="hint">set a Google OAuth client ID in <a href="/settings">settings</a> first.</p>
+      <p class="hint">set a Google OAuth client ID in <a href="/settings/integrations#s-google">Connections</a> first.</p>
     {:else if driveLoading}
       <p class="hint mono">loading files…</p>
     {:else if driveFiles.length === 0}
@@ -1619,7 +1619,7 @@
 
     {#if calSource === 'google'}
       {#if !googleReady}
-        <p class="hint">set a Google OAuth client ID in <a href="/settings">settings</a> first.</p>
+        <p class="hint">set a Google OAuth client ID in <a href="/settings/integrations#s-google">Connections</a> first.</p>
       {:else if calLoading}
         <p class="hint mono">loading calendars…</p>
       {:else}
@@ -1673,7 +1673,7 @@
       <p class="sub" style="margin-bottom: 0.75rem;">
         Fetch community events from your Indico server.
         {#if !settings().indicoServerUrl}
-          <a href="/settings">Configure server in Settings →</a>
+          <a href="/settings/integrations#s-indico">Set up the server →</a>
         {/if}
       </p>
       {#if settings().indicoServerUrl}
@@ -1691,7 +1691,7 @@
           <p class="hint mono ok">{indicoImportResult}</p>
         {/if}
       {:else}
-        <p class="hint">No Indico server configured. Add your server URL in <a href="/settings">Settings</a>.</p>
+        <p class="hint">No Indico server configured. Add its address in <a href="/settings/integrations#s-indico">Connections</a>.</p>
       {/if}
       {#if indicoError}<p class="err indico-err">{indicoError}</p>{/if}
 

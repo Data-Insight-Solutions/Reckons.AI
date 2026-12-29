@@ -1013,7 +1013,7 @@
     <div class="cta-buttons">
       <a href="/ingest" class="btn-primary">Add your first source →</a>
       <a href="/" class="btn-secondary">Explore the graph</a>
-      <a href="/settings" class="btn-secondary">Configure a backend</a>
+      <a href="/settings/plugins" class="btn-secondary">Choose your plugins</a>
       <a href="/docs" class="btn-secondary">Read the docs</a>
     </div>
 

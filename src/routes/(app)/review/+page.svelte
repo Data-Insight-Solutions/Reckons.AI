@@ -55,7 +55,7 @@
     clusterForCascade, applyCascade, cascadeSummary, needsPurposeQuestion, purposeQuestion,
     BASIS_META, type FactCluster, type CascadeAction,
   } from '$lib/rdf/fact-aggregation';
-  import { byHand, settings } from '$lib/stores/settings.svelte';
+  import { aiOn, settings } from '$lib/stores/settings.svelte';
   import {
     RDF_TYPE, KB_URL, KB_LOCAL_PATH,
     KB_ICON2D, KB_ICON3D, KB_MESHY_TASK_ID, KB_MESHY_STATUS,
@@ -689,7 +689,7 @@
   }
   $effect(() => {
     const key = summaryKey, entries = summaryEntries;
-    if (activeTab !== 'incoming' || entries.length === 0 || byHand()) { diffSummary = null; return; }
+    if (activeTab !== 'incoming' || entries.length === 0 || !aiOn('summarize')) { diffSummary = null; return; }
     const cached = summaryCache.get(key);
     if (cached) { diffSummary = cached; return; }
     const timer = setTimeout(async () => {
@@ -1913,7 +1913,7 @@
 
           <!-- F139 step 3 — the manual trigger. Right after the summary, because that is where a
                person has just read what the shape IS and can say what it should be instead. -->
-          {#if !byHand()}<div class="reanalyze" data-testid="reanalyze">
+          {#if aiOn('improve')}<div class="reanalyze" data-testid="reanalyze">
             <div class="reanalyze-row">
               <input
                 class="reanalyze-input mono"

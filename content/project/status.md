@@ -14,7 +14,7 @@ generated: "docs-kb"
 
 Every capability these docs describe, grouped by whether it works today. Nothing on this list is written by hand: each capability's status is read from the project roadmap when the site is built, so this page changes when the roadmap does. Where a capability has no page of its own, the link goes to the page that describes it.
 
-## Works today (57)
+## Works today (58)
 
 <p class="derived">Built and working. Production means also tested and in daily use.</p>
 
@@ -56,6 +56,7 @@ Every capability these docs describe, grouped by whether it works today. Nothing
 - [Open questions answered from what you already decided](../features/question-presettle) · functional
 - [Passage Grounding](../features/passage-grounding) · production
 - [Persona System](../features/shelly) · functional — on the Shelly (AI Assistant) page
+- [Plugins, and working with no AI](../features/plugins) · functional
 - [Predicate Manager](../guide/what-is-reckons-ai) · production — on the What Is Reckons.AI page
 - [Prefer-Local Routing](../features/prefer-local) · production
 - [Release Notes](../features/published-docs) · functional — on the Published Graph Site page

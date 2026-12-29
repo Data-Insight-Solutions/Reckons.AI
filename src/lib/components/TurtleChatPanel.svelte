@@ -13,7 +13,7 @@
   import { confirmedStatements, statements, sources, addStatements, addSource, updateStatement, setStatus } from '$lib/stores/kb.svelte';
   import { typeMap } from '$lib/stores/entity-types.svelte';
   import { ONBOARDING_TEMPLATES, BLANK_TEMPLATE } from '$lib/onboarding/templates';
-  import { byHand, settings, updateSettings } from '$lib/stores/settings.svelte';
+  import { aiOn, settings, updateSettings } from '$lib/stores/settings.svelte';
   import AiOffNote from './AiOffNote.svelte';
   import { offerApplied, type StoryOffer } from '$lib/rdf/story-offers';
   import { openFeedback } from '$lib/stores/feedback.svelte';
@@ -86,11 +86,11 @@
         : raw.includes('Failed to fetch') || raw.includes('NetworkError') ? 'network error'
         : raw.length > 80 ? raw.slice(0, 70) + '…' : raw;
       errorMsg = `No AI backend available (local: ${short}). Add an API key or install Ollama.`;
-      errorLink = { label: 'Settings', href: '/settings#s-backends' };
+      errorLink = { label: 'Settings', href: '/settings/models' };
     } else if (provider === 'ollama') {
       // Pass through the CORS-aware message from chatOllama
       errorMsg = raw;
-      errorLink = { label: 'Ollama setup', href: '/settings#s-ollama' };
+      errorLink = { label: 'Ollama setup', href: '/settings/models#s-ollama' };
     } else {
       errorMsg = raw;
       errorLink = null;
@@ -432,7 +432,7 @@
 
   /** True when a model call right now would be refused for lack of consent. */
   function modelNeedsConsent(): boolean {
-    if (byHand()) return true;
+    if (!aiOn('chat')) return true;
     const p: string = resolveChatProvider().provider; // widened: the gate below also names mock and manual
     return p !== 'mock' && p !== 'manual' && aiConsent !== 'granted';
   }
@@ -440,7 +440,7 @@
   /** The person asked for a model-backed answer: surface the ask (once) instead of an error. */
   function askConsentFirst(): boolean {
     if (!modelNeedsConsent()) return false;
-    consentWanted = !byHand(); // by hand there is nothing to ask; the tab says so
+    consentWanted = aiOn('chat'); // by hand there is nothing to ask; the tab says so
     return true;
   }
 
@@ -1370,7 +1370,7 @@
       <img src="/svg/head1.svg" alt="" class="turtle-icon" />
       <Tabs.List class="tcp-tab-list">
         <Tabs.Trigger value="tutorial" class="tcp-tab">learn</Tabs.Trigger>
-        {#if !byHand()}<Tabs.Trigger value="chat" class="tcp-tab">chat</Tabs.Trigger>{/if}
+        {#if aiOn('chat')}<Tabs.Trigger value="chat" class="tcp-tab">chat</Tabs.Trigger>{/if}
         <Tabs.Trigger value="explore" class={!exploreTried && tab !== 'explore' ? 'tcp-tab tcp-tab-pulse' : 'tcp-tab'}>explore</Tabs.Trigger>
       </Tabs.List>
       <button class="close" onclick={onclose} aria-label="close">✕</button>
@@ -1391,8 +1391,8 @@
     the model is shown. Naming WHERE it runs matters more than the word "AI": "runs on this device"
     and "sends to openai" are different promises, and only one of them needs thinking about.
   -->
-  {#if byHand()}
-    {#if tab !== 'tutorial' && !currentStory}<div class="ai-consent"><AiOffNote what="Shelly’s guides and stories still work; her answers need AI." /></div>{/if}
+  {#if !aiOn('chat')}
+    {#if tab !== 'tutorial' && !currentStory}<div class="ai-consent"><AiOffNote feature="chat" what="Shelly’s guides and stories still work; her answers need AI." /></div>{/if}
   {:else if aiConsent === undefined && consentWanted}
     <div class="ai-consent" role="group" aria-label="Allow Shelly to use a model">
       <p class="ai-consent-q">Shelly answers by sending the relevant parts of your graph to a language model.</p>
@@ -1503,7 +1503,7 @@
           {/if}
           {#if !isLastStep}
             <button class="primary" onclick={() => (tutorialStep += 1)}>next →</button>
-          {:else if !byHand()}
+          {:else if aiOn('chat')}
             <button class="primary" onclick={() => (tab = 'chat')}>start chatting →</button>
           {/if}
         </div>

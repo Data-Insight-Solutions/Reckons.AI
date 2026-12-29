@@ -15757,3 +15757,51 @@ kb:chrome-built-in-reader rdf:type ktype:Feature ;
     kpred:honest-note "Tested against a stand-in written from Google's documentation (read 2026-12-29), never against a real Chrome: none is installed here. How well it reads our sources is unmeasured, and the guide says so. That is why the status is scaffolded." ;
     kpred:has-file "src/lib/integrations/llm/providers.ts", "src/lib/components/AiSetup.svelte" ;
     kpred:tested-by "src/lib/integrations/llm/__tests__/chrome-ai.test.ts", "tests/e2e/ai-or-by-hand.test.ts" .
+
+# ── F334: plugins first (Matt, 2026-12-29) ─────────────────────────────────────
+kb:plugins-first rdf:type ktype:Feature ;
+    rdfs:label "F334 — settings start from plugins: a core that needs no AI, and everything else optional with its reasons" ;
+    kpred:feature-id "F334" ;
+    kpred:has-status "in-progress" ;
+    kpred:priority "high" ;
+    kpred:part-of kb:plugin-library ;
+    kpred:relates-to kb:ai-or-by-hand, kb:settings-unified-integrations, kb:integration-plugin-sdk ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"adjust all settings pages, such that the plugin framework is core, core AI features like ingest are a plugin that is optional, No AI mode is clear. We need a good UI/UX for file and note management in Source mode, clear reasons for the AI use, clear transparent sourcing of the AI models.\"" ;
+    kpred:description "Settings had two pages that both configured AI and disagreed, and nothing that said what the app does without it. Now the gear opens Plugins: No AI or AI where I allow it, then what always works, then each AI job, then everything else that can be added. Three phases: the AI jobs as plugins, where the models and packages come from, and managing files and notes in Sources." ;
+    kpred:remaining "F334.3 (files and notes). Letting the 3D canvas wait until it is needed, so the start screen gets lighter." .
+
+kb:ai-jobs-as-plugins rdf:type ktype:Phase ;
+    rdfs:label "F334.1 — each AI job is its own switch, with why, what it sees, when it runs and how to do without" ;
+    kpred:feature-id "F334.1" ;
+    kpred:has-status "functional" ;
+    kpred:part-of kb:plugins-first ;
+    kpred:description "Seven jobs: simplify sources, suggest improvements, summarize what changed, advise on duplicates, match similar names, ask Shelly, draft options for a decision. Each can be off while the rest are on; the job is stopped where it starts and its controls leave the screen, with one line that says so and turns it back on. No AI wins over every switch." ;
+    kpred:principle "NO JOB WITHOUT A WAY AROUND IT. The list requires every job to say how a person does the same thing by hand. A job that cannot say it would mean the core depends on AI." ;
+    kpred:has-file "src/lib/plugins/ai-features.ts", "src/lib/ai-setup/ai-switch.ts", "src/lib/components/ProviderPicker.svelte" ;
+    kpred:tested-by "src/lib/plugins/__tests__/ai-features.test.ts", "tests/e2e/plugin-library.test.ts" .
+
+kb:transparent-sourcing rdf:type ktype:Phase ;
+    rdfs:label "F334.2 — who makes each model and package, where text goes, what it costs, and a warning before anything extra" ;
+    kpred:feature-id "F334.2" ;
+    kpred:has-status "functional" ;
+    kpred:part-of kb:plugins-first ;
+    kpred:relates-to kb:optional-dependency-plugins ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"core dependencies should be highly documented for the critical functions, all core dependencies should be lean and clean. The plugin should have clear warnings on any additional dependencies.\"" ;
+    kpred:description "AI models has a page of its own: maker, where the text goes, cost, license, what it needs, and links to the company's own pages on what it does with the text, which are linked and never summarized. Ollama's models are described from its own answer. Every shipped package is listed as core, with the function that stops without it, or as belonging to one plugin, whose card warns about downloads, programs, accounts and hardware." ;
+    kpred:constraint "THE LIST IS CHECKED AGAINST THE CODE. A test holds it equal to package.json, holds each license to the installed package, and follows the start screen's imports: a plugin's package that loads with it fails the build, and the message names the chain of files." ;
+    kpred:progress "2026-12-29 (Opus): the first run of that check found that 8 of 18 packages are core and that marked and sanitize-html, thought to be core, serve only publishing. No AI package loads before it is used." ;
+    kpred:honest-note "The core is not yet as lean as it could be: three and its two companions load with the start screen even for someone who only uses Sources. Packages are still installed together when someone builds from the code; only what the browser loads is separate (F266 owns the rest)." ;
+    kpred:has-file "src/lib/plugins/dependencies.ts", "src/lib/plugins/model-providers.ts", "src/lib/plugins/moved-settings.ts", "src/lib/ai-setup/ollama-facts.ts", "scripts/lib/import-closure.ts", "src/lib/components/ModelCachePanel.svelte" ;
+    kpred:tested-by "src/lib/plugins/__tests__/dependencies.test.ts", "src/lib/plugins/__tests__/library.test.ts", "tests/e2e/settings-llm-quick.test.ts" .
+
+kb:local-compute-share rdf:type ktype:Phase ;
+    rdfs:label "F74.16 — how much of the model work ran on this computer" ;
+    kpred:feature-id "F74.16" ;
+    kpred:has-status "functional" ;
+    kpred:part-of kb:work-tiering ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"Lets check how much we are leveraging my local compute. We should measure sessions local agent usage %. An estimate of total compute that was local.\"" ;
+    kpred:description "npm run local:share reads two records that already exist: the Ollama service log (tokens of every local request, whoever sent it) and Claude Code's transcripts. One table per day: read, written, hours of local model time, and the local share. Only sums are kept, in private state." ;
+    kpred:measured "2026-11-30 to 2026-12-29, one computer: 44.4M tokens read and 8.2M written locally, 29.9M and 4.8M in the cloud, so 60% of the reading and 63% of the writing was local, over 55.6 hours of model time. The local models were busy 8% of the time. The cloud also re-read 1,533M tokens from its cache; counting those, the local share of everything read is 3%." ;
+    kpred:honest-note "Tokens, not effort: a cloud model's size is not published, so there is no honest number for the share of computation. Not counted: other tools' cloud use, other computers, pictures, 3D, voice, and scripts that need no model. Eighteen of the thirty days had no cloud use at all; the commit record agrees, with no commit by a cloud model on any of them." ;
+    kpred:has-file "scripts/local-share.ts", "scripts/lib/local-share.ts" ;
+    kpred:tested-by "scripts/lib/__tests__/local-share.test.ts" .

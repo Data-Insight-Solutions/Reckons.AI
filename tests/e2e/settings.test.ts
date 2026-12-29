@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { clearStorage, waitForApp } from './helpers';
 
 /**
- * Settings page tests — API key persistence, backend selection, profile export.
+ * The "This space" page: display, refresh, defaults, backup. AI is in plugin-library and settings-llm-quick.
  */
 
 test.beforeEach(async ({ page }) => {
@@ -10,47 +10,23 @@ test.beforeEach(async ({ page }) => {
   await waitForApp(page);
 });
 
-test('settings page renders section headings', async ({ page }) => {
+test('this space holds display, backup and identity, and no AI setup', async ({ page }) => {
   await page.goto('/settings');
-
-  // Core sections
-  await expect(page.getByText(/AI backend/i).first()).toBeVisible({ timeout: 8_000 });
+  await expect(page.getByRole('heading', { level: 1, name: 'This space' })).toBeVisible({ timeout: 8_000 });
+  for (const name of [/display/i, /source refresh/i, /backup/i, /identity/i]) await expect(page.getByRole('heading', { name }).first()).toBeVisible();
+  await expect(page.getByText(/api key/i).filter({ has: page.locator('input') })).toHaveCount(0);
 });
 
-test('backend selector is interactive', async ({ page }) => {
+test('source refresh is saved, and reset puts it back', async ({ page }) => {
   await page.goto('/settings');
+  await page.locator('#refresh-every').fill('45');
+  await page.locator('#refresh-every').blur();
+  await page.reload();
+  await expect(page.locator('#refresh-every')).toHaveValue('45', { timeout: 8_000 });
 
-  // Ingest backend selector should be visible
-  await expect(page.getByText(/ingest/i).first()).toBeVisible({ timeout: 8_000 });
-});
-
-test('api key input saves and shows saved feedback', async ({ page }) => {
-  await page.goto('/settings');
-
-  // When claude backend is selected the key field should appear
-  // Switch to claude ingest backend first to reveal the key field
-  const claudeOption = page.locator('select, [role="combobox"]').first();
-  if (await claudeOption.count() > 0) {
-    // Select 'claude' from the ingest backend dropdown
-    await claudeOption.selectOption('claude').catch(() => { /* may be custom select */ });
-  }
-
-  // Look for the API key password input
-  const keyInput = page.locator('input[type="password"]').first();
-  if (await keyInput.isVisible()) {
-    await keyInput.fill('sk-ant-test-key-1234');
-
-    // The auto-save effect fires after 700ms — wait for saved pulse indicator
-    await page.waitForTimeout(1_000);
-
-    // Reload and check the key persisted
-    await page.reload();
-    await page.locator('nav').waitFor({ timeout: 10_000 });
-    await page.goto('/settings');
-
-    const reloaded = page.locator('input[type="password"]').first();
-    await expect(reloaded).toHaveValue('sk-ant-test-key-1234', { timeout: 5_000 });
-  }
+  await page.getByRole('button', { name: 'reset…' }).click();
+  await page.getByRole('button', { name: 'Yes, reset everything' }).click();
+  await expect(page.locator('#refresh-every')).toHaveValue('0', { timeout: 10_000 });
 });
 
 test('settings profile export button is present', async ({ page }) => {
@@ -85,12 +61,13 @@ test('backup & export section shows export buttons', async ({ page }) => {
   await expect(page.getByRole('button', { name: /↓ \.ttl|clean export/i }).first()).toBeVisible({ timeout: 8_000 });
 });
 
-test('settings nav tabs are present', async ({ page }) => {
+test('every settings page is reached from the row of tabs', async ({ page }) => {
   await page.goto('/settings');
-
-  // Tab links: backends, integrations, turtle, entity-types
-  await expect(page.getByRole('link', { name: /integrations/i })).toBeVisible({ timeout: 8_000 });
-  await expect(page.getByRole('link', { name: /turtle/i })).toBeVisible({ timeout: 8_000 });
+  const tabs = page.getByRole('navigation', { name: 'Settings pages' });
+  for (const name of ['plugins', 'AI models', 'this space', 'entity types', 'this device']) {
+    await tabs.getByRole('link', { name, exact: true }).click();
+    await expect(tabs.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page', { timeout: 8_000 });
+  }
 });
 
 test('voice features require an explicit opt-in', async ({ page }) => {

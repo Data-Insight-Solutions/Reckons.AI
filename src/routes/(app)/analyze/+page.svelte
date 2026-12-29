@@ -6,8 +6,8 @@
   <p class="kicker mono">settings</p>
   <h1>system configuration</h1>
   <div class="settings-nav">
-    <a href="/settings" class="nav-link">backends</a>
-    <a href="/settings/integrations" class="nav-link">integrations</a>
+    <a href="/settings/models" class="nav-link">AI models</a>
+    <a href="/settings/plugins" class="nav-link">plugins</a>
     <a href="/settings/turtle" class="nav-link">turtle</a>
     <a href="/settings/entity-types" class="nav-link">entity types</a>
     <a href="/analyze" class="nav-link active">analyze history ↗</a>

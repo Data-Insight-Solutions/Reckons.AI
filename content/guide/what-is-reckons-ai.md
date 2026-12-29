@@ -16,7 +16,7 @@ related:
 
 Reckons.AI is a personal knowledge graph that runs entirely in your browser. No server, no account, no cloud dependency. Your data stays on your device in IndexedDB, and you control every piece of knowledge that enters your graph through a human review process.
 
-<p class="derived">It has 49 parts below, 4 of which are not built yet.</p>
+<p class="derived">It has 50 parts below, 4 of which are not built yet.</p>
 
 ## In this section
 
@@ -63,6 +63,7 @@ Reckons.AI is a personal knowledge graph that runs entirely in your browser. No 
 <a class="card" href="../features/multi-kb"><span class="card-title">Multi-Graph Management</span><span class="card-text">Create, switch, rename, and delete independent knowledge graphs.</span></a>
 <a class="card" href="#open-source"><span class="card-title">Open Source (MIT)</span><span class="card-text">Reckons.AI is MIT-licensed.</span></a>
 <a class="card" href="../features/passage-grounding"><span class="card-title">Passage Grounding</span><span class="card-text">Verbatim source excerpts attached to extracted triples.</span></a>
+<a class="card" href="../features/plugins"><span class="card-title">Plugins, and working with no AI</span><span class="card-text">Reckons.AI works by itself.</span></a>
 <a class="card" href="#predicate-manager"><span class="card-title">Predicate Manager</span><span class="card-text">View all predicates in your graph with usage counts.</span></a>
 <a class="card" href="../features/proposals"><span class="card-title">Proposals: decisions that cite their evidence</span><span class="card-status">planned</span><span class="card-text">A proposal is how Reckons.AI will put a decision in front of you: two to four options, each listing the facts it rests on, and through those facts the passages they came from, so you can follow any option back to its evidence before you choose.</span></a>
 <a class="card" href="../features/published-docs"><span class="card-title">Published Graph Site</span><span class="card-status">in-progress</span><span class="card-text">Any graph can publish itself as a browsable website.</span></a>
