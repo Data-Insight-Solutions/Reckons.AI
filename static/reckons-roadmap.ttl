@@ -6125,6 +6125,9 @@ kb:all-previews-modifier rdf:type ktype:Feature ;
     kpred:estimate-note "PREDICTED 7 FILES / 0 DEPS, recorded before writing any code but AFTER reading the simulation and the asset plumbing — so this is an INFORMED estimate, not a blind one like F97.3, and should not be scored as if it were. Predicted: a new pure module for radius + overlap resolution, its test file, KnowledgeGraph.svelte, GraphNode.svelte, +page.svelte for the toggle, db.ts for the setting, and this graph entry. NAMED CREEP RISKS, so a later reading can tell discovery from drift: (1) OverlayGraph.svelte is a SECOND renderer and may need parity, which would be a real dependency the design did not account for; (2) previewUrlFor currently lives inside +page.svelte, so feeding it to the graph may force a store extraction; (3) texture caching may need its own module if naive per-node loading stutters." .
 
 kb:spatial-force-layout kpred:relates-to kb:all-previews-modifier .
+kb:all-previews-modifier kpred:issue "2026-12-29 (Opus, read from CI logs): on the timeline with all previews on, the layout settles into one of two arrangements. In most runs nothing overlaps; in some about 18.5% of the preview area does (limit 15%), so 'IT COMPOSES WITH THE TIMELINE' fails at random. Seen on dev (ff8b61a1: 18.6%, then 0.0% on retry) and on the branches of #776 and #777, each 0.0% when rerun on the same code. Not reproduced locally. The cause is not known." .
+kb:workspace-sync kpred:issue "2026-12-29 (Opus): a folder linked while startup was still looking for a stored one could be marked as not linked when that search finished. Found as a browser test that failed about 1 time in 8 (generated-assets-story, reload resumes one job). FIXED 2026-12-29: the late answer no longer overrides a linked folder." ;
+    kpred:tested-by "src/lib/stores/__tests__/workspace-sync.test.ts" .
 
 # -- F133 outcome: shipped 2026-08-14, and the FIRST estimate to run OVER ------
 kb:all-previews-modifier
