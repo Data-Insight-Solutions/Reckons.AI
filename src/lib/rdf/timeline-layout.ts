@@ -94,7 +94,30 @@ export function timelineRange(nodeTime: ReadonlyMap<string, number>): TimelineRa
     if (t < dataMin) dataMin = t;
     if (t > dataMax) dataMax = t;
   }
-  return { dataMin, dataMax, dataRange: dataMax - dataMin || 1 };
+  // One moment has no width. Give it the day around it, so it sits mid-axis between readable
+  // hour marks instead of at the far left edge of a one-millisecond axis.
+  if (dataMin === dataMax) { dataMin -= DAY_MS / 2; dataMax += DAY_MS / 2; }
+  return { dataMin, dataMax, dataRange: dataMax - dataMin };
+}
+
+const DAY_MS = 86_400_000;
+const FINE_STEPS = [1, 5, 15, 30, 60, 300, 900, 1800].map((s) => s * 1000);
+
+/**
+ * Tick spacing for an axis too short for hour marks, or null when hours are fine enough.
+ * Sources added in one sitting are minutes or seconds apart, and an axis with no marks at all
+ * does not say so.
+ */
+export function fineTickInterval(visibleRange: number): number | null {
+  if (visibleRange > 3 * 3_600_000) return null;
+  return FINE_STEPS.find((step) => visibleRange / step <= 8) ?? FINE_STEPS[FINE_STEPS.length - 1];
+}
+
+/** Clock label for a fine tick; seconds only when the ticks are closer than a minute. */
+export function fineTickLabel(date: Date, interval: number): string {
+  return date.toLocaleTimeString('en-US', {
+    hour: 'numeric', minute: '2-digit', ...(interval < 60_000 ? { second: '2-digit' } : {}),
+  });
 }
 
 /** How many of `nodeKeys` have no time — the count the undated lane label reports. */

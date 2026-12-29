@@ -79,6 +79,7 @@ async function commitPrecomputedIngestSerial(
   const normalized = await dependencies.normalize(
     input.statements,
     dependencies.currentStatements(),
+    { onlyIfModelReady: true }, // no model made these statements, so saving them must not ask for one
   );
   const archiveResolution = await dependencies.resolveArchiveReferences({
     sourceTitle: input.sourceTitle,

@@ -45,7 +45,7 @@
   import SourcesPanel from '$lib/components/SourcesPanel.svelte';
   import SourcesExplorer from '$lib/components/SourcesExplorer.svelte';
   import { officialKbActive } from '$lib/stores/official-kb.svelte';
-  import { buildProvenanceIndex, createProvenanceControls, type projectProvenance } from '$lib/rdf/provenance-view';
+  import { buildProvenanceIndex, createProvenanceControls, sourcePlaces, sourceRecordIri, type projectProvenance } from '$lib/rdf/provenance-view';
   import RelationBuilder from '$lib/components/RelationBuilder.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import Tooltip from '$lib/components/ui/Tooltip.svelte';
@@ -57,6 +57,7 @@
     pendingStatements,
     updateStatement,
     addStatements,
+    loaded,
     setStatus
   } from '$lib/stores/kb.svelte';
   import { termKey, iriFromNodeKey, looksLikeTermKey, type Statement, type Source } from '$lib/rdf/types';
@@ -155,12 +156,14 @@
 
 
   let provenanceControls = $state(createProvenanceControls());
+  /** F332: the add form in the Sources view. */
+  let addingSource = $state(false);
   let sourceScene = $state<ReturnType<typeof projectProvenance> | null>(null);
   const canvasMode = $derived(perspective === 'statements' || provenanceControls.presentation === 'graph');
   const sourceLabels = $derived(perspective === 'sources' && sourceScene
     ? new Set([...sourceScene.nodes].filter(([, node]) => node.kind !== 'entity').map(([key]) => key)) : null);
-  const sceneSources = $derived(perspective === 'sources' ? sourceScene?.sources.map((item) => item.source ??
-    { id: item.id, title: item.title, uri: '', kind: 'note' as const, ingestedAt: 0 }) ?? [] : sources());
+  const sceneSources = $derived(perspective === 'sources' ? sourceScene && [...sourceScene.sources, ...sourceScene.shelved].map((item) => item.source ??
+    { id: item.id, title: item.title, uri: '', kind: 'note' as const, ingestedAt: 0 }) || [] : sources());
   let statementsLayout = 'force';
   let sourcesLayout = 'source';
   /** A node picked in the graph, from either renderer. Ctrl/Cmd adds to the multi-selection in Statements. */
@@ -431,6 +434,8 @@
   const formatTimelineZoom = (z: number) => `${z < 1 ? z.toFixed(2).replace(/0$/, '') : z < 10 ? z.toFixed(1).replace(/\.0$/, '') : z.toFixed(0)}x`;
   let timelineCenter = $state<number | null>(null);
   let timelineTimeSource = $state<'event' | 'ingested'>('event');
+  /** Sources carry the day they were added and no event date, so their time layout can only use that (F332). */
+  const drawnTimeSource = $derived(perspective === 'sources' ? 'ingested' : timelineTimeSource);
 
   // Keep labelFontSize and renderer in sync with settings (e.g. changed from settings page).
   // Only react to a REAL renderer-preference change. Re-running the expensive WebGL probe because
@@ -1754,9 +1759,12 @@
     const measure = () => {
       const midX = window.innerWidth / 2;
       let left = 0, right = 0;
-      for (const el of document.querySelectorAll('.snap-panel')) {
+      // The Sources panel is not a SnapPanel, so the camera did not know it was there and drew the
+      // first source underneath it (F332). On a phone it spans the width, and is not a gutter.
+      for (const el of document.querySelectorAll('.snap-panel, .graph-mode .source-picker')) {
         const r = el.getBoundingClientRect();
         if (r.width === 0 || r.height === 0) continue;
+        if (el.classList.contains('source-picker') && r.width > midX) continue;
         // Assign by which half the panel's CENTRE is in, so a wide panel straddling the middle
         // does not claim a gutter on both sides and squeeze the image to nothing.
         if ((r.left + r.right) / 2 < midX) left = Math.max(left, r.right);
@@ -2116,6 +2124,7 @@
   // F285.0: where a person placed entities in the free layout, read from the loaded facts.
   const pinnedPositions = $derived.by(() => {
     const out = new Map<string, { x: number; y: number }>();
+    if (perspective === 'sources') return sourcePlaces(positionsFrom(statements()));
     for (const [iri, p] of positionsFrom(statements())) out.set(termKey({ kind: 'iri', value: iri }), p);
     return out;
   });
@@ -2126,7 +2135,9 @@
    * label edit. A literal is not a thing with a place, so only entities are kept.
    */
   async function pinNode(key: string, x: number, y: number) {
-    const iri = iriFromNodeKey(key);
+    // In the Sources view only a source has a place of its own: a set is a summary of the moment, and
+    // moving an entity here must not rearrange the Statements view.
+    const iri = perspective === 'sources' ? sourceRecordIri(key) : iriFromNodeKey(key);
     if (!iri) return;
     const all = statements();
     const { updates, adds } = positionWrites(iri, x, y, all);
@@ -2302,6 +2313,29 @@
   // ── Ctrl+click multi-select ──────────────────────────────────────────────
   let multiSelected = $state(new Set<string>());
 
+  // F332: START FROM SOURCES. /?add=source opens the Sources view with its add form, on the free canvas.
+  $effect(() => {
+    if (page.url.searchParams.get('add') !== 'source') return;
+    untrack(() => {
+      switchPerspective('sources');
+      layout = 'force';
+      addingSource = true;
+      // Used up: left in the address, a reload would open the form again.
+      void updateQuery((params) => { params.delete('add'); return params; }, () => ({ ...page.state }));
+    });
+  });
+  // A space that holds sources and no statements yet opens on its sources, not on the landing page.
+  let openedOnSources = false;
+  $effect(() => {
+    if (openedOnSources || !loaded()) return;
+    openedOnSources = true;
+    untrack(() => {
+      if (showWelcome || perspective !== 'statements' || statements().length > 0 || sources().length === 0) return;
+      switchPerspective('sources');
+      layout = 'force';
+    });
+  });
+
   // Opened from the nav's add quick menu (/?add=set). A set is made from nodes chosen here, so
   // there is no form to open — say how, once, where the nodes are.
   $effect(() => {
@@ -2473,7 +2507,7 @@
     get compare() { return compareView; },
     get timelineZoom() { return timelineZoom; },
     get timelineCenter() { return timelineCenter; },
-    get timelineTimeSource() { return timelineTimeSource; },
+    get timelineTimeSource() { return drawnTimeSource; },
     get sources() { return sceneSources; },
     get labelPriorityKeys() { return labelPriority; },
     get viewportInsets() { return assetGutters; },
@@ -2483,7 +2517,7 @@
     onselect: (k, ctrl) => { if (interactiveOn && k && !ctrl) void runInteraction(k); else handleGraphSelect(k, ctrl); },
     onhover: (k) => (hoverTarget = k),
     onlabelsmove: setNodeLabels,
-    onmarkersmove: (m) => { markerLabels = perspective === 'sources' ? [] : m; },
+    onmarkersmove: (m) => { markerLabels = perspective === 'sources' && layout !== 'timeline' ? [] : m; },
     onsettledchange: (settled) => { graphSettled = settled; },
     ontimelinepan: (c) => { timelineCenter = c; },
     get nodeOrder() { return nodeOrder; },
@@ -2512,7 +2546,7 @@
     get compare() { return compareView; },
     get timelineZoom() { return timelineZoom; },
     get timelineCenter() { return timelineCenter; },
-    get timelineTimeSource() { return timelineTimeSource; },
+    get timelineTimeSource() { return drawnTimeSource; },
     get previewKeys() { return previewNodeKeys; },
     get previewSizePx() { return nodePreviewSize; },
     get sources() { return sceneSources; },
@@ -2522,7 +2556,7 @@
     onselect: handleGraphSelect,
     onhover: (k) => (hoverTarget = k),
     onlabelsmove: setNodeLabels,
-    onmarkersmove: (m) => { markerLabels = perspective === 'sources' ? [] : m; },
+    onmarkersmove: (m) => { markerLabels = perspective === 'sources' && layout !== 'timeline' ? [] : m; },
     onsettledchange: (settled) => { graphSettled = settled; },
     ontimelinepan: (c) => { timelineCenter = c; },
     onready: () => (graph3DReady = true),
@@ -2757,6 +2791,9 @@
         />
         <span class="timeline-value mono">{formatTimelineZoom(timelineZoom)}</span>
       </div>
+      {#if perspective === 'sources'}
+        <p class="muted mono">by the day each source was added</p>
+      {:else}
       <div class="timeline-row">
         <span class="timeline-label mono">show</span>
         <div class="chip-row">
@@ -2772,6 +2809,7 @@
           ><span class="lbl mono">ingested</span></button>
         </div>
       </div>
+      {/if}
       {#if timelineCenter !== null}
       <div class="timeline-row">
         <button
@@ -2802,7 +2840,8 @@
      which is where somebody picks their first source. -->
 {#if perspective === 'sources' && !showingLanding}
   <SourcesExplorer statements={statements()} sources={sources()} bind:controls={provenanceControls} bind:selected
-    onscene={(scene) => sourceScene = scene} {graphTools} assetFor={nodeAssetFor}
+    bind:adding={addingSource}
+    showAll={layout === 'force' || layout === 'timeline'} onscene={(scene) => sourceScene = scene} {graphTools} assetFor={nodeAssetFor}
     onentity={(key) => { switchPerspective('statements'); selected = key; }} />
 {/if}
 {#if canvasMode}
@@ -2829,7 +2868,12 @@
     {/key}
   {/if}
   {#if showingSourcesEmpty}
-    <div class="sources-empty"><h2>Select sources to explore</h2><p>Choose up to five sources from the source picker.</p></div>
+    {#if sources().length === 0 && statements().length === 0}
+      <div class="sources-empty"><h2>Start with a source</h2><p>Add a document, a note or a link. Then write statements from it.</p>
+        {#if !addingSource}<button class="cta" onclick={() => (addingSource = true)}>Add a source</button>{/if}</div>
+    {:else}
+      <div class="sources-empty"><h2>Select sources to explore</h2><p>Choose up to five sources from the source picker.</p></div>
+    {/if}
   {:else if showingLanding}
     <LandingPage />
   {:else}

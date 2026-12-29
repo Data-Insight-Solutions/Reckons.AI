@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isIRI, type Statement } from '$lib/rdf/types';
+  import { isIRI, type Source, type Statement } from '$lib/rdf/types';
   import { readSourceBaseline } from '$lib/stores/workspace.svelte';
   import { readRetainedSourceText } from '$lib/stores/source-corpus';
   import {
@@ -8,10 +8,14 @@
   } from '$lib/ingest/source-document';
   import { tick } from 'svelte';
   import StatementCard from './StatementCard.svelte';
+  import PassageStatementForm from './PassageStatementForm.svelte';
+  import { officialKbActive } from '$lib/stores/official-kb.svelte';
 
   // Thin renderer: the derivation is in $lib/ingest/source-document (pure, tested). Text is read
   // the same way StatementEvidence reads it, so both views cut the same passages.
-  let { sourceId, sourceHash, statements, onterm, jump = null } = $props<{
+  let { sourceId, source, sourceHash, statements, onterm, jump = null } = $props<{
+    /** The recorded source. Without one there is nothing to attribute a new statement to. */
+    source?: Source;
     sourceId: string;
     sourceHash?: string;
     statements: Statement[];
@@ -26,9 +30,13 @@
   let openPassage = $state<number | null>(null);
   let showUnplaced = $state(false);
 
+  // Derived, so the text is read again only when the document changes. The parent rebuilds its index
+  // on every new statement, and reading the prop directly reloaded (and closed) everything here.
+  const docId = $derived(sourceId);
+  const docHash = $derived(sourceHash);
   $effect(() => {
-    const id = sourceId;
-    const hash = sourceHash;
+    const id = docId;
+    const hash = docHash;
     loaded = false;
     sourceText = null;
     openPassage = null;
@@ -43,6 +51,22 @@
 
   const doc = $derived(loaded ? deriveSourceDocument(sourceText, statements) : null);
   const notice = $derived(doc ? sourceDocumentNotice(doc) : null);
+
+  /** F332: the passage a statement is being written from, and the words chosen in it. */
+  let writing = $state<{ index: number; excerpt: string } | null>(null);
+  $effect(() => { void docId; writing = null; });
+  const canWrite = $derived(!!source && !officialKbActive());
+  function chosenWords(index: number): string {
+    const sel = document.getSelection();
+    if (!sel || sel.isCollapsed) return '';
+    const text = document.querySelector(`[data-passage-index="${index}"] .source-document-text`);
+    return text && text.contains(sel.anchorNode) && text.contains(sel.focusNode) ? sel.toString().trim() : '';
+  }
+  function takeWords(index: number) {
+    const excerpt = chosenWords(index);
+    // A bare click must not throw away words already chosen.
+    if (excerpt && canWrite) writing = { index, excerpt };
+  }
 
   let marked = $state<(PassageJump & { statementId: string }) | null>(null);
   let jumpMissing = $state(false);
@@ -72,11 +96,12 @@
     {:else}
       <h4>Document · {doc.passages.length} passage{doc.passages.length === 1 ? '' : 's'}</h4>
       {#if jumpMissing}<p class="source-document-note source-document-missing" role="status">{JUMP_NOT_FOUND}</p>{/if}
-      <p class="source-document-note">Choose a passage to see the statements that came from it.</p>
+      <p class="source-document-note">Choose a passage to see the statements that came from it.{#if canWrite}{' '}Select some words to write a statement from them.{/if}</p>
       <ol class="source-document-passages">
         {#each doc.passages as passage (passage.index)}
           {@const summary = statusSummary(passage.counts)}
-          <li class="source-document-passage" data-passage-index={passage.index} class:open={openPassage === passage.index} data-passage={passage.number}>
+          <!-- svelte-ignore a11y_no_noninteractive_element_interactions (selecting text is a shortcut; the button below does the same by keyboard) -->
+          <li onpointerup={() => takeWords(passage.index)} class="source-document-passage" data-passage-index={passage.index} class:open={openPassage === passage.index} data-passage={passage.number}>
             <button class="source-document-boundary" aria-expanded={openPassage === passage.index}
               onclick={() => (openPassage = openPassage === passage.index ? null : passage.index)}>
               <span class="mono">Passage {passage.number}</span>
@@ -86,6 +111,13 @@
               <p class="source-document-text">{marked.before}<mark class="source-document-mark" data-statement-id={marked.statementId}>{marked.highlight}</mark>{marked.after}</p>
             {:else}
               <p class="source-document-text">{passage.text}</p>
+            {/if}
+            {#if source && canWrite}
+              {#if writing?.index === passage.index}
+                <PassageStatementForm {source} sourceText={sourceText ?? ''} excerpt={writing.excerpt} onsaved={() => { if (writing) writing = { ...writing, excerpt: '' }; }} onclose={() => writing = null} />
+              {:else}
+                <button class="source-document-write" onclick={() => writing = { index: passage.index, excerpt: chosenWords(passage.index) }}>+ Write a statement</button>
+              {/if}
             {/if}
             {#if openPassage === passage.index}
               <div class="source-document-statements" role="region" aria-label={`Statements from passage ${passage.number}`}>
@@ -134,6 +166,9 @@
   .source-document-mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: inherit; border-radius: 2px; }
   .source-document-missing { color: var(--ink-2); }
   .source-document-text { margin: 0; padding: 0 0.6rem 0.5rem; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .source-document-write { margin: 0 0.6rem 0.6rem; min-height: 36px; font-size: 0.75rem; background: none; border: 1px solid var(--line); border-radius: var(--rad); color: var(--ink-2); cursor: pointer; }
+  .source-document-write:hover { color: var(--accent); }
+  @media (pointer: coarse) { .source-document-write { min-height: 44px; } }
   .source-document-statements { padding: 0 0.6rem 0.6rem; display: grid; gap: 0.3rem; }
   .source-document-statements h5 { margin: 0.3rem 0 0; font-family: var(--font-mono); font-size: 0.7rem; color: var(--accent); text-transform: uppercase; }
   .source-document-unplaced-toggle { margin-top: 0.4rem; min-height: 44px; background: none; border: 1px solid var(--line); border-radius: var(--rad); color: var(--ink-2); cursor: pointer; font-size: 0.75rem; padding: 0.3rem 0.6rem; }

@@ -510,7 +510,7 @@
             Getting started →
           {/if}
         </button>
-        <a href="/ingest" class="btn-secondary">Add your own source</a>
+        <a href="/?add=source" class="btn-secondary">Add your own source</a>
       </div>
       <p class="starter-hint mono">
         Starts with a tiny everyday example — one weekend, one decision.

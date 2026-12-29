@@ -2,7 +2,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { untrack } from 'svelte';
-  import { ingest, buildIngestionPrompt, type IngestInput, type IngestProgress } from '$lib/stores/ingest.svelte';
+  import { ingest, buildIngestionPrompt, type IngestDone, type IngestInput, type IngestProgress } from '$lib/stores/ingest.svelte';
   import { sources, statements } from '$lib/stores/kb.svelte';
   import TwoSourceCompare from '$lib/components/TwoSourceCompare.svelte';
   import { commitPrecomputedIngest } from '$lib/ingest/precomputed';
@@ -11,6 +11,7 @@
   import { requestManualLLM } from '$lib/stores/manual-llm.svelte';
   import { parseTriplesJSON, triplesToStatements } from '$lib/integrations/llm/extractor';
   import { computeDiff } from '$lib/rdf/diff';
+  import { sourceNodeKey } from '$lib/rdf/provenance-view';
   import { onWasmProgress } from '$lib/integrations/llm/wasm';
   import { ensureAuth, isSignedIn } from '$lib/integrations/google/auth';
   import { listTurtleFiles, downloadFile, type DriveFile } from '$lib/integrations/google/drive';
@@ -325,7 +326,15 @@
     if (!title) title = file.name.replace(/\.[^.]+$/, '');
   }
 
-  async function submit() {
+  /** Review has something to show only when statements were made. An unread source opens in Sources. */
+  function openResult(done: IngestDone) {
+    void goto(done.unread
+      ? `/?perspective=sources&layout=force&sel=${encodeURIComponent(sourceNodeKey(done.source.id))}`
+      : `/review?view=compare&source=${done.source.id}`);
+  }
+
+  /** read = false keeps the source as it is, with no model (F332). */
+  async function submit(read = true) {
     error = null;
     busy = true;
     cancelling = false;
@@ -349,13 +358,13 @@
         (p: IngestProgress) => {
           phase = p.phase;
         },
-        { signal: controller.signal },
+        { signal: controller.signal, extract: read },
       );
       // A cancelled run keeps the draft: the whole point of cancelling is to change something and
       // try again, and clearing the form would throw away the text the user was about to edit.
       if (result.phase === 'cancelled') return;
       clearDraft(); // extraction succeeded — the note is safely in the graph now
-      goto(`/review?view=compare&source=${result.source.id}`);
+      openResult(result);
     } catch (e) {
       // An aborted fetch surfaces as AbortError. That is the user's own instruction carried out,
       // not a fault, so it must never be shown in the error banner.
@@ -726,7 +735,7 @@
       };
       const result = await ingest(input, (p) => { phase = p.phase; });
       if (result.phase === 'cancelled') return;
-      goto(`/review?view=compare&source=${result.source.id}`);
+      openResult(result);
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -1138,7 +1147,7 @@
       );
       if (result.phase === 'cancelled') return;
       repoDone = true;
-      goto(`/review?view=compare&source=${result.source.id}`);
+      openResult(result);
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -1395,7 +1404,9 @@
           disabled={!canCopyPrompt}
           title="Build the prompt and paste the response from any LLM — no API key needed"
         >use any LLM</button>
-        <button class="primary" data-testid="ingest-submit" onclick={submit} disabled={!canSubmit}>
+        <button class="paste-btn mono" data-testid="ingest-keep" onclick={() => submit(false)} disabled={!canSubmit}
+          title="Save the source as it is and write the statements yourself. No model runs.">keep, no AI</button>
+        <button class="primary" data-testid="ingest-submit" onclick={() => submit()} disabled={!canSubmit}>
           {busy ? 'extracting…' : 'extract statements →'}
         </button>
         {#if busy}
