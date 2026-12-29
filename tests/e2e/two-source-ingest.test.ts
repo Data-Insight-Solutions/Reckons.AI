@@ -54,8 +54,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function openEntry(page: Page) {
-  await page.goto('/ingest');
-  await page.getByTestId('tab-compare').click();
+  await page.goto('/ingest?mode=compare');
   await expect(page.getByTestId('two-source')).toBeVisible();
   await expect(page.getByTestId('cmp-start')).toBeDisabled();
 }

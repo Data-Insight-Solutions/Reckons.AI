@@ -824,10 +824,10 @@
       "path": "features/plugins",
       "entity": "urn:reckons:feature/Plugins",
       "graph": "docs-features.ttl",
-      "factHash": "0f49d736edc01653",
+      "factHash": "af1bead98e098b79",
       "factCount": 5,
       "floor": "evidence",
-      "pageHash": "692c369ad455f571"
+      "pageHash": "12d87654abf135d2"
     },
     {
       "path": "features/pod-view",

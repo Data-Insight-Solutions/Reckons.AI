@@ -15785,6 +15785,20 @@ kb:settings-search rdf:type ktype:Phase ;
     kpred:has-file "src/lib/plugins/facets.ts", "src/lib/plugins/settings-index.ts", "src/lib/plugins/gallery.ts", "src/lib/plugins/moved-settings.ts", "src/lib/components/FacetBar.svelte", "src/lib/components/SettingsHeader.svelte", "src/lib/components/MovedSettings.svelte", "src/lib/components/settings/SpaceSettings.svelte", "src/lib/components/settings/ConnectionSettings.svelte", "src/lib/components/settings/ModelSettings.svelte", "src/lib/components/settings/ShellySettings.svelte", "src/lib/components/settings/PublishingSettings.svelte", "src/lib/components/settings/TripleCheckSettings.svelte", "src/lib/components/settings/AiMode.svelte", "src/lib/components/settings/AiJob.svelte", "src/routes/(app)/settings/+page.svelte" ;
     kpred:tested-by "src/lib/plugins/__tests__/library.test.ts", "tests/e2e/settings.test.ts", "tests/e2e/plugin-library.test.ts" .
 
+kb:discover-plugins rdf:type ktype:Phase ;
+    rdfs:label "F334.5 — discover plugins: add and remove them, check this device first, and see what else does the job" ;
+    kpred:feature-id "F334.5" ;
+    kpred:has-status "functional" ;
+    kpred:part-of kb:plugins-first ;
+    kpred:depends-on kb:settings-search ;
+    kpred:relates-to kb:plugin-library, kb:integration-plugin-sdk ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"I think that is likely closer to what I was thinking. I was thinking the registry would be like a Discover new plugins, so we would want Settings to just list currently installed plugins. The plugin install process ideally is not OS dependant, but many things will become OS and hardware dependent like NVIDIA CUDA isn't available in browser. Alternative services should be presented and warnings about device compatibility clear and accurate after allowing device scan.\"" ;
+    kpred:description "Discover holds every optional part with Add and Remove. Settings lists the core and what was added; a search there also shows what is not added yet. After the person presses Check this device, each plugin answers works, does not work, a program is missing, or could not be checked, each with its reason, and names others that do the same job. Added plugins and the scan are kept in the browser, not in a space. A plugin a space already uses counts as added, so an older space loses nothing. The picker for who does an AI job and the ways to add a source follow what was added." ;
+    kpred:principle "NEVER GUESS ABOUT A DEVICE. A browser hides graphics memory and any second card, so those are 'not known' and the person can fill them in. 'Untried' is not 'impossible', and a memory figure is what was measured, never called a minimum. An alternative is worked out from what each plugin produces, so no list goes stale." ;
+    kpred:honest-note "Add is the same on every system, but it does not install outside programs: Ollama, n8n, go2rtc and the picture, video and 3D programs still have a guide each. The scan can see whether Ollama answers; it cannot see n8n or go2rtc. The generators were only run on Linux with 24 GB of graphics memory, so anything smaller says so. The devices in the tests are simulated; no real Mac, Windows PC or phone has been checked (2026-12-29). Nobody else can add a plugin yet (F61)." ;
+    kpred:has-file "src/lib/plugins/requirements.ts", "src/lib/plugins/installed.ts", "src/lib/device/device-scan.ts", "src/lib/stores/plugins.svelte.ts", "src/lib/components/DeviceCheck.svelte", "src/routes/(app)/settings/plugins/+page.svelte" ;
+    kpred:tested-by "src/lib/plugins/__tests__/requirements.test.ts", "tests/e2e/plugin-library.test.ts", "tests/e2e/settings.test.ts" .
+
 kb:ai-jobs-as-plugins rdf:type ktype:Phase ;
     rdfs:label "F334.1 — each AI job is its own switch, with why, what it sees, when it runs and how to do without" ;
     kpred:feature-id "F334.1" ;

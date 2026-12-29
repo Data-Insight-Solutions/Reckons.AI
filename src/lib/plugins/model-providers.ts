@@ -15,6 +15,8 @@ type TextField = { [K in keyof SettingsRecord]-?: NonNullable<SettingsRecord[K]>
 export type ModelProvider = {
   id: ProviderId;
   name: string;
+  /** One line for a list. */
+  summary: string;
   locality: 'this-device' | 'cloud';
   /** Who trained the model, as far as the provider says. */
   maker: string;
@@ -34,24 +36,27 @@ export type ModelProvider = {
 
 export const MODEL_PROVIDERS: readonly ModelProvider[] = [
   {
-    id: 'ollama', name: 'Ollama', locality: 'this-device',
-    maker: 'Ollama is the program that runs models. Each model has its own maker, listed below once Ollama answers.',
-    goes: 'To the address below. With localhost that is this computer, and nothing leaves it.',
-    cost: 'Free.', license: 'Ollama itself is MIT. Each model has its own license, shown below.',
+    id: 'ollama', name: 'Ollama', summary: 'Runs free AI models on your own computer, or on another one of yours.',
+    locality: 'this-device',
+    maker: 'Each model has its own maker. They are listed in its settings once Ollama answers.',
+    goes: 'To the address in its settings. With localhost that is this computer, and nothing leaves it.',
+    cost: 'Free.', license: 'Ollama itself is MIT. Each model has its own license, shown next to it.',
     needs: 'The Ollama program, and one model of 1 GB or more.',
     links: [{ label: 'Models it can run', href: 'https://ollama.com/library' }],
     modelField: 'ollamaModel',
   },
   {
-    id: 'chrome-ai', name: 'Chrome’s built-in AI', locality: 'this-device',
+    id: 'chrome-ai', name: 'Chrome’s built-in AI', summary: 'The AI that comes with Chrome. It stays on this computer.',
+    locality: 'this-device',
     maker: 'Google (Gemini Nano).', goes: 'Nowhere. Chrome runs it on this device.',
     cost: 'Free.', license: 'Google’s terms. The model is not open.',
     needs: 'Chrome 148 or newer on a computer, 22 GB free on the disk, and 16 GB of memory or a graphics card with more than 4 GB. Chrome downloads the model itself.',
     links: [{ label: 'About it', href: 'https://developer.chrome.com/docs/ai/built-in' }],
   },
   {
-    id: 'wasm', name: 'Small AI in this browser', locality: 'this-device',
-    maker: 'Alibaba (Qwen2.5) or Hugging Face (SmolLM2), whichever you pick below.',
+    id: 'wasm', name: 'Small AI in this browser', summary: 'A small AI that runs in this page, with no other program.',
+    locality: 'this-device',
+    maker: 'Alibaba (Qwen2.5) or Hugging Face (SmolLM2), whichever you pick.',
     goes: 'Nowhere. It runs in this page. The model files come from huggingface.co.',
     cost: 'Free.', license: 'Apache 2.0, both.',
     needs: 'A download of 135 MB to 1.7 GB, once. You are asked first.',
@@ -63,7 +68,8 @@ export const MODEL_PROVIDERS: readonly ModelProvider[] = [
     modelField: 'wasmModel',
   },
   {
-    id: 'claude', name: 'Claude', locality: 'cloud', maker: 'Anthropic.', goes: 'To Anthropic, over the internet, with your key.',
+    id: 'claude', name: 'Claude', summary: 'Anthropic’s AI, over the internet with your own key.',
+    locality: 'cloud', maker: 'Anthropic.', goes: 'To Anthropic, over the internet, with your key.',
     cost: 'Paid by use. A Claude subscription does not include it.', license: 'Closed. You use it, you cannot run it yourself.',
     needs: 'An Anthropic account and an API key.',
     links: [
@@ -74,7 +80,8 @@ export const MODEL_PROVIDERS: readonly ModelProvider[] = [
     keyField: 'claudeApiKey', keyPlaceholder: 'sk-ant-…', modelField: 'claudeModel',
   },
   {
-    id: 'openai', name: 'OpenAI', locality: 'cloud', maker: 'OpenAI.', goes: 'To OpenAI, over the internet, with your key.',
+    id: 'openai', name: 'OpenAI', summary: 'The company behind ChatGPT, over the internet with your own key.',
+    locality: 'cloud', maker: 'OpenAI.', goes: 'To OpenAI, over the internet, with your key.',
     cost: 'Paid by use. A ChatGPT subscription does not include it.', license: 'Closed. You use it, you cannot run it yourself.',
     needs: 'An OpenAI account and an API key.',
     links: [
@@ -84,7 +91,8 @@ export const MODEL_PROVIDERS: readonly ModelProvider[] = [
     keyField: 'openaiApiKey', keyPlaceholder: 'sk-…', modelField: 'openaiModel',
   },
   {
-    id: 'gemini', name: 'Gemini', locality: 'cloud', maker: 'Google.', goes: 'To Google, over the internet, with your key.',
+    id: 'gemini', name: 'Gemini', summary: 'Google’s AI, over the internet with your own key.',
+    locality: 'cloud', maker: 'Google.', goes: 'To Google, over the internet, with your key.',
     cost: 'Has a free level and a paid one. Their terms for your text differ, so read them first.', license: 'Closed. You use it, you cannot run it yourself.',
     needs: 'A Google account and an API key.',
     links: [
@@ -94,7 +102,8 @@ export const MODEL_PROVIDERS: readonly ModelProvider[] = [
     keyField: 'geminiApiKey', keyPlaceholder: 'AIza…', modelField: 'geminiModel',
   },
   {
-    id: 'openrouter', name: 'OpenRouter', locality: 'cloud', maker: 'Many. The first part of the model’s name is its maker.',
+    id: 'openrouter', name: 'OpenRouter', summary: 'One key for the models of many companies.',
+    locality: 'cloud', maker: 'Many. The first part of the model’s name is its maker.',
     goes: 'To OpenRouter, which passes it on to whichever company runs that model.',
     cost: 'Paid by use. Models ending in “:free” cost nothing.', license: 'Depends on the model.',
     needs: 'An OpenRouter account and a key.',
@@ -106,7 +115,8 @@ export const MODEL_PROVIDERS: readonly ModelProvider[] = [
     keyField: 'openrouterApiKey', keyPlaceholder: 'sk-or-…', modelField: 'openrouterModel',
   },
   {
-    id: 'reckons', name: 'Reckons.AI cloud', locality: 'cloud', maker: 'Meta (Llama), unless you name another model.',
+    id: 'reckons', name: 'Reckons.AI cloud', summary: 'Our own server, for people who have a key from us.',
+    locality: 'cloud', maker: 'Meta (Llama), unless you name another model.',
     goes: 'To our server at Cloudflare, which runs the model there.',
     cost: 'Needs a key from us. There is no public sign-up yet.', license: 'The model’s own.',
     needs: 'A Reckons.AI key.',

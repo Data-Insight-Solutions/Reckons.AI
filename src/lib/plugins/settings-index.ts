@@ -25,6 +25,8 @@ export type SettingEntry = Faceted & {
   state?: string;
   /** Something is missing before it can work. */
   warn?: boolean;
+  /** The gallery item it belongs to. Its settings are listed once that is added. None = the core. */
+  owner?: string;
 } & ({ panel: SettingPanel; href?: undefined } | { href: string; panel?: undefined });
 
 /** What each AI job is for, besides being AI. */
@@ -46,7 +48,7 @@ export function settingsIndex(s: SettingsRecord): SettingEntry[] {
   const service = (id: string, plugin: PluginId, section: string, set: boolean, name?: string, words: string[] = []): SettingEntry => {
     const p = PLUGINS.find((x) => x.id === plugin)!;
     return {
-      id, name: name ?? p.name, summary: p.summary, features: p.features, providers: p.providers, setUp: set, state: set ? 'set up' : undefined,
+      id, owner: p.id, name: name ?? p.name, summary: p.summary, features: p.features, providers: p.providers, setUp: set, state: set ? 'set up' : undefined,
       words: [...p.purposes, 'connection', 'integration', ...(p.needs?.some((n) => n.kind === 'account') ? ['key', 'token', 'account'] : []), ...words],
       panel: { in: 'connection', section },
     };
@@ -57,7 +59,7 @@ export function settingsIndex(s: SettingsRecord): SettingEntry[] {
     const by = modelProvider(backendFor(s, f.id));
     const missing = on && !!by && !providerHasKey(by, s);
     return {
-      id: `job-${f.id}`, name: f.name, summary: f.why, features: JOB_FEATURES[f.id], providers: f.field ? companyOf(by?.id) : ['browser'],
+      id: `job-${f.id}`, owner: `job-${f.id}`, name: f.name, summary: f.why, features: JOB_FEATURES[f.id], providers: f.field ? companyOf(by?.id) : ['browser'],
       words: ['job', 'ingest', 'automatic', f.byHand, by?.name ?? ''], setUp: on && !missing, warn: missing,
       state: !on ? 'off' : missing ? `${by!.name} needs a key` : by ? `on, ${by.name}` : 'on',
       panel: { in: 'job', section: f.id },
@@ -69,7 +71,7 @@ export function settingsIndex(s: SettingsRecord): SettingEntry[] {
     const key = !!p.keyField && providerHasKey(p, s);
     const missing = used > 0 && !!p.keyField && !key;
     return {
-      id: `s-${p.id}`, name: p.name, summary: `${p.locality === 'cloud' ? 'An AI on the internet.' : 'An AI on this device.'} ${p.cost}`,
+      id: `s-${p.id}`, owner: `model-${p.id}`, name: p.name, summary: `${p.locality === 'cloud' ? 'An AI on the internet.' : 'An AI on this device.'} ${p.cost}`,
       features: ['ai'], providers: companyOf(p.id), words: ['model', 'llm', 'backend', p.maker, p.keyField ? 'api key' : 'local offline', p.id],
       setUp: key || (used > 0 && !missing), warn: missing,
       state: missing ? 'needs a key' : used ? `does ${used} job${used === 1 ? '' : 's'}` : key ? 'key saved' : undefined,
@@ -96,14 +98,14 @@ export function settingsIndex(s: SettingsRecord): SettingEntry[] {
       s.autoRefreshOnOpen || (s.autoRefreshIntervalMinutes ?? 0) > 0 ? 'on' : 'off'),
 
     { id: 'entity-types', name: 'Types of thing', summary: 'Name, color and picture for each type in this space.', features: ['tidy', 'look'], providers: ['builtin'], words: ['entity types', 'color', 'icon', 'shape'], href: '/settings/entity-types' },
-    { id: 'triple-check', name: 'Triple Check', summary: 'Checks statements against your other spaces and, if you allow it, the internet.', features: ['check'], providers: ['builtin', 'searxng', 'ollama'], words: ['validate', 'facts', 'web', 'evidence'], setUp: !!s.tripleCheckEnabled, state: s.tripleCheckEnabled ? 'on' : 'off', panel: { in: 'check' } },
+    { id: 'triple-check', owner: 'triple-check', name: 'Triple Check', summary: 'Checks statements against your other spaces and, if you allow it, the internet.', features: ['check'], providers: ['builtin', 'searxng', 'ollama'], words: ['validate', 'facts', 'web', 'evidence'], setUp: !!s.tripleCheckEnabled, state: s.tripleCheckEnabled ? 'on' : 'off', panel: { in: 'check' } },
     service('s-tavily', 'tavily', 'tavily', configured.get('tavily')!),
 
     shelly('name', 'Shelly’s name and greeting', 'What Shelly is called and says first.', ['identity']),
     shelly('personality', 'Shelly’s manner', 'Tone, answer length and how freely it interrupts.', ['personality', 'tone', 'patience', 'words']),
     shelly('prompt', 'Your own instructions for Shelly', 'Text Shelly reads before every answer.', ['system prompt', 'custom']),
-    { ...shelly('voice', 'Shelly’s voice', 'Speak and listen, with a voice that runs in this browser.', ['speech', 'kokoro', 'dictation', 'volume', 'microphone', 'read aloud']) },
-    { ...shelly('hume', 'Hume voice', 'A more natural voice from Hume, with your own key.', ['speech', 'api key', 'evi']), providers: ['hume'], setUp: configured.get('hume'), state: configured.get('hume') ? 'set up' : undefined },
+    { owner: 'voice', ...shelly('voice', 'Shelly’s voice', 'Speak and listen, with a voice that runs in this browser.', ['speech', 'kokoro', 'dictation', 'volume', 'microphone', 'read aloud']) },
+    { owner: 'voice', ...shelly('hume', 'Hume voice', 'A more natural voice from Hume, with your own key.', ['speech', 'api key', 'evi']), providers: ['hume'], setUp: configured.get('hume'), state: configured.get('hume') ? 'set up' : undefined },
     shelly('motion', 'How the turtle moves', 'Speed, size and wandering.', ['animation', 'visual', 'companion']),
     shelly('help', 'Tips from Shelly', 'How often the turtle offers help.', ['tutorial', 'proactive', 'reactions']),
     shelly('file', 'Send a persona in a file', 'How to write Shelly’s character into a space you share.', ['ttl', 'share']),
@@ -124,10 +126,10 @@ export function settingsIndex(s: SettingsRecord): SettingEntry[] {
     space('s-defaults', 'defaults', 'My defaults', 'Save these settings, go back to them, or carry them to another device.', ['backup', 'device'], ['settings profile', 'snapshot', 'json', 'import', 'export']),
     space('s-identity', 'identity', 'This space’s ID and fingerprint', 'Proves which space a copy came from and whether it changed.', ['backup', 'share'], ['graph identity', 'stable id', 'hash']),
     { id: 's-signing', name: 'Signing key', summary: 'Signs the spaces you share, so others can tell they came from you.', features: ['share', 'backup'], providers: ['builtin'], words: ['passphrase', 'restore', 'signature'], panel: { in: 'signing' } },
-    { id: 'publishing', name: 'Exports for search engines and AI crawlers', summary: 'JSON-LD and llms.txt files made from this space.', features: ['share'], providers: ['builtin'], words: ['publishing', 'website', 'schema.org', 'semantic'], panel: { in: 'publishing' } },
+    { id: 'publishing', owner: 'publishing', name: 'Exports for search engines and AI crawlers', summary: 'JSON-LD and llms.txt files made from this space.', features: ['share'], providers: ['builtin'], words: ['publishing', 'website', 'schema.org', 'semantic'], panel: { in: 'publishing' } },
 
     service('s-mobile', 'phone', 'mobile', false, undefined, ['lan', 'firewall']),
-    { id: 'mesh', name: 'Mesh radio', summary: 'Short texts over a Meshtastic radio, with no internet.', features: ['device', 'arrivals'], providers: ['meshtastic'], words: ['lora', 'off-grid', 'usb'], href: '/mesh' },
+    { id: 'mesh', owner: 'mesh-radio', name: 'Mesh radio', summary: 'Short texts over a Meshtastic radio, with no internet.', features: ['device', 'arrivals'], providers: ['meshtastic'], words: ['lora', 'off-grid', 'usb'], href: '/mesh' },
     { id: 'device', name: 'What runs on this device', summary: 'Local services, agents, hardware and what is installed.', features: ['device'], providers: ['builtin'], words: ['specs', 'gpu', 'agents', 'services', 'installed'], href: '/settings/device' },
     space('s-env', 'env', 'For people who host it themselves', 'The build variables that set the first defaults.', ['device'], ['developer', '.env', 'environment', 'self-host']),
     space('s-reset', 'reset', 'Reset settings', 'Back to how it came. Your statements and sources stay.', ['device', 'backup'], ['factory', 'clear', 'defaults']),
