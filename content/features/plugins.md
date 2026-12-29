@@ -1,7 +1,7 @@
 ---
 title: "Plugins, and working with no AI"
 slug: "plugins"
-order: 1001
+order: 1002
 section: "features"
 parent: "what-is-reckons-ai"
 template: doc

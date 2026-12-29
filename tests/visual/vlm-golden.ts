@@ -38,7 +38,7 @@ const Q = {
   mobile: 'Is this UI laid out as a narrow, single-column mobile phone screen (tall and thin) rather than a wide desktop layout?',
   graph: 'Is a dense network graph with many teal spheres and orange diamond shapes connected by thin lines visible?',
   blank: 'Does a main panel show an empty state with text indicating there is nothing to preview or no pending items?',
-  settings: "Is this a Settings or 'system configuration' page with tabs like BACKENDS and INTEGRATIONS?",
+  settings: "Is this a Settings page with links to Plugins, AI models and This space?",
   kb: 'Does this page show a knowledge-base editor with counts of entities, statements, and sources?',
   alignTab: "In the right-hand review panel, is the 'align' tab the currently selected (highlighted) tab?",
 } as const;

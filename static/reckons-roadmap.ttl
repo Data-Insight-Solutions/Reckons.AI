@@ -15819,3 +15819,35 @@ kb:local-compute-share rdf:type ktype:Phase ;
     kpred:honest-note "Tokens, not effort: a cloud model's size is not published, so there is no honest number for the share of computation. Not counted: other tools' cloud use, other computers, pictures, 3D, voice, and scripts that need no model. Eighteen of the thirty days had no cloud use at all; the commit record agrees, with no commit by a cloud model on any of them." ;
     kpred:has-file "scripts/local-share.ts", "scripts/lib/local-share.ts" ;
     kpred:tested-by "scripts/lib/__tests__/local-share.test.ts" .
+
+## 2026-12-29 — Matt: a Meshtastic plugin, and full tests of features.
+kb:mesh-radio-plugin rdf:type ktype:Feature ;
+    rdfs:label "F335 — Mesh radio plugin: texts over a Meshtastic radio on a USB cable, saved as notes when asked" ;
+    kpred:feature-id "F335" ;
+    kpred:has-status "functional" ;
+    kpred:priority "medium" ;
+    kpred:part-of kb:plugin-library ;
+    kpred:relates-to kb:async-radio-channel ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"I rarely see full tests of features. An old but cool plugin I would use is a Meshtastic LORA local mesh plugin.\"" ;
+    kpred:description "A page reached from its plugin card. The browser opens the radio's USB cable itself, so there is no server, account or added package. It shows who is on the mesh, receives and sends texts to everyone or to one person, says what the radio reported about each, and saves the conversation as a note when asked. No AI takes part." ;
+    kpred:constraint "THE OFFICIAL LIBRARY CANNOT BE USED HERE. @meshtastic/core is GPL-3.0 and this app is MIT, so the few messages needed are read and written by our own code, from the published format." ;
+    kpred:constraint "A MESSAGE IS TEXT FROM WHOEVER WAS IN RANGE. It is shown as typed, never run, never acted on and never given to an AI by itself. Answering questions by radio stays in kb:async-radio-channel, with its allowlist." ;
+    kpred:principle "TEST AGAINST THE REAL THING. npm run test:mesh starts two radios running Meshtastic's own firmware with a simulated antenna, and drives the page in a browser between them. It found what a made-up radio would have hidden: the firmware refuses texts less than two seconds apart, and a text to everyone that nobody repeats was still received." ;
+    kpred:progress "2026-12-29 (Opus): firmware 2.8.4, three runs in a row: connect, receive, send to everyone, send an encrypted text to one radio and see it delivered, save as a note, lose the cable." ;
+    kpred:honest-note "Not yet tried with a radio in hand, only with real firmware and a simulated antenna. Chrome and Edge on a computer only. Unsaved messages are gone when the page closes." ;
+    kpred:remaining "A run with a real board. Bluetooth, which would make phones work. Reaching a radio over Wi-Fi, which the app's own security policy blocks today." ;
+    kpred:needs-human-recheck "Connect a real radio and exchange one text." ;
+    kpred:has-file "src/lib/mesh/wire.ts", "src/lib/mesh/meshtastic.ts", "src/lib/mesh/session.svelte.ts", "src/routes/(app)/mesh/+page.svelte", "scripts/test-mesh.ts" ;
+    kpred:tested-by "src/lib/mesh/__tests__/meshtastic.test.ts", "tests/e2e/mesh-radio.test.ts" .
+
+kb:3d-engine-comparison rdf:type ktype:Decision ;
+    rdfs:label "What the 3D view does and lacks, against React Three Fiber" ;
+    kpred:relates-to kb:threlte, kb:plugins-first ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"Lets do a feature comparison of current state Reckons.AI, with React Fiber features. Lets mark missing things we cannot do yet, and for things we can do the real way we are doing it.\"" ;
+    kpred:rationale "React Three Fiber runs only inside React. Threlte is the same idea for Svelte, over the same three.js, and is what this app uses. Nothing found is out of reach because of that choice." ;
+    kpred:description "HAVE: scenes as components, work per frame, drawing only on change, pointer events, orbit camera, labels (our own HTML layer), compressed models, Gaussian splats, physics in a worker (Rapier, games and simulations only), room lighting and shadows and VR (the spell game only), a 2D fallback." ;
+    kpred:description "INSTALLED WITH THRELTE, NOT USED: instancing, level of detail, transform gizmo, smoother camera, soft and baked shadows, sky, bounds, outlines, several views, performance monitor, animated models, KTX2 and Meshopt textures and meshes." ;
+    kpred:description "MISSING: screen effects such as bloom, AR, faster picking in large models (BVH), lowering quality by itself when frames drop, drawing off the main thread, a way to use a 3D scene with a screen reader." ;
+    kpred:measured "2026-12-29, one computer, the same three.js scene, graphics card shared with other work: 300 separate objects drew at 184 frames a second in WebGL and 544 in WebGPU; 1500 at 115 and 143. WebGPU used more processor time per object (1.75 against 1.2 ms, and 6.9 against 4.0). An earlier, noisier run had WebGPU slower at 1500." ;
+    kpred:suggestion "Instancing first: it cuts the per-object cost that limits both. WebGPU after it, behind a setting, since the browser already uses it for the built-in AI and Threlte can draw with it." ;
+    kpred:honest-note "No screen in the app draws with WebGPU today. The measurement is a test scene, not the graph." .

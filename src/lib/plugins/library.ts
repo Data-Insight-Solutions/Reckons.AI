@@ -14,7 +14,7 @@ export type PluginLocality = 'this-device' | 'local-network' | 'cloud';
 
 export type PluginId =
   | 'two-source-compare' | 'browser-ai' | 'read-pdf' | 'read-photos' | 'web-pages' | 'mistral' | 'github'
-  | 'google' | 'indico' | 'n8n' | 'cameras' | 'phone' | 'triple-check' | 'tavily' | 'publishing'
+  | 'google' | 'indico' | 'n8n' | 'cameras' | 'mesh-radio' | 'phone' | 'triple-check' | 'tavily' | 'publishing'
   | 'voice' | '3d-scans' | 'games' | 'meshy' | 'device-services';
 
 /** Something a person must have, install, download or pay for. */
@@ -106,6 +106,16 @@ export const PLUGINS: readonly PluginDef[] = [
     sends: 'Nothing. The picture goes from your camera program to this browser.',
     needs: [{ kind: 'program', text: 'Needs go2rtc running on this computer.' }],
     settingsHref: '/settings/integrations#s-go2rtc',
+  },
+  {
+    id: 'mesh-radio', name: 'Mesh radio', kind: 'connect', locality: 'local-network', purposes: ['meshtastic', 'lora', 'off-grid', 'messages', 'text'],
+    summary: 'Short texts over a Meshtastic radio on a USB cable, with no internet. You can save what arrives as a note.',
+    sends: 'Only what you type and send, by radio, to whoever has the same channel and is in range.',
+    needs: [
+      { kind: 'hardware', text: 'Needs a Meshtastic radio with its region already set, and a USB cable that carries data.' },
+      { kind: 'program', text: 'Works in Chrome or Edge on a computer. Other browsers cannot use USB radios.' },
+    ],
+    settingsHref: '/mesh',
   },
   {
     id: 'phone', name: 'Open on a phone', kind: 'connect', locality: 'local-network', purposes: ['mobile', 'qr', 'tablet'],

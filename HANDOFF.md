@@ -22,6 +22,16 @@ Branch `feat/f333-ai-or-by-hand`, stacked on `feat/f332-no-model-space`; merge F
 - **Next**: bench gemma3:4b and gemma3:12b on the notes corpus, since the guide offers them to most laptops unmeasured
   (about 12 GB of downloads; the disk was 96% full). Then try the macOS and Windows commands on real machines.
 
+## 2026-12-29, evening (Claude, Opus 5.6) — F334 and F335: plugins first, files and notes, the mesh radio
+
+Branch `feat/f335-mesh-radio` holds both, stacked on PR #774 (the four F332/F333 branches); merge #774 first.
+Plans: `kb:plugins-first`, `kb:mesh-radio-plugin`, `kb:3d-engine-comparison`, `kb:local-compute-share`.
+
+- **Built**: settings start from Plugins; each AI job is optional; Files view in Sources; Mesh radio page at `/mesh`.
+- **Full tests**: `npm run test:mesh` runs real Meshtastic firmware in Docker. `tests/e2e/source-files.test.ts` covers Files.
+- **Next**: one text with a real radio in hand; the 3D canvas should load only when it is shown (F334 remaining).
+- **Known**: `provenance-view` "work in 2D" fails on the phone project, because the list folds there; CI runs desktop only.
+
 ## 2026-12-28, later (Claude, Opus 5.6) — second dev batch, 0.3.0 release prep, worktree cleanup
 
 Matt: "merge any remaining work to dev that seems useful, I want to review dev thoroughly, and you should try to get 0.3.0 ready."

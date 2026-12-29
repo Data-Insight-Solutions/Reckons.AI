@@ -16,7 +16,7 @@ related:
 
 Reckons.AI is a personal knowledge graph that runs entirely in your browser. No server, no account, no cloud dependency. Your data stays on your device in IndexedDB, and you control every piece of knowledge that enters your graph through a human review process.
 
-<p class="derived">It has 51 parts below, 4 of which are not built yet.</p>
+<p class="derived">It has 52 parts below, 4 of which are not built yet.</p>
 
 ## In this section
 
@@ -61,6 +61,7 @@ Reckons.AI is a personal knowledge graph that runs entirely in your browser. No 
 <a class="card" href="../architecture/local-first-arch"><span class="card-title">Local-First Architecture</span><span class="card-text">All user data lives in browser IndexedDB (Dexie v4).</span></a>
 <a class="card" href="#local-first"><span class="card-title">Local-First Architecture</span><span class="card-text">Everything runs in the browser.</span></a>
 <a class="card" href="../features/mcp-workspace"><span class="card-title">MCP Workspace</span><span class="card-text">Reckons.AI uses its own MCP server to track product state.</span></a>
+<a class="card" href="../features/mesh-radio"><span class="card-title">Mesh radio</span><span class="card-text">Meshtastic radios are small, cheap boxes that pass short texts to each other over long distances, with no internet, no phone network and no bill.</span></a>
 <a class="card" href="../features/multi-kb"><span class="card-title">Multi-Graph Management</span><span class="card-text">Create, switch, rename, and delete independent knowledge graphs.</span></a>
 <a class="card" href="#open-source"><span class="card-title">Open Source (MIT)</span><span class="card-text">Reckons.AI is MIT-licensed.</span></a>
 <a class="card" href="../features/passage-grounding"><span class="card-title">Passage Grounding</span><span class="card-text">Verbatim source excerpts attached to extracted triples.</span></a>

@@ -1,5 +1,5 @@
 {
-  "built": 224,
+  "built": 225,
   "pages": [
     {
       "path": "architecture/claude-md-minimal",
@@ -758,6 +758,15 @@
       "pageHash": "b838312a7e8c8809"
     },
     {
+      "path": "features/mesh-radio",
+      "entity": "urn:reckons:feature/MeshRadio",
+      "graph": "docs-features.ttl",
+      "factHash": "8bd60d468ef465f0",
+      "factCount": 5,
+      "floor": "evidence",
+      "pageHash": "1d481908796f0371"
+    },
+    {
       "path": "features/multi-kb",
       "entity": "urn:reckons:feature/MultiKB",
       "graph": "docs-features.ttl",
@@ -818,7 +827,7 @@
       "factHash": "e3a4a78525ce7739",
       "factCount": 5,
       "floor": "evidence",
-      "pageHash": "549afeef5f7312cc"
+      "pageHash": "9948bfd7b1494147"
     },
     {
       "path": "features/pod-view",
@@ -1115,7 +1124,7 @@
       "factHash": "5ed0b11c43405c28",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "82287921c2e71ff0"
+      "pageHash": "88cde386c401e15e"
     },
     {
       "path": "guide/who-makes-this",
@@ -1340,7 +1349,7 @@
       "factHash": "009c37c94770182f",
       "factCount": 5,
       "floor": "evidence",
-      "pageHash": "3ff164723efeabbc"
+      "pageHash": "9e0a80b6ca4affd0"
     },
     {
       "path": "project/where-it-is-going",

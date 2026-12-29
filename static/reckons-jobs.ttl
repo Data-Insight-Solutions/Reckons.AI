@@ -1197,3 +1197,14 @@ job:human-recheck rdf:type ktype:OfflineJob ;
     kpred:command "npx tsx scripts/offline/human-recheck.ts" ;
     kpred:job-enabled "true" ; kpred:job-blocking "false" ; hnav:order 204 ;
     kpred:has-file "scripts/offline/human-recheck.ts" .
+
+job:mesh-radio-test rdf:type          ktype:OfflineJob ;
+    rdfs:label          "mesh-radio-test" ;
+    skos:prefLabel      "mesh-radio-test" ;
+    skos:definition     "F335: the mesh radio plugin, whole. Starts two Meshtastic radios (real firmware, simulated antenna) in Docker, drives the page in a browser between them, removes them. About a minute. DISABLED in the routine because it needs Docker and a browser; run by name." ;
+    kpred:job-tier      "script" ;
+    kpred:emits         "nothing" ;
+    kpred:command       "npm run test:mesh" ;
+    kpred:job-enabled   "false" ;
+    kpred:job-blocking  "false" ;
+    hnav:order          91 .
