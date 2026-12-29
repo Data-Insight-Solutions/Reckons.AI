@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { installed } from '$lib/stores/plugins.svelte';
   import { beforeNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import { untrack } from 'svelte';
@@ -1187,19 +1188,21 @@
     <button class:active={mode === t.k} onclick={() => (mode = t.k as Mode)}>{t.l}</button>
   {/each}
   <button class:active={mode === 'kb'} onclick={() => (mode = 'kb')}><svg class="tab-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="4" y1="4" x2="10" y2="4"/><line x1="4" y1="4" x2="7" y2="10"/><line x1="10" y1="4" x2="7" y2="10"/><circle cx="4" cy="4" r="1.5" fill="currentColor" stroke="none"/><circle cx="10" cy="4" r="1.5" fill="currentColor" stroke="none"/><circle cx="7" cy="10" r="1.5" fill="currentColor" stroke="none"/></svg> graph</button>
-  <button
+  <!-- A channel that belongs to a plugin has its tab once the plugin is added, or when a link opens it. -->
+  {#if installed('google') || mode === 'drive'}<button
     class:active={mode === 'drive'}
     onclick={() => { mode = 'drive'; loadDriveFiles(); }}
     title={googleReady ? 'Import from Google Drive' : 'Set a Google Client ID in Settings first'}
-  >drive</button>
+  >drive</button>{/if}
   <button
     class:active={mode === 'calendar'}
     onclick={() => { mode = 'calendar'; loadCalendars(); }}
     title={googleReady ? 'Import from Google Calendar' : 'Set a Google Client ID in Settings first'}
   >calendar</button>
   <button class:active={mode === 'folder'} onclick={() => (mode = 'folder')}>folder</button>
-  <button class:active={mode === 'repo'} onclick={() => (mode = 'repo')}>repo</button>
-  <button class:active={mode === 'compare'} data-testid="tab-compare" onclick={() => (mode = 'compare')}>compare two</button>
+  {#if installed('github') || mode === 'repo'}<button class:active={mode === 'repo'} onclick={() => (mode = 'repo')}>repo</button>{/if}
+  {#if installed('two-source-compare') || mode === 'compare'}<button class:active={mode === 'compare'} data-testid="tab-compare" onclick={() => (mode = 'compare')}>compare two</button>{/if}
+  <a class="more" href="/settings/plugins?for=read">more ways…</a>
 </div>
 
 {#if mode === 'compare'}
@@ -1746,6 +1749,7 @@
     align-items: center;
     gap: 0.3rem;
   }
+  .tabs .more { align-self: center; padding: 0.3rem 0.4rem; font-size: 0.75rem; color: var(--accent); }
   .tabs button.active {
     background: var(--accent);
     color: #0a0a0b;
@@ -2153,6 +2157,7 @@
        (they were ~28px tall — under the touch minimum). Matches the NavBar/Sheet
        min-height:44px convention. */
     .tabs button { padding: 0.35rem 0.65rem; font-size: 0.68rem; min-height: 44px; }
+    .tabs .more { display: inline-flex; align-items: center; min-height: 44px; }
     .triple-entry { grid-template-columns: 1fr; }
     .row { flex-direction: column; align-items: stretch; gap: 0.5rem; }
     .action-group { justify-content: stretch; }

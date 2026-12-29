@@ -22,6 +22,8 @@
   import SpaceSettings, { type SpaceSection } from '$lib/components/settings/SpaceSettings.svelte';
   import TripleCheckSettings from '$lib/components/settings/TripleCheckSettings.svelte';
   import { settings } from '$lib/stores/settings.svelte';
+  import { installed } from '$lib/stores/plugins.svelte';
+  import { galleryItems } from '$lib/plugins/gallery';
   import { aiFeature, type AiFeatureId } from '$lib/plugins/ai-features';
   import { FEATURES, PROVIDERS, filterFacets, groupFacets, type FacetFilter, type FacetKind } from '$lib/plugins/facets';
   import { movedSetting } from '$lib/plugins/moved-settings';
@@ -33,7 +35,14 @@
   let openGroups = $state<string[]>([]);
   let open = $state<string | null>(null);
 
-  const all = $derived(settingsIndex(settings()));
+  /**
+   * Only what is here (Matt, 2026-12-29: "Settings to just list currently installed plugins"): the core
+   * and the plugins that were added. A setting opened on this visit stays until the page is left, so
+   * a row never vanishes under the switch that turned it off.
+   */
+  let kept = $state<string[]>([]);
+  const all = $derived(settingsIndex(settings()).filter((e) => !e.owner || kept.includes(e.id) || installed(e.owner)));
+  const keep = (id: string) => { if (!kept.includes(id)) kept = [...kept, id]; };
   const shown = $derived(filterFacets(all, filter));
   /** Searching or filtering gives one plain list with nothing twice; browsing gives the groups. */
   const found = $derived(!!(filter.text?.trim() || filter.feature || filter.provider || filter.setUp));
@@ -51,6 +60,7 @@
 
   /** Open the setting an address names, wherever the filters would have hidden it. */
   async function reveal(id: string) {
+    keep(id); // a link can lead to a plugin that is not added yet: filling it in adds it
     const entry = all.find((e) => e.id === id);
     if (!entry) return;
     if (found) filter = {};
@@ -72,6 +82,9 @@
   onMount(() => arrive(page.url));
   afterNavigate(({ to, type }) => { if (to && type !== 'enter') arrive(to.url); });
 
+  /** What the same search would find among the plugins that are not here. */
+  const elsewhere = $derived(found && !filter.setUp ? filterFacets(galleryItems(settings()).filter((i) => !installed(i.id)), filter) : []);
+
   /** An entry listed in two open groups keeps its address on the first one only. */
   const home = $derived.by(() => {
     const first = new Map<string, string>();
@@ -87,14 +100,14 @@
 
 <main>
   <SettingsHeader title="Settings">
-    {#snippet aside()}<a class="gallery" href="/settings/plugins">Plugin gallery →</a>{/snippet}
+    {#snippet aside()}<a class="gallery" href="/settings/plugins">Discover plugins →</a>{/snippet}
   </SettingsHeader>
 
   <FacetBar items={all} {filter} onchange={change} label="Search settings" placeholder="Search settings: text size, Claude key, backup…">
     {#if !found}<label>Arrange by <select data-testid="arrange" value={by} onchange={(e) => arrange(e.currentTarget.value as FacetKind)}><option value="feature">what it is for</option><option value="provider">who provides it</option></select></label>{/if}
   </FacetBar>
 
-  <p class="count" role="status">{#if !shown.length}No setting matches. Try another word, or clear the filters.{:else if found}{shown.length} of {all.length} settings{/if}</p>
+  <p class="count" role="status">{#if !shown.length}No setting here matches.{:else if found}{shown.length} of {all.length} settings{/if}</p>
 
   {#each groups as g (g.key)}
     {@const shownNow = isOpen(g.key)}
@@ -119,7 +132,7 @@
               {#if e.href}
                 <a class="setting" href={e.href}>{@render line()}<span class="mark" aria-hidden="true">→</span></a>
               {:else if e.panel}
-                <button type="button" class="setting" aria-expanded={open === key} onclick={() => (open = open === key ? null : key)}>{@render line()}<span class="mark" aria-hidden="true">{open === key ? '−' : '+'}</span></button>
+                <button type="button" class="setting" aria-expanded={open === key} onclick={() => { keep(e.id); open = open === key ? null : key; }}>{@render line()}<span class="mark" aria-hidden="true">{open === key ? '−' : '+'}</span></button>
                 {#if open === key}
                   <div class="panel" role="group" aria-label={e.name}>
                     {#if e.panel.in === 'mode'}<AiMode />
@@ -141,6 +154,18 @@
     </section>
   {/each}
 
+  {#if elsewhere.length}
+    <section class="elsewhere" aria-labelledby="elsewhere" data-testid="elsewhere">
+      <h2 id="elsewhere">Not added yet</h2>
+      <ul>
+        {#each elsewhere.slice(0, 6) as i (i.id)}
+          <li><a class="setting" href="/settings/plugins#{i.id}"><span class="name">{i.name}</span><span class="summary">{i.summary}</span><span class="mark" aria-hidden="true">→</span></a></li>
+        {/each}
+      </ul>
+      {#if elsewhere.length > 6}<p class="count"><a href="/settings/plugins?{filterTo(filter)}">All {elsewhere.length} in Discover</a></p>{/if}
+    </section>
+  {/if}
+
   <footer>
     <a href="https://github.com/Data-Insight-Solutions/Reckons.AI" target="_blank" rel="noopener noreferrer">★ GitHub</a>
     <a href="https://www.paypal.com/ncp/payment/KH5J484QMVFS2" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee</a>
@@ -154,6 +179,9 @@
   .count { min-height: 1.2rem; margin: 0 0 0.5rem; font-size: 0.84rem; color: var(--muted); }
   .group { margin-bottom: 0.5rem; }
   h2 { margin: 0; font-size: 1rem; }
+  .elsewhere { margin-top: 1.5rem; }
+  .elsewhere h2 { margin-bottom: 0.5rem; }
+  .elsewhere .count a { color: var(--accent); }
   .group-head { display: grid; grid-template-columns: 13.5rem 1fr auto; align-items: baseline; gap: 0.9rem; width: 100%; padding: 0.8rem 1rem; font: inherit; text-align: left; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad); cursor: pointer; }
   .group-head[aria-expanded='true'] { grid-template-columns: 1fr auto; background: none; border-color: transparent; padding: 0.8rem 0.25rem 0.4rem; }
   .group-head:hover { border-color: var(--accent); }

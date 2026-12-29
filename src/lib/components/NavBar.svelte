@@ -6,6 +6,7 @@
   import { analysisRunning, runAndStoreAnalysis } from '$lib/stores/auto-analyze.svelte';
   import type { AnalysisType } from '$lib/integrations/llm/re-analyze';
   import { aiOn } from '$lib/stores/settings.svelte';
+  import { installed } from '$lib/stores/plugins.svelte';
   import { storedDecisions } from '$lib/rdf/reckoning-written';
   import { statements } from '$lib/stores/kb.svelte';
   import { openFeedback } from '$lib/stores/feedback.svelte';
@@ -75,7 +76,7 @@
    * any page. Labels are the user register: "link" not "url", "space file" not "kb".
    */
   type AddAction = { href: string; label: string; glyph: string; hint: string };
-  const addGroups: { name: string; actions: AddAction[] }[] = [
+  const addGroups: { name: string; actions: AddAction[] }[] = $derived([
     {
       name: 'new',
       actions: [
@@ -91,13 +92,13 @@
         { href: '/ingest?mode=note', label: 'note', glyph: '✎', hint: 'write or dictate' },
         { href: '/ingest?mode=url', label: 'link', glyph: '↗', hint: 'a web page' },
         { href: '/ingest?mode=folder', label: 'folder', glyph: '▭', hint: 'many files at once' },
-        { href: '/ingest?mode=repo', label: 'repository', glyph: '⑂', hint: 'a code repository' },
+        ...(installed('github') ? [{ href: '/ingest?mode=repo', label: 'repository', glyph: '⑂', hint: 'a code repository' }] : []),
         { href: '/ingest?mode=calendar', label: 'calendar', glyph: '▦', hint: 'events' },
         { href: '/ingest?mode=reminder', label: 'reminder', glyph: '◷', hint: 'something due' },
         { href: '/ingest?mode=kb', label: 'space file', glyph: '⬢', hint: 'a .ttl another space was exported to' },
       ],
     },
-  ];
+  ]);
 
   const triggerFor = (kind: typeof activePopup) => (kind === 'analyze' ? analyzeTrigger : kind === 'more' ? moreTrigger : kind === 'add' ? addTrigger : null);
 

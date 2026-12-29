@@ -10,6 +10,7 @@
  * it ships only as a plugin in this library, never as a loose form on a page of its own.
  */
 import type { FeatureKey, ProviderKey } from './facets';
+import type { Requirement } from './requirements';
 
 export type PluginKind = 'read' | 'connect' | 'publish' | 'check' | 'make';
 export type PluginLocality = 'this-device' | 'local-network' | 'cloud';
@@ -17,9 +18,9 @@ export type PluginLocality = 'this-device' | 'local-network' | 'cloud';
 export type PluginId =
   | 'two-source-compare' | 'browser-ai' | 'read-pdf' | 'read-photos' | 'web-pages' | 'mistral' | 'github'
   | 'google' | 'indico' | 'n8n' | 'cameras' | 'mesh-radio' | 'phone' | 'triple-check' | 'tavily' | 'publishing'
-  | 'voice' | '3d-scans' | 'games' | 'meshy' | 'device-services';
+  | 'voice' | '3d-scans' | 'games' | 'meshy' | 'make-pictures' | 'make-video' | 'make-splats';
 
-/** Something a person must have, install, download or pay for. */
+/** Something a person must have, download or pay for, which no scan can see. */
 export type PluginNeed = {
   kind: 'download' | 'program' | 'account' | 'hardware';
   text: string;
@@ -39,6 +40,14 @@ export interface PluginDef {
   /** What leaves this device, and to whom. Required for anything that is not on this device. */
   sends?: string;
   needs?: PluginNeed[];
+  /** What this device must have. A scan checks each one (requirements.ts). */
+  requires?: Requirement[];
+  /** What it produces. Plugins which share one are offered as alternatives to each other. */
+  gives?: string[];
+  /** Part of the app: nothing to add or remove. It loads only when it is used. */
+  included?: true;
+  /** How to install the program it needs, for every system. */
+  guide?: { label: string; href: string };
   /** Where it is set up. */
   settingsHref?: string;
   /** The panel the library opens in place for this plugin. */
@@ -54,21 +63,26 @@ export const LOCALITY_LABELS: Record<PluginLocality, string> = {
   'this-device': 'on this device', 'local-network': 'on your own network', cloud: 'on the internet',
 };
 
+const GENERATION_GUIDE = { label: 'Set up the generation programs', href: '/docs/features/generation-setup' };
+
 export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'read-pdf', name: 'PDF files', kind: 'read', locality: 'this-device', purposes: ['document'],
     features: ['read'], providers: ['builtin'],
+    included: true,
     summary: 'Gets the text out of a PDF. It loads the first time you add one.',
   },
   {
     id: 'read-photos', name: 'Photos and scans', kind: 'read', locality: 'this-device', purposes: ['ocr', 'image', 'document'],
     features: ['read'], providers: ['builtin'],
+    included: true, gives: ['words in a picture'],
     summary: 'Reads printed words in a picture. It loads the first time you add one.',
     needs: [{ kind: 'download', text: 'Downloads its reading engine and one language the first time.' }],
   },
   {
     id: 'web-pages', name: 'Web pages', kind: 'read', locality: 'cloud', purposes: ['url', 'link', 'firecrawl', 'jina'],
     features: ['read', 'arrivals'], providers: ['jina', 'firecrawl'],
+    included: true,
     summary: 'Fetches a page from its address. Without a key it goes through Jina Reader; with a Firecrawl key it uses Firecrawl, which also handles pages that build themselves with scripts.',
     sends: 'The address of the page, to Jina or to Firecrawl.',
     needs: [{ kind: 'account', text: 'Firecrawl needs an account and a key. Jina Reader needs neither.' }],
@@ -77,6 +91,7 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'mistral', name: 'Mistral document reading', kind: 'read', locality: 'cloud', purposes: ['ocr', 'pdf', 'document'],
     features: ['read'], providers: ['mistral'],
+    gives: ['words in a picture'],
     summary: 'Reads hard scans, tables and handwriting better than the on-device reader.',
     sends: 'The whole PDF or picture, to Mistral.',
     needs: [{ kind: 'account', text: 'Needs a paid Mistral account and a key.' }],
@@ -93,6 +108,7 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'google', name: 'Google Drive and Calendar', kind: 'connect', locality: 'cloud', purposes: ['sync', 'calendar', 'files'],
     features: ['read', 'arrivals', 'backup'], providers: ['google'],
+    gives: ['events'],
     summary: 'Adds files and events from your Google account, and can keep a copy of a space in Drive.',
     sends: 'What you choose to copy there, to your own Google account.',
     needs: [{ kind: 'account', text: 'Needs a Google Cloud project of your own, for its client ID.' }],
@@ -101,6 +117,7 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'indico', name: 'Indico events', kind: 'connect', locality: 'cloud', purposes: ['calendar', 'events'],
     features: ['read', 'arrivals'], providers: ['indico'],
+    gives: ['events'],
     summary: 'Adds events from an Indico server.',
     sends: 'Your request, and a token if the events are protected, to that server.',
     settingsHref: '/settings#s-indico', integration: 'indico',
@@ -108,6 +125,7 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'n8n', name: 'n8n automation', kind: 'connect', locality: 'local-network', purposes: ['currents', 'streams', 'automation'],
     features: ['arrivals'], providers: ['n8n'],
+    guide: { label: 'Install n8n', href: 'https://docs.n8n.io/hosting/' },
     summary: 'Brings new arrivals in by themselves, on a schedule you run.',
     sends: 'This space’s ID and the streams you set up, to your own n8n server.',
     needs: [{ kind: 'program', text: 'Needs an n8n server that you run, with the matching workflows on it.' }],
@@ -116,6 +134,7 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'cameras', name: 'Cameras', kind: 'connect', locality: 'local-network', purposes: ['go2rtc', 'video'],
     features: ['show'], providers: ['go2rtc'],
+    requires: [{ check: 'computer', text: 'A computer, for go2rtc to run on' }], guide: { label: 'Get go2rtc', href: 'https://github.com/AlexxIT/go2rtc' },
     summary: 'Shows your own cameras inside a space.',
     sends: 'Nothing. The picture goes from your camera program to this browser.',
     needs: [{ kind: 'program', text: 'Needs go2rtc running on this computer.' }],
@@ -124,20 +143,21 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'mesh-radio', name: 'Mesh radio', kind: 'connect', locality: 'local-network', purposes: ['meshtastic', 'lora', 'off-grid', 'messages', 'text'],
     features: ['device', 'arrivals'], providers: ['meshtastic'],
+    requires: [{ check: 'usb-serial', text: 'A browser that can use USB radios' }],
     summary: 'Short texts over a Meshtastic radio on a USB cable, with no internet. You can save what arrives as a note.',
     sends: 'Only what you type and send, by radio, to whoever has the same channel and is in range.',
     needs: [
       { kind: 'hardware', text: 'Needs a Meshtastic radio with its region already set, and a USB cable that carries data.' },
-      { kind: 'program', text: 'Works in Chrome or Edge on a computer. Other browsers cannot use USB radios.' },
     ],
     settingsHref: '/mesh',
   },
   {
     id: 'phone', name: 'Open on a phone', kind: 'connect', locality: 'local-network', purposes: ['mobile', 'qr', 'tablet'],
     features: ['device', 'share'], providers: ['builtin'],
+    requires: [{ check: 'own-server', text: 'Reckons.AI running on your own computer' }],
     summary: 'Shows a code that opens this space on a phone on the same network.',
     sends: 'This space, to the phone that scans the code. Whoever has the code can read and change it.',
-    needs: [{ kind: 'program', text: 'Works only when you run Reckons.AI on your own computer, with its firewall open to your network.' }],
+    needs: [{ kind: 'program', text: 'The firewall of your computer must be open to your network.' }],
     settingsHref: '/settings#s-mobile',
   },
   {
@@ -150,12 +170,14 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'triple-check', name: 'Triple Check', kind: 'check', locality: 'this-device', purposes: ['facts'],
     features: ['check'], providers: ['builtin', 'searxng', 'ollama'],
+    gives: ['web search'],
     summary: 'Checks each statement you add against the statements you already keep, and, if you allow it, against the internet.',
     settingsHref: '/settings#triple-check',
   },
   {
     id: 'tavily', name: 'Tavily web search', kind: 'check', locality: 'cloud', purposes: ['search', 'enrich'],
     features: ['check', 'tidy'], providers: ['tavily'],
+    gives: ['web search'],
     summary: 'Looks up missing facts on the web when you ask for suggestions.',
     sends: 'Search words made from your statements, to Tavily.',
     needs: [{ kind: 'account', text: 'Needs a Tavily account and a key.' }],
@@ -164,6 +186,7 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'browser-ai', name: 'AI inside this browser', kind: 'make', locality: 'this-device', purposes: ['model', 'dictation', 'whisper', 'wasm'],
     features: ['ai', 'read', 'shelly'], providers: ['browser'],
+    included: true,
     summary: 'The engine behind matching names, dictation and the small reader that need no other program.',
     needs: [{ kind: 'download', text: 'Each model is downloaded once, after asking: 33 MB to match names, about 42 MB for dictation, about 500 MB for the small reader.' }],
     settingsHref: '/settings#s-wasm',
@@ -182,31 +205,64 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: '3d-scans', name: '3D scans', kind: 'make', locality: 'this-device', purposes: ['splat', '3d'],
     features: ['show'], providers: ['builtin'],
+    included: true,
     summary: 'Shows scans of real places on the canvas. It loads when a space holds one.',
     needs: [{ kind: 'hardware', text: 'Large scans need a computer with its own graphics card.' }],
   },
   {
     id: 'games', name: 'Simulations and games', kind: 'make', locality: 'this-device', purposes: ['physics', '3d'],
     features: ['show'], providers: ['builtin'],
+    included: true,
     summary: 'Physics for the simulations and games a space can hold. It loads when you open one.',
   },
   {
     id: 'meshy', name: 'Meshy 3D models', kind: 'make', locality: 'cloud', purposes: ['3d', 'generate', 'icon'],
     features: ['show'], providers: ['meshy'],
+    gives: ['3D model'],
     summary: 'Makes a small 3D model from a description, to use as an icon.',
     sends: 'The description, to Meshy.',
     needs: [{ kind: 'account', text: 'Needs a paid Meshy account and a key.' }],
     settingsHref: '/settings#s-meshy', integration: 'meshy',
   },
   {
-    id: 'device-services', name: 'Device services', kind: 'make', locality: 'this-device', purposes: ['generate', 'image', '3d'],
+    id: 'make-pictures', name: 'Pictures on this computer', kind: 'make', locality: 'this-device', purposes: ['generate', 'image', 'stable diffusion'],
     features: ['show', 'device'], providers: ['builtin'],
-    summary: 'Picture and 3D generation that the agent watcher starts on this device only when you ask.',
-    needs: [
-      { kind: 'program', text: 'Needs the agent watcher and the generation programs installed on this computer.' },
-      { kind: 'hardware', text: 'Needs a strong graphics card.' },
+    summary: 'Draws a picture from a description, with a program on this computer that starts only when you ask.',
+    gives: ['picture'],
+    requires: [
+      { check: 'os', works: ['linux'], untried: ['mac'], text: 'Runs on Linux. A Mac with Apple silicon is prepared for, and untried' },
+      { check: 'gpu-memory', uses: 11.7, tried: 24, text: 'A graphics card with enough memory' },
+      { check: 'folder', text: 'A browser that can keep files in a folder you choose' },
     ],
-    settingsHref: '/settings/device',
+    needs: [{ kind: 'download', text: 'A program and a model of about 11 GB. The guide sets up pictures, video and 3D scans together, about 30 GB.' }],
+    guide: GENERATION_GUIDE, settingsHref: '/settings/device',
+  },
+  {
+    id: 'make-video', name: 'Video on this computer', kind: 'make', locality: 'this-device', purposes: ['generate', 'clip', 'animation'],
+    features: ['show', 'device'], providers: ['builtin'],
+    summary: 'Makes a short clip from a description or a picture, with a program on this computer that starts only when you ask.',
+    gives: ['video'],
+    requires: [
+      { check: 'os', works: ['linux'], untried: ['mac'], text: 'Runs on Linux. A Mac with Apple silicon is prepared for, and untried' },
+      { check: 'gpu-memory', uses: 16.9, tried: 24, text: 'A graphics card with enough memory' },
+      { check: 'folder', text: 'A browser that can keep files in a folder you choose' },
+    ],
+    needs: [{ kind: 'download', text: 'A program and a model of about 13 GB. The guide sets up pictures, video and 3D scans together, about 30 GB.' }],
+    guide: GENERATION_GUIDE, settingsHref: '/settings/device',
+  },
+  {
+    id: 'make-splats', name: '3D from a picture, on this computer', kind: 'make', locality: 'this-device', purposes: ['generate', 'splat', '3d', 'gaussian', 'cuda'],
+    features: ['show', 'device'], providers: ['builtin'],
+    summary: 'Turns one picture into a 3D object you can walk around, with a program on this computer that starts only when you ask.',
+    gives: ['3D model'],
+    requires: [
+      { check: 'os', works: ['linux'], text: 'Runs on Linux' },
+      { check: 'cuda', text: 'An NVIDIA graphics card, because the model needs CUDA. No browser has CUDA, so this always runs as a program beside it' },
+      { check: 'gpu-memory', uses: 6.8, tried: 24, text: 'A graphics card with enough memory' },
+      { check: 'folder', text: 'A browser that can keep files in a folder you choose' },
+    ],
+    needs: [{ kind: 'download', text: 'A program and a model of about 4.5 GB. The guide sets up pictures, video and 3D scans together, about 30 GB.' }],
+    guide: GENERATION_GUIDE, settingsHref: '/settings/device',
   },
   {
     id: 'publishing', name: 'Publishing', kind: 'publish', locality: 'cloud', purposes: ['website', 'blog'],

@@ -344,7 +344,7 @@ story:quickstart-reckoning-3
     story:boxTarget     "the open question chosen as the target, among the open questions you hold" ;
     story:content       "The target is a question your knowledge base already knows it cannot answer." ;
     story:question      "Is a target a sentence you type, or something your knowledge base might already know it is missing?" ;
-    story:detail        "Choose Answer a question. The questions you still have open are listed; pick \"What does Data Pipeline v2 still need?\". The target is kept as a link to that statement, not as a copy of its words. Choosing an asset to make is the other option, and the page then shows the assets you have." ;
+    story:detail        "Choose Statements that must be true. The questions you still have open are listed first; pick \"What does Data Pipeline v2 still need?\". The target is kept as a link to that statement, not as a copy of its words. Choosing an asset to make is the other option, and the page then shows the assets you have." ;
     story:target        "target-picker :: Open question" ;
     story:action        '{"kind":"click","target":"target-next"}' ;
     story:expect        '{"kind":"visible","target":"generate-proposal"}' ;

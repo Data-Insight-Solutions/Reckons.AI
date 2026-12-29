@@ -128,8 +128,7 @@ test('starter and ingest failures are visible, announced, and retryable', async 
   await expect(starterError).toBeFocused();
   await expect(starter).toBeEnabled();
 
-  await page.goto('/ingest');
-  await page.getByRole('button', { name: 'repo', exact: true }).click();
+  await page.goto('/ingest?mode=repo');
   await page.getByPlaceholder(/owner\/repo or/i).fill('not a valid repo');
   await page.getByRole('button', { name: 'preview', exact: true }).click();
   const ingestError = page.getByRole('alert').filter({ hasText: /invalid repo url/i });

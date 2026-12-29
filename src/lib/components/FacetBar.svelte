@@ -23,8 +23,8 @@
    * picker however long the lists get.
    */
   import type { Snippet } from 'svelte';
-  let { items, filter, onchange, placeholder, label, children }: {
-    items: readonly Faceted[]; filter: FacetFilter; onchange: (f: FacetFilter) => void; placeholder: string; label: string; children?: Snippet;
+  let { items, filter, onchange, placeholder, label, setLabel = 'Only what is in use', children }: {
+    items: readonly Faceted[]; filter: FacetFilter; onchange: (f: FacetFilter) => void; placeholder: string; label: string; setLabel?: string; children?: Snippet;
   } = $props();
 
   const active = $derived(!!(filter.text?.trim() || filter.feature || filter.provider || filter.setUp));
@@ -44,7 +44,7 @@
       {#each providers as { k, n } (k)}<option value={k}>{PROVIDERS[k]} ({n})</option>{/each}
     </select></label>
     {@render children?.()}
-    <label class="check"><input type="checkbox" data-testid="facet-set" checked={!!filter.setUp} onchange={(e) => onchange({ ...filter, setUp: e.currentTarget.checked || undefined })} /> Only what is in use</label>
+    <label class="check"><input type="checkbox" data-testid="facet-set" checked={!!filter.setUp} onchange={(e) => onchange({ ...filter, setUp: e.currentTarget.checked || undefined })} /> {setLabel}</label>
     {#if active}<button type="button" onclick={() => onchange({})}>Clear</button>{/if}
   </div>
 </div>
@@ -56,13 +56,13 @@
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; font-size: 0.86rem; color: var(--muted); }
   .row :global(label) { display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
   .bar :global(select) { max-width: 15rem; min-height: 36px; padding: 0.35rem 0.5rem; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad-sm); }
-  .check { cursor: pointer; }
-  .check input { width: 1.05rem; height: 1.05rem; accent-color: var(--accent); }
+  .row :global(.check) { cursor: pointer; }
+  .row :global(.check input) { width: 1.05rem; height: 1.05rem; accent-color: var(--accent); }
   button { padding: 0.35rem 0.8rem; font-size: 0.84rem; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: var(--rad-sm); cursor: pointer; }
   @media (max-width: 640px) {
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 0.75rem; }
     .row :global(label:not(.check)) { display: grid; gap: 0.15rem; }
     .bar :global(select) { width: 100%; max-width: none; min-height: 44px; }
-    .check, button { min-height: 44px; }
+    .row :global(.check), button { min-height: 44px; }
   }
 </style>

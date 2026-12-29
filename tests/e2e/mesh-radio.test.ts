@@ -41,10 +41,11 @@ async function plugIn(page: Page, host: string) {
 test('a browser with no USB radio support says so, and offers nothing that cannot work', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'serial', { configurable: true, value: undefined }));
   await page.goto('/settings/plugins');
-  const card = page.getByTestId('plugin-card-mesh-radio');
+  const card = page.getByTestId('plugin-mesh-radio');
   await expect(card).toContainText('Needs a Meshtastic radio');
   await expect(card).toContainText('to whoever has the same channel and is in range');
-  await card.getByRole('link', { name: /Set it up/ }).click();
+  await card.getByRole('button', { name: 'Add', exact: true }).click();
+  await card.getByRole('link', { name: 'Its settings' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'This browser cannot use a USB radio' })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('button', { name: 'Connect a radio' })).toBeHidden();
 });

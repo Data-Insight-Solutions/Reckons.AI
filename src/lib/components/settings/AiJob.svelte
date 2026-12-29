@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * One job AI may do in a space (F334.1): why, what it is shown, when it runs, who does it, and how
-   * to do it without AI. The settings page and the plugin gallery both show this same control.
+   * to do it without AI. Settings shows this for each job that is on.
    */
   import ProviderPicker from '$lib/components/ProviderPicker.svelte';
   import { aiOn, byHand, settings, updateSettings } from '$lib/stores/settings.svelte';

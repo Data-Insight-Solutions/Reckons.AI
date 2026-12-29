@@ -28,6 +28,8 @@ Branch `feat/f335-mesh-radio` holds both, stacked on PR #774 (the four F332/F333
 Plans: `kb:plugins-first`, `kb:mesh-radio-plugin`, `kb:3d-engine-comparison`, `kb:local-compute-share`.
 
 - **Settings (F334.4)**: Matt rejected Plugins as the front of settings. `/settings` is now one searchable list with two filters (use, provider); a new setting is one entry in `src/lib/plugins/settings-index.ts`. The gallery is its own page with the same filters.
+- **Discover (F334.5, branch `feat/f334-discover`, stacked on #775)**: Settings lists only the core and added plugins; `/settings/plugins` adds, removes and checks the device after asking. What a plugin needs is data (`requires`, `gives`) in `src/lib/plugins/library.ts`; the rules are in `requirements.ts`. Add does not install outside programs, and no real Mac, Windows PC or phone was checked, only simulated ones.
+- **Real examples as targets (F336.1, branch `feat/f336-reference-targets`, stacked on #776)**: plan `kb:reference-targets`. Open `/about?example=fox-adventure`, then Reckon. Waiting for Matt to name the two games. Next is F336.2: turn each way into a check, and measure first whether a local vision model can judge the same art style.
 - **Built**: each AI job is optional; Files view in Sources; Mesh radio page at `/mesh`.
 - **Full tests**: `npm run test:mesh` runs real Meshtastic firmware in Docker. `tests/e2e/source-files.test.ts` covers Files.
 - **Next**: one text with a real radio in hand; the 3D canvas should load only when it is shown (F334 remaining).

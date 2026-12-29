@@ -23,7 +23,9 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { loaded } from '$lib/stores/kb.svelte';
-  import { groupByStanding, newReckoningId, readReckoning, questionTargets, TARGET_ASSET_TYPES, type ReckoningTarget } from '$lib/rdf/reckoning-entity';
+  import { groupByStanding, newReckoningId, readReckoning, startedReckonings, targetGroups, TARGET_ASSET_TYPES, type ReckoningTarget } from '$lib/rdf/reckoning-entity';
+  import { cleanAspects, describeReferences, referenceProblem, type TargetReference } from '$lib/rdf/reckoning-references';
+  import ReferencePicker from '$lib/components/ReferencePicker.svelte';
   import { labelFromIRI } from '$lib/rdf/semantic-diff';
   import { saveReckoning, saveProposal } from '$lib/stores/reckoning.svelte';
   import { onMount } from 'svelte';
@@ -51,11 +53,13 @@
   let saveNote = $state<string | null>(null);
   let restoredFor: string | null = null;
 
-  // F223.12.2: the target is a question to answer, an asset to make, or free text. Kept on the same entity.
-  type TargetKind = 'question' | 'asset' | 'text';
-  let targetKind = $state<TargetKind>('text');
-  let targetStatementId = $state<string | null>(null);
+  // F336.1: the target is any of these together, and each part is optional: facts that must hold, an asset to
+  // make, real examples to be like, and a written outcome. Kept on the same entity.
+  let wants = $state({ statements: false, asset: false, references: false });
+  let targetIds = $state<string[]>([]);
   let targetAssetType = $state<string | null>(null);
+  let targetEntity = $state<string | null>(null);
+  let references = $state<TargetReference[]>([]);
   let targetSearch = $state('');
   let target = $state('');
 
@@ -77,26 +81,43 @@
     [...chosenRows.map((st) => `- ${describe(st)}`), situation.trim()].filter(Boolean).join('\n')
   );
 
-  const questions = $derived(questionTargets(statements(), targetSearch, labelOf));
-  const targetQuestion = $derived(targetStatementId ? statements().find((st) => st.id === targetStatementId) ?? null : null);
-  const assetLabel = $derived(TARGET_ASSET_TYPES.find((a) => a.iri === targetAssetType)?.label ?? '');
-  /** What is saved on the Reckoning entity: only the kind the person is on counts. */
-  const targetChoice = $derived<ReckoningTarget>({
-    statementId: targetKind === 'question' ? targetStatementId : null,
-    assetType: targetKind === 'asset' ? targetAssetType : null,
-    note: target.trim(),
+  const targetPicks = $derived(targetGroups(statements(), targetSearch, labelOf, new Set(targetIds)));
+  const targetRows = $derived(wants.statements ? targetIds.map((id) => statements().find((st) => st.id === id)).filter((st) => !!st) : []);
+  const assetLabel = $derived(wants.asset ? (TARGET_ASSET_TYPES.find((a) => a.iri === targetAssetType)?.label ?? '') : '');
+  /** What the situation is about: one of these is what gets made or changed. */
+  const situationEntities = $derived([...new Set(chosenRows.filter((st) => st.s.kind === 'iri').map((st) => st.s.value))].map((iri) => ({ iri, label: labelOf(iri) })));
+  /** Names here that a real example can be linked to: documents first, then entities. */
+  const knownNames = $derived.by(() => {
+    const m = new Map<string, string>();
+    for (const x of sources()) if (!x.id.startsWith('reckoning-') && !m.has(x.title)) m.set(x.title, `urn:kbase:source/${x.id}`);
+    for (const [iri, name] of entityLabels) if (!iri.startsWith('urn:kbase:concept/reckoning-') && !m.has(name)) m.set(name, iri);
+    return m;
   });
-  const targetReady = $derived(
-    targetKind === 'question' ? !!targetQuestion : targetKind === 'asset' ? !!targetAssetType : target.trim().length >= 10
-  );
+  const targetChoice = $derived<ReckoningTarget>({
+    statementIds: wants.statements ? targetIds : [],
+    assetType: wants.asset ? targetAssetType : null,
+    note: target.trim(),
+    entity: wants.references ? targetEntity : null,
+    references: wants.references ? references.map((x) => ({ ...x, aspects: cleanAspects(x.aspects) })) : [],
+  });
+  const targetReady = $derived.by(() => {
+    const has = [targetRows.length > 0, !!assetLabel, wants.references && references.length > 0, target.trim().length >= 10];
+    return has.some(Boolean) && !(wants.references && references.some(referenceProblem));
+  });
   /** The target as the proposal prompt reads it. */
   const targetText = $derived(
     [
-      targetKind === 'question' && targetQuestion ? `Answer this open question: ${targetQuestion.question ?? describe(targetQuestion)}` : '',
-      targetKind === 'asset' && assetLabel ? `Make this asset: ${assetLabel}` : '',
+      ...targetRows.map((st) => st.needsObject ? `Answer this open question: ${st.question ?? describe(st)}` : `This must be true: ${describe(st)}`),
+      assetLabel ? `Make this asset: ${assetLabel}` : '',
+      targetChoice.entity ? `This is about: ${labelOf(targetChoice.entity)}` : '',
+      describeReferences(targetChoice.references),
       target.trim(),
     ].filter(Boolean).join('\n')
   );
+  const pickTarget = (id: string) => { targetIds = targetIds.includes(id) ? targetIds.filter((x) => x !== id) : [...targetIds, id]; };
+  function openReferences(on: boolean) {
+    if (on && !targetEntity && situationEntities.length === 1) targetEntity = situationEntities[0].iri;
+  }
 
   function toggle(id: string) {
     chosen = chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id];
@@ -146,17 +167,19 @@
     chosen = found.statementIds.filter((sid) => statements().some((st) => st.id === sid));
     situation = found.note;
     target = found.target.note;
-    targetStatementId = found.target.statementId;
+    targetIds = found.target.statementIds.filter((sid) => statements().some((st) => st.id === sid));
     targetAssetType = found.target.assetType;
-    targetKind = found.target.statementId ? 'question' : found.target.assetType ? 'asset' : 'text';
-    if (found.target.statementId || found.target.assetType || found.target.note) step = 'target';
+    targetEntity = found.target.entity;
+    references = found.target.references;
+    wants = { statements: targetIds.length > 0, asset: !!targetAssetType, references: references.length > 0 };
+    if (wants.statements || wants.asset || wants.references || found.target.note) step = 'target';
     // F312: a Reckoning that already holds a proposal (written by a generator or an earlier session) shows it.
     const options = writtenOptions(statements(), id, icon2dOverrides());
     if (options.length > 0) {
       written = { options, blocked: [], warnings: [], rows: 0 };
       step = 'done';
     }
-    const missing = found.statementIds.length - chosen.length;
+    const missing = found.statementIds.length - chosen.length + found.target.statementIds.length - targetIds.length;
     if (missing > 0) saveNote = `${missing} chosen statement${missing === 1 ? ' is' : 's are'} no longer here.`;
   });
   // Accepting an option may queue jobs: find the local runner while this page is open.
@@ -164,6 +187,8 @@
   let proposal = $state('');
   /** F312: the decisions of this knowledge base that already hold a proposal, offered before a new Reckoning is started. */
   const openDecisions = $derived(storedDecisions(statements()));
+  /** Started here or on the canvas, and not yet proposed on. */
+  const started = $derived(startedReckonings(statements(), new Set(openDecisions.map((d) => d.id))));
   /**
    * F312: move between decisions in ONE tab (Matt, 2026-11-26: "could not navigate between them. So, I right click
    * open in new tab all of the different proposals ... my Ubuntu went OOM"). Settled = accepted (active) or completed.
@@ -501,9 +526,11 @@ Do NOT include <kb-actions> blocks.`;
     chosen = [];
     reckoningId = null;
     target = '';
-    targetKind = 'text';
-    targetStatementId = null;
+    wants = { statements: false, asset: false, references: false };
+    targetIds = [];
     targetAssetType = null;
+    targetEntity = null;
+    references = [];
     proposal = '';
     written = null;
     proseReason = null;
@@ -564,6 +591,15 @@ Do NOT include <kb-actions> blocks.`;
     </section>
   {/if}
 
+  {#if step === 'situation' && !reckoningId && started.length > 0}
+    <section class="card" data-testid="started-reckonings">
+      <h3>Started here, with no proposal yet</h3>
+      <ul class="pick-list">
+        {#each started.slice(0, 8) as d (d.id)}<li class="pick-row"><a href={`?r=${encodeURIComponent(d.id)}`}>{d.label}</a></li>{/each}
+      </ul>
+    </section>
+  {/if}
+
   {#if step === 'situation' || step === 'target' || step === 'confirm'}
     <section class="card">
       <div class="stp-header">
@@ -619,47 +655,50 @@ Do NOT include <kb-actions> blocks.`;
         <span class="stp-num mono">02</span>
         <div>
           <h3>Target</h3>
-          <p class="stp-desc">What outcome are you trying to reach?</p>
+          <p class="stp-desc">What should be true when this is done? Choose as many as you need. The more that can be checked, the better.</p>
         </div>
       </div>
       {#if step === 'target'}
-        <div class="kind-row" role="radiogroup" aria-label="Kind of target">
-          <label><input type="radio" name="target-kind" value="question" bind:group={targetKind} /> Answer a question</label>
-          <label><input type="radio" name="target-kind" value="asset" bind:group={targetKind} /> Make an asset</label>
-          <label><input type="radio" name="target-kind" value="text" bind:group={targetKind} /> Write the outcome</label>
+        <div class="kind-row" role="group" aria-label="Parts of the target">
+          <label><input type="checkbox" bind:checked={wants.statements} /> Statements that must be true</label>
+          <label><input type="checkbox" bind:checked={wants.references} onchange={(e) => openReferences(e.currentTarget.checked)} /> Be like something real</label>
+          <label><input type="checkbox" bind:checked={wants.asset} /> Make an asset</label>
         </div>
-        {#if targetKind === 'question'}
+        {#if wants.statements}
           <div class="pick" data-testid="target-picker">
-            <input class="pick-search" type="search" placeholder="Search questions…" aria-label="Search questions" bind:value={targetSearch} />
-            <ul class="pick-list">
-              {#each questions.slice(0, 40) as st (st.id)}
-                <li>
-                  <label class="pick-row">
-                    <input type="radio" name="target-question" checked={targetStatementId === st.id} onchange={() => (targetStatementId = st.id)} />
-                    <span>{st.question ?? describe(st)}</span>
-                  </label>
-                </li>
-              {/each}
-            </ul>
-            {#if questions.length === 0}<p class="stp-desc">No open questions match.</p>{/if}
-            {#if questions.length > 40}<p class="stp-desc">Showing 40 of {questions.length}. Search to narrow them.</p>{/if}
+            <input class="pick-search" type="search" placeholder="Search questions and statements…" aria-label="Search the target" bind:value={targetSearch} />
+            {#each targetPicks as g (g.standing)}
+              <h4 class="pick-head mono">{g.label} ({g.rows.length})</h4>
+              <ul class="pick-list">
+                {#each g.rows.slice(0, 40) as st (st.id)}
+                  <li>
+                    <label class="pick-row">
+                      <input type="checkbox" checked={targetIds.includes(st.id)} onchange={() => pickTarget(st.id)} />
+                      <span>{st.needsObject ? (st.question ?? describe(st)) : describe(st)}</span>
+                    </label>
+                  </li>
+                {/each}
+              </ul>
+              {#if g.rows.length > 40}<p class="stp-desc">Showing 40 of {g.rows.length}. Search to narrow them.</p>{/if}
+            {/each}
+            {#if targetPicks.length === 0}<p class="stp-desc">Nothing matches.</p>{/if}
           </div>
-        {:else if targetKind === 'asset'}
+          <p class="stp-desc hint-line">Something that is not here yet? <a href="/ingest?mode=triples">Write it as a statement</a> and leave it unconfirmed: it counts as reached once you confirm it.</p>
+        {/if}
+        {#if wants.references}<ReferencePicker bind:references bind:entity={targetEntity} known={knownNames} entities={situationEntities} />{/if}
+        {#if wants.asset}
           <div class="kind-row" role="radiogroup" aria-label="Kind of asset">
             {#each TARGET_ASSET_TYPES as a (a.iri)}
               <label><input type="radio" name="target-asset" value={a.iri} bind:group={targetAssetType} /> {a.label}</label>
             {/each}
           </div>
         {/if}
-      {:else if targetKind === 'question' && targetQuestion}
-        <p class="stp-desc">Answer: {targetQuestion.question ?? describe(targetQuestion)}</p>
-      {:else if targetKind === 'asset' && assetLabel}
-        <p class="stp-desc">Make: {assetLabel}</p>
       {/if}
       <textarea
         class="stp-input"
         bind:value={target}
-        placeholder={targetKind === 'asset' ? 'Describe what it should show (this becomes the generation prompt).' : targetKind === 'question' ? 'Anything that helps answer it (optional).' : 'e.g. Choose the framework that minimises engineering risk while giving us the best long-term scalability for 10M+ users.'}
+        aria-label="The outcome, in your own words"
+        placeholder={wants.asset ? 'Describe what it should show (this becomes the generation prompt).' : wants.statements || wants.references ? 'Anything else, in your own words (optional).' : 'e.g. Choose the framework that minimizes engineering risk while giving us the best fit for our team.'}
         rows="3"
         disabled={step === 'confirm'}
       ></textarea>
@@ -687,11 +726,11 @@ Do NOT include <kb-actions> blocks.`;
       <div class="confirm-preview">
         <div class="confirm-row">
           <span class="confirm-label mono">situation</span>
-          <p>{situationText}</p>
+          <p class="lines">{situationText}</p>
         </div>
         <div class="confirm-row">
           <span class="confirm-label mono">target</span>
-          <p>{targetText}</p>
+          <p class="lines">{targetText}</p>
         </div>
         <div class="confirm-row">
           <span class="confirm-label mono">graph context</span>
@@ -887,6 +926,9 @@ Do NOT include <kb-actions> blocks.`;
   .pick-search { width: 100%; box-sizing: border-box; padding: 0.4rem 0.6rem; margin-bottom: 0.4rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad-sm); color: var(--ink); }
   .kind-row { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-bottom: 0.6rem; font-size: 0.85rem; color: var(--ink); }
   .kind-row label { display: flex; gap: 0.35rem; align-items: center; cursor: pointer; }
+  .hint-line { margin-bottom: 0.8rem; }
+  .hint-line a { color: var(--accent); }
+  .lines { white-space: pre-line; }
   .pick-head { font-size: 0.75rem; text-transform: uppercase; color: var(--accent); margin: 0.6rem 0 0.2rem; }
   .pick-list { list-style: none; margin: 0 0 0.6rem; padding: 0; }
   .pick-row { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.2rem 0; font-size: 0.85rem; color: var(--ink); cursor: pointer; }

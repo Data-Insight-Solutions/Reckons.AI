@@ -188,3 +188,8 @@ export function collectErrors(page: Page): string[] {
   });
   return errors;
 }
+
+/** Adds plugins the way the Add button on Discover does (F334.5). The next page load picks them up. */
+export async function addPlugins(page: Page, ...ids: string[]): Promise<void> {
+  await page.evaluate((list) => localStorage.setItem('reckons:plugins-added', JSON.stringify(list)), ids);
+}

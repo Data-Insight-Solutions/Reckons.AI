@@ -228,7 +228,7 @@ rev:wf-reckoning-v029-02-choose-situation rdf:type ktype:Concept ;
 
 rev:wf-reckoning-v029-03-choose-target rdf:type ktype:Concept ;
     rdfs:label "3. Choose the target: a question to answer" ;
-    rdfs:comment "Choose Answer a question. The questions you still have open are listed; pick \"What does Data Pipeline v2 still need?\". The target is kept as a link to that statement, not as a copy of its words. Choosing an asset to make is the other option, and the page then shows the assets you have.\n\nWhere: the Reckoning page (/reckoning).\n\nThe test checks: The open question is listed and can be chosen; the review step then reads Answer this open question, and the choice is still there after a reload." ;
+    rdfs:comment "Choose Statements that must be true. The questions you still have open are listed first; pick \"What does Data Pipeline v2 still need?\". The target is kept as a link to that statement, not as a copy of its words. Choosing an asset to make is the other option, and the page then shows the assets you have.\n\nWhere: the Reckoning page (/reckoning).\n\nThe test checks: The open question is listed and can be chosen; the review step then reads Answer this open question, and the choice is still there after a reload." ;
     p:photo "/workflows/reckoning-v029/03-choose-target.webp" ;
     hnav:order "3"^^xsd:integer ;
     hnav:layer "2"^^xsd:integer ;

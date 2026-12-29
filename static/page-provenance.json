@@ -824,10 +824,10 @@
       "path": "features/plugins",
       "entity": "urn:reckons:feature/Plugins",
       "graph": "docs-features.ttl",
-      "factHash": "0f49d736edc01653",
+      "factHash": "af1bead98e098b79",
       "factCount": 5,
       "floor": "evidence",
-      "pageHash": "692c369ad455f571"
+      "pageHash": "12d87654abf135d2"
     },
     {
       "path": "features/pod-view",
@@ -1256,10 +1256,10 @@
       "path": "learn/reckoning",
       "entity": "urn:reckons:feature/Reckoning",
       "graph": "docs-features.ttl",
-      "factHash": "9306863d17837f5b",
+      "factHash": "b19ddba75252f001",
       "factCount": 15,
       "floor": "evidence",
-      "pageHash": "95f74feb74d0e549"
+      "pageHash": "eea83b6cabce8389"
     },
     {
       "path": "learn/start-here",
@@ -1493,7 +1493,7 @@
       "factHash": "75085b63a11b0ca7",
       "factCount": 7,
       "floor": "evidence",
-      "pageHash": "f3c4cb6f3e8ce30c"
+      "pageHash": "ff4aaaa36b45495e"
     },
     {
       "path": "timeline-ecosystem/semantic-web-organizations",

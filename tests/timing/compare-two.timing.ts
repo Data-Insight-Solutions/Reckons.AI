@@ -175,8 +175,7 @@ test('compare two: two pages, then two PDFs — each document timed against the 
 
   if (!MOCK) await assertNoForeignModelLoaded();
   await servePages(page);
-  await page.goto('/ingest');
-  await page.getByTestId('tab-compare').click();
+  await page.goto('/ingest?mode=compare');
   await expect(page.getByTestId('two-source')).toBeVisible();
 
   // ── Pair 1: the two synthetic web pages ─────────────────────────────────

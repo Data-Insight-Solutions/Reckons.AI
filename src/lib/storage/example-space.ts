@@ -82,10 +82,14 @@ export async function storeSpaceFromTurtle(ttl: string, name: string, uri: strin
   try {
     if (!existing) {
       const now = Date.now(), sourceId = uuid(), sourceIds = new Set(imported.sources.map(s => s.id));
+      // A Reckoning names its statements by id, so a file's own ids are kept: with new ones it opened with
+      // nothing chosen (F336.1). The database is new, so only an id used twice in the file needs another.
+      const used = new Set<string>();
+      const ownId = (id: string) => { const keep = id && !used.has(id) ? id : uuid(); used.add(keep); return keep; };
       await db.transaction('rw', db.settings, db.sources, db.statements, async () => {
         await db.settings.put({ ...DEFAULT_SETTINGS, kbTitle: name, tripleCheckEnabled: false });
         await db.sources.bulkPut([...imported.sources, { id: sourceId, title: name, uri, kind: 'document', trustLevel: 'review', ingestedAt: now }]);
-        await db.statements.bulkPut(imported.statements.map(s => ({ ...s, id: uuid(), sourceId: sourceIds.has(s.sourceId) ? s.sourceId : sourceId, status: sourceIds.has(s.sourceId) ? s.status : 'confirmed' as const, createdAt: s.createdAt || now, updatedAt: s.updatedAt || now })));
+        await db.statements.bulkPut(imported.statements.map(s => ({ ...s, id: ownId(s.id), sourceId: sourceIds.has(s.sourceId) ? s.sourceId : sourceId, status: sourceIds.has(s.sourceId) ? s.status : 'confirmed' as const, createdAt: s.createdAt || now, updatedAt: s.updatedAt || now })));
       });
     }
   } finally {

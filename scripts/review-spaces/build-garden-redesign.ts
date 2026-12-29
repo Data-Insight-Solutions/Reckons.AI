@@ -29,7 +29,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { computeDiff, type Diff } from '../../src/lib/rdf/diff.js';
 import { GENERATION_DIR, parseJob, parseRequest, type GenerationRequest } from '../../src/lib/generation/protocol.js';
-import { reckoningSource, reckoningStatements } from '../../src/lib/rdf/reckoning-entity.js';
+import { NO_TARGET, reckoningSource, reckoningStatements } from '../../src/lib/rdf/reckoning-entity.js';
 import { toTurtleFull } from '../../src/lib/rdf/serialize.js';
 import { hashSourceText } from '../../src/lib/rdf/source-cache.js';
 import { iri, lit, type Source, type Statement, type Term } from '../../src/lib/rdf/types.js';
@@ -198,7 +198,7 @@ export async function buildGarden(workspace: string): Promise<BuildResult> {
   const reckonSources: Source[] = [];
   for (const r of S.RECKONINGS) {
     const ids = r.situation.map(([s, p]) => heldId(s, p)!);
-    const target = { statementId: r.target.question ? questionStatement().id : null, assetType: r.target.assetType, note: r.target.note };
+    const target = { ...NO_TARGET, statementIds: r.target.question ? [questionStatement().id] : [], assetType: r.target.assetType, note: r.target.note };
     out.push(...reckoningStatements(r.id, ids, r.note, at('2026-11-17'), target));
     reckonSources.push(reckoningSource(r.id, r.note, at('2026-11-17')));
   }
