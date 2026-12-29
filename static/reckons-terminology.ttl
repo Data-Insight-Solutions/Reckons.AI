@@ -544,8 +544,8 @@ kterm:access-link a skos:Concept ; skos:inScheme <urn:kbase:vocabulary/terminolo
 # commit as a cleanup; raise one only with a reason in the commit message.
 <urn:kbase:vocabulary/terminology>
     kpred:term-ratchet "graph/prose/3292" ;
-    kpred:term-ratchet "source/prose/1691" ;
-    kpred:term-ratchet "space/prose/786" ;
+    kpred:term-ratchet "source/prose/1712" ;
+    kpred:term-ratchet "space/prose/792" ;
     kpred:term-ratchet "node/prose/1260" ;
     kpred:term-ratchet "export/prose/253" ;
     kpred:term-ratchet "share/prose/150" ;
@@ -589,7 +589,8 @@ kterm:access-link a skos:Concept ; skos:inScheme <urn:kbase:vocabulary/terminolo
     kpred:docs-jargon "TTL", "RDF", "SPARQL", "URI", "JSON-LD", "Manifest V3", "content hashing",
         "roundtrip", "round-trip", "ontology", "schema.org", "SKOS", "PROV-O" .
 # Baselines measured 2026-10-07 on dev (before #386 fixed /kb). The ratchet lets them fall, never rise.
-<urn:kbase:vocabulary/terminology> kpred:measured "2026-12-29 RAISED WITH F334: source 1677 to 1691, space 749 to 786, node 1256 to 1260, share 147 to 150. Read one by one: space and source are the product's own words on the new Plugins and AI models screens (No AI in this space, Simplify sources), node is the folder name node_modules in the package registry, share is the measured local share of model work. None is a second meaning." .
+<urn:kbase:vocabulary/terminology> kpred:measured "2026-12-29 RAISED WITH F334: source 1677 to 1691, space 749 to 786, node 1256 to 1260, share 147 to 150. Read one by one: space and source are the product's own words on the new Plugins and AI models screens (No AI in this space, Simplify sources), node is the folder name node_modules in the package registry, share is the measured local share of model work. None is a second meaning." ;
+    kpred:measured "2026-12-29 RAISED WITH F334.3: source 1691 to 1712, space 786 to 792. The file manager acts on source records and names them so in its code comments; its screen says file and note. Both words keep their one meaning." .
 <urn:kbase:vocabulary/terminology> kpred:ui-term-ratchet "jargon/43", "graph-as-space/73" .
 # A feature name containing a jargon word is the name, not the word (ui-terms.ts skips it). Matt named
 # Triple Check (F100, 2026-10-25): a play on words, since to triple-check something is diligence (Matt,

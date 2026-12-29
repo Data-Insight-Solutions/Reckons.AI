@@ -14,7 +14,7 @@ generated: "docs-kb"
 
 Every capability these docs describe, grouped by whether it works today. Nothing on this list is written by hand: each capability's status is read from the project roadmap when the site is built, so this page changes when the roadmap does. Where a capability has no page of its own, the link goes to the page that describes it.
 
-## Works today (58)
+## Works today (59)
 
 <p class="derived">Built and working. Production means also tested and in daily use.</p>
 
@@ -36,6 +36,7 @@ Every capability these docs describe, grouped by whether it works today. Nothing
 - [Entity Normalization](../features/entity-normalization) · production
 - [Entity Type System](../guide/what-is-reckons-ai) · production — on the What Is Reckons.AI page
 - [Every example story shows something different](../features/story-variety) · functional
+- [Files and notes](../features/files-and-notes) · functional
 - [Generation tools and setup](../features/generation-setup) · functional
 - [Getting started arrives already reviewed](../features/starter-reviewed) · functional
 - [Git Analysis](../features/git-analysis-features) · production

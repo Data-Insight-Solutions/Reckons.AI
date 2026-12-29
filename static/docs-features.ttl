@@ -1084,6 +1084,22 @@ With AI allowed, you still decide job by job. There are seven: simplify sources,
 **Before you add something.** Every other plugin says where it runs and what it sends. If it needs a download, a program, an account or a strong graphics card, the card says so with a warning sign before you start. Nothing a plugin adds is loaded until you use it.""" ;
     kpred:honest-note "Three things still use a small model with No AI, because you start them yourself and they only change the form of your own words: dictation, reading aloud, and reading printed text in a photo. The app can tell that a key is saved, not that it still works." .
 
+feat:FilesAndNotes a ktype:Concept, skos:Concept ;
+    rdfs:label "Files and notes" ; skos:broader guide:WhatIsReckonsAI ;
+    kpred:page-section "features" ;
+    kpred:page-slug "files-and-notes" ;
+    skos:exactMatch kb:files-and-notes ;
+    skos:definition """Everything you add is a file or a note first. Open Sources and choose Files to look after them the way you would on your own computer.
+
+Write a note, or add files: one, many, or a whole folder, which keeps its folders. You can also drop them on the page. Text and PDF files work. Anything that cannot be read is named and left out, and so is a file you already have.
+
+Tick one or more to move, rename or delete them, or to save a copy back to your computer. To make a folder, move something into a name that does not exist yet. Write Trips/2026 for a folder inside another.
+
+You can change a note at any time. If you or an AI already wrote statements from it, those stay as they were, because they record what the note said then.
+
+Deleting a file also deletes the statements that came from it. You are told how many before you agree, and Undo brings them all back.""" ;
+    kpred:honest-note "Find looks at names, not inside the text. Pictures, Word files and spreadsheets cannot be added here yet." .
+
 feat:TripleCheck a ktype:Concept, skos:Concept ;
     rdfs:label "Triple Check" ; skos:broader guide:WhatIsReckonsAI ;
     skos:definition "Optional continuous checking of statements against your other spaces and, if you allow it, cited web pages. What it finds arrives in Review as pending statements from a new source." ;

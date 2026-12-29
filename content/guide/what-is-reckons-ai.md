@@ -16,7 +16,7 @@ related:
 
 Reckons.AI is a personal knowledge graph that runs entirely in your browser. No server, no account, no cloud dependency. Your data stays on your device in IndexedDB, and you control every piece of knowledge that enters your graph through a human review process.
 
-<p class="derived">It has 50 parts below, 4 of which are not built yet.</p>
+<p class="derived">It has 51 parts below, 4 of which are not built yet.</p>
 
 ## In this section
 
@@ -52,6 +52,7 @@ Reckons.AI is a personal knowledge graph that runs entirely in your browser. No 
 <a class="card" href="../architecture/currents-meta-triples"><span class="card-title">Currents Settings as Meta Triples</span><span class="card-text">Per-graph currents configuration (allowed entity types, per-current source/cadence/label) lives IN the graph as ordinary statements under the urn:reckons:meta/currents/ namespace, the same pattern used by nav:order for hierarchy.</span></a>
 <a class="card" href="#disambiguation"><span class="card-title">Disambiguation</span><span class="card-text">Automatic detection of duplicate or similar entities using text embeddings and cosine similarity.</span></a>
 <a class="card" href="#entity-types"><span class="card-title">Entity Type System</span><span class="card-text">Categorize entities (Person, Place, Concept, Tool, Document, Organization, Event) with custom colors and 3D shapes.</span></a>
+<a class="card" href="../features/files-and-notes"><span class="card-title">Files and notes</span><span class="card-text">Everything you add is a file or a note first.</span></a>
 <a class="card" href="../features/starter-reviewed"><span class="card-title">Getting started arrives already reviewed</span><span class="card-text">The Getting started space is a small made-up story: two friends, Alex and Jordan, planning a camping weekend.</span></a>
 <a class="card" href="#history-mode"><span class="card-title">History Mode</span><span class="card-text">Time-travel through your graph at /history.</span></a>
 <a class="card" href="#human-in-the-loop"><span class="card-title">Human-in-the-Loop</span><span class="card-text">Nothing enters your confirmed knowledge graph without your explicit review.</span></a>

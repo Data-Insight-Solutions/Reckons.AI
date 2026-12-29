@@ -15768,7 +15768,7 @@ kb:plugins-first rdf:type ktype:Feature ;
     kpred:relates-to kb:ai-or-by-hand, kb:settings-unified-integrations, kb:integration-plugin-sdk ;
     kpred:decided "MATT, 2026-12-29 (chat): \"adjust all settings pages, such that the plugin framework is core, core AI features like ingest are a plugin that is optional, No AI mode is clear. We need a good UI/UX for file and note management in Source mode, clear reasons for the AI use, clear transparent sourcing of the AI models.\"" ;
     kpred:description "Settings had two pages that both configured AI and disagreed, and nothing that said what the app does without it. Now the gear opens Plugins: No AI or AI where I allow it, then what always works, then each AI job, then everything else that can be added. Three phases: the AI jobs as plugins, where the models and packages come from, and managing files and notes in Sources." ;
-    kpred:remaining "F334.3 (files and notes). Letting the 3D canvas wait until it is needed, so the start screen gets lighter." .
+    kpred:remaining "Letting the 3D canvas wait until it is needed, so the start screen gets lighter." .
 
 kb:ai-jobs-as-plugins rdf:type ktype:Phase ;
     rdfs:label "F334.1 — each AI job is its own switch, with why, what it sees, when it runs and how to do without" ;
@@ -15793,6 +15793,20 @@ kb:transparent-sourcing rdf:type ktype:Phase ;
     kpred:honest-note "The core is not yet as lean as it could be: three and its two companions load with the start screen even for someone who only uses Sources. Packages are still installed together when someone builds from the code; only what the browser loads is separate (F266 owns the rest)." ;
     kpred:has-file "src/lib/plugins/dependencies.ts", "src/lib/plugins/model-providers.ts", "src/lib/plugins/moved-settings.ts", "src/lib/ai-setup/ollama-facts.ts", "scripts/lib/import-closure.ts", "src/lib/components/ModelCachePanel.svelte" ;
     kpred:tested-by "src/lib/plugins/__tests__/dependencies.test.ts", "src/lib/plugins/__tests__/library.test.ts", "tests/e2e/settings-llm-quick.test.ts" .
+
+kb:files-and-notes rdf:type ktype:Phase ;
+    rdfs:label "F334.3 — files and notes in Sources: write, add, find, file, rename, delete and undo, with no AI" ;
+    kpred:feature-id "F334.3" ;
+    kpred:has-status "functional" ;
+    kpred:part-of kb:plugins-first ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"We need a good UI/UX for file and note management in Source mode.\"" ;
+    kpred:description "Files is a view in Sources beside Graph, Folders, List and Gallery. It holds a note editor, adding many files or a whole folder at once, dropping them on the page, folders inside folders, finding by name, and renaming, moving, saving a copy of or deleting one or many. A half-written note survives a change of view. A repeat or an unreadable file is named and left out." ;
+    kpred:principle "SAY WHAT GOES WITH IT. Deleting a file deletes the statements that came from it, so the question gives their number first, and Undo brings back every one." ;
+    kpred:constraint "A folder is a path on the file's own record. It exists while something is in it, travels in the saved file, and needs no new kind of record. A changed note is kept beside its older text; statements written from the old words are left as they were." ;
+    kpred:progress "2026-12-29 (Opus): the browser test found that Undo could not write back what it had taken out, now fixed. Reading the code found that adding a document alone never reached the linked folder or Drive until some statement changed; it is now saved at once." ;
+    kpred:honest-note "Find looks at names, links and folders, not inside the text. A deleted file's text stays in this browser's storage, unlisted; nothing cleans it up yet. Pictures, Word files and spreadsheets are refused, because there is no reader for them without a service." ;
+    kpred:has-file "src/lib/components/SourceFiles.svelte", "src/lib/ingest/source-files.ts", "src/lib/ingest/read-file.ts", "src/lib/stores/source-files.ts" ;
+    kpred:tested-by "src/lib/ingest/__tests__/source-files.test.ts", "tests/e2e/source-files.test.ts" .
 
 kb:local-compute-share rdf:type ktype:Phase ;
     rdfs:label "F74.16 — how much of the model work ran on this computer" ;

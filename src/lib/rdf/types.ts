@@ -40,6 +40,8 @@ export type Source = {
   title: string;
   /** url:// file:// note:// */
   uri: string;
+  /** Where the person filed it in Sources, as a path like "Harbor/2026" (F334.3). A label, not a place on disk. */
+  folder?: string;
   /** When the source was ingested */
   ingestedAt: number;
   /** Optional checksum of source content for change detection */

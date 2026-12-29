@@ -1,5 +1,5 @@
 {
-  "built": 223,
+  "built": 224,
   "pages": [
     {
       "path": "architecture/claude-md-minimal",
@@ -623,6 +623,15 @@
       "pageHash": "2e3118bf9389fbd9"
     },
     {
+      "path": "features/files-and-notes",
+      "entity": "urn:reckons:feature/FilesAndNotes",
+      "graph": "docs-features.ttl",
+      "factHash": "5ca34c0acb89cf83",
+      "factCount": 5,
+      "floor": "evidence",
+      "pageHash": "f76bee1ad15b4bbd"
+    },
+    {
       "path": "features/generation-quality",
       "entity": "urn:reckons:feature/GenerationQuality",
       "graph": "docs-features.ttl",
@@ -809,7 +818,7 @@
       "factHash": "e3a4a78525ce7739",
       "factCount": 5,
       "floor": "evidence",
-      "pageHash": "628d5dec5da3b3d9"
+      "pageHash": "549afeef5f7312cc"
     },
     {
       "path": "features/pod-view",
@@ -1106,7 +1115,7 @@
       "factHash": "5ed0b11c43405c28",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "2fbc08251b1a05f6"
+      "pageHash": "82287921c2e71ff0"
     },
     {
       "path": "guide/who-makes-this",
@@ -1331,7 +1340,7 @@
       "factHash": "009c37c94770182f",
       "factCount": 5,
       "floor": "evidence",
-      "pageHash": "d180197f1045afdc"
+      "pageHash": "3ff164723efeabbc"
     },
     {
       "path": "project/where-it-is-going",

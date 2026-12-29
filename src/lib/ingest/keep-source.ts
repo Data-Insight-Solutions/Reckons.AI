@@ -7,7 +7,7 @@
  */
 import { v4 as uuid } from 'uuid';
 import type { Source } from '../rdf/types';
-import { addSource } from '../stores/kb.svelte';
+import { addSource, saveSpaceSoon } from '../stores/kb.svelte';
 import { officialKbActive } from '../stores/official-kb.svelte';
 import { retainSourceCorpus } from '../stores/source-corpus';
 import type { RetainInput } from './source-corpus';
@@ -22,6 +22,8 @@ export type KeepSourceInput = {
   /** Where it came from. Recorded, never fetched. */
   uri?: string;
   original?: RetainInput['original'];
+  /** Folder to file it under (F334.3). */
+  folder?: string;
 };
 
 /** Save a prepared source record and its text. A text that could not be kept is reported, not hidden. */
@@ -29,10 +31,12 @@ export async function saveUnreadSource(source: Source, text: string, original?: 
   // addSource returns silently while the read-only documentation space is open; saying "added" then would be false.
   if (officialKbActive()) throw new Error('This space is read-only. Switch to one of your own spaces to add a source.');
   await addSource(source);
-  if (!text.trim()) return 'none';
+  // A source alone is a change to the space. Without this it reached the saved file only with the next statement.
+  if (!text.trim()) { saveSpaceSoon(); return 'none'; }
   const kept = await retainSourceCorpus({
     sourceId: source.id, title: source.title, hash: source.hash ?? '', text, ...(original ? { original } : {}),
   }).catch((e: unknown) => ({ status: 'failed' as const, error: String(e) }));
+  saveSpaceSoon();
   if (kept.status === 'failed' || kept.status === 'blocked') {
     console.warn(`[keep-source] text not kept for "${source.title}": ${kept.status}`);
     return kept.status;
@@ -49,6 +53,7 @@ export async function keepSource(input: KeepSourceInput): Promise<{ source: Sour
     ingestedAt: Date.now(),
     kind: input.kind,
     hash: await hashSourceText(input.text),
+    ...(input.folder ? { folder: input.folder } : {}),
   };
   return { source, text: await saveUnreadSource(source, input.text, input.original) };
 }
