@@ -84,7 +84,7 @@ test('gather context from a note — LIVE Ollama extraction', async ({ page }) =
   });
 
   await test.step('extract with the live model and land on compare', async () => {
-    await page.getByRole('button', { name: /extract statements/i }).click();
+    await page.getByRole('button', { name: /simplify with ai/i }).click();
     // Isolate live EXTRACTION: decline the (separate) embedding-model download so
     // the semantic dedup step falls back to structural.
     await page

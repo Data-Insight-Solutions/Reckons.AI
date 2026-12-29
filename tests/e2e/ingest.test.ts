@@ -25,7 +25,7 @@ test('submit button is disabled with empty note', async ({ page }) => {
   await page.goto('/ingest');
 
   // Submit button should be disabled when title/body are empty
-  const submitBtn = page.getByRole('button', { name: /extract statements/i });
+  const submitBtn = page.getByRole('button', { name: /simplify with ai/i });
   await expect(submitBtn).toBeDisabled({ timeout: 5_000 });
 });
 
@@ -37,7 +37,7 @@ test('ingest a note with mock backend produces pending statements', async ({ pag
   await page.locator('textarea').first().fill('Test Company Alpha was founded in 2020. It has 50 employees and is based in London.');
 
   // Submit button becomes enabled
-  const submitBtn = page.getByRole('button', { name: /extract statements/i });
+  const submitBtn = page.getByRole('button', { name: /simplify with ai/i });
   await expect(submitBtn).not.toBeDisabled({ timeout: 5_000 });
   await submitBtn.click();
 

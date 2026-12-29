@@ -62,7 +62,7 @@ test.describe('Context Gathering', () => {
     });
 
     await test.step('extract facts (mock) and land on compare', async () => {
-      await page.getByRole('button', { name: /extract statements/i }).click();
+      await page.getByRole('button', { name: /simplify with ai/i }).click();
       // Semantic dedup wants to download an embedding model on first use. Decline
       // it — the pipeline falls back to the structural path, so the workflow stays
       // offline and deterministic. (No dialog if the model is already cached.)

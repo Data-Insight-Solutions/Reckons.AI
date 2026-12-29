@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
+  import { beforeNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import { untrack } from 'svelte';
   import { ingest, buildIngestionPrompt, type IngestDone, type IngestInput, type IngestProgress } from '$lib/stores/ingest.svelte';
@@ -326,8 +326,17 @@
     if (!title) title = file.name.replace(/\.[^.]+$/, '');
   }
 
+  /**
+   * Someone who chose "Set up AI" in the download question is on the way out while the ingest
+   * finishes, and must not be pulled back (F333). The address changes only once the next page has
+   * loaded, so the departure is what has to be noticed.
+   */
+  let leaving = false;
+  beforeNavigate(({ to }) => { leaving = !!to && to.url.pathname !== '/ingest'; });
+
   /** Review has something to show only when statements were made. An unread source opens in Sources. */
   function openResult(done: IngestDone) {
+    if (leaving) return;
     void goto(done.unread
       ? `/?perspective=sources&layout=force&sel=${encodeURIComponent(sourceNodeKey(done.source.id))}`
       : `/review?view=compare&source=${done.source.id}`);
@@ -1405,9 +1414,9 @@
           title="Build the prompt and paste the response from any LLM — no API key needed"
         >use any LLM</button>
         <button class="paste-btn mono" data-testid="ingest-keep" onclick={() => submit(false)} disabled={!canSubmit}
-          title="Save the source as it is and write the statements yourself. No model runs.">keep, no AI</button>
+          title="Save the source as it is and write the statements yourself. No AI runs.">I’ll do it by hand</button>
         <button class="primary" data-testid="ingest-submit" onclick={() => submit()} disabled={!canSubmit}>
-          {busy ? 'extracting…' : 'extract statements →'}
+          {busy ? 'reading…' : 'Simplify with AI →'}
         </button>
         {#if busy}
           <button class="btn-cancel mono" onclick={cancelIngest} disabled={cancelling}>
