@@ -1,16 +1,19 @@
 import { test, expect, type Page } from '@playwright/test';
-import { clearStorage, waitForApp } from './helpers';
+import { addPlugins, clearStorage, waitForApp } from './helpers';
 
 /**
  * Settings (F334.4). Matt, 2026-12-29: "There will be some duplication of settings if split by those
  * two facets, but we need some text search and filtering options for settings, not a bunch of lengthy
- * tabs". So: one page, found by typing or by two filters, each setting changed where it is found.
+ * tabs", then "we would want Settings to just list currently installed plugins" (F334.5). So: one page
+ * with the core and what was added, found by typing or by two filters, changed where it is found.
  */
 test.beforeEach(async ({ page }) => {
   await clearStorage(page);
   await waitForApp(page);
 });
 
+const EVERY_PLUGIN = ['mistral', 'github', 'google', 'indico', 'n8n', 'cameras', 'mesh-radio', 'phone', 'triple-check', 'tavily', 'voice', 'meshy', 'publishing',
+  'model-ollama', 'model-chrome-ai', 'model-claude', 'model-openai', 'model-gemini', 'model-openrouter', 'model-reckons'];
 const rows = (page: Page) => page.getByTestId('setting');
 const row = (page: Page, id: string) => page.locator(`[data-setting="${id}"]`);
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search settings' });
@@ -40,12 +43,13 @@ test('typing finds a setting, and it is changed right there', async ({ page }) =
   await expect(row(page, 's-display').locator('.state')).toHaveText('large');
 
   await search(page).fill('zebra');
-  await expect(page.getByText('No setting matches.')).toBeVisible();
+  await expect(page.getByText('No setting here matches.')).toBeVisible();
   await page.getByRole('button', { name: 'Clear' }).click();
   await expect(search(page)).toHaveValue('');
 });
 
 test('the two filters work alone and together', async ({ page }) => {
+  await addPlugins(page, 'model-gemini', 'google', 'github');
   await page.goto('/settings');
   await page.getByTestId('facet-from').selectOption('google');
   await expect(row(page, 's-gemini')).toBeVisible();
@@ -63,6 +67,7 @@ test('the two filters work alone and together', async ({ page }) => {
 });
 
 test('a setting with two uses is listed under both, and only one copy is open', async ({ page }) => {
+  await addPlugins(page, 'google');
   await page.goto('/settings');
   for (const g of ['read', 'backup']) await page.getByTestId(`group-${g}`).getByRole('button').first().click();
   const inRead = page.getByTestId('group-read').locator('[data-setting="s-google"]');
@@ -76,6 +81,7 @@ test('a setting with two uses is listed under both, and only one copy is open', 
 });
 
 test('arranged by who provides it, the groups are companies', async ({ page }) => {
+  await addPlugins(page, 'model-claude');
   await page.goto('/settings');
   await page.getByTestId('arrange').selectOption('provider');
   await page.getByTestId('group-anthropic').getByRole('button').first().click();
@@ -106,8 +112,21 @@ test('older links open the setting they meant', async ({ page }) => {
   await expect(page.getByTestId('facet-for')).toHaveValue('shelly');
 });
 
+test('only the core and what was added is listed; the rest is one link away', async ({ page }) => {
+  await addPlugins(page, 'model-claude');
+  await page.goto('/settings?q=key');
+  await expect(row(page, 's-claude')).toBeVisible();
+  await expect(row(page, 's-openai')).toHaveCount(0);
+  await page.getByTestId('elsewhere').getByRole('link', { name: /OpenAI/ }).click();
+  await expect(page.getByTestId('plugin-model-openai')).toBeInViewport();
+  await page.getByTestId('plugin-model-openai').getByRole('button', { name: 'Add', exact: true }).click();
+  await page.goto('/settings?q=key');
+  await expect(row(page, 's-openai')).toBeVisible();
+});
+
 test('every setting opens without an error', async ({ page }) => {
   test.setTimeout(90_000);
+  await addPlugins(page, ...EVERY_PLUGIN);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/settings?for=ai');

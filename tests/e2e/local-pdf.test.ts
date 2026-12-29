@@ -68,8 +68,7 @@ test('document tab: a partly scanned PDF keeps its text and says how many pages 
 
 test('compare two: two PDFs are read on this device with no key and both are added', async ({ page }) => {
   const mistralCalls = await forbidMistral(page);
-  await page.goto('/ingest');
-  await page.getByTestId('tab-compare').click();
+  await page.goto('/ingest?mode=compare');
   await expect(page.getByTestId('two-source')).toBeVisible();
   await page.getByTestId('cmp-name').fill('Orchard PDFs');
   await page.getByTestId('cmp-file-a').setInputFiles(pdf('orchard-seed.pdf', minimalPdf(demo.seed.title, demo.seed.text)));

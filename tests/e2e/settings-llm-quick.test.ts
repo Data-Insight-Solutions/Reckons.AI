@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { clearStorage, waitForApp } from './helpers';
+import { addPlugins, clearStorage, waitForApp } from './helpers';
 
 /**
  * AI models (F334.2). Matt found configuring the LLM "painfully difficult", so one control still sets
@@ -12,6 +12,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('one choice gives every job to the same AI, says when a key is missing, and is kept', async ({ page }) => {
+  await addPlugins(page, 'model-openai');
   await page.goto('/settings#s-choice');
   const all = page.getByTestId('one-for-all');
   await all.getByRole('combobox', { name: 'Use one AI for everything' }).selectOption('openai');

@@ -1,6 +1,8 @@
 <script lang="ts">
   /** Choose who does an AI job. A plain select, so a phone shows its own picker (F334). */
   import { MODEL_PROVIDERS, providerHasKey } from '$lib/plugins/model-providers';
+  import { goto } from '$app/navigation';
+  import { installed } from '$lib/stores/plugins.svelte';
   import { settings } from '$lib/stores/settings.svelte';
   let { value, label, inherit, onchange }: {
     value: string; label: string;
@@ -8,19 +10,28 @@
     inherit?: string;
     onchange: (value: string) => void;
   } = $props();
-  const local = MODEL_PROVIDERS.filter((p) => p.locality === 'this-device');
-  const cloud = MODEL_PROVIDERS.filter((p) => p.locality === 'cloud');
+  /** Only the providers that were added (F334.5); the last choice leads to the others. */
+  const here = $derived(MODEL_PROVIDERS.filter((p) => p.id === value || installed(`model-${p.id}`)));
+  const local = $derived(here.filter((p) => p.locality === 'this-device'));
+  const cloud = $derived(here.filter((p) => p.locality === 'cloud'));
+  const MORE = 'more…';
+  function choose(e: Event & { currentTarget: HTMLSelectElement }) {
+    if (e.currentTarget.value !== MORE) { onchange(e.currentTarget.value); return; }
+    e.currentTarget.value = value;
+    void goto('/settings/plugins?kind=model');
+  }
 </script>
 
-<select aria-label={label} {value} onchange={(e) => onchange(e.currentTarget.value)}>
+<select aria-label={label} {value} onchange={choose}>
   {#if inherit}<option value="">Same as “{inherit}”</option>{:else if !value}<option value="" disabled>Choose one…</option>{/if}
   <optgroup label="On this device">
     {#each local as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
   </optgroup>
-  <optgroup label="Sent to a company">
+  {#if cloud.length}<optgroup label="Sent to a company">
     {#each cloud as p (p.id)}<option value={p.id}>{p.name}{providerHasKey(p, settings()) ? '' : ' (needs a key)'}</option>{/each}
-  </optgroup>
+  </optgroup>{/if}
   {#if value === 'mock' || value === 'manual'}<option {value}>{value === 'mock' ? 'Test reader' : 'Paste from any AI'}</option>{/if}
+  <option value={MORE}>Find another…</option>
 </select>
 
 <style>
