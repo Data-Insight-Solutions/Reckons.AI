@@ -1,0 +1,745 @@
+# generated 2026-12-29T20:46:44.419Z
+# 58 statements — full annotated export
+
+@prefix kb: <urn:kbase:concept/> .
+@prefix src: <urn:kbase:source/> .
+@prefix pred: <urn:kbase:predicate/> .
+@prefix meta: <urn:kbase:meta/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix dc: <http://purl.org/dc/terms/> .
+
+# ---- confirmed graph ----
+kb:fox-adventure
+    rdf:type <urn:kbase:type/Project> ;
+    rdfs:label "Fox adventure" ;
+    pred:story "A flying shadow drives a young fox off a cliff, and it looks for its family." ;
+    pred:main-view "from the side, running and jumping" ;
+    pred:second-view "from above, a map to find the way" ;
+    pred:goal "find out what the flying creature is" ;
+    pred:goal "find the missing family" ;
+    pred:art-style "low-poly trees and grass in 3D, with a drawn fox" ;
+    pred:controls "keyboard, or buttons on the screen" ;
+    pred:has-place kb:fox-cliff ;
+    pred:has-place kb:fox-den ;
+    pred:has-place kb:fox-glade ;
+    pred:has-place kb:fox-hollow ;
+    pred:has-place kb:fox-stream ;
+    pred:has-place kb:fox-thicket ;
+    pred:has-place kb:fox-cave .
+
+kb:fox-cliff
+    rdf:type <urn:kbase:type/Place> ;
+    rdfs:label "The cliff" ;
+    pred:leads-to kb:fox-den .
+
+kb:fox-den
+    rdf:type <urn:kbase:type/Place> ;
+    rdfs:label "The den clearing" ;
+    pred:leads-to kb:fox-glade .
+
+kb:fox-glade
+    rdf:type <urn:kbase:type/Place> ;
+    rdfs:label "The bright glade" ;
+    pred:leads-to kb:fox-den ;
+    pred:leads-to kb:fox-hollow ;
+    pred:leads-to kb:fox-thicket ;
+    pred:holds-clue "a loose feather" .
+
+kb:fox-hollow
+    rdf:type <urn:kbase:type/Place> ;
+    rdfs:label "The hollow" ;
+    pred:leads-to kb:fox-glade ;
+    pred:leads-to kb:fox-stream .
+
+kb:fox-stream
+    rdf:type <urn:kbase:type/Place> ;
+    rdfs:label "The stream" ;
+    pred:leads-to kb:fox-hollow ;
+    pred:leads-to kb:fox-thicket ;
+    pred:holds-clue "old footprints" ;
+    pred:holds-puzzle "3 stones to step on in the right order" .
+
+kb:fox-thicket
+    rdf:type <urn:kbase:type/Place> ;
+    rdfs:label "The thicket" ;
+    pred:leads-to kb:fox-stream ;
+    pred:leads-to kb:fox-cave ;
+    pred:holds-clue "a torn scarf" .
+
+kb:fox-cave
+    rdf:type <urn:kbase:type/Place> ;
+    rdfs:label "The mountain cave" ;
+    pred:leads-to kb:fox-thicket ;
+    pred:holds-clue "the pterodactyl nest" .
+
+kb:reckoning-fox
+    rdf:type <urn:kbase:type/Reckoning> ;
+    rdfs:label "Reckoning: The fox game can be played from start to end. It should beco" ;
+    pred:situation-note "The fox game can be played from start to end. It should become more like two real games: one for how it plays, one for how it looks." ;
+    pred:situation-statement <urn:kbase:stmt/fox-story> ;
+    pred:situation-statement <urn:kbase:stmt/fox-side> ;
+    pred:situation-statement <urn:kbase:stmt/fox-bird> ;
+    pred:situation-statement <urn:kbase:stmt/fox-look> ;
+    pred:situation-statement <urn:kbase:stmt/fox-controls> ;
+    pred:target-statement <urn:kbase:stmt/fox-tablet> ;
+    pred:target-entity kb:fox-adventure .
+
+# ---- sources ----
+src:fox-adventure-game
+    rdf:type meta:Source ;
+    dc:title "The fox game, read from its own code" ;
+    meta:sourceUri "https://reckons.ai/fox" ;
+    meta:sourceKind "note" ;
+    meta:sourceMetadata "{\"version\":1,\"fields\":{}}" ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+src:reckoning-fox
+    rdf:type meta:Source ;
+    dc:title "Reckoning: The fox game can be played from start to end. It should become more like two rea" ;
+    meta:sourceUri "note://reckoning/fox" ;
+    meta:sourceKind "note" ;
+    meta:sourceMetadata "{\"version\":1,\"fields\":{}}" ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+# ---- statement metadata (all statuses) ----
+<urn:kbase:stmt/fox-type>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate rdf:type ;
+    rdf:object <urn:kbase:type/Project> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-label>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate rdfs:label ;
+    rdf:object "Fox adventure" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-story>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:story ;
+    rdf:object "A flying shadow drives a young fox off a cliff, and it looks for its family." ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-side>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:main-view ;
+    rdf:object "from the side, running and jumping" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-bird>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:second-view ;
+    rdf:object "from above, a map to find the way" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-goal-1>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:goal ;
+    rdf:object "find out what the flying creature is" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-goal-2>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:goal ;
+    rdf:object "find the missing family" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-look>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:art-style ;
+    rdf:object "low-poly trees and grass in 3D, with a drawn fox" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-controls>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:controls ;
+    rdf:object "keyboard, or buttons on the screen" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-cliff-type>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-cliff ;
+    rdf:predicate rdf:type ;
+    rdf:object <urn:kbase:type/Place> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-cliff-label>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-cliff ;
+    rdf:predicate rdfs:label ;
+    rdf:object "The cliff" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-cliff-in>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:has-place ;
+    rdf:object kb:fox-cliff ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-cliff-to-den>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-cliff ;
+    rdf:predicate pred:leads-to ;
+    rdf:object kb:fox-den ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-den-type>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-den ;
+    rdf:predicate rdf:type ;
+    rdf:object <urn:kbase:type/Place> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-den-label>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-den ;
+    rdf:predicate rdfs:label ;
+    rdf:object "The den clearing" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-den-in>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:has-place ;
+    rdf:object kb:fox-den ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-den-to-glade>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-den ;
+    rdf:predicate pred:leads-to ;
+    rdf:object kb:fox-glade ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-glade-type>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-glade ;
+    rdf:predicate rdf:type ;
+    rdf:object <urn:kbase:type/Place> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-glade-label>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-glade ;
+    rdf:predicate rdfs:label ;
+    rdf:object "The bright glade" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-glade-in>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:has-place ;
+    rdf:object kb:fox-glade ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-glade-to-den>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-glade ;
+    rdf:predicate pred:leads-to ;
+    rdf:object kb:fox-den ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-glade-to-hollow>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-glade ;
+    rdf:predicate pred:leads-to ;
+    rdf:object kb:fox-hollow ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-glade-to-thicket>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-glade ;
+    rdf:predicate pred:leads-to ;
+    rdf:object kb:fox-thicket ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-glade-clue-feather>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-glade ;
+    rdf:predicate pred:holds-clue ;
+    rdf:object "a loose feather" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-hollow-type>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-hollow ;
+    rdf:predicate rdf:type ;
+    rdf:object <urn:kbase:type/Place> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-hollow-label>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-hollow ;
+    rdf:predicate rdfs:label ;
+    rdf:object "The hollow" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-hollow-in>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:has-place ;
+    rdf:object kb:fox-hollow ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-hollow-to-glade>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-hollow ;
+    rdf:predicate pred:leads-to ;
+    rdf:object kb:fox-glade ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-hollow-to-stream>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-hollow ;
+    rdf:predicate pred:leads-to ;
+    rdf:object kb:fox-stream ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-stream-type>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-stream ;
+    rdf:predicate rdf:type ;
+    rdf:object <urn:kbase:type/Place> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-stream-label>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-stream ;
+    rdf:predicate rdfs:label ;
+    rdf:object "The stream" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-stream-in>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:has-place ;
+    rdf:object kb:fox-stream ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-stream-to-hollow>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-stream ;
+    rdf:predicate pred:leads-to ;
+    rdf:object kb:fox-hollow ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-stream-to-thicket>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-stream ;
+    rdf:predicate pred:leads-to ;
+    rdf:object kb:fox-thicket ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-stream-clue-footprints>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-stream ;
+    rdf:predicate pred:holds-clue ;
+    rdf:object "old footprints" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-stream-puzzle>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-stream ;
+    rdf:predicate pred:holds-puzzle ;
+    rdf:object "3 stones to step on in the right order" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-thicket-type>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-thicket ;
+    rdf:predicate rdf:type ;
+    rdf:object <urn:kbase:type/Place> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-thicket-label>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-thicket ;
+    rdf:predicate rdfs:label ;
+    rdf:object "The thicket" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-thicket-in>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:has-place ;
+    rdf:object kb:fox-thicket ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-thicket-to-stream>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-thicket ;
+    rdf:predicate pred:leads-to ;
+    rdf:object kb:fox-stream ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-thicket-to-cave>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-thicket ;
+    rdf:predicate pred:leads-to ;
+    rdf:object kb:fox-cave ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-thicket-clue-scarf>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-thicket ;
+    rdf:predicate pred:holds-clue ;
+    rdf:object "a torn scarf" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-cave-type>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-cave ;
+    rdf:predicate rdf:type ;
+    rdf:object <urn:kbase:type/Place> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-cave-label>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-cave ;
+    rdf:predicate rdfs:label ;
+    rdf:object "The mountain cave" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-cave-in>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:has-place ;
+    rdf:object kb:fox-cave ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-cave-to-thicket>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-cave ;
+    rdf:predicate pred:leads-to ;
+    rdf:object kb:fox-thicket ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-cave-clue-nest>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-cave ;
+    rdf:predicate pred:holds-clue ;
+    rdf:object "the pterodactyl nest" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-tablet>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:tried-on ;
+    rdf:object "a real tablet" ;
+    meta:status "pending" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/reckoning-fox-type>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:reckoning-fox ;
+    rdf:predicate rdf:type ;
+    rdf:object <urn:kbase:type/Reckoning> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"reckoning-fox\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:reckoning-fox ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/reckoning-fox-label>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:reckoning-fox ;
+    rdf:predicate rdfs:label ;
+    rdf:object "Reckoning: The fox game can be played from start to end. It should beco" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"reckoning-fox\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:reckoning-fox ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/reckoning-fox-note>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:reckoning-fox ;
+    rdf:predicate pred:situation-note ;
+    rdf:object "The fox game can be played from start to end. It should become more like two real games: one for how it plays, one for how it looks." ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"reckoning-fox\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:reckoning-fox ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/reckoning-fox-sit-fox-story>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:reckoning-fox ;
+    rdf:predicate pred:situation-statement ;
+    rdf:object <urn:kbase:stmt/fox-story> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"reckoning-fox\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:reckoning-fox ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/reckoning-fox-sit-fox-side>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:reckoning-fox ;
+    rdf:predicate pred:situation-statement ;
+    rdf:object <urn:kbase:stmt/fox-side> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"reckoning-fox\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:reckoning-fox ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/reckoning-fox-sit-fox-bird>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:reckoning-fox ;
+    rdf:predicate pred:situation-statement ;
+    rdf:object <urn:kbase:stmt/fox-bird> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"reckoning-fox\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:reckoning-fox ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/reckoning-fox-sit-fox-look>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:reckoning-fox ;
+    rdf:predicate pred:situation-statement ;
+    rdf:object <urn:kbase:stmt/fox-look> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"reckoning-fox\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:reckoning-fox ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/reckoning-fox-sit-fox-controls>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:reckoning-fox ;
+    rdf:predicate pred:situation-statement ;
+    rdf:object <urn:kbase:stmt/fox-controls> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"reckoning-fox\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:reckoning-fox ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/reckoning-fox-target-fox-tablet>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:reckoning-fox ;
+    rdf:predicate pred:target-statement ;
+    rdf:object <urn:kbase:stmt/fox-tablet> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"reckoning-fox\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:reckoning-fox ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/reckoning-fox-target-entity>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:reckoning-fox ;
+    rdf:predicate pred:target-entity ;
+    rdf:object kb:fox-adventure ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"reckoning-fox\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:reckoning-fox ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .

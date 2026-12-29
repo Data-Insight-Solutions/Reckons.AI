@@ -116,6 +116,7 @@ graph:catalog a dcat:Catalog ;
         graph:starter-triple-check-reference ,
         graph:starter-turtles ,
         graph:starter-visual-review ,
+        graph:starter-fox-adventure ,
         graph:starter-your-room ,
         graph:starter-data-insight-solutions ,
         graph:website ,
@@ -443,3 +444,6 @@ graph:starter-spell-grove a void:Dataset ; dcterms:title "Spell Canvas: spell-gr
 
 graph:starter-airframe-designs a void:Dataset ; dcterms:title "Starter: airframe designs (tethered-balloon / wing-VTOL / aerostat fork, hand-kept)" ;
     dcterms:type role:starter ; dcterms:source "static/starter-airframe-designs.ttl" .
+
+graph:starter-fox-adventure a void:Dataset ; dcterms:title "Starter: fox adventure (the fox game as facts, built from its code, with a Reckoning about it)" ;
+    dcterms:type role:starter ; dcterms:source "static/starter-fox-adventure.ttl" .

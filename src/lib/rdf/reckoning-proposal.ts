@@ -74,6 +74,7 @@ Rules:
 - "jobs" are work the option needs. Kinds: ${GENERATION_STAGES.join(', ')}. Each needs a prompt.
 - "missingInputs" name what you would need but do not have (an image, a document, a figure) as a question.
 - "citations" are ids written in {{ }} before each situation statement. Cite only those.
+- When the TARGET says to be like something, each option says which of those ways it works on, the highest percentage first. A reference is something to measure against: never propose copying its files, names or characters.
 - Every text is under ${PROPOSAL_LIMITS.text} characters. Plain language, no raw IRIs.`;
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);

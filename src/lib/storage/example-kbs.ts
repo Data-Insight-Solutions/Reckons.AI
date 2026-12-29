@@ -214,6 +214,19 @@ export const EXAMPLE_KBS: ExampleKb[] = [
     space: 'Airframe Designs',
     entities: 5,
     triples: 42
+  },
+  {
+    // F336.1: UNLISTED, opened by /about?example=fox-adventure. What the fox game is today, read from its own
+    // code by scripts/starter/build-fox-adventure.ts, and a Reckoning about it that is waiting for its two examples.
+    id: 'fox-adventure',
+    unlisted: true,
+    icon: '🦊',
+    title: 'Fox adventure',
+    body: 'The fox game as facts: its places, clues and goals, and a Reckoning about making it more like two real games. Opens as its own space.',
+    file: '/starter-fox-adventure.ttl',
+    space: 'Fox adventure',
+    entities: 9,
+    triples: 58
   }
 ];
 
