@@ -8,8 +8,12 @@ the graph holds what was decided.
 Matt asked whether React is needed for modern WebGPU work (it is not: TSL is three.js, already installed) and for TSL objects from a title.
 
 - **Built**: `npm run gen:tsl` (batch) and `npm run tsl:studio` (live page, local model). Style presets need no model.
-- **Verdict so far**: title-only objects are toys, and Matt does not see a quality gain in them. TSL surfaces on an image-made mesh are a clear gain.
-- **Next, if Matt wants it**: the image step. F321 (TRELLIS Studio) is the planned local route and is not installed.
+- **Verdict**: title-only objects built from parts are toys. A picture made into a mesh, with TSL changing its geometry, is the clear gain.
+- **TRELLIS Studio is installed** (outside the repo) and `npm run gen:mesh -- --title=Dragon` or `--image=FILE` makes a mesh in about 2 to 3 minutes
+  once the model files are cached. It calls Studio's worker, not its server: the server's profiles all need non-commercial parts (F321 has the finding).
+- **CUDA programs cannot start while the Vulkan image tool runs** on this machine. `gen:mesh` waits; other CUDA jobs may simply fail.
+- **Not in the app yet.** Next: which entities may ask for a model (F321.2, F321.3), and where TSL objects live (open question on F305.1).
+- **Disk is tight** (about 36 GB free after the install).
 
 ## 2026-12-28, later (Claude, Opus 5.6) — second dev batch, 0.3.0 release prep, worktree cleanup
 

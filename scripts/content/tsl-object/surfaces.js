@@ -6,6 +6,7 @@
 import * as THREE from 'three/webgpu';
 import { GROWTHS, growOn } from './growth.js';
 import { STYLES, createKit, finish } from './kit.js';
+import { mover } from './motion.js';
 
 export const SURFACES = {
   original: { label: 'Original' },
@@ -87,10 +88,11 @@ export function dressModel(scene, TSL, name = 'original', detail = 1) {
   const s = 2 / Math.max(size.x, size.y, size.z);
   const fit = new THREE.Matrix4().makeScale(s, s, s).multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z));
   const root = new THREE.Group(), parts = [], grows = [];
-  let triangles = 0;
+  let triangles = 0, biggest = null;
   scene.traverse((o) => {
     if (!o.isMesh) return;
     let g = o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(fit, o.matrixWorld));
+    if (!biggest || g.attributes.position.count > biggest.count) biggest = g.attributes.position;
     if (name === 'lowpoly') g = coarse(g, 0.085);
     const old = Array.isArray(o.material) ? o.material[0] : o.material;
     if (GROWTHS.includes(name)) {
@@ -111,5 +113,8 @@ export function dressModel(scene, TSL, name = 'original', detail = 1) {
     triangles += (g.index ?? g.attributes.position).count / 3;
   });
   finish(parts, root, TSL, name, 2, true);
-  return { object: root, grow: (v) => { for (const g of grows) g.value = v; }, parts: parts.length, materials: parts.length, triangles, size: size.multiplyScalar(s).toArray(), problems: [], floating: [] };
+  // One bend for all: the body, its outline, and whatever grows on it.
+  const move = mover(TSL, Float32Array.from({ length: biggest.count * 3 }, (_, i) => biggest.getComponent(Math.floor(i / 3), i % 3)), size.y * s), bent = new Set();
+  root.traverse(({ material: m }) => { if (m && !bent.has(m)) { bent.add(m); m.positionNode = move.bend(m.positionNode); } });
+  return { object: root, move: move.set, grow: (v) => { for (const g of grows) g.value = v; }, parts: parts.length, materials: parts.length, triangles, size: size.multiplyScalar(s).toArray(), problems: [], floating: [] };
 }

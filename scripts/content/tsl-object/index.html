@@ -30,9 +30,9 @@ button.go{background:var(--hot);border-color:var(--hot);color:#220b05;min-height
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-#styles{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#styles,#motions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #status{min-height:1.5em;margin:12px 0;color:var(--soft);overflow-wrap:anywhere}
-#file{border:0;padding:0;min-height:44px;background:none;max-width:100%}
+#mesh{align-items:center;margin:6px 0 10px}#file,#picture{flex:0 1 auto;border:0;padding:0;min-height:44px;background:none;max-width:100%}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:8px 0 22px}
 #list button{position:relative;aspect-ratio:1;padding:0;overflow:hidden;border:0;border-radius:12px;background:var(--stage);color:#fff}
 #list img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s}
@@ -53,10 +53,12 @@ p.note{color:var(--soft);max-width:68ch;font-size:15px}
 <main>
   <form id="make"><input id="prompt" maxlength="200" placeholder="A title: Dragon, Archer, Tower" aria-label="Title of the object" autocomplete="off"><button class="go" id="go">Generate</button></form>
   <div id="styles" role="group" aria-label="Style"></div>
+  <div id="motions" role="group" aria-label="Movement" hidden></div>
   <p id="status" role="status"></p>
   <form id="change" hidden><input id="wish" maxlength="300" placeholder="Change this one: bigger wings, breathing fire" aria-label="Change to this object" autocomplete="off"><button id="revise">Change it</button><button type="button" id="look">Look and improve</button></form>
   <h2>Objects</h2>
-  <p class="note">Turtle is a finished mesh made from a picture, with TSL surfaces on it. The others are built part by part by a model from a title alone. <label for="file">Open your own .glb:</label> <input type="file" id="file" accept=".glb"></p>
+  <p class="note">Turtle and the other detailed objects are meshes made from a picture; TSL grows, moves and lights what is on them. The simpler ones are built part by part by a model from a title alone. <label for="file">Open your own .glb:</label> <input type="file" id="file" accept=".glb"></p>
+  <form id="mesh" hidden><button id="fromtitle" type="button">Make a mesh from the title</button><label for="picture">or from a picture:</label> <input type="file" id="picture" accept="image/png,image/jpeg,image/webp"></form>
   <div id="list"></div>
   <details><summary>The code</summary><button id="copy">Copy</button><pre id="code"></pre></details>
   <p class="note" id="who"></p>
@@ -68,16 +70,17 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STYLES, buildObject, setStage } from './kit.js';
+import { MOTIONS } from './motion.js';
 import { SURFACES, dressModel } from './surfaces.js';
 import { addMissingTSL, checkSource, extractCode, numericIndexes } from './check.js';
 import { STYLE_HINTS, systemFor, askFor, repairFor, improveFor, kindFor, parseKind, rigProblem } from './prompt.js';
 
 const $ = (id) => document.getElementById(id), stage = $('stage');
+let busy = null, shown = null, writer = null; // set before anything can ask for them
 const say = (t) => { $('status').textContent = t; };
 
 // ---- Who writes the code: a local model when served by `npm run tsl:studio`, else Claude.
 const local = await fetch('./api/model').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-let writer = null;
 if (local?.model) writer = { name: `${local.model}, running on this machine`, sees: false, ask: async (messages, { onText, signal }) => {
   const res = await fetch('./api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages }), signal });
   if (!res.ok) throw new Error(await res.text());
@@ -94,7 +97,7 @@ else (window.claude?.use ? claude.use('sample') : Promise.resolve(null)).then(as
       return r.text;
     } };
   }
-  ready();
+  if (window.studioReady) ready();
 });
 
 // ---- Stage
@@ -105,7 +108,7 @@ stage.prepend(renderer.domElement);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
-let style = 'standard', surface = 'mossy';
+let style = 'standard', surface = 'detailed', motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'still' : 'breathe';
 try { style = localStorage.getItem('tsl-style') || style; } catch { /* private window */ }
 if (!STYLES[style]) style = 'standard';
 const light = (now = style) => { setStage(scene, renderer, now, { back: '#33203b', floor: '#8d6a99' }); stage.style.color = now === 'manga' ? '#111' : '#fff'; $('facts').style.color = now === 'manga' ? '#333' : '#e3d3e8'; };
@@ -117,7 +120,6 @@ orbit.enableZoom = false;
 stage.addEventListener('wheel', (e) => { orbit.enableZoom = e.ctrlKey || e.metaKey; }, { capture: true, passive: true });
 orbit.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 orbit.autoRotateSpeed = 1.4;
-let busy = null;
 const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
 new ResizeObserver(fit).observe(stage);
 fit();
@@ -128,7 +130,6 @@ let caught = null;
 for (const k of ['error', 'warn']) { const old = console[k]; console[k] = (...a) => { if (caught && (k === 'error' || /TSL|Node|WGSL|shader/i.test(a.join(' ')))) caught.push(a.map(String).join(' ').slice(0, 300)); old(...a); }; }
 renderer.backend.device?.addEventListener('uncapturederror', (e) => caught?.push(e.error.message.slice(0, 300)));
 
-let shown = null;
 const loaded = new Map(), gltf = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('./draco/').setDecoderConfig({ type: 'js' }));
 /** A finished mesh: the one beside this page, or a .glb the person opened (it stays in the browser). */
 async function loadModel(item) {
@@ -148,6 +149,7 @@ async function show(item, tilt = true) {
   if (before) scene.remove(before.object);
   growth = made.grow && orbit.autoRotate ? { set: made.grow, from: performance.now() + 300 } : null;
   if (growth) made.grow(0);
+  made.move?.(motion);
   scene.add(made.object);
   await new Promise((r) => setTimeout(r, 300));
   const problems = [...new Set([...caught, ...made.problems])];
@@ -158,13 +160,14 @@ async function show(item, tilt = true) {
   light(item.model ? surface : style);
   choices();
   if (tilt) {
-    const reach = Math.hypot(...made.size) / 2, d = (reach * (item.model ? 0.8 : 1.02)) / Math.sin((16 * Math.PI) / 180) / Math.min(1, cam.aspect);
+    const [w, h, l] = made.size, wide = Math.hypot(w, l) / 2, half = Math.tan((16 * Math.PI) / 180), d = item.model ? Math.max((h / 2) * 1.22, (wide / cam.aspect) * 1.08) / half + wide * 0.5 : (Math.hypot(...made.size) / 2 * 1.02) / Math.sin((16 * Math.PI) / 180) / Math.min(1, cam.aspect);
     orbit.target.set(0, made.size[1] / 2, 0);
     cam.position.set(d * 0.55, made.size[1] / 2 + d * 0.2, d * 0.8);
   }
   $('title').textContent = item.title;
   $('facts').textContent = `${item.model ? '' : `${made.parts} parts, ${made.materials} TSL materials, `}${Math.round(made.triangles).toLocaleString()} triangles. Drawn with ${backend}. ${item.model ? item.by : item.by ? `Written by ${item.by}.` : ''}`;
   $('code').textContent = item.code ?? '// The surface is TSL, in surfaces.js beside this page. The mesh is not code.';
+  if (item.model && !item.thumb) shown.thumb = item.thumb = await picture();
   list();
   return [];
 }
@@ -172,6 +175,9 @@ async function show(item, tilt = true) {
 // ---- Objects: examples shipped beside the page, then this browser's own.
 const examples = await fetch('./objects/index.json').then((r) => (r.ok ? r.json() : [])).catch(() => []);
 const models = [{ title: 'Turtle', model: './objects/turtle.glb', by: 'Mesh by an image-to-3D service, surface by TSL.' }];
+for (const f of [...(local?.meshes ?? [])].reverse()) models.unshift({ title: f.slice(0, -4).replaceAll('-', ' '), model: `./meshes/${encodeURIComponent(f)}`, thumb: `./meshes/${encodeURIComponent(f.replace(/glb$/, 'png'))}`, by: 'Mesh from a picture, made on this machine by TRELLIS.2; surface and movement by TSL.' });
+// Packed meshes copied beside the page when it is an Artifact; the repository keeps none.
+models.unshift(...await fetch('./objects/meshes.json').then((r) => (r.ok ? r.json() : [])).catch(() => []));
 let mine = [];
 try { mine = JSON.parse(localStorage.getItem('tsl-objects') || '[]'); } catch { /* private window */ }
 const keep = (item) => { mine = [item, ...mine.filter((m) => m.title !== item.title)].slice(0, 24); try { localStorage.setItem('tsl-objects', JSON.stringify(mine)); } catch { /* full or refused */ } };
@@ -181,7 +187,7 @@ function list() {
     b.type = 'button';
     const label = document.createElement('span');
     label.textContent = o.title;
-    if (o.thumb) { const img = new Image(); img.src = o.thumb; img.alt = ''; b.append(img); }
+    if (o.thumb) { const img = new Image(); img.src = o.thumb; img.alt = ''; img.onerror = () => img.remove(); b.append(img); }
     b.append(label);
     b.setAttribute('aria-pressed', String(!!shown && shown.code === o.code && shown.model === o.model));
     b.onclick = () => grow(b, o);
@@ -254,6 +260,15 @@ async function generate(title, notes, images) {
 }
 /** Restyling rebuilds the same code with other materials, mesh detail and light. No model is asked. */
 function choices() {
+  $('motions').hidden = !shown?.model;
+  $('motions').replaceChildren(...Object.entries(MOTIONS).map(([k, y]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = y.label;
+    b.setAttribute('aria-pressed', String(k === motion));
+    b.onclick = () => { motion = k; shown?.move?.(k); for (const o of $('motions').children) o.setAttribute('aria-pressed', String(o === b)); };
+    return b;
+  }));
   const model = !!shown?.model, all = model ? SURFACES : STYLES, now = model ? surface : style;
   $('styles').replaceChildren(...Object.entries(all).map(([k, y]) => {
     const b = document.createElement('button');
@@ -282,7 +297,36 @@ $('file').onchange = async () => {
   ready();
 };
 
+/** Picture (or title) → mesh on this machine, only in the local studio. */
+async function makeMesh(file) {
+  const title = $('prompt').value.trim() || (file ? file.name.replace(/\.\w+$/, '') : '');
+  if (busy) return;
+  if (!title) return say('Type a title first.');
+  busy = new AbortController();
+  ready();
+  try {
+    say(`Starting ${title}`);
+    const res = await fetch(`./api/mesh?title=${encodeURIComponent(title)}`, { method: 'POST', body: file ?? undefined, signal: busy.signal });
+    if (!res.ok) throw new Error(await res.text());
+    const dec = new TextDecoder();
+    let all = '';
+    for (const r = res.body.getReader(); ;) { const { done, value } = await r.read(); if (done) break; all += dec.decode(value, { stream: true }); say(`${title}: ${all.trim().split('\n').pop().trim()}`); }
+    const made = /READY (.+)$/.exec(all.trim());
+    if (!made) throw new Error(/FAILED (.*)$/.exec(all.trim())?.[1] ?? 'it stopped early');
+    const item = { title, model: `./meshes/${encodeURIComponent(made[1])}?${Date.now()}`, thumb: `./meshes/${encodeURIComponent(made[1].replace(/glb$/, 'png'))}?${Date.now()}`, by: 'Mesh from a picture, made on this machine by TRELLIS.2; surface and movement by TSL.' };
+    models.unshift(item);
+    const p = await show(item);
+    say(p.length ? p[0] : `${title} is ready.`);
+  } catch (e) { say(busy.signal.aborted ? 'Stopped.' : `Could not make the mesh: ${e.message}`); }
+  busy = null;
+  ready();
+}
+$('fromtitle').onclick = () => makeMesh();
+$('picture').onchange = () => { if ($('picture').files[0]) makeMesh($('picture').files[0]); };
+
 function ready() {
+  $('mesh').hidden = !local?.canMesh;
+  $('fromtitle').disabled = $('picture').disabled = !!busy;
   $('go').textContent = busy ? 'Stop' : 'Generate';
   $('go').disabled = !writer;
   $('change').hidden = !writer || !shown || !!shown.model;

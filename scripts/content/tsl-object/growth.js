@@ -15,16 +15,22 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 /** The same object must grow the same way each time. */
 function dice(seed = 1) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-/** One id per place in space: vertices are doubled along texture seams, and must move together. */
-function weld(pos) {
-  const ids = new Map(), id = new Uint32Array(pos.length / 3);
+/**
+ * One id per place in space and side: vertices are doubled along texture seams and must move
+ * together, but the two skins of a thin wing can share a place and must stay apart.
+ */
+function weld(pos, normal) {
+  const places = new Map(), id = new Uint32Array(pos.length / 3);
+  let count = 0;
   for (let i = 0; i < id.length; i++) {
-    const k = `${Math.round(pos[i * 3] * 2e4)},${Math.round(pos[i * 3 + 1] * 2e4)},${Math.round(pos[i * 3 + 2] * 2e4)}`;
-    let n = ids.get(k);
-    if (n === undefined) ids.set(k, n = ids.size);
-    id[i] = n;
+    const j = i * 3, k = `${Math.round(pos[j] * 2e4)},${Math.round(pos[j + 1] * 2e4)},${Math.round(pos[j + 2] * 2e4)}`;
+    let sides = places.get(k);
+    if (!sides) places.set(k, sides = []);
+    let side = sides.find((s) => !normal || normal[j] * s.n[0] + normal[j + 1] * s.n[1] + normal[j + 2] * s.n[2] > -0.3);
+    if (!side) sides.push(side = { id: count++, n: normal ? [normal[j], normal[j + 1], normal[j + 2]] : [0, 0, 0] });
+    id[i] = side.id;
   }
-  return { id, count: ids.size };
+  return { id, count };
 }
 
 /** Smooth normals across texture seams. */
@@ -45,7 +51,7 @@ function normalsOf(pos, index, { id, count }) {
 
 /** Split every edge longer than `longest`. Both sides of an edge agree, so no cracks open. */
 export function denser(g, longest, most = 420_000) {
-  const pos = [...g.attributes.position.array], uv = g.attributes.uv ? [...g.attributes.uv.array] : null, max = longest * longest;
+  const pos = [...g.attributes.position.array], nor = g.attributes.normal ? [...g.attributes.normal.array] : null, uv = g.attributes.uv ? [...g.attributes.uv.array] : null, max = longest * longest;
   let index = g.index ? [...g.index.array] : [...pos.keys()].slice(0, pos.length / 3);
   for (let pass = 0; pass < 7; pass++) {
     const mids = new Map(), next = [];
@@ -58,6 +64,7 @@ export function denser(g, longest, most = 420_000) {
       if (m === undefined) {
         m = pos.length / 3;
         for (let d = 0; d < 3; d++) pos.push((pos[a * 3 + d] + pos[b * 3 + d]) / 2);
+        if (nor) for (let d = 0; d < 3; d++) nor.push((nor[a * 3 + d] + nor[b * 3 + d]) / 2);
         if (uv) uv.push((uv[a * 2] + uv[b * 2]) / 2, (uv[a * 2 + 1] + uv[b * 2 + 1]) / 2);
         mids.set(k, m);
       }
@@ -77,7 +84,7 @@ export function denser(g, longest, most = 420_000) {
     index = next;
     if (!split || index.length / 3 > most) break;
   }
-  return { pos: new Float32Array(pos), uv: uv && new Float32Array(uv), index: new Uint32Array(index) };
+  return { pos: new Float32Array(pos), nor: nor && new Float32Array(nor), uv: uv && new Float32Array(uv), index: new Uint32Array(index) };
 }
 
 /** Read the painted texture: its colour, and how much lighter each place is than its surroundings. */
@@ -103,23 +110,39 @@ function paint(map) {
   };
 }
 
+/**
+ * How deep the relief may be cut at each point, 0 to 1. A wing is two surfaces close together: cutting
+ * into one pushes it through the other, so look a short way inwards for a surface facing away.
+ */
+export function roomInside(pos, normal, reach = 0.04) {
+  const cell = 0.01, key = (x, y, z) => (Math.floor(x / cell) + 512) * 1048576 + (Math.floor(y / cell) + 512) * 1024 + Math.floor(z / cell) + 512, near = new Map(), n = pos.length / 3, out = new Float32Array(n).fill(1);
+  for (let i = 0; i < n; i++) near.set(key(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]), i);
+  for (let i = 0; i < n; i++) for (let d = 0; d < reach; d += cell * 0.8) {
+    const [x, y, z] = [0, 1, 2].map((k) => pos[i * 3 + k] - normal[i * 3 + k] * d), j = near.get(key(x, y, z));
+    if (j === undefined || normal[i * 3] * normal[j * 3] + normal[i * 3 + 1] * normal[j * 3 + 1] + normal[i * 3 + 2] * normal[j * 3 + 2] > -0.3) continue;
+    out[i] = Math.max(0, d - cell) / reach;
+    break;
+  }
+  return out;
+}
+
 /** How thick the layer is at a point, 0 to 1, before its own lumps. */
 const COVER = {
   detailed: () => 0,
   mossy: (p, n, r) => smooth(0.12, 0.62, n[1] + fbm(p[0] * 3.4, p[1] * 3.4, p[2] * 3.4) * 1.5 - r * 0.25),
   frozen: (p, n) => smooth(0.28, 0.7, n[1] + fbm(p[0] * 4, p[1] * 4, p[2] * 4) * 0.5),
   molten: (p) => plates(p).edge,
-  crystal: (p) => smooth(0.12, 0.3, fbm(p[0] * 2.1 + 7, p[1] * 2.1, p[2] * 2.1)),
+  crystal: (p) => smooth(0.12, 0.3, fbm(p[0] * 2.6 + 3, p[1] * 2.6 + 5, p[2] * 2.6)),
 };
 const THICK = {
   mossy: (p, c) => c * (0.014 + 0.02 * Math.abs(fbm(p[0] * 26, p[1] * 26, p[2] * 26)) * 2),
   frozen: (p, c) => c * (0.034 + 0.02 * fbm(p[0] * 6, p[1] * 6, p[2] * 6)),
-  molten: (p, c) => c * (0.02 + 0.016 * plates(p).id + 0.01 * fbm(p[0] * 18, p[1] * 18, p[2] * 18)),
+  molten: (p, c) => c * (0.007 + 0.01 * plates(p).id + 0.006 * fbm(p[0] * 24, p[1] * 24, p[2] * 24)),
   crystal: () => 0,
   detailed: () => 0,
 };
 /** Cooled plates of rock: cells, with a gap where two of them meet. */
-function plates(p, scale = 5.2) {
+function plates(p, scale = 8.5) {
   const q = p.map((x, k) => x * scale + 0.45 * noise.noise(p[k] * 9, p[(k + 1) % 3] * 9, k * 7)), f = q.map(Math.floor);
   let near = 9, second = 9, id = 0;
   for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) {
@@ -206,17 +229,18 @@ const wind = (TSL, amount) => (a) => {
 export function growOn(g, old, TSL, name, detail = 1) {
   const { mx_noise_float, mx_noise_vec3, mx_fractal_noise_float, positionLocal: at } = TSL;
   const grow = TSL.uniform(1), rnd = dice(name.length * 97), tex = paint(old.map);
-  const { pos, uv, index } = denser(g, 0.0115 / detail), welded = weld(pos), first = normalsOf(pos, index, welded), n = pos.length / 3;
+  const { pos, uv, nor, index } = denser(g, 0.0115 / detail), welded = weld(pos, nor), first = normalsOf(pos, index, welded), n = pos.length / 3;
 
   // Relief: average over the copies of each point, so that a texture seam does not tear open.
   const lift = new Float32Array(welded.count), hits = new Uint16Array(welded.count), rise = new Float32Array(n);
   if (tex && uv) for (let i = 0; i < n; i++) { lift[welded.id[i]] += tex.relief(uv[i * 2], uv[i * 2 + 1]); hits[welded.id[i]]++; }
+  const room = roomInside(pos, first), made = (g.index ?? g.attributes.position).count / 3, deep = made > 60_000 ? 0.0035 : 0.0085; // a fine mesh already holds most of its relief
   const body = new Float32Array(pos), layer = new Float32Array(pos.length), cover = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const r = rise[i] = lift[welded.id[i]] / (hits[welded.id[i]] || 1), j = i * 3, P = [pos[j], pos[j + 1], pos[j + 2]], N = [first[j], first[j + 1], first[j + 2]];
     const c = cover[i] = COVER[name](P, N, r), t = THICK[name](P, c);
     for (let k = 0; k < 3; k++) {
-      body[j + k] = P[k] + N[k] * r * 0.0085;
+      body[j + k] = P[k] + N[k] * (r * deep * room[i] + (1 - room[i]) * 0.0012); // and hold thin skins a little apart
       // Snow and moss pile up; crust and scales push straight out.
       layer[j + k] = body[j + k] + (name === 'frozen' ? (k === 1 ? 0.75 : 0) + N[k] * 0.4 : N[k]) * t;
     }
@@ -234,7 +258,7 @@ export function growOn(g, old, TSL, name, detail = 1) {
   const map = old.map ? TSL.texture(old.map).rgb : TSL.color(old.color ?? '#999999'), f = TSL.varying(TSL.attribute('facts', 'vec2')), on = f.x.mul(grow);
   const m = new THREE.MeshPhysicalNodeMaterial({ side: old.side });
   m.positionNode = TSL.mix(at, TSL.attribute('grown', 'vec3'), grow);
-  const shape = TSL.transformNormalToView(TSL.varying(TSL.mix(TSL.normalLocal, TSL.attribute('grownNormal', 'vec3'), grow))).normalize();
+  const shape = TSL.transformNormalToView(TSL.varying(TSL.mix(TSL.normalLocal, TSL.attribute('grownNormal', 'vec3'), grow))).normalize().mul(TSL.faceDirection); // a single skin seen from behind still faces the viewer
   const rough = (s, a) => mx_noise_vec3(TSL.positionGeometry.mul(s)).mul(a), own = TSL.positionGeometry;
   // Dirt sits in what is low; edges that stick out are rubbed lighter.
   const aged = map.mul(TSL.smoothstep(-0.55, 0.3, f.y).mul(0.75).add(0.35)).mul(TSL.smoothstep(0.35, 1, f.y).mul(0.35).add(1));
@@ -242,12 +266,14 @@ export function growOn(g, old, TSL, name, detail = 1) {
   const vec = (x, y, z) => new THREE.Vector3(x, y, z), jitter = (k) => vec(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(k);
   m.colorNode = aged;
   m.normalNode = shape.add(rough(120, 0.12)).normalize();
-  m.roughnessNode = TSL.clamp(TSL.float(0.62).sub(f.y.mul(0.3)), 0.2, 1);
+  const own4 = old.roughnessMap ? TSL.texture(old.roughnessMap) : null, painted = own4 ? own4.g : TSL.float(0.62);
+  m.roughnessNode = TSL.clamp(painted.sub(f.y.mul(0.15)), 0.12, 1);
 
   if (name === 'detailed') {
-    m.sheen = 0.2;
-    m.clearcoat = 0.2;
-    m.clearcoatRoughness = 0.4;
+    m.colorNode = aged.mul(1.15);
+    if (own4) m.metalnessNode = own4.b.mul(0.8);
+    m.clearcoat = 0.3;
+    m.clearcoatRoughness = 0.35;
   } else if (name === 'mossy') {
     const tuft = mx_noise_float(own.mul(95)).mul(0.5).add(0.5), green = TSL.mix(TSL.color('#1d3312'), TSL.color('#7f9c35'), tuft.mul(0.7).add(mx_fractal_noise_float(own.mul(6), 2).mul(0.4)));
     m.colorNode = TSL.mix(aged.mul(0.85), green, TSL.smoothstep(0.1, 0.45, on));
@@ -289,8 +315,8 @@ export function growOn(g, old, TSL, name, detail = 1) {
     gem.emissiveNode = TSL.instanceColor?.mul(edge.pow(2).mul(1.4).add(TSL.sin(TSL.time.mul(1.1).add(TSL.positionWorld.y.mul(5))).mul(0.12)).add(0.25)) ?? TSL.color('#6a2fd0').mul(edge.pow(2).mul(1.2).add(0.2));
     m.colorNode = TSL.mix(aged.mul(TSL.mix(1, 0.6, grow)), TSL.color('#3a2366'), on.mul(0.75));
     m.emissiveNode = TSL.color('#6f35e0').mul(on.pow(2)).mul(0.25);
-    add('prism', 1500, (p, k) => COVER.crystal([p.x, p.y, p.z]) * smooth(-0.75, 0, k.y), gem, (p, k) => {
-      const c = COVER.crystal([p.x, p.y, p.z]), l = (0.035 + rnd() ** 2.5 * 0.2) * c, w = l * (0.2 + rnd() * 0.14) + 0.004, h = rnd();
+    add('prism', 1500, (p, k) => COVER.crystal([p.x, p.y, p.z]) * smooth(-0.3, 0.5, k.y), gem, (p, k) => {
+      const c = COVER.crystal([p.x, p.y, p.z]), l = (0.03 + rnd() ** 2.5 * 0.16) * c, w = l * (0.2 + rnd() * 0.14) + 0.004, h = rnd();
       return { dir: k.clone().add(jitter(0.8)), size: vec(w, l, w), turn: rnd() * 6.3, late: rnd(), color: h < 0.6 ? [0.3, 0.1, 0.75] : h < 0.85 ? [0.12, 0.3, 0.9] : [0.75, 0.18, 0.6] };
     });
   }

@@ -84,6 +84,7 @@
     "workflow:check": "npx tsx scripts/offline/test-workflow-check.ts",
     "gen:assets": "npx tsx scripts/content/gen-assets.ts",
     "assets:hubs": "tsx scripts/content/gen-hub-assets.ts",
+    "gen:mesh": "npx tsx scripts/content/gen-mesh.ts",
     "gen:tsl": "npx tsx scripts/content/gen-tsl-object.ts",
     "tsl:studio": "npx tsx scripts/content/tsl-studio.ts",
     "gen:serve": "npx tsx scripts/agent/queue-worker.ts",

@@ -70,6 +70,9 @@ code:generation
     kpred:has-file "scripts/content/tsl-object/kit.js" ;
     kpred:has-file "scripts/content/tsl-object/check.js" ;
     kpred:has-file "scripts/content/tsl-object/surfaces.js" ;
+    kpred:has-file "scripts/content/tsl-object/growth.js" ;
+    kpred:has-file "scripts/content/tsl-object/motion.js" ;
+    kpred:has-file "scripts/content/gen-mesh.ts" ;
     kpred:has-file "scripts/content/tsl-object/prompt.js" ;
     kpred:has-file "scripts/content/hub-assets.ts" ;
     kpred:has-file "scripts/content/gen-hub-assets.ts" ;

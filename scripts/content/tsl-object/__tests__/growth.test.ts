@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
-import { denser } from '../growth.js';
+import { denser, roomInside } from '../growth.js';
+import { halves } from '../motion.js';
 
 /** Edges used by only one triangle, matching points by place, so a texture seam does not count. */
 function openEdges(pos: Float32Array, index: Uint32Array): number {
@@ -38,5 +39,27 @@ describe('denser', () => {
 
   it('takes a mesh without an index', () => {
     expect(openEdges(...(({ pos, index }) => [pos, index] as const)(denser(box.toNonIndexed(), 0.1)))).toBe(0);
+  });
+});
+
+describe('roomInside', () => {
+  const room = (thick: number): number => {
+    const { pos, nor } = denser(new THREE.BoxGeometry(0.4, 0.4, thick), 0.007), r = roomInside(pos, nor!), mid = [...r.keys()].filter((i) => Math.abs(pos[i * 3]) < 0.1 && Math.abs(pos[i * 3 + 1]) < 0.1 && Math.abs(nor![i * 3 + 2]) > 0.9);
+    return mid.reduce((s, i) => s + r[i], 0) / mid.length;
+  };
+  it('leaves a thick body alone and protects a thin wing', () => {
+    expect(room(0.3)).toBe(1);
+    expect(room(0.01)).toBeLessThan(0.2);
+  });
+});
+
+describe('halves', () => {
+  it('finds left and right of a turned creature, and how wide its body is', () => {
+    const parts = [new THREE.BoxGeometry(0.3, 0.5, 1), new THREE.BoxGeometry(1.8, 0.05, 0.4).translate(0, 0.5, 0.1), new THREE.BoxGeometry(0.1, 0.2, 0.1).translate(0, 0.3, 0.55)], turn = (30 * Math.PI) / 180;
+    const pos = Float32Array.from(parts.flatMap((g) => [...denser(g.rotateY(turn).translate(0, 0.25, 0), 0.04).pos])), h = halves(pos, 0.8);
+    // Left-right is the wing direction: (1, 0, 0) turned by 30 degrees.
+    expect(Math.abs(h.x * Math.cos(turn) - h.z * Math.sin(turn))).toBeGreaterThan(0.98);
+    expect(h.body).toBeGreaterThan(0.1);
+    expect(h.body).toBeLessThan(0.25);
   });
 });
