@@ -575,7 +575,7 @@ export function buildObject(source, TSL, style = 'standard') {
 export function setStage(scene, renderer, style = 'standard', colors = {}) {
   const old = scene.getObjectByName('stage');
   if (old) scene.remove(old);
-  const g = new THREE.Group(), real = ['realistic', 'detailed', 'original', 'mossy', 'bronze'].includes(style), sea = style === 'underwater', manga = style === 'manga';
+  const g = new THREE.Group(), real = ['realistic', 'detailed', 'original', 'mossy', 'bronze', 'frozen', 'molten', 'crystal'].includes(style), sea = style === 'underwater', manga = style === 'manga';
   g.name = 'stage';
   const { back = '#2a3140', floor = '#4a5266' } = colors;
   scene.background = new THREE.Color(manga ? '#ffffff' : sea ? '#04323f' : real ? '#3d3b3a' : back);

@@ -121,7 +121,8 @@ let busy = null;
 const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
 new ResizeObserver(fit).observe(stage);
 fit();
-renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, cam); });
+let growth = null; // a layer that is still growing
+renderer.setAnimationLoop(() => { if (growth) { const t = Math.min(1, (performance.now() - growth.from) / 4500); growth.set(1 - (1 - t) ** 2); if (t === 1) growth = null; } orbit.update(); renderer.render(scene, cam); });
 
 let caught = null;
 for (const k of ['error', 'warn']) { const old = console[k]; console[k] = (...a) => { if (caught && (k === 'error' || /TSL|Node|WGSL|shader/i.test(a.join(' ')))) caught.push(a.map(String).join(' ').slice(0, 300)); old(...a); }; }
@@ -145,6 +146,8 @@ async function show(item, tilt = true) {
   } catch (e) { caught = null; return [e.message]; }
   const before = shown;
   if (before) scene.remove(before.object);
+  growth = made.grow && orbit.autoRotate ? { set: made.grow, from: performance.now() + 300 } : null;
+  if (growth) made.grow(0);
   scene.add(made.object);
   await new Promise((r) => setTimeout(r, 300));
   const problems = [...new Set([...caught, ...made.problems])];

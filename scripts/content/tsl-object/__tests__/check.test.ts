@@ -70,7 +70,7 @@ describe('generated TSL object code', () => {
     expect(Math.max(...plain.size)).toBeCloseTo(2);
     expect(low.triangles).toBeGreaterThan(100);
     expect(low.triangles).toBeLessThan(plain.triangles);
-    for (const name of Object.keys(SURFACES)) expect(dressModel(scene, TSL, name).parts).toBe(1);
+    for (const name of Object.keys(SURFACES)) expect(dressModel(scene, TSL, name, 0.15).parts).toBe(1);
   });
 
   it('has a request hint for every style the kit can draw', async () => {
