@@ -67,6 +67,7 @@ vi.mock('../../rdf/semantic-diff', () => ({
 }));
 vi.mock('../kb.svelte', () => ({
   addSource,
+  saveSpaceSoon: vi.fn(),
   prepareStatementsForWrite,
   persistIngestBatch,
   statements: allStatements,

@@ -934,7 +934,7 @@
     <p class="starter-sub-heading mono">example data</p>
     <p class="starter-sub-desc">
       Explore generic example facts designed for learning Reckons.AI.
-      <a href="/settings/triple-check">Check any example with Triple Check →</a>
+      <a href="/settings#triple-check">Check any example with Triple Check →</a>
     </p>
 
     <div class="starter-grid">
@@ -1013,7 +1013,7 @@
     <div class="cta-buttons">
       <a href="/ingest" class="btn-primary">Add your first source →</a>
       <a href="/" class="btn-secondary">Explore the graph</a>
-      <a href="/settings" class="btn-secondary">Configure a backend</a>
+      <a href="/settings/plugins" class="btn-secondary">Choose your plugins</a>
       <a href="/docs" class="btn-secondary">Read the docs</a>
     </div>
 
@@ -1083,7 +1083,7 @@
 
   <section class="contact-section" id="contact">
     <h2 class="contact-h">Get in touch</h2>
-    <p class="contact-sub mono">Questions, ideas, or want to self-host? Send a note. With an n8n instance linked (Settings → Integrations) this posts straight to your automation workflow; otherwise it opens your email client.</p>
+    <p class="contact-sub mono">Questions, ideas, or want to self-host? Send a note. With an n8n instance linked (Settings → n8n automation) this posts straight to your automation workflow; otherwise it opens your email client.</p>
     <ContactForm source="about" subject="Reckons.AI contact" />
   </section>
 

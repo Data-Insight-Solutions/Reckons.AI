@@ -957,7 +957,7 @@
         <div>
           <strong>Configure a backend</strong>
           <p>Add an API key for Claude, OpenAI, Gemini, or run fully offline with Ollama or WASM. No cloud required.</p>
-          <a href="/settings" class="step-link">Open Settings →</a>
+          <a href="/settings/plugins" class="step-link">Open Settings →</a>
         </div>
       </div>
       <div class="step">

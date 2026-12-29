@@ -103,7 +103,7 @@ The /review page with the graph preview and review panel side by side. Diff entr
 
 ### Settings Page
 
-The /settings page with LLM backend selection, API key inputs, model configuration, and export options.
+The /settings page: display, source refresh, defaults, backup and identity of one space. Plugins and AI models have pages of their own.
 
 #### Detail
 

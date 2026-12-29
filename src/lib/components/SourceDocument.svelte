@@ -10,7 +10,7 @@
   import StatementCard from './StatementCard.svelte';
   import PassageStatementForm from './PassageStatementForm.svelte';
   import ReadingChoice from './ReadingChoice.svelte';
-  import { byHand } from '$lib/stores/settings.svelte';
+  import { aiOn } from '$lib/stores/settings.svelte';
   import { officialKbActive } from '$lib/stores/official-kb.svelte';
 
   // Thin renderer: the derivation is in $lib/ingest/source-document (pure, tested). Text is read
@@ -61,7 +61,7 @@
   /** Unread and unwritten: a document. No counts of statements that nobody has made (F333.1). */
   const plain = $derived(!!source && !source.extractionBackend && !statements.length);
   /** Writing tools wait for the person to say they are writing, on a document that has none yet. */
-  const writes = $derived(canWrite && (!plain || byHand() || !!writing));
+  const writes = $derived(canWrite && (!plain || !aiOn('read') || !!writing));
   function chosenWords(index: number): string {
     const sel = document.getSelection();
     if (!sel || sel.isCollapsed) return '';

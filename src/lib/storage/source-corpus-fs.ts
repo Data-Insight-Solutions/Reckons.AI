@@ -19,6 +19,12 @@ class FsCorpusDir implements CorpusDir {
       return null;
     }
   }
+  async readBytes(prefix: string): Promise<{ name: string; bytes: Uint8Array } | null> {
+    for await (const e of (this.dir as any).values()) {
+      if (e.kind === 'file' && e.name.startsWith(prefix)) return { name: e.name, bytes: new Uint8Array(await (await e.getFile()).arrayBuffer()) };
+    }
+    return null;
+  }
 }
 
 /** Corpus rooted at `<root>/sources/`. The folder is created lazily, on first write. */

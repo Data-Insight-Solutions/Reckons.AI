@@ -82,6 +82,8 @@ export function originalExtension(filename?: string, mediaType?: string): string
 export interface CorpusDir {
   write(name: string, data: string | Uint8Array): Promise<void>;
   readText(name: string): Promise<string | null>;
+  /** The file whose name starts with `prefix`, with its bytes. Optional: a root that cannot list has no originals to give. */
+  readBytes?(prefix: string): Promise<{ name: string; bytes: Uint8Array } | null>;
 }
 /** Root of the corpus store (extension point: same adapters as CorpusDir). */
 export interface CorpusRoot {
@@ -144,6 +146,17 @@ export async function readRetainedText(root: CorpusRoot, hash: string): Promise<
     if (!name) return null;
     const dir = await root.openDir(name, false);
     return (await dir?.readText(TEXT_FILE)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The file exactly as it was added, or null when only its text was kept. */
+export async function readRetainedOriginal(root: CorpusRoot, hash: string): Promise<{ name: string; bytes: Uint8Array } | null> {
+  try {
+    const name = findCorpusDir(await root.listDirs(), hash);
+    const dir = name ? await root.openDir(name, false) : null;
+    return (await dir?.readBytes?.(`${ORIGINAL_BASENAME}.`)) ?? null;
   } catch {
     return null;
   }

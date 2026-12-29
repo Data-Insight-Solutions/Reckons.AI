@@ -14,7 +14,7 @@
  * dictated personal note on the machine that owns it.
  */
 
-import { aiOff } from '../ai-setup/ai-switch';
+import { aiFeatureOn } from '../ai-setup/ai-switch';
 import { v4 as uuid } from 'uuid';
 import { ingest } from './ingest.svelte';
 import { statements as allStatements, addStatements, setStatus } from './kb.svelte';
@@ -93,7 +93,7 @@ export async function extractCapturedNotes(
     outcomes: [],
   };
   // By hand, notes stay notes: not read, and not marked as read either (F333.1).
-  if (notes.length === 0 || aiOff()) return result;
+  if (notes.length === 0 || !aiFeatureOn('read')) return result;
 
   // Built ONCE from the graph as it stands before this batch. Rebuilding per note would let one
   // note's unreviewed proposals become the vocabulary the next note is matched against, which is

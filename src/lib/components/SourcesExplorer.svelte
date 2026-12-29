@@ -2,6 +2,7 @@
   import { liveQuery } from 'dexie';
   import { tick, untrack, type Snippet } from 'svelte';
   import SetBrowser from './SetBrowser.svelte';
+  import SourceFiles from './SourceFiles.svelte';
   import AdaptivePanel from './AdaptivePanel.svelte';
   import StatementCard from './StatementCard.svelte';
   import ExtractionTrail from './ExtractionTrail.svelte';
@@ -91,8 +92,9 @@
     if (controls.selectedIds.includes(id)) controls.selectedIds = controls.selectedIds.filter((value: string) => value !== id);
     else if (controls.selectedIds.length < MAX_PROVENANCE_SOURCES) controls.selectedIds = [...controls.selectedIds, id];
   }
+  /** Show one source: just added, or opened from Files (F334.3). */
   async function sourceAdded(source: Source) {
-    // Make room for it: a new source is what the person wants to see next.
+    // Make room for it: it is what the person wants to see next.
     controls.sourceKind = 'all'; controls.capturedSince = ''; controls.reviewState = 'all'; controls.search = '';
     controls.selectedIds = [...new Set([source.id, ...controls.selectedIds])].slice(0, MAX_PROVENANCE_SOURCES);
     adding = false;
@@ -100,6 +102,7 @@
     await tick();
     selected = sourceNodeKey(source.id);
   }
+  const files = $derived(controls.presentation === 'files');
   function toggleGroup(key: string) {
     const next = new Set(controls.expanded);
     if (next.has(key)) next.delete(key); else next.add(key);
@@ -134,14 +137,16 @@
 
 <div class="sources-shell" class:graph-mode={controls.presentation === 'graph'}>
   <details class="source-picker" bind:open={pickerOpen}>
-    <summary>Sources · {controls.selectedIds.length} selected</summary>
+    <summary>Sources{files ? '' : ` · ${controls.selectedIds.length} selected`}</summary>
     <button class="add-source" aria-expanded={adding} onclick={() => adding = !adding}>{adding ? 'Close' : '+ Add a source'}</button>
     {#if adding}<AddSourcePanel onadded={sourceAdded} />{/if}
     <div class="presentation-switch" role="group" aria-label="Source presentation">
-      {#each ['graph', 'folders', 'list', 'gallery'] as mode}
-        <button aria-pressed={controls.presentation === mode} onclick={() => controls.presentation = mode as typeof controls.presentation}>{mode === 'graph' ? 'Graph' : mode === 'folders' ? 'Folders' : mode === 'list' ? 'List' : 'Gallery'}</button>
+      {#each ['graph', 'files', 'folders', 'list', 'gallery'] as mode}
+        <button aria-pressed={controls.presentation === mode} onclick={() => controls.presentation = mode as typeof controls.presentation}>{mode === 'graph' ? 'Graph' : mode === 'files' ? 'Files' : mode === 'folders' ? 'Folders' : mode === 'list' ? 'List' : 'Gallery'}</button>
       {/each}
     </div>
+    <!-- Files has its own search, folders and selection. The rest of this column chooses what the other views draw. -->
+    {#if !files}
     {#if fullIndex.sources.some((s) => s.statements.length)}<p class="intro">Sources → sets → entities. Each set contains only the members this source contributed to.</p>{/if}
     {#if controls.presentation === 'graph'}
       <details class="graph-tools"><summary>Graph controls</summary>{@render graphTools?.()}</details>
@@ -180,11 +185,16 @@
       {#if !matchingSources.length}<p>No matching sources.</p>{/if}
     </div>
     <button class="clear" onclick={() => { controls.selectedIds = []; selected = null; }} disabled={!controls.selectedIds.length}>Clear selection</button>
+    {/if}
   </details>
 
-  {#if controls.presentation !== 'graph'}
+  {#if files}
+    <section class="set-browser-pane" aria-label="Files">
+      <SourceFiles {sources} {statements} onopen={sourceAdded} />
+    </section>
+  {:else if controls.presentation !== 'graph'}
     <section class="set-browser-pane" aria-label="Source sets">
-      <SetBrowser {index} sources={graph.sources} mode={controls.presentation} {assetFor} onselect={selectNode} />
+      <SetBrowser {index} sources={graph.sources} mode={controls.presentation as 'folders' | 'list' | 'gallery'} {assetFor} onselect={selectNode} />
     </section>
   {/if}
 </div>
@@ -322,7 +332,7 @@
   .graph-mode { display: block; }
   .graph-mode .source-picker { width: 280px; max-height: 100%; box-sizing: border-box; }
   .set-browser-pane { pointer-events: auto; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: var(--rad); }
-  .presentation-switch { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.15rem; margin: 0.7rem 0; }
+  .presentation-switch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.15rem; margin: 0.7rem 0; }
   .presentation-switch button { padding: 0.35rem 0.1rem; min-height: 36px; font-size: 0.72rem; }
   .presentation-switch button[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
   .graph-tools > summary { padding: 0.4rem 0; font-size: 0.8rem; }

@@ -1,5 +1,5 @@
 {
-  "built": 222,
+  "built": 225,
   "pages": [
     {
       "path": "architecture/claude-md-minimal",
@@ -509,10 +509,10 @@
       "path": "features/agent-setup",
       "entity": "urn:reckons:feature/AgentSetup",
       "graph": "docs-features.ttl",
-      "factHash": "0e0701f120a05bf8",
+      "factHash": "42c4ec3a907d7e8b",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "db8f1a0d11a8f099"
+      "pageHash": "e5c3f115144db428"
     },
     {
       "path": "features/agent-trust-checks",
@@ -621,6 +621,15 @@
       "factCount": 2,
       "floor": "evidence",
       "pageHash": "2e3118bf9389fbd9"
+    },
+    {
+      "path": "features/files-and-notes",
+      "entity": "urn:reckons:feature/FilesAndNotes",
+      "graph": "docs-features.ttl",
+      "factHash": "5ca34c0acb89cf83",
+      "factCount": 5,
+      "floor": "evidence",
+      "pageHash": "f76bee1ad15b4bbd"
     },
     {
       "path": "features/generation-quality",
@@ -749,6 +758,15 @@
       "pageHash": "b838312a7e8c8809"
     },
     {
+      "path": "features/mesh-radio",
+      "entity": "urn:reckons:feature/MeshRadio",
+      "graph": "docs-features.ttl",
+      "factHash": "d63a2ba9e8247433",
+      "factCount": 5,
+      "floor": "evidence",
+      "pageHash": "f0daf70420448165"
+    },
+    {
       "path": "features/multi-kb",
       "entity": "urn:reckons:feature/MultiKB",
       "graph": "docs-features.ttl",
@@ -801,6 +819,15 @@
       "factCount": 3,
       "floor": "evidence",
       "pageHash": "9bcdb87245711c27"
+    },
+    {
+      "path": "features/plugins",
+      "entity": "urn:reckons:feature/Plugins",
+      "graph": "docs-features.ttl",
+      "factHash": "0f49d736edc01653",
+      "factCount": 5,
+      "floor": "evidence",
+      "pageHash": "692c369ad455f571"
     },
     {
       "path": "features/pod-view",
@@ -1040,10 +1067,10 @@
       "path": "features/triple-check",
       "entity": "urn:reckons:feature/TripleCheck",
       "graph": "docs-features.ttl",
-      "factHash": "be3ef735790510fb",
+      "factHash": "2a8d3800c1718b95",
       "factCount": 6,
       "floor": "evidence",
-      "pageHash": "924eadf955bd2a8a"
+      "pageHash": "a39ced7dab72a9fc"
     },
     {
       "path": "features/triple-check-local-search",
@@ -1097,7 +1124,7 @@
       "factHash": "5ed0b11c43405c28",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "9aa168683ebf86e8"
+      "pageHash": "88cde386c401e15e"
     },
     {
       "path": "guide/who-makes-this",
@@ -1265,10 +1292,10 @@
       "path": "llm/local-models",
       "entity": "urn:reckons:llm/LocalModels",
       "graph": "docs-llm.ttl",
-      "factHash": "ac53895e46895eb9",
+      "factHash": "2e3bdd5d0d606f07",
       "factCount": 4,
       "floor": "evidence",
-      "pageHash": "ea6c6241fdeaa4e2"
+      "pageHash": "d314c812f337741c"
     },
     {
       "path": "llm/retrieval-augmented",
@@ -1322,7 +1349,7 @@
       "factHash": "009c37c94770182f",
       "factCount": 5,
       "floor": "evidence",
-      "pageHash": "58f7742c92ee8908"
+      "pageHash": "9e0a80b6ca4affd0"
     },
     {
       "path": "project/where-it-is-going",
@@ -1358,7 +1385,7 @@
       "factHash": "d9600c88557cd268",
       "factCount": 1,
       "floor": "evidence",
-      "pageHash": "a98f1181d164ba51"
+      "pageHash": "a30248f0ec041873"
     },
     {
       "path": "testing/release-review-spaces",

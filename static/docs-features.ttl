@@ -1018,7 +1018,7 @@ Reckons.AI includes a developer task runner at `scripts/agent/runner.ts`. For a 
 
 ### Optional service setup
 
-[Indico installation](https://docs.getindico.io/en/stable/installation/) and [n8n hosting](https://docs.n8n.io/deploy/host-n8n/) are service-specific guides. An authorized external agent with appropriate SSH access can follow them on a server you control; server provisioning is not a built-in Reckons.AI feature. Connect the resulting service through [Integrations settings](/settings/integrations). These services are optional and per-user. Reckons.AI remains usable without either server.
+[Indico installation](https://docs.getindico.io/en/stable/installation/) and [n8n hosting](https://docs.n8n.io/deploy/host-n8n/) are service-specific guides. An authorized external agent with appropriate SSH access can follow them on a server you control; server provisioning is not a built-in Reckons.AI feature. Connect the resulting service through [Settings](/settings?by=provider). These services are optional and per-user. Reckons.AI remains usable without either server.
 
 For model jobs, see [the local agent tier](/docs/coding-workflow/agent-tier). The broader [portable orchestration design](/docs/coding-workflow/agent-orchestration) and in-app agent dashboard remain planned; they are not prerequisites for an external agent helping you with an approved install.""" .
 
@@ -1068,10 +1068,60 @@ To try it, run `npm run sim:run -- --file=static/starter-sim-ramp-cup.ttl`. The 
 
 The physics engine is Rapier. The same run with the same inputs gives the same positions on the same build, which is tested; this is not a promise across different builds or browsers. Runs are limited in length and in the number of bodies. Later phases are planned to let a reckoning propose changes to a scene and test each one here, and to replay a run in the 3D view.""" .
 
+feat:Plugins a ktype:Concept, skos:Concept ;
+    rdfs:label "Plugins, and working with no AI" ; skos:broader guide:WhatIsReckonsAI ;
+    kpred:page-section "features" ;
+    kpred:page-slug "plugins" ;
+    skos:broadMatch kb:ai-jobs-as-plugins ;
+    skos:definition """Reckons.AI works by itself. You can keep documents and notes, write down what they say, link it, sort it, search it and share it, and no AI takes part in any of that. Everything else is a plugin: something you add because you want it.
+
+The first setting to know is AI on or off, for the space you are in: No AI, or AI where I allow it. With No AI, nothing is read, suggested or summarized for you, and no model is downloaded. You can change your mind at any time, and nothing you made is lost either way.
+
+With AI allowed, you still decide job by job. There are seven: simplify sources, suggest improvements, summarize what changed, advise on duplicates, match similar names, ask Shelly, and draft options for a decision. Each one says why you might want it, what the AI is shown, when it runs, who does it, and how to do the same thing yourself. Switch one off and its buttons leave the other screens.
+
+**Finding a setting.** Settings is one page with a search box. Type what you want to change, such as text size or backup, and change it right there. Or choose what it is for, or who provides it: choosing Google shows its AI, its Drive and its calendar together. A setting with two uses is listed under both.
+
+**Who does the work.** Under AI and its models is every AI the app can use: who makes it, where your text goes, what it costs and under what license. Three run on your own computer. Five belong to companies, and for those there is a link to the company's own page on what it does with your text. Those rules can change, so the app links to them and does not retell them.
+
+**Before you add something.** The plugin gallery, linked from Settings, shows every optional part and has the same search and filters. Each plugin says where it runs and what it sends. If it needs a download, a program, an account or a strong graphics card, the card says so with a warning sign before you start. Nothing a plugin adds is loaded until you use it.""" ;
+    kpred:honest-note "Three things still use a small model with No AI, because you start them yourself and they only change the form of your own words: dictation, reading aloud, and reading printed text in a photo. The app can tell that a key is saved, not that it still works." .
+
+feat:FilesAndNotes a ktype:Concept, skos:Concept ;
+    rdfs:label "Files and notes" ; skos:broader guide:WhatIsReckonsAI ;
+    kpred:page-section "features" ;
+    kpred:page-slug "files-and-notes" ;
+    skos:exactMatch kb:files-and-notes ;
+    skos:definition """Everything you add is a file or a note first. Open Sources and choose Files to look after them the way you would on your own computer.
+
+Write a note, or add files: one, many, or a whole folder, which keeps its folders. You can also drop them on the page. Text and PDF files work. Anything that cannot be read is named and left out, and so is a file you already have.
+
+Tick one or more to move, rename or delete them, or to save a copy back to your computer. To make a folder, move something into a name that does not exist yet. Write Trips/2026 for a folder inside another.
+
+You can change a note at any time. If you or an AI already wrote statements from it, those stay as they were, because they record what the note said then.
+
+Deleting a file also deletes the statements that came from it. You are told how many before you agree, and Undo brings them all back.""" ;
+    kpred:honest-note "Find looks at names, not inside the text. Pictures, Word files and spreadsheets cannot be added here yet." .
+
+feat:MeshRadio a ktype:Concept, skos:Concept ;
+    rdfs:label "Mesh radio" ; skos:broader guide:WhatIsReckonsAI ;
+    kpred:page-section "features" ;
+    kpred:page-slug "mesh-radio" ;
+    skos:exactMatch kb:mesh-radio-plugin ;
+    skos:definition """Meshtastic radios are small, cheap boxes that pass short texts to each other over long distances, with no internet, no phone network and no bill. If you have one, Reckons.AI can use it.
+
+Open Settings, search for Mesh radio, and open it. Plug the radio in, press Connect a radio, and pick it from the list your browser shows. You see who else is on the mesh, what they write, and whether your own texts arrived.
+
+**What the words under a text mean.** Delivered: the radio it was for confirmed it. Passed on: another radio was heard repeating it. Sent: it went out, and nobody confirmed anything, which is normal for a text to everyone. Not sent comes with the reason.
+
+Messages stay on the page until you close it. Save to Sources keeps them as a note, in a folder of their own, where you can write statements from them like any other note. No AI reads them unless you ask.
+
+**Who can read them.** A text to everyone can be read by anyone in range with the same channel, and every new radio starts on the same public one. A text to one person is encrypted for that person by the radio.""" ;
+    kpred:honest-note "Works in Chrome or Edge on a computer, over a USB cable. It has been tested with Meshtastic's own firmware running in simulation, not yet with a radio in hand. Phones and Bluetooth do not work yet." .
+
 feat:TripleCheck a ktype:Concept, skos:Concept ;
     rdfs:label "Triple Check" ; skos:broader guide:WhatIsReckonsAI ;
     skos:definition "Optional continuous checking of statements against your other spaces and, if you allow it, cited web pages. What it finds arrives in Review as pending statements from a new source." ;
-    kpred:description "Open Settings → Triple Check and enable checking for this space. While the app is open it checks one statement about once a minute. A page or another space that says the same thing becomes the same statement from that source, which you can accept as an extra citation. One that says something different becomes its own statement beside yours. A page that disputes a statement without saying what is true instead becomes a question. Nothing is accepted for you, and a proposal you rejected is not made again. In Review, group by source to accept or reject everything one source added at once; statements that disagree are held back for their own decision. All local spaces are compared, excluding archives. Optional meaning comparison uses your Ollama endpoint. Web checking sends each checked statement to the search service and model you chose, and can be turned off for sensitive content. To try it, open the walkthrough from Settings → Triple Check." ;
+    kpred:description "Open Settings, find Triple Check among the plugins, choose Set it up, and enable checking for this space. While the app is open it checks one statement about once a minute. A page or another space that says the same thing becomes the same statement from that source, which you can accept as an extra citation. One that says something different becomes its own statement beside yours. A page that disputes a statement without saying what is true instead becomes a question. Nothing is accepted for you, and a proposal you rejected is not made again. In Review, group by source to accept or reject everything one source added at once; statements that disagree are held back for their own decision. All local spaces are compared, excluding archives. Optional meaning comparison uses your Ollama endpoint. Web checking sends each checked statement to the search service and model you chose, and can be turned off for sensitive content. To try it, open the walkthrough from Settings → Triple Check." ;
     kpred:description "Each check retains dated citations. A likely true or false label summarizes a small sample of distinct publisher passages; it is not proof or a calibrated probability. Copied pages do not establish independence. You may ignore suggestions, mark evidence reviewed, or decide whether to refine a statement. Checking never accepts or rewrites your assertions automatically." ;
     kpred:description "Repository comparison views show a selected shortlist, dated GitHub metrics and cited qualitative proposals. Save selected entities, relationships or specific assertions as a space view. The canvas limits visible entities by default and discloses hidden statements; expanding the view changes only the display. Analyze can explicitly apply purpose-based organization with a recovery snapshot. The bundled synthetic research space demonstrates conflicting document corpora." ;
     kpred:honest-note "Evidence is stored in this browser and is not currently exported with the space. Paid provider accuracy and cost have not been calibrated. Enterprise SME discovery, RBAC and approved evidence projections remain planned; local checking provides no enterprise access enforcement." .

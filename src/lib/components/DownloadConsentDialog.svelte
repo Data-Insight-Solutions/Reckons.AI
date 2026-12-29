@@ -61,7 +61,7 @@
           <button type="button" class="consent-btn" onclick={() => goSettings('/settings/local-ai')}>
             Connect your own Ollama server
           </button>
-          <button type="button" class="consent-btn" onclick={() => goSettings('/settings')}>
+          <button type="button" class="consent-btn" onclick={() => goSettings('/settings?for=ai')}>
             Add an API key (cloud)
           </button>
           <button type="button" class="consent-btn" onclick={tryTiny}>
@@ -95,7 +95,7 @@
           <p class="consent-hint">This one is small and misses a lot. <a href="/settings/local-ai" onclick={(e) => { e.preventDefault(); goSettings('/settings/local-ai'); }}>Set up a better AI on your computer</a> instead.</p>
         {/if}
         <p class="consent-hint">
-          You can also sideload models from disk in <a href="/settings/integrations#s-models">Settings</a>.
+          You can also sideload models from disk in <a href="/settings#s-models">Settings</a>.
         </p>
       {/if}
     </Dialog.Content>

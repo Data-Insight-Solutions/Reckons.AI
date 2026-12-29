@@ -8,7 +8,7 @@
 import { v4 as uuid } from 'uuid';
 import { ollamaModelFor } from '../integrations/llm/model-for-task';
 import { installedOllamaModels, ollamaReachable } from '../integrations/llm/prefer-local';
-import { settings } from './settings.svelte';
+import { aiOn, settings } from './settings.svelte';
 import { addSource, addStatements, confirmedStatements, onAfterAddSource } from './kb.svelte';
 import { allTypes, typeMap } from './entity-types.svelte';
 import { reAnalyze, type EntitySummary, type AnalysisType } from '$lib/integrations/llm/re-analyze';
@@ -78,7 +78,7 @@ function buildEntitySummaries(): EntitySummary[] {
  * Returns the new analysis sourceId, or null if skipped / failed.
  */
 export async function runAndStoreAnalysis(trigger: AnalysisTrigger = 'manual', analysisType: AnalysisType = 'enrich'): Promise<string | null> {
-  if (running || settings().byHandMode) return null; // by hand, nothing analyzes (F333.1)
+  if (running || !aiOn('improve')) return null; // by hand, nothing analyzes (F333.1)
 
   const s = settings();
   // Use per-task analyzeBackend, falling back to preferredBackend.
@@ -289,7 +289,7 @@ export function stopScheduler() {
 // Registered once when this module is first imported.
 
 onAfterAddSource((src) => {
-  if (src.kind !== 'analysis' && settings().autoAnalyzeOnImport && !settings().byHandMode) {
+  if (src.kind !== 'analysis' && settings().autoAnalyzeOnImport && aiOn('improve')) {
     // Small delay so the import's statements are committed first
     setTimeout(() => runAndStoreAnalysis('import'), 1500);
   }

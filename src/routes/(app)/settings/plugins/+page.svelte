@@ -1,123 +1,157 @@
 <script lang="ts">
   /**
-   * The plugin library page (F296.1, first slice): one list of every plugin, filtered by kind,
-   * locality or text. The two-document compare is the first plugin with its own panel — opening
-   * it expands the two-document form here instead of navigating anywhere. Matt, 2026-12-09:
-   * "the plugin is required"; it ships only as a plugin in this library.
+   * The plugin gallery (F296, F334): every optional part, whoever makes it: plugins, the jobs AI may
+   * do, and the AI providers. Each says what it is for, what it sends and what it needs before it
+   * works. It is found from the settings page and is not the settings page.
+   *
+   * Matt, 2026-12-29: "Plugins is not what I want yet. The plugin gallery is coming along fine but
+   * would need to contain filter-able multitudes of providers and features". And 2026-12-09, for the
+   * two-document compare: "the plugin is required"; it opens here, in place.
    */
+  import { afterNavigate, goto } from '$app/navigation';
+  import { page } from '$app/state';
+  import FacetBar, { filterFrom, filterTo } from '$lib/components/FacetBar.svelte';
   import SettingsHeader from '$lib/components/SettingsHeader.svelte';
   import TwoSourceCompare from '$lib/components/TwoSourceCompare.svelte';
-  import { PLUGINS, filterPlugins, type PluginKind, type PluginLocality } from '$lib/plugins/library';
+  import AiJob from '$lib/components/settings/AiJob.svelte';
+  import { settings } from '$lib/stores/settings.svelte';
+  import { CORE_DEPENDENCIES, dependenciesOf } from '$lib/plugins/dependencies';
+  import { filterFacets, type FacetFilter } from '$lib/plugins/facets';
+  import { GALLERY_KINDS, galleryItems, type GalleryKind } from '$lib/plugins/gallery';
+  import { LOCALITY_LABELS } from '$lib/plugins/library';
 
-  let text = $state('');
-  let kind = $state<PluginKind | undefined>(undefined);
-  let locality = $state<PluginLocality | undefined>(undefined);
-  let twoSourceOpen = $state(false);
+  const WITHOUT_AI = [
+    'Keep sources: documents, web pages, notes and pictures',
+    'Write statements, link them and check where each came from',
+    'Sort into sets, canvas, timeline and lists',
+    'Search, compare, review and undo',
+    'Back up, share and take everything with you',
+  ];
 
-  const visible = $derived(filterPlugins(PLUGINS, { kind, locality, text }));
-  const kinds = [...new Set(PLUGINS.map((p) => p.kind))];
-  const localities = [...new Set(PLUGINS.map((p) => p.locality))];
+  const kindFrom = (v: string | null) => (v && Object.hasOwn(GALLERY_KINDS, v) ? (v as GalleryKind) : undefined);
+  let filter = $state<FacetFilter>(filterFrom(page.url.searchParams));
+  let kind = $state<GalleryKind | undefined>(kindFrom(page.url.searchParams.get('kind')));
+  let compareOpen = $state(false);
 
-  function toggleKind(k: PluginKind) {
-    kind = kind === k ? undefined : k;
+  const all = $derived(galleryItems(settings()));
+  const ofKind = $derived(kind ? all.filter((i) => i.kind === kind) : all);
+  const visible = $derived(filterFacets(ofKind, filter));
+
+  function save() {
+    const q = filterTo(filter);
+    if (kind) q.set('kind', kind);
+    void goto(`/settings/plugins${q.size ? `?${q}` : ''}`, { shallow: true, replace: true });
   }
-  function toggleLocality(l: PluginLocality) {
-    locality = locality === l ? undefined : l;
-  }
+  function change(f: FacetFilter) { if (!Object.keys(f).length) kind = undefined; filter = f; save(); }
+  afterNavigate(({ to }) => { if (to) { filter = filterFrom(to.url.searchParams); kind = kindFrom(to.url.searchParams.get('kind')); } });
 </script>
 
-<svelte:head><title>Plugin library — Reckons.AI</title></svelte:head>
+<svelte:head><title>Plugin gallery — Reckons.AI</title></svelte:head>
 <main>
-  <SettingsHeader />
-  <h2 class="page-title">Plugin library</h2>
-  <p class="intro">Everything the app can connect to or run, in one place. Filter by what a plugin is, where it runs, or what it is for.</p>
+  <SettingsHeader title="Plugin gallery" />
+  <p class="lead">Reckons.AI works by itself. Everything here is extra: see first what it does, what it sends and what it needs.</p>
 
-  <div class="filters">
-    <input
-      type="search"
-      data-testid="plugin-filter-text"
-      placeholder="filter by name, summary or purpose"
-      aria-label="Filter plugins by text"
-      bind:value={text}
-    />
-    <div class="chips" role="group" aria-label="Filter by kind">
-      {#each kinds as k (k)}
-        <button
-          type="button"
-          class="chip"
-          class:active={kind === k}
-          aria-pressed={kind === k}
-          data-testid={`plugin-chip-${k}`}
-          onclick={() => toggleKind(k)}
-        >{k}</button>
-      {/each}
-    </div>
-    <div class="chips" role="group" aria-label="Filter by locality">
-      {#each localities as l (l)}
-        <button
-          type="button"
-          class="chip"
-          class:active={locality === l}
-          aria-pressed={locality === l}
-          data-testid={`plugin-chip-${l}`}
-          onclick={() => toggleLocality(l)}
-        >{l}</button>
-      {/each}
-    </div>
-  </div>
+  <FacetBar items={ofKind} {filter} onchange={change} label="Search plugins" placeholder="Search by name, use or company">
+    <label>Kind <select data-testid="gallery-kind" value={kind ?? ''} onchange={(e) => { kind = kindFrom(e.currentTarget.value); save(); }}>
+      <option value="">any</option>
+      {#each Object.entries(GALLERY_KINDS) as [k, name] (k)}<option value={k}>{name}</option>{/each}
+    </select></label>
+  </FacetBar>
+  <p class="note" role="status">{visible.length ? `${visible.length} of ${all.length}` : 'Nothing matches. Try another word, or clear the filters.'}</p>
 
-  {#if visible.length === 0}
-    <p class="intro" role="status">No plugin matches those filters.</p>
-  {/if}
-
-  <div class="cards">
-    {#each visible as p (p.id)}
-      <article class="plugin" data-testid={`plugin-card-${p.id}`}>
-        <div class="head">
-          <h3>{p.name}</h3>
-          <span class="tag">{p.kind}</span>
-          <span class="tag">{p.locality}</span>
-        </div>
-        <p class="summary">{p.summary}</p>
-        {#if p.settingsHref}
-          <a class="open" href={p.settingsHref}>open settings →</a>
-        {/if}
-        {#if p.panel}
-          <button
-            type="button"
-            class="openbtn"
-            data-testid="plugin-open-two-source-compare"
-            onclick={() => (twoSourceOpen = !twoSourceOpen)}
-          >
-            {twoSourceOpen ? 'close the two-document form' : 'open the two-document form'}
-          </button>
-          {#if twoSourceOpen}
-            <div class="panel">
-              <TwoSourceCompare />
+  <section aria-label="Plugins">
+    <div class="cards">
+      {#each visible as item (item.id)}
+        {#if item.job}
+          <article class="card plugin" data-testid="gallery-{item.id}">
+            <div class="head"><h3>{item.name}</h3><span class="tag">job for AI</span></div>
+            <p class="why">{item.summary}</p>
+            <AiJob f={item.job} />
+          </article>
+        {:else if item.model}
+          {@const m = item.model}
+          <article class="card plugin" data-testid="gallery-{item.id}">
+            <div class="head">
+              <h3>{m.name}</h3>
+              <span class="tag">AI provider</span><span class="tag">{LOCALITY_LABELS[m.locality]}</span>
+              {#if item.setUp}<span class="tag ok">in use or set up</span>{/if}
             </div>
-          {/if}
+            <p class="why">Runs models made by: {m.maker}</p>
+            <p class="note"><strong>Your text goes:</strong> {m.goes}</p>
+            <p class="note"><strong>Cost:</strong> {m.cost}</p>
+            <p class="warn">⚠ {m.needs}</p>
+            <a class="open" href="/settings#s-{m.id}">Set it up →</a>
+          </article>
+        {:else if item.plugin}
+          {@const p = item.plugin}
+          {@const packages = dependenciesOf(p.id)}
+          <article class="card plugin" data-testid={`plugin-card-${p.id}`}>
+            <div class="head">
+              <h3>{p.name}</h3>
+              <span class="tag">{LOCALITY_LABELS[p.locality]}</span>
+              {#if item.setUp}<span class="tag ok">set up</span>{/if}
+            </div>
+            <p class="why">{p.summary}</p>
+            {#if p.sends}<p class="note"><strong>Sends:</strong> {p.sends}</p>{/if}
+            {#each p.needs ?? [] as need (need.text)}<p class="warn">⚠ {need.text}</p>{/each}
+            {#if packages.length}
+              <details>
+                <summary>Adds {packages.length} package{packages.length === 1 ? '' : 's'}</summary>
+                <ul class="deps">
+                  {#each packages as d (d.name)}
+                    <li><strong>{d.name}</strong> <span class="tag">{d.license}</span><br />{d.does} {d.browserKb ? `At most ${d.browserKb} KB to download, only when it is used.` : 'Loads only when it is used.'} {d.installMb} MB if you install the code yourself.{#if d.note}<br /><span class="warn">⚠ {d.note}</span>{/if}</li>
+                  {/each}
+                </ul>
+              </details>
+            {/if}
+            {#if p.settingsHref}<a class="open" href={p.settingsHref}>Set it up →</a>{/if}
+            {#if p.panel}
+              <button type="button" class="openbtn" data-testid="plugin-open-two-source-compare" aria-expanded={compareOpen} onclick={() => (compareOpen = !compareOpen)}>{compareOpen ? 'Close' : 'Compare two documents'}</button>
+              {#if compareOpen}<div class="panel"><TwoSourceCompare /></div>{/if}
+            {/if}
+          </article>
         {/if}
-      </article>
-    {/each}
-  </div>
+      {/each}
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="core-title">
+    <h2 id="core-title">Always here, with no AI</h2>
+    <ul class="core">{#each WITHOUT_AI as line (line)}<li>{line}</li>{/each}</ul>
+    <details data-testid="core-dependencies">
+      <summary>What the core is built on ({CORE_DEPENDENCIES.length} open packages)</summary>
+      <p class="note">Each is here because something above stops working without it. None of them is an AI, and none sends anything.</p>
+      <ul class="deps">
+        {#each CORE_DEPENDENCIES as d (d.name)}
+          <li><strong>{d.name}</strong> <span class="tag">{d.license}</span><br />{d.does}{#if d.browserKb}{' '}At most {d.browserKb} KB to download.{/if}{#if d.note}<br /><span class="warn">⚠ {d.note}</span>{/if}</li>
+        {/each}
+      </ul>
+    </details>
+  </section>
 </main>
 
 <style>
-  main { max-width: 850px; margin: 1.5rem auto; padding: 0 1rem 5rem; color: var(--ink); }
-  .page-title { font-family: var(--font-mono); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); margin: 0 0 0.5rem; }
-  .intro { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
-  .filters { display: flex; flex-direction: column; gap: 0.6rem; margin: 1rem 0; }
-  input[type='search'] { padding: 0.5rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--rad-sm); }
-  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  .chip { font-family: var(--font-mono); font-size: 0.75rem; padding: 0.3rem 0.7rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--rad-sm); cursor: pointer; }
-  .chip.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-  .cards { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
-  .plugin { border: 1px solid var(--line); border-radius: var(--rad); padding: 1rem; }
-  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-  .head h3 { margin: 0; font-size: 1rem; }
-  .tag { font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); border: 1px solid var(--line); border-radius: var(--rad-sm); padding: 0.1rem 0.4rem; }
-  .summary { color: var(--muted); font-size: 0.9rem; line-height: 1.6; margin: 0.5rem 0; }
-  .open { color: var(--accent); font-family: var(--font-mono); font-size: 0.9rem; }
-  .openbtn { align-self: flex-start; padding: 0.5rem 0.8rem; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); border-radius: var(--rad-sm); cursor: pointer; }
-  .panel { margin-top: 1rem; }
+  main { color: var(--ink); }
+  section { margin-bottom: 1.75rem; scroll-margin-top: 5rem; }
+  .lead { max-width: 65ch; font-size: 0.95rem; line-height: 1.6; color: var(--ink-2); }
+  .card { padding: 1.1rem 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad); }
+  h2 { margin: 0 0 0.7rem; font-size: 1.05rem; color: var(--ink); }
+  h3 { margin: 0; font-size: 1rem; }
+  a { color: var(--accent); }
+  .core { margin: 0; padding-left: 1.1rem; font-size: 0.88rem; line-height: 1.7; color: var(--ink-2); }
+  .cards { display: grid; gap: 0.75rem; }
+  .plugin { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+  .plugin > * { max-width: 100%; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; width: 100%; }
+  .tag { padding: 0.1rem 0.45rem; font-size: 0.72rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; }
+  .tag.ok { color: var(--ok); border-color: var(--ok); }
+  .why { margin: 0; font-size: 0.9rem; line-height: 1.55; color: var(--ink-2); }
+  .note { margin: 0.35rem 0 0; font-size: 0.82rem; line-height: 1.55; color: var(--muted); }
+  .warn { margin: 0.2rem 0 0; font-size: 0.82rem; line-height: 1.55; color: var(--warn, var(--ink)); }
+  summary { padding: 0.35rem 0; font-size: 0.84rem; color: var(--accent); cursor: pointer; }
+  .deps { display: grid; gap: 0.6rem; margin: 0.4rem 0; padding: 0; list-style: none; font-size: 0.84rem; line-height: 1.5; color: var(--ink-2); }
+  .open { font-size: 0.86rem; }
+  .openbtn { padding: 0.5rem 0.9rem; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent); border-radius: var(--rad-sm); cursor: pointer; }
+  .panel { width: 100%; margin-top: 0.8rem; }
+  @media (pointer: coarse) { .open, summary, .openbtn { min-height: 44px; } .open { display: inline-flex; align-items: center; } }
 </style>

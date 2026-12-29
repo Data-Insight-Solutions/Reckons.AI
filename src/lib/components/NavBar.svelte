@@ -5,7 +5,7 @@
   import { pendingStatements } from '$lib/stores/kb.svelte';
   import { analysisRunning, runAndStoreAnalysis } from '$lib/stores/auto-analyze.svelte';
   import type { AnalysisType } from '$lib/integrations/llm/re-analyze';
-  import { byHand } from '$lib/stores/settings.svelte';
+  import { aiOn } from '$lib/stores/settings.svelte';
   import { storedDecisions } from '$lib/rdf/reckoning-written';
   import { statements } from '$lib/stores/kb.svelte';
   import { openFeedback } from '$lib/stores/feedback.svelte';
@@ -49,7 +49,8 @@
    * By hand, what needs a model leaves the bar (F333.1): analyze always, reckon unless this space
    * already holds decisions to settle, which a person does without one.
    */
-  const shown = $derived(!byHand() ? items : items.filter((it) => it.href !== '/reckoning' || storedDecisions(statements()).length > 0));
+  const within = (href: string) => page.url.pathname.startsWith(href);
+  const shown = $derived(aiOn('reckon') ? items : items.filter((it) => it.href !== '/reckoning' || storedDecisions(statements()).length > 0));
 
   const pendingCount = $derived(pendingStatements().length);
   const running = $derived(analysisRunning());
@@ -303,7 +304,7 @@
       <a
         href={it.href}
         class="mobile-more-item"
-        class:active={page.url.pathname === it.href || page.url.pathname.startsWith(it.href)}
+        class:active={page.url.pathname === it.href || within(it.href)}
         role="menuitem"
         onclick={() => { moreOpen = false; }}
       >
@@ -349,7 +350,7 @@
       href={it.href}
       aria-label={it.label}
       class:active={page.url.pathname === it.href ||
-        (it.href !== '/' && page.url.pathname.startsWith(it.href))}
+        (it.href !== '/' && within(it.href))}
     >
       <span class="glyph-wrap">
         {#if it.svg}
@@ -366,7 +367,7 @@
       <span class="label">{it.label}</span>
     </a>
     {/if}
-    {#if i === 1 && !byHand()}
+    {#if i === 1 && aiOn('improve')}
       <!-- Analyze popup button sits between review and reckon -->
       <button
         bind:this={analyzeTrigger}
@@ -400,7 +401,7 @@
         href={it.href}
         class="nav-pair-item"
         class:active={page.url.pathname === it.href ||
-          (it.href !== '/' && page.url.pathname.startsWith(it.href))}
+          (it.href !== '/' && within(it.href))}
         title={it.label}
         aria-label={it.label}
       >
@@ -430,7 +431,7 @@
   <button
     bind:this={moreTrigger}
     class="nav-more"
-    class:active={moreOpen || smallItems.some((it) => page.url.pathname.startsWith(it.href))}
+    class:active={moreOpen || smallItems.some((it) => within(it.href))}
     title="more"
     aria-label="More"
     aria-haspopup="menu"

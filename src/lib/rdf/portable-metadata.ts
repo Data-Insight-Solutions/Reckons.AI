@@ -24,7 +24,7 @@ const STATEMENT_FIELDS = {
 const action = (v: unknown, keys: string[]) => object(v) && keys.every(k => text(v[k]))
   && number(v.confidence) && Object.keys(v).every(k => [...keys, 'confidence'].includes(k));
 const SOURCE_FIELDS = {
-  hash: text, extractionBackend: text, extractionModel: text, analysisModel: text, analysisProvider: text,
+  hash: text, folder: text, extractionBackend: text, extractionModel: text, analysisModel: text, analysisProvider: text,
   analysisTrigger: oneOf('manual', 'import', 'schedule'),
   analysisFocus: oneOf('enrich', 'merge', 'entity-types', 'delete', 'new-triples', 'align'),
   analysisTotalSuggestions: number, repoOwner: text, repoName: text, repoBranch: text,

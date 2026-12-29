@@ -1,0 +1,149 @@
+/**
+ * The part of Meshtastic's client protocol this app uses (F335): who is on the mesh, text in, text
+ * out, and whether it arrived. Pure bytes in, plain objects out, so it is tested without a radio.
+ * The radio does the encryption; what comes over the cable is already readable.
+ */
+import { Message, writeBytes, writeFixed32, writeVarint } from './wire';
+
+export const EVERYONE = 0xffffffff;
+/** Longest text, in bytes. The radio's own limit for one packet is 233, and its headers need part of it. */
+export const MAX_TEXT_BYTES = 200;
+const TEXT_APP = 1;
+const NODEINFO_APP = 4;
+const ROUTING_APP = 5;
+
+export type MeshNode = { num: number; id: string; name: string; short: string; lastHeard: number; hops: number | null };
+export type MeshChannel = { index: number; name: string };
+
+export type RadioEvent =
+  | { type: 'me'; num: number }
+  | { type: 'node'; node: MeshNode }
+  | { type: 'channel'; channel: MeshChannel | null; index: number }
+  | { type: 'region'; region: number }
+  | { type: 'ready'; nonce: number }
+  | { type: 'rebooted' }
+  | { type: 'text'; id: number; from: number; to: number; channel: number; text: string; snr: number | null; hops: number | null }
+  | { type: 'named'; num: number; name: string; short: string }
+  | { type: 'routing'; request: number; from: number; error: number };
+
+export const nodeId = (num: number) => `!${num.toString(16).padStart(8, '0')}`;
+
+/** One message from the radio, or null for the many kinds this app has no use for. */
+export function readFromRadio(bytes: Uint8Array): RadioEvent | null {
+  const m = new Message(bytes);
+  if (m.has(2)) return readPacket(m.message(2)!);
+  if (m.has(3)) return { type: 'me', num: m.message(3)!.num(1) };
+  if (m.has(4)) {
+    const n = m.message(4)!;
+    const user = n.message(2);
+    const num = n.num(1);
+    return { type: 'node', node: {
+      num, id: nodeId(num), name: user?.text(2) || nodeId(num), short: user?.text(3) || '',
+      lastHeard: n.num(5) * 1000, hops: n.has(9) ? n.num(9) : null,
+    } };
+  }
+  if (m.has(5)) {
+    const lora = m.message(5)!.message(6);
+    return lora ? { type: 'region', region: lora.num(7) } : null;
+  }
+  if (m.has(7)) return { type: 'ready', nonce: m.num(7) };
+  if (m.has(8)) return { type: 'rebooted' };
+  if (m.has(10)) {
+    const c = m.message(10)!;
+    const index = c.num(1);
+    // Role 0 is a slot nobody uses. The first channel has no name of its own until someone gives it one.
+    return { type: 'channel', index, channel: c.num(3) === 0 ? null : { index, name: c.message(2)?.text(3) || (index === 0 ? 'Main channel' : `Channel ${index}`) } };
+  }
+  return null;
+}
+
+function readPacket(p: Message): RadioEvent | null {
+  const data = p.message(4);
+  if (!data) return null; // still encrypted: this radio has no key for it
+  const from = p.num(1);
+  switch (data.num(1)) {
+    case TEXT_APP: return {
+      type: 'text', id: p.num(6), from, to: p.num(2), channel: p.num(3), text: data.text(2),
+      snr: p.has(8) ? p.float(8) : null, hops: p.has(15) ? p.num(15) - p.num(9) : null,
+    };
+    case NODEINFO_APP: {
+      const user = data.message(2);
+      return user ? { type: 'named', num: from, name: user.text(2), short: user.text(3) } : null;
+    }
+    case ROUTING_APP: {
+      const routing = data.message(2);
+      // An acknowledgment is a routing message with no error, and the format leaves zeros out.
+      return data.num(6) ? { type: 'routing', request: data.num(6), from, error: routing?.num(3) ?? 0 } : null;
+    }
+    default: return null;
+  }
+}
+
+const bytes = (parts: number[]) => new Uint8Array(parts);
+/** Ask the radio for everything it knows; it answers with nodes, channels and settings, then the same number. */
+export const askForConfig = (nonce: number) => bytes(writeVarint(3, nonce));
+export const goodbye = () => bytes(writeVarint(4, 1));
+export const heartbeat = () => bytes(writeBytes(7, []));
+
+export const textBytes = (text: string) => new TextEncoder().encode(text).length;
+
+export function textMessage(m: { id: number; to: number; channel: number; text: string }): Uint8Array {
+  const payload = new TextEncoder().encode(m.text);
+  if (!payload.length) throw new Error('There is nothing to send.');
+  if (payload.length > MAX_TEXT_BYTES) throw new Error(`That is too long for one radio message: ${payload.length} of ${MAX_TEXT_BYTES} bytes.`);
+  const data = [...writeVarint(1, TEXT_APP), ...writeBytes(2, payload)];
+  return bytes(writeBytes(1, [
+    ...writeFixed32(2, m.to), ...(m.channel ? writeVarint(3, m.channel) : []), ...writeBytes(4, data),
+    ...writeFixed32(6, m.id), ...writeVarint(10, 1),
+  ]));
+}
+
+/** The firmware refuses a text sent within two seconds of the last one. Seen on real firmware, 2026-12-29. */
+export const TEXT_GAP_MS = 2_200;
+/** No confirmation is not the same as no delivery: the text may have arrived and the answer been lost. */
+export const isUnconfirmed = (error: number) => error === 3 || error === 5;
+
+/** Why the radio could not deliver, in words. Numbers it may add later are shown as numbers. */
+export function whyNot(error: number): string {
+  const known: Record<number, string> = {
+    1: 'no route to that radio', 3: 'no answer in time', 4: 'the radio has no way to send', 5: 'no other radio was heard passing it on',
+    6: 'that radio does not have this channel', 7: 'too long', 9: 'the legal limit on air time is used up for now',
+    32: 'the radio did not understand it', 34: 'the message could not be encrypted', 35: 'the keys do not match', 38: 'too many messages too fast',
+    39: 'the other radio’s key is not known yet',
+  };
+  return known[error] ?? `the radio gave reason ${error}`;
+}
+
+// ── The cable: each message is 0x94 0xC3, a two-byte length, then the message ──
+const START1 = 0x94;
+const START2 = 0xc3;
+const MAX_FRAME = 512;
+
+export function frame(message: Uint8Array): Uint8Array {
+  return bytes([START1, START2, message.length >> 8, message.length & 0xff, ...message]);
+}
+/** Wakes a sleeping radio and ends any half message it was reading. */
+export const wake = () => new Uint8Array(32).fill(START2);
+
+/** Cuts messages out of the stream. The radio also prints its log on the same cable; that is skipped. */
+export class Unframer {
+  private rest = new Uint8Array(0);
+  push(chunk: Uint8Array): Uint8Array[] {
+    const all = new Uint8Array(this.rest.length + chunk.length);
+    all.set(this.rest); all.set(chunk, this.rest.length);
+    const out: Uint8Array[] = [];
+    let at = 0;
+    while (at < all.length) {
+      if (all[at] !== START1) { at++; continue; }
+      if (at + 1 < all.length && all[at + 1] !== START2) { at++; continue; }
+      if (at + 4 > all.length) break;
+      const length = (all[at + 2] << 8) | all[at + 3];
+      if (length === 0 || length > MAX_FRAME) { at += 2; continue; }
+      if (at + 4 + length > all.length) break;
+      out.push(all.slice(at + 4, at + 4 + length));
+      at += 4 + length;
+    }
+    this.rest = all.slice(at);
+    return out;
+  }
+}

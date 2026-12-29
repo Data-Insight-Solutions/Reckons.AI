@@ -4892,13 +4892,14 @@ kb:settings-polish rdf:type  ktype:Feature ;
 kb:settings-unified-integrations rdf:type ktype:Feature ;
                rdfs:label    "Unified, categorized integrations settings" ;
                kpred:feature-id   "F69.1" ;
-               kpred:has-status   "planned" ;
+               kpred:has-status   "functional" ;
                kpred:priority     "high" ;
                kpred:part-of      kb:settings-polish ;
                kpred:principle    "The biggest settings mess is BACKENDS vs INTEGRATIONS — an artificial split. Everything is an integration. Present them as one surface, tagged by CATEGORY (what kind of thing) and by CAPABILITY (what workflow verb it serves), filterable either way." ;
                kpred:description  "Merge the 'backends' + 'integrations' tabs into ONE integrations surface. Tag each integration two ways: (a) CATEGORY — AI (LLM / VLM / code-agent / embedding / OCR / TTS-STT), Calendars (Google / Indico / iCal), Storage/Sync (local folder / Google Drive / GitHub / n8n / Nextcloud), etc.; (b) CAPABILITY — the app verbs it powers: Add (ingest/extract/OCR), Review, Analyze, Reckon. The verb view overlaps with category (an integration's category implies which verbs it serves), so offer FILTERS for either view — browse by category or by 'what powers Reckon'. Provider-status metadata already exists (provider-status.svelte.ts); this is the taxonomy + a filterable UI on top. Pairs naturally with the Integration Plugin SDK (F61): each plug-in DECLARES its category + capabilities, and the settings surface renders from that declaration." ;
                kpred:relates-to   kb:integration-plugin-sdk ;
-               kpred:open-question "Store the taxonomy where — a static map now, or derived from each plug-in's declared category/capabilities once F61 lands (preferred, so it stays in sync)?" .
+               kpred:open-question "Store the taxonomy where — a static map now, or derived from each plug-in's declared category/capabilities once F61 lands (preferred, so it stays in sync)?" ;
+               kpred:progress "2026-12-29 (Opus): delivered as F334.4. The taxonomy is in the code, on each plugin and setting (facets.ts), and not yet declared by the plugins themselves; that waits for F61." .
 
 kb:local-ocr rdf:type        ktype:Feature ;
                rdfs:label    "Local OCR (Ollama / WASM)" ;
@@ -13890,14 +13891,15 @@ kb:gen-setup-by-os kpred:has-phase kb:gen-runner-service .
 kb:plugin-library rdf:type ktype:Feature ;
     rdfs:label "F296 — Plugin library: every service, provider and integration as a plugin in one filtered library" ;
     kpred:feature-id   "F296" ;
-    kpred:has-status   "planned" ;
+    kpred:has-status   "in-progress" ;
     kpred:priority     "high" ;
     kpred:relates-to   kb:integration-plugin-sdk, kb:settings-unified-integrations, kb:service-catalog, kb:shelly-job-queue, kb:llm-providers ;
     kpred:decided      "MATT, 2026-11-12 (chat): 'I think we need to simplify settings to plugins. All local services, cloud services, LLM services, everything is a damn plugin. We need a single cohesive plugin library, with filters, not a sprawling list vertical in an unreadable page. We could probably consolidate multiple settings pages with this strategy?' Then: 'No the plugin library is new, but for 0.2.9. Related settings and integrations features can be in that release also.'" ;
     kpred:description  "One library replaces the vertical settings list. A plugin is any of: an LLM provider, a cloud service, a local service the agent watcher starts on demand (image generation, splat generation, video and the rest, each separate, none bundled, nothing always on — Matt's decisions the same day), an integration (Canva, n8n, Google, Indico), or a data source. Each declares its kind, locality (this device, local network, cloud), purposes, requirements, status (needs setup, installed, enabled, connected, running, idle) and its own settings, which open in the plugin's panel. The library shows plugins as cards with filters for kind, locality, status and purpose, and search. Settings pages whose content is plugin settings consolidate into it; what is not a plugin (display, identity, backup and export, reset) stays a short core preferences section." ;
     kpred:principle    "ONE LIBRARY, FILTERED, NOT ONE LONG PAGE. A person finds a plugin by what it is, where it runs, whether it is ready and what it is for, not by scrolling." ;
     kpred:measured     "2026-11-12, the settings surface it replaces: seven pages. settings/ is 2,345 lines with 21 sections and 41 controls (provider status, AI backend and one section per LLM provider, display, OCR, Meshy, Google Workspace, re-analysis, source refresh, defaults, identity, extension highlights, backup and export, local workspace, reset); integrations/ 1,250 lines, 7 sections, 10 controls; turtle/ 1,007 lines, 8 sections, 21 controls; entity-types/ 547 lines; device/ 427 lines (the agent watcher, where local services are being added as plugin-shaped records); publishing/ 70; triple-check/ 63. Counted from the source files (h2/h3 headings and form controls), not measured on screen." ;
-    kpred:decided      "MATT, 2026-11-13 (chat), answering this entity's open question: 'I think entity types are seperate, but Triple Check and Currents, and other settings that are feature specific and need integration with local or online services are plugins in the library.' So entity types stay their own page; Triple Check, Currents and every feature-specific setting that depends on a local or online service become plugins; the rest (display, identity, backup and export, reset) stays core preferences." .
+    kpred:decided      "MATT, 2026-11-13 (chat), answering this entity's open question: 'I think entity types are seperate, but Triple Check and Currents, and other settings that are feature specific and need integration with local or online services are plugins in the library.' So entity types stay their own page; Triple Check, Currents and every feature-specific setting that depends on a local or online service become plugins; the rest (display, identity, backup and export, reset) stays core preferences." ;
+    kpred:progress "2026-12-29 (Opus): the gallery lists plugins, AI jobs and AI providers together, with search and filters for use, provider, kind and what is set up. Not built: services being installed, running or idle, and plugins from anyone else. It is not the settings home (F334.4)." .
 
 kb:plugin-library kpred:decided "MATT, 2026-11-13 (model cleanup chat, on uninstalling command-r:35b, devstral-small-2, phi4:14b, lfm2.5 and llama3.2:3b): 'We need to make sure all references for removed models are changed. I believe llama3.2 is a default for ollama. We should tie this into plugin library ollama plugin.'" ;
     kpred:proposed "PLAN ONLY, NOTHING BUILT (2026-11-13). THE OLLAMA PLUGIN inside this library: (1) LISTS every installed model with its size (from Ollama /api/tags) and the ROLES it serves, where a role is a job kind in the routing table (kb:model-routing-ledger; ktype:ModelRoute in static/reckons-jobs.ttl) or an app task (ollamaModelFor); (2) FLAGS an installed model no role uses (the 2026-11-13 cleanup found five by hand); (3) FLAGS a role with no installed model, or only a candidate that cannot fit the RAM gate; (4) OFFERS install and uninstall, each following the recorded procedure: version and digest before, the passing check after, and the rollback (`ollama pull <name>`, noting a tag may then resolve to a newer digest than the one recorded), written to a private change record, never a silent action (upgrades of the local stack are a separate, recorded step, AGENTS.md). llama3.2 is the APP's default model for a fresh end-user install (src/lib/storage/db.ts, settings, SETUP.md, .env.example) because it runs anywhere; the app already resolves the model from what Ollama reports installed and shows a substitution notice (src/lib/integrations/llm/model-for-task.ts), so the plugin's job is to make that visible and to suggest the pull when nothing fits, not to hard-code a name." .
@@ -15757,3 +15759,110 @@ kb:chrome-built-in-reader rdf:type ktype:Feature ;
     kpred:honest-note "Tested against a stand-in written from Google's documentation (read 2026-12-29), never against a real Chrome: none is installed here. How well it reads our sources is unmeasured, and the guide says so. That is why the status is scaffolded." ;
     kpred:has-file "src/lib/integrations/llm/providers.ts", "src/lib/components/AiSetup.svelte" ;
     kpred:tested-by "src/lib/integrations/llm/__tests__/chrome-ai.test.ts", "tests/e2e/ai-or-by-hand.test.ts" .
+
+# ── F334: plugins first (Matt, 2026-12-29) ─────────────────────────────────────
+kb:plugins-first rdf:type ktype:Feature ;
+    rdfs:label "F334 — a core that needs no AI, and everything else optional with its reasons" ;
+    kpred:feature-id "F334" ;
+    kpred:has-status "in-progress" ;
+    kpred:priority "high" ;
+    kpred:part-of kb:plugin-library ;
+    kpred:relates-to kb:ai-or-by-hand, kb:settings-unified-integrations, kb:integration-plugin-sdk ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"adjust all settings pages, such that the plugin framework is core, core AI features like ingest are a plugin that is optional, No AI mode is clear. We need a good UI/UX for file and note management in Source mode, clear reasons for the AI use, clear transparent sourcing of the AI models.\"" ;
+    kpred:description "Settings had two pages that both configured AI and disagreed, and nothing that said what the app does without it. Four phases: the AI jobs as plugins, where the models and packages come from, managing files and notes in Sources, and one settings page that is searched instead of paged through. The plugin gallery is a page of its own, not the front of settings." ;
+    kpred:remaining "Letting the 3D canvas wait until it is needed, so the start screen gets lighter." .
+
+kb:settings-search rdf:type ktype:Phase ;
+    rdfs:label "F334.4 — one settings page, found by searching and by two filters: what it is for and who provides it" ;
+    kpred:feature-id "F334.4" ;
+    kpred:has-status "functional" ;
+    kpred:part-of kb:plugins-first ;
+    kpred:relates-to kb:plugin-library, kb:settings-unified-integrations ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"No no, Plugins is not what I want yet. The plugin gallery is coming along fine but would need to contain filter-able multitudes of providers and features. There will be some duplication of settings if split by those two facets, but we need some text search and filtering options for settings, not a bunch of lengthy tabs...\"" ;
+    kpred:description "The gear opens one page: a search box, a filter for what a setting is for, a filter for who provides it, and only what is in use. Every setting is a row that says what it is set to and opens its controls in place. With nothing chosen the rows wait in groups, by use or by provider, and a setting with two uses is in both groups; with a search or a filter there is one list and nothing twice. The five long pages (AI models, connections, Shelly, publishing, Triple Check) are gone and their addresses lead to the right row. The plugin gallery has the same search and filters over plugins, AI jobs and AI providers together." ;
+    kpred:principle "A SETTING IS ONE ENTRY IN ONE LIST. Its name, words, uses and provider are data in settings-index.ts, so a new one is found by search and by both filters without anyone laying out a page. A test holds the list equal to the controls that exist." ;
+    kpred:honest-note "Three rows still lead to a page of their own, because they are tools and not settings: types of thing, what runs on this device, and the guide for setting up AI. Mesh radio also has its own page. The gallery holds only what the app ships; nobody else can add a plugin yet (F61)." ;
+    kpred:has-file "src/lib/plugins/facets.ts", "src/lib/plugins/settings-index.ts", "src/lib/plugins/gallery.ts", "src/lib/plugins/moved-settings.ts", "src/lib/components/FacetBar.svelte", "src/lib/components/SettingsHeader.svelte", "src/lib/components/MovedSettings.svelte", "src/lib/components/settings/SpaceSettings.svelte", "src/lib/components/settings/ConnectionSettings.svelte", "src/lib/components/settings/ModelSettings.svelte", "src/lib/components/settings/ShellySettings.svelte", "src/lib/components/settings/PublishingSettings.svelte", "src/lib/components/settings/TripleCheckSettings.svelte", "src/lib/components/settings/AiMode.svelte", "src/lib/components/settings/AiJob.svelte", "src/routes/(app)/settings/+page.svelte" ;
+    kpred:tested-by "src/lib/plugins/__tests__/library.test.ts", "tests/e2e/settings.test.ts", "tests/e2e/plugin-library.test.ts" .
+
+kb:ai-jobs-as-plugins rdf:type ktype:Phase ;
+    rdfs:label "F334.1 — each AI job is its own switch, with why, what it sees, when it runs and how to do without" ;
+    kpred:feature-id "F334.1" ;
+    kpred:has-status "functional" ;
+    kpred:part-of kb:plugins-first ;
+    kpred:description "Seven jobs: simplify sources, suggest improvements, summarize what changed, advise on duplicates, match similar names, ask Shelly, draft options for a decision. Each can be off while the rest are on; the job is stopped where it starts and its controls leave the screen, with one line that says so and turns it back on. No AI wins over every switch." ;
+    kpred:principle "NO JOB WITHOUT A WAY AROUND IT. The list requires every job to say how a person does the same thing by hand. A job that cannot say it would mean the core depends on AI." ;
+    kpred:has-file "src/lib/plugins/ai-features.ts", "src/lib/ai-setup/ai-switch.ts", "src/lib/components/ProviderPicker.svelte" ;
+    kpred:tested-by "src/lib/plugins/__tests__/ai-features.test.ts", "tests/e2e/plugin-library.test.ts" .
+
+kb:transparent-sourcing rdf:type ktype:Phase ;
+    rdfs:label "F334.2 — who makes each model and package, where text goes, what it costs, and a warning before anything extra" ;
+    kpred:feature-id "F334.2" ;
+    kpred:has-status "functional" ;
+    kpred:part-of kb:plugins-first ;
+    kpred:relates-to kb:optional-dependency-plugins ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"core dependencies should be highly documented for the critical functions, all core dependencies should be lean and clean. The plugin should have clear warnings on any additional dependencies.\"" ;
+    kpred:description "Each AI provider opens on the settings page with its maker, where the text goes, cost, license, what it needs, and links to the company's own pages on what it does with the text, which are linked and never summarized. Ollama's models are described from its own answer. Every shipped package is listed as core, with the function that stops without it, or as belonging to one plugin, whose card warns about downloads, programs, accounts and hardware." ;
+    kpred:constraint "THE LIST IS CHECKED AGAINST THE CODE. A test holds it equal to package.json, holds each license to the installed package, and follows the start screen's imports: a plugin's package that loads with it fails the build, and the message names the chain of files." ;
+    kpred:progress "2026-12-29 (Opus): the first run of that check found that 8 of 18 packages are core and that marked and sanitize-html, thought to be core, serve only publishing. No AI package loads before it is used." ;
+    kpred:honest-note "The core is not yet as lean as it could be: three and its two companions load with the start screen even for someone who only uses Sources. Packages are still installed together when someone builds from the code; only what the browser loads is separate (F266 owns the rest)." ;
+    kpred:has-file "src/lib/plugins/dependencies.ts", "src/lib/plugins/model-providers.ts", "src/lib/plugins/moved-settings.ts", "src/lib/ai-setup/ollama-facts.ts", "scripts/lib/import-closure.ts", "src/lib/components/ModelCachePanel.svelte" ;
+    kpred:tested-by "src/lib/plugins/__tests__/dependencies.test.ts", "src/lib/plugins/__tests__/library.test.ts", "tests/e2e/settings-llm-quick.test.ts" .
+
+kb:files-and-notes rdf:type ktype:Phase ;
+    rdfs:label "F334.3 — files and notes in Sources: write, add, find, file, rename, delete and undo, with no AI" ;
+    kpred:feature-id "F334.3" ;
+    kpred:has-status "functional" ;
+    kpred:part-of kb:plugins-first ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"We need a good UI/UX for file and note management in Source mode.\"" ;
+    kpred:description "Files is a view in Sources beside Graph, Folders, List and Gallery. It holds a note editor, adding many files or a whole folder at once, dropping them on the page, folders inside folders, finding by name, and renaming, moving, saving a copy of or deleting one or many. A half-written note survives a change of view. A repeat or an unreadable file is named and left out." ;
+    kpred:principle "SAY WHAT GOES WITH IT. Deleting a file deletes the statements that came from it, so the question gives their number first, and Undo brings back every one." ;
+    kpred:constraint "A folder is a path on the file's own record. It exists while something is in it, travels in the saved file, and needs no new kind of record. A changed note is kept beside its older text; statements written from the old words are left as they were." ;
+    kpred:progress "2026-12-29 (Opus): the browser test found that Undo could not write back what it had taken out, now fixed. Reading the code found that adding a document alone never reached the linked folder or Drive until some statement changed; it is now saved at once." ;
+    kpred:honest-note "Find looks at names, links and folders, not inside the text. A deleted file's text stays in this browser's storage, unlisted; nothing cleans it up yet. Pictures, Word files and spreadsheets are refused, because there is no reader for them without a service." ;
+    kpred:has-file "src/lib/components/SourceFiles.svelte", "src/lib/ingest/source-files.ts", "src/lib/ingest/read-file.ts", "src/lib/stores/source-files.ts" ;
+    kpred:tested-by "src/lib/ingest/__tests__/source-files.test.ts", "tests/e2e/source-files.test.ts" .
+
+kb:local-compute-share rdf:type ktype:Phase ;
+    rdfs:label "F74.16 — how much of the model work ran on this computer" ;
+    kpred:feature-id "F74.16" ;
+    kpred:has-status "functional" ;
+    kpred:part-of kb:work-tiering ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"Lets check how much we are leveraging my local compute. We should measure sessions local agent usage %. An estimate of total compute that was local.\"" ;
+    kpred:description "npm run local:share reads two records that already exist: the Ollama service log (tokens of every local request, whoever sent it) and Claude Code's transcripts. One table per day: read, written, hours of local model time, and the local share. Only sums are kept, in private state." ;
+    kpred:measured "2026-11-30 to 2026-12-29, one computer: 44.4M tokens read and 8.2M written locally, 29.9M and 4.8M in the cloud, so 60% of the reading and 63% of the writing was local, over 55.6 hours of model time. The local models were busy 8% of the time. The cloud also re-read 1,533M tokens from its cache; counting those, the local share of everything read is 3%." ;
+    kpred:honest-note "Tokens, not effort: a cloud model's size is not published, so there is no honest number for the share of computation. Not counted: other tools' cloud use, other computers, pictures, 3D, voice, and scripts that need no model. Eighteen of the thirty days had no cloud use at all; the commit record agrees, with no commit by a cloud model on any of them." ;
+    kpred:has-file "scripts/local-share.ts", "scripts/lib/local-share.ts" ;
+    kpred:tested-by "scripts/lib/__tests__/local-share.test.ts" .
+
+## 2026-12-29 — Matt: a Meshtastic plugin, and full tests of features.
+kb:mesh-radio-plugin rdf:type ktype:Feature ;
+    rdfs:label "F335 — Mesh radio plugin: texts over a Meshtastic radio on a USB cable, saved as notes when asked" ;
+    kpred:feature-id "F335" ;
+    kpred:has-status "functional" ;
+    kpred:priority "medium" ;
+    kpred:part-of kb:plugin-library ;
+    kpred:relates-to kb:async-radio-channel ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"I rarely see full tests of features. An old but cool plugin I would use is a Meshtastic LORA local mesh plugin.\"" ;
+    kpred:description "A page reached from its plugin card. The browser opens the radio's USB cable itself, so there is no server, account or added package. It shows who is on the mesh, receives and sends texts to everyone or to one person, says what the radio reported about each, and saves the conversation as a note when asked. No AI takes part." ;
+    kpred:constraint "THE OFFICIAL LIBRARY CANNOT BE USED HERE. @meshtastic/core is GPL-3.0 and this app is MIT, so the few messages needed are read and written by our own code, from the published format." ;
+    kpred:constraint "A MESSAGE IS TEXT FROM WHOEVER WAS IN RANGE. It is shown as typed, never run, never acted on and never given to an AI by itself. Answering questions by radio stays in kb:async-radio-channel, with its allowlist." ;
+    kpred:principle "TEST AGAINST THE REAL THING. npm run test:mesh starts two radios running Meshtastic's own firmware with a simulated antenna, and drives the page in a browser between them. It found what a made-up radio would have hidden: the firmware refuses texts less than two seconds apart, and a text to everyone that nobody repeats was still received." ;
+    kpred:progress "2026-12-29 (Opus): firmware 2.8.4, three runs in a row: connect, receive, send to everyone, send an encrypted text to one radio and see it delivered, save as a note, lose the cable." ;
+    kpred:honest-note "Not yet tried with a radio in hand, only with real firmware and a simulated antenna. Chrome and Edge on a computer only. Unsaved messages are gone when the page closes." ;
+    kpred:remaining "A run with a real board. Bluetooth, which would make phones work. Reaching a radio over Wi-Fi, which the app's own security policy blocks today." ;
+    kpred:needs-human-recheck "Connect a real radio and exchange one text." ;
+    kpred:has-file "src/lib/mesh/wire.ts", "src/lib/mesh/meshtastic.ts", "src/lib/mesh/session.svelte.ts", "src/routes/(app)/mesh/+page.svelte", "scripts/test-mesh.ts" ;
+    kpred:tested-by "src/lib/mesh/__tests__/meshtastic.test.ts", "tests/e2e/mesh-radio.test.ts" .
+
+kb:3d-engine-comparison rdf:type ktype:Decision ;
+    rdfs:label "What the 3D view does and lacks, against React Three Fiber" ;
+    kpred:relates-to kb:threlte, kb:plugins-first ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"Lets do a feature comparison of current state Reckons.AI, with React Fiber features. Lets mark missing things we cannot do yet, and for things we can do the real way we are doing it.\"" ;
+    kpred:rationale "React Three Fiber runs only inside React. Threlte is the same idea for Svelte, over the same three.js, and is what this app uses. Nothing found is out of reach because of that choice." ;
+    kpred:description "HAVE: scenes as components, work per frame, drawing only on change, pointer events, orbit camera, labels (our own HTML layer), compressed models, Gaussian splats, physics in a worker (Rapier, games and simulations only), room lighting and shadows and VR (the spell game only), a 2D fallback." ;
+    kpred:description "INSTALLED WITH THRELTE, NOT USED: instancing, level of detail, transform gizmo, smoother camera, soft and baked shadows, sky, bounds, outlines, several views, performance monitor, animated models, faster picking in large models (the bvh plugin), KTX2 and Meshopt textures and meshes." ;
+    kpred:description "MISSING: screen effects such as bloom, AR (Threlte has a package for it, not installed), lowering quality by itself when frames drop, drawing off the main thread, a way to use a 3D scene with a screen reader." ;
+    kpred:measured "2026-12-29, one computer, the same three.js scene, graphics card shared with other work: 300 separate objects drew at 184 frames a second in WebGL and 544 in WebGPU; 1500 at 115 and 143. WebGPU used more processor time per object (1.75 against 1.2 ms, and 6.9 against 4.0). An earlier, noisier run had WebGPU slower at 1500." ;
+    kpred:suggestion "Instancing first: it cuts the per-object cost that limits both. WebGPU after it, behind a setting, since the browser already uses it for the built-in AI and Threlte can draw with it." ;
+    kpred:honest-note "No screen in the app draws with WebGPU today. The measurement is a test scene, not the graph." .

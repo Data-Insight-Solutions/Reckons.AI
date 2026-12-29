@@ -408,7 +408,7 @@
   class:error={voiceState === 'error'}
   style:--orb-color={stateColor[voiceState]}
   onclick={() => {
-    if (voiceState === 'setup') { window.location.href = '/settings/turtle'; return; }
+    if (voiceState === 'setup') { window.location.href = '/settings?for=shelly'; return; }
     if (isActive()) disconnect(); else connect();
   }}
   aria-label={isActive() ? 'Stop voice' : 'Start voice'}

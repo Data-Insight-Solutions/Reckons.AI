@@ -43,7 +43,7 @@
   <p>{scope.length} pending and retained assertions. One purpose groups entities directly; several purposes use your configured analysis model (up to 200 assertions).</p>
   <button onclick={organize} disabled={busy || officialKbActive() || !scope.length || !purpose.trim()}>{busy ? 'Organizing…' : 'Analyze and propose organization'}</button>
   {#if message}<p role={failed ? 'alert' : 'status'}>{message}</p>{/if}
-  <a href="/settings/triple-check">Continuous validation settings →</a>
+  <a href="/settings#triple-check">Continuous validation settings →</a>
 </section>
 <style>
   .purpose-analysis { border: 1px solid var(--line); padding: 1rem; margin: 1rem 0; border-radius: var(--rad); } label { display: grid; gap: 0.4rem; } textarea { width: 100%; box-sizing: border-box; padding: 0.6rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); } p { font-size: 0.85rem; line-height: 1.5; } a { display: block; margin-top: 0.6rem; color: var(--accent); }

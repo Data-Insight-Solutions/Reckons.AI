@@ -1,6 +1,6 @@
 <script lang="ts">
   import { keepSource } from '$lib/ingest/keep-source';
-  import { appPdfReaders, readPdfText, unreadPagesNotice } from '$lib/ingest/pdf-text';
+  import { FILE_ACCEPT, readFileForSource } from '$lib/ingest/read-file';
   import type { RetainInput } from '$lib/ingest/source-corpus';
   import type { Source } from '$lib/rdf/types';
 
@@ -21,15 +21,10 @@
     if (!picked) return;
     error = ''; notice = ''; busy = true;
     try {
-      const isPdf = picked.type === 'application/pdf' || /\.pdf$/i.test(picked.name);
-      if (isPdf) {
-        const read = await readPdfText(picked, appPdfReaders(undefined), (p) => (notice = p));
-        text = read.text;
-        notice = unreadPagesNotice(read) ?? '';
-      } else {
-        text = await picked.text();
-      }
-      file = { name: picked.name, original: { bytes: new Uint8Array(await picked.arrayBuffer()), filename: picked.name, mediaType: picked.type || undefined } };
+      const read = await readFileForSource(picked, (p) => (notice = p));
+      text = read.text;
+      notice = read.notice ?? '';
+      file = { name: picked.name, original: read.original };
       if (!title.trim()) title = picked.name.replace(/\.[^.]+$/, '');
     } catch (err) {
       notice = '';
@@ -66,7 +61,7 @@
 
 <form class="add-source-form" aria-label="Add a source" onsubmit={(e) => { e.preventDefault(); void add(); }}>
   <label>Title<input type="text" bind:value={title} placeholder="Harbor memo" /></label>
-  <label>File<input type="file" accept=".txt,.md,.markdown,.csv,.json,.pdf,text/*,application/pdf" onchange={onFile} /></label>
+  <label>File<input type="file" accept={FILE_ACCEPT} onchange={onFile} /></label>
   <label>Text<textarea bind:value={text} rows="5" placeholder="Paste or write the text here."></textarea></label>
   <label>Link (optional)<input type="url" bind:value={link} placeholder="https://…" /></label>
   <p>Saved as it is, on this device; the link is not opened. Then you choose: simplify it with AI, or do it by hand.</p>

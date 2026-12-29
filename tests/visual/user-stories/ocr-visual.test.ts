@@ -8,12 +8,12 @@ import { ocrScreenshot, normalizeOcr } from '../vision-local';
 
 const APP = E2E_BASE;
 
-test('OCR reads the rendered text off the Publishing settings tab', async ({ page }) => {
+test('OCR reads the rendered text off the publishing setting', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(`${APP}/settings/publishing`);
   // Wait for the content to render before screenshotting (else OCR reads a
   // half-loaded page).
-  await expect(page.getByRole('heading', { name: /semantic web.*llm search/i })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('button', { name: /\.jsonld/i })).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(500);
   const shot = await page.screenshot();
 

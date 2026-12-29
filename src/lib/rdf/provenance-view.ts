@@ -12,7 +12,7 @@ export type ProvenanceReviewState = 'all' | 'confirmed' | 'pending';
 /** View controls live with the page, so flipping perspectives preserves each filter set. */
 export function createProvenanceControls() {
   return {
-    presentation: 'graph' as 'graph' | 'folders' | 'list' | 'gallery',
+    presentation: 'graph' as 'graph' | 'files' | 'folders' | 'list' | 'gallery',
     selectedIds: [] as string[], initialized: false, expanded: new Set<string>(),
     sourceKind: 'all', capturedSince: '', reviewState: 'all' as ProvenanceReviewState, search: '',
   };
