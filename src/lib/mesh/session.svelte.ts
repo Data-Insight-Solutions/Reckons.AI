@@ -100,7 +100,7 @@ class MeshSession {
   }
 
   async #ask() {
-    this.#nonce = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 60_000);
+    this.#nonce = 1 + crypto.getRandomValues(new Uint16Array(1))[0];
     await this.#write(askForConfig(this.#nonce));
   }
   async #write(message: Uint8Array) {

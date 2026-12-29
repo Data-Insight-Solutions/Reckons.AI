@@ -54,10 +54,11 @@ export class Message {
   message(no: number): Message | null { const v = this.bytes(no); return v ? new Message(v) : null; }
 }
 
+/** Seven bits at a time, lowest first. Everything this protocol writes fits in 32 bits. */
 function varintBytes(value: number): number[] {
   const out: number[] = [];
-  let rest = value;
-  while (rest > 0x7f) { out.push((rest % 128) | 0x80); rest = Math.floor(rest / 128); }
+  let rest = value >>> 0;
+  while (rest > 0x7f) { out.push((rest & 0x7f) | 0x80); rest >>>= 7; }
   return [...out, rest];
 }
 export const writeVarint = (no: number, value: number): number[] => [...varintBytes(no * 8), ...varintBytes(value)];
