@@ -39,7 +39,9 @@
   let loadingRuns = $state(false);
   let runError = $state('');
   let pickerOpen = $state(true);
-  $effect(() => { pickerOpen = !isCompact(); });
+  // On a phone the picker folds away to leave room for the canvas, except when there is nothing on the
+  // canvas yet or the reader came to add something: folded, the form they asked for is not on the page.
+  $effect(() => { pickerOpen = !isCompact() || adding || sources.length === 0; });
 
   $effect(() => {
     sourceScope;

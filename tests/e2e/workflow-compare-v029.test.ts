@@ -67,7 +67,7 @@ const flow = (page: Page) => page.getByTestId('compare-flow');
 /**
  * NAMED EXCEPTIONS (F300.3). The story declares what each step does and shows (type the note, press extract,
  * the labels, the legend, the pair decided, the record of it); this is what it cannot declare yet:
- *   - see-labels: that no button reads "extract facts" ANYWHERE on the page is an absence found by role, not a
+ *   - see-labels: that no button reads "Simplify with AI" (or its old name, "extract facts") ANYWHERE on the page is an absence found by role, not a
  *     test id, and no expectation kind says "nothing like this exists".
  *   - see-on-canvas: pixels of the ghost overlay are read from the canvas, and the whole-database status tally
  *     (the example's confirmed statements plus four pending, nothing yet replaced) is not one standing.
@@ -80,9 +80,9 @@ const flow = (page: Page) => page.getByTestId('compare-flow');
  */
 const exceptions: Record<string, StepException> = {
   'see-labels': {
-    why: 'the absence of an "extract facts" button anywhere on the page is not an expectation kind',
+    why: 'the absence of a "Simplify with AI" button anywhere on the page is not an expectation kind',
     perform: async (page) => {
-      await expect(page.getByRole('button', { name: /extract facts/i })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /simplify with ai|extract facts/i })).toHaveCount(0);
     },
   },
   'see-on-canvas': {

@@ -57,6 +57,7 @@ const rows = (page: Page) => page.evaluate(async () => {
 });
 
 test('from no AI at all to a source read on this computer', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop-chrome', 'a phone is told this needs a computer, so there is no setup to walk through');
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   const fake = await fakeOllama(page);
