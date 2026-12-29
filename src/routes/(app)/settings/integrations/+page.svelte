@@ -194,7 +194,7 @@
       modelField: undefined,
       features: ['ingest', 'chat'],
       docsUrl: 'https://developer.chrome.com/docs/ai/built-in',
-      note: 'Gemini Nano inside Chrome. Requires enabling chrome://flags/#prompt-api-for-gemini-nano. Chrome/Edge only.'
+      note: 'Google’s small model, built into desktop Chrome 148 and newer. Nothing to install and no key. Not on phones.'
     }
   ];
 

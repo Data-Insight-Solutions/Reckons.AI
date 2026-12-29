@@ -7,10 +7,12 @@
    * on until the model has read a sample in front of them.
    */
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
   import { byHand, settings, updateSettings } from '$lib/stores/settings.svelte';
   import AiOffNote from './AiOffNote.svelte';
   import { extractorFor } from '$lib/integrations/llm/extractors';
   import { pickDefaultOllamaModel } from '$lib/integrations/llm/model-for-task';
+  import { chromeAIAvailability, prepareChromeAI } from '$lib/integrations/llm/providers';
   import { resetOllamaProbeCache } from '$lib/integrations/llm/prefer-local';
   import { sourceNodeKey } from '$lib/rdf/provenance-view';
   import type { Source } from '$lib/rdf/types';
@@ -68,6 +70,7 @@
     origin = location.origin;
     base = settings().ollamaBaseUrl || base;
     wanted = recommendModel(startingMemory()).name;
+    void chromeAIAvailability().then((state) => (chromeAI = state));
     void (async () => {
       const access = await localAccess();
       willAsk = access === 'prompt';
@@ -117,6 +120,19 @@
     });
     resetOllamaProbeCache();
     using = true;
+  }
+
+  let chromeAI = $state<Awaited<ReturnType<typeof chromeAIAvailability>>>('unavailable');
+  let chromeNote = $state('');
+  async function useChrome() {
+    chromeNote = 'Chrome is getting its AI ready…';
+    try {
+      await prepareChromeAI((loaded) => (chromeNote = `Chrome is downloading its AI: ${Math.round(loaded * 100)}%`));
+      await updateSettings({ byHandMode: undefined, ingestBackend: 'chrome-ai' });
+      await goto(backHref);
+    } catch (e) {
+      chromeNote = `Chrome could not start its AI: ${e instanceof Error ? e.message : String(e)}`;
+    }
   }
 
   let copied = $state('');
@@ -246,6 +262,7 @@
     <summary>Other ways to use AI</summary>
     <ul>
       <li><a href="/settings#s-claude">A cloud AI with your own key</a>. The strongest reading, usually paid, and your text is sent to that company.</li>
+      {#if chromeAI !== 'unavailable'}<li><button type="button" class="link" onclick={useChrome}>The AI built into this Chrome</button>. Nothing to install{chromeAI === 'available' ? '' : '; Chrome downloads it the first time'}, and your text stays on this device. We have not measured how well it reads.{#if chromeNote}<span role="status"> {chromeNote}</span>{/if}</li>{/if}
       <li><a href="/settings#s-wasm">A small AI inside this browser</a>. Nothing to install, about 500 MB, and it misses a lot.</li>
     </ul>
   </details>
@@ -257,6 +274,7 @@
   .ai-setup h2 { font-size: 1.3rem; }
   .ai-setup h3 { font-size: 1rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: baseline; }
   .ai-setup a:not(.main) { color: var(--accent); }
+  .ai-setup .others button.link { background: none; border: none; padding: 0; min-height: 0; font: inherit; letter-spacing: inherit; color: var(--accent); cursor: pointer; }
   .step { display: grid; gap: 0.7rem; justify-items: start; padding: 1rem; border: 1px solid var(--accent); border-radius: var(--rad); background: var(--surface); }
   .step.done { border-color: var(--line); }
   .step.off { border-color: var(--line); opacity: 0.6; }

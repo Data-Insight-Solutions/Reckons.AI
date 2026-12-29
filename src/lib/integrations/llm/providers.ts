@@ -377,37 +377,57 @@ export async function chatReckons(
 
 // ── Chrome Built-in AI (Gemini Nano) ─────────────────────────────────────────
 
+type ChromeAvailability = 'unavailable' | 'downloadable' | 'downloading' | 'available';
+type ChromeLanguageModel = {
+  availability(options?: object): Promise<ChromeAvailability>;
+  create(options?: object): Promise<{ prompt(input: string, options?: object): Promise<string>; destroy(): void }>;
+};
+const chromeModel = () => (globalThis as { LanguageModel?: ChromeLanguageModel }).LanguageModel;
+
+/** Whether this browser has its own model. 'unavailable' covers other browsers and computers too small for it. */
+export async function chromeAIAvailability(): Promise<ChromeAvailability> {
+  try { return (await chromeModel()?.availability()) ?? 'unavailable'; } catch { return 'unavailable'; }
+}
+
 /**
- * Chrome 127+ exposes window.ai.languageModel — Gemini Nano running locally
- * in the browser. Completely free, no API key, no network call.
- * Requires Chrome with "Prompt API for Gemini Nano" flag enabled.
+ * Have Chrome load its model, downloading it if needed. Call it straight from a click: Chrome refuses
+ * to start the download otherwise. `onProgress` gets 0 to 1 while a download runs.
+ */
+export async function prepareChromeAI(onProgress: (loaded: number) => void): Promise<void> {
+  const model = chromeModel();
+  if (!model) throw new Error('This browser has no built-in AI.');
+  const session = await model.create({
+    monitor: (m: EventTarget) => m.addEventListener('downloadprogress', (e) => onProgress((e as Event & { loaded: number }).loaded)),
+  });
+  session.destroy();
+}
+
+/**
+ * Chrome's built-in model, through the Prompt API: on ordinary pages since Chrome 148 on a desktop
+ * computer (developer.chrome.com/docs/ai/prompt-api, read 2026-12-29). No key, and the text stays on
+ * the device. Chrome downloads the model itself, once, and only right after a click.
+ *
+ * It takes no output limit. A schema keeps the reply to the shape asked for; the prompt already
+ * describes that shape, so the schema is not sent a second time as text.
  */
 export async function chatChromeAI(
   messages: ChatMessage[],
   system: string,
-  maxTokens = 1024
+  _maxTokens = 1024,
+  schema?: Record<string, unknown>,
 ): Promise<string> {
   assertAiOn();
-  const ai = (window as any).ai;
-  if (!ai?.languageModel) {
-    throw new Error(
-      'Chrome Built-in AI not available. Enable it at chrome://flags/#prompt-api-for-gemini-nano and restart Chrome.'
-    );
+  const model = chromeModel();
+  if (!model || (await chromeAIAvailability()) === 'unavailable') {
+    throw new Error('Chrome’s built-in AI is not available here. It needs desktop Chrome 148 or newer, 22 GB free on the disk, and either 16 GB of memory or a graphics card with more than 4 GB.');
   }
-  const capabilities = await ai.languageModel.capabilities();
-  if (capabilities.available === 'no') {
-    throw new Error('Chrome Built-in AI model is not downloaded yet. Visit chrome://components and update "Optimization Guide On Device Model".');
+  const session = await model.create({ initialPrompts: [{ role: 'system', content: system }] });
+  try {
+    const userText = messages.filter((m) => m.role === 'user').map((m) => m.content).join('\n');
+    return await session.prompt(userText, schema ? { responseConstraint: schema, omitResponseConstraintInput: true } : undefined);
+  } finally {
+    session.destroy();
   }
-
-  const session = await ai.languageModel.create({
-    systemPrompt: system,
-    maxTokens,
-  });
-
-  const userText = messages.filter(m => m.role === 'user').map(m => m.content).join('\n');
-  const result = await session.prompt(userText);
-  session.destroy();
-  return result;
 }
 
 // ── Gemini (Google) ───────────────────────────────────────────────────────────

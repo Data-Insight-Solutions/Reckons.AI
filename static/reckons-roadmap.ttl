@@ -15726,7 +15726,7 @@ kb:ai-or-by-hand rdf:type ktype:Feature ;
     kpred:principle "SAVE FIRST, THEN ASK. A choice made before the source is safe is a gate; made after, both answers cost nothing and can be changed." ;
     kpred:principle "LOOK BEFORE INSTRUCTING. The guide (/settings/local-ai) tells apart Ollama absent, running but refusing this site, refused by the browser, and running with no model, and shows only that fix for that system. It keeps looking, so a step ticks itself. The command it gives names this one site, never a wildcard. It downloads a model without a terminal, reads a sample in front of the person, and turns nothing on until they have seen the result." ;
     kpred:measured "2026-12-29: the guide against a real Ollama 0.40.25 with gemma3:27b on this machine read the three-sentence sample in 26 s including loading the model, and returned its facts correctly. Download sizes in the guide (3.4, 8.2 and 17.4 GB for gemma3 4b, 12b and 27b) were read from the Ollama registry the same day." ;
-    kpred:remaining "gemma3:4b and gemma3:12b have not been measured on our notes, and the guide says so; most laptops will be offered one of them, so that bench comes first. The macOS and Windows commands follow Ollama's documentation and common practice and have not been run on those systems. The browser permission question on the public site has not been seen in a real browser. The hosted app can reach only this computer's own Ollama. Shelly's chat still asks with the plain download question. The Chrome built-in AI adapter calls an older browser interface and is not offered in the guide." ;
+    kpred:remaining "gemma3:4b and gemma3:12b have not been measured on our notes, and the guide says so; most laptops will be offered one of them, so that bench comes first. The macOS and Windows commands follow Ollama's documentation and common practice and have not been run on those systems. The browser permission question on the public site has not been seen in a real browser. The hosted app can reach only this computer's own Ollama. Shelly's chat still asks with the plain download question." ;
     kpred:depends-on kb:source-first-space ;
     kpred:relates-to kb:ollama-auto-model, kb:integration-plugin-sdk, kb:provenance-view ;
     kpred:has-file "src/lib/ai-setup/ollama-setup.ts", "src/lib/ai-setup/reader.ts", "src/lib/stores/reading.svelte.ts", "src/lib/components/ReadingChoice.svelte", "src/lib/components/AiSetup.svelte", "src/routes/(app)/settings/local-ai/+page.svelte", "src/lib/components/DownloadConsentDialog.svelte" ;
@@ -15745,3 +15745,15 @@ kb:by-hand-mode rdf:type ktype:Feature ;
     kpred:depends-on kb:source-first-space ;
     kpred:has-file "src/lib/ai-setup/ai-switch.ts", "src/lib/components/AiOffNote.svelte", "src/lib/stores/settings.svelte.ts" ;
     kpred:tested-by "src/lib/ai-setup/__tests__/ai-switch.test.ts", "tests/e2e/ai-or-by-hand.test.ts" .
+
+kb:chrome-built-in-reader rdf:type ktype:Feature ;
+    rdfs:label "F333.4 — the AI built into Chrome, offered when this Chrome has it" ;
+    kpred:feature-id "F333.4" ;
+    kpred:has-status "scaffolded" ;
+    kpred:priority "medium" ;
+    kpred:part-of kb:ai-or-by-hand ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"Is Ollama the easiest way or is there more portable model runtimes without as much server setup? ... Just because I have Ollama running, doesn't mean its the only option.\"" ;
+    kpred:description "Desktop Chrome 148 and newer carries its own small model behind the Prompt API. The adapter had called an interface Chrome removed, so choosing it could only fail. It now uses the current one, holds the reply to our schema, and the setup guide lists it only in a browser that reports it. The click that chooses it also starts Chrome's one-time download, because Chrome refuses a download without one." ;
+    kpred:honest-note "Tested against a stand-in written from Google's documentation (read 2026-12-29), never against a real Chrome: none is installed here. How well it reads our sources is unmeasured, and the guide says so. That is why the status is scaffolded." ;
+    kpred:has-file "src/lib/integrations/llm/providers.ts", "src/lib/components/AiSetup.svelte" ;
+    kpred:tested-by "src/lib/integrations/llm/__tests__/chrome-ai.test.ts", "tests/e2e/ai-or-by-hand.test.ts" .

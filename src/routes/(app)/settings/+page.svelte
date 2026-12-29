@@ -987,12 +987,8 @@
 {#if usedProviders.has('chrome-ai')}
 <section id="s-chrome" class="card">
   <h3>chrome built-in AI</h3>
-  <p class="hint">runs Gemini Nano inside Chrome with no API key. currently requires enabling an experimental flag — not yet available in stable Chrome by default.</p>
-  <p class="hint" style="margin-top: 0.4rem;">
-    enable: <code>chrome://flags/#prompt-api-for-gemini-nano</code> → Enabled → restart →
-    <code>chrome://components</code> → update <em>Optimization Guide On Device Model</em>.
-  </p>
-  <p class="hint" style="margin-top: 0.4rem; color: var(--muted);">not supported in Firefox or mobile browsers.</p>
+  <p class="hint">Google’s small model, built into desktop Chrome 148 and newer. No key, and your text stays on this device. Chrome downloads it the first time you use it.</p>
+  <p class="hint" style="margin-top: 0.4rem;">It needs 22 GB free on the disk, and either 16 GB of memory or a graphics card with more than 4 GB. Firefox, Safari and phones do not have it.</p>
 </section>
 {/if}
 
