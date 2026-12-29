@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TSL object studio</title>
+<meta name="claude:search" content="A 3D object studio. Type a title such as Dragon, Archer or Tower and a model writes three.js TSL code for it, which is checked, built and shown live on a turntable. Pick a finished example, turn it around, ask for a change, or read and copy its code. A dark stage fills the page, with the prompt below it. Also called a text to 3D generator or shader playground.">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&display=swap">
+<script type="importmap">{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+"three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+"three/tsl":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+"acorn":"https://cdn.jsdelivr.net/npm/acorn@8.18.0/dist/acorn.mjs"}}</script>
+<style>
+:root{color-scheme:light dark;--stage:#33203b;--bg:light-dark(#f6f1f7,#1d1222);--ink:light-dark(#241529,#f3eaf5);--soft:light-dark(#6a5570,#b9a5c0);--line:light-dark(#d9ccdd,#46324e);--hot:#ff5b3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Familjen Grotesk',system-ui,sans-serif;overflow-x:clip}
+#stage{position:relative;height:clamp(340px,62vh,720px);background:var(--stage);color:#fff;overflow:hidden}
+#stage canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#stage h1{position:absolute;left:max(16px,4vw);top:18px;margin:0;font-size:clamp(32px,6vw,52px);line-height:1.05;font-weight:700;pointer-events:none;overflow-wrap:anywhere;right:16px}
+#facts{position:absolute;left:max(16px,4vw);bottom:14px;right:16px;margin:0;font-size:14px;color:#e3d3e8;pointer-events:none}
+main{max-width:1240px;margin:auto;padding:20px max(16px,4vw) 56px}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1 1 240px;font:inherit;padding:10px 14px;min-height:48px;border:2px solid var(--line);border-radius:8px;background:light-dark(#fff,#2a1a31);color:inherit}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid var(--line);background:none;color:inherit;cursor:pointer}
+button.go{background:var(--hot);border-color:var(--hot);color:#220b05;min-height:48px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#styles{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#status{min-height:1.5em;margin:12px 0;color:var(--soft);overflow-wrap:anywhere}
+#file{border:0;padding:0;min-height:44px;background:none;max-width:100%}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:8px 0 22px}
+#list button{position:relative;aspect-ratio:1;padding:0;overflow:hidden;border:0;border-radius:12px;background:var(--stage);color:#fff}
+#list img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s}
+#list button:hover img{transform:scale(1.06)}
+#list span{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 10px;text-align:left;background:linear-gradient(transparent,#1b0f20)}
+#list button[aria-pressed=true]{outline:3px solid var(--hot);outline-offset:2px}
+::view-transition-group(object){animation-duration:.45s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+@media(prefers-reduced-motion:reduce){#list img{transition:none}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+h2{font-size:20px;margin:24px 0 6px}
+details{border-top:2px solid var(--line);padding-top:12px}summary{cursor:pointer;font-weight:600;min-height:44px}
+pre{overflow:auto;max-height:480px;font:13px/1.5 ui-monospace,monospace;background:light-dark(#fff,#140b18);padding:16px;border-radius:8px}
+p.note{color:var(--soft);max-width:68ch;font-size:15px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<section id="stage" aria-label="3D stage. Drag to turn, scroll with Ctrl to zoom."><h1 id="title">Loading the stage</h1><p id="facts"></p></section>
+<main>
+  <form id="make"><input id="prompt" maxlength="200" placeholder="A title: Dragon, Archer, Tower" aria-label="Title of the object" autocomplete="off"><button class="go" id="go">Generate</button></form>
+  <div id="styles" role="group" aria-label="Style"></div>
+  <p id="status" role="status"></p>
+  <form id="change" hidden><input id="wish" maxlength="300" placeholder="Change this one: bigger wings, breathing fire" aria-label="Change to this object" autocomplete="off"><button id="revise">Change it</button><button type="button" id="look">Look and improve</button></form>
+  <h2>Objects</h2>
+  <p class="note">Turtle is a finished mesh made from a picture, with TSL surfaces on it. The others are built part by part by a model from a title alone. <label for="file">Open your own .glb:</label> <input type="file" id="file" accept=".glb"></p>
+  <div id="list"></div>
+  <details><summary>The code</summary><button id="copy">Copy</button><pre id="code"></pre></details>
+  <p class="note" id="who"></p>
+</main>
+<script type="module">
+import * as THREE from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STYLES, buildObject, setStage } from './kit.js';
+import { SURFACES, dressModel } from './surfaces.js';
+import { addMissingTSL, checkSource, extractCode, numericIndexes } from './check.js';
+import { STYLE_HINTS, systemFor, askFor, repairFor, improveFor, kindFor, parseKind, rigProblem } from './prompt.js';
+
+const $ = (id) => document.getElementById(id), stage = $('stage');
+const say = (t) => { $('status').textContent = t; };
+
+// ---- Who writes the code: a local model when served by `npm run tsl:studio`, else Claude.
+const local = await fetch('./api/model').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+let writer = null;
+if (local?.model) writer = { name: `${local.model}, running on this machine`, sees: false, ask: async (messages, { onText, signal }) => {
+  const res = await fetch('./api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages }), signal });
+  if (!res.ok) throw new Error(await res.text());
+  let all = '';
+  const dec = new TextDecoder();
+  for (const r = res.body.getReader(); ;) { const { done, value } = await r.read(); if (done) return all; all += dec.decode(value, { stream: true }); onText?.(all); }
+} };
+else (window.claude?.use ? claude.use('sample') : Promise.resolve(null)).then(async (sample) => {
+  if (sample) {
+    const sees = !!(await sample.limits().catch(() => ({}))).images;
+    writer = { name: 'Claude, using your own account', sees, ask: async (messages, { onText, signal, images }) => {
+      const sys = messages.find((m) => m.role === 'system'), [first, ...rest] = messages.filter((m) => m !== sys);
+      const r = await sample([{ role: 'user', content: sys ? `${sys.content}\n\n---\n\n${first.content}` : first.content }, ...rest], { onText: ({ text }) => onText?.(text), signal, modelTier: sys ? 'complex' : 'quick', cache: false, ...(images ? { images } : {}) });
+      return r.text;
+    } };
+  }
+  ready();
+});
+
+// ---- Stage
+const renderer = new THREE.WebGPURenderer({ antialias: true });
+await renderer.init();
+const backend = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2 (no WebGPU here)';
+stage.prepend(renderer.domElement);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+let style = 'standard', surface = 'mossy';
+try { style = localStorage.getItem('tsl-style') || style; } catch { /* private window */ }
+if (!STYLES[style]) style = 'standard';
+const light = (now = style) => { setStage(scene, renderer, now, { back: '#33203b', floor: '#8d6a99' }); stage.style.color = now === 'manga' ? '#111' : '#fff'; $('facts').style.color = now === 'manga' ? '#333' : '#e3d3e8'; };
+light();
+const cam = new THREE.PerspectiveCamera(32, 1, 0.05, 60), orbit = new OrbitControls(cam, renderer.domElement);
+orbit.enableDamping = true;
+orbit.enablePan = false;
+orbit.enableZoom = false;
+stage.addEventListener('wheel', (e) => { orbit.enableZoom = e.ctrlKey || e.metaKey; }, { capture: true, passive: true });
+orbit.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+orbit.autoRotateSpeed = 1.4;
+let busy = null;
+const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+new ResizeObserver(fit).observe(stage);
+fit();
+renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, cam); });
+
+let caught = null;
+for (const k of ['error', 'warn']) { const old = console[k]; console[k] = (...a) => { if (caught && (k === 'error' || /TSL|Node|WGSL|shader/i.test(a.join(' ')))) caught.push(a.map(String).join(' ').slice(0, 300)); old(...a); }; }
+renderer.backend.device?.addEventListener('uncapturederror', (e) => caught?.push(e.error.message.slice(0, 300)));
+
+let shown = null;
+const loaded = new Map(), gltf = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('./draco/').setDecoderConfig({ type: 'js' }));
+/** A finished mesh: the one beside this page, or a .glb the person opened (it stays in the browser). */
+async function loadModel(item) {
+  if (!loaded.has(item.model)) loaded.set(item.model, (await gltf.loadAsync(item.model)).scene);
+  return loaded.get(item.model);
+}
+function free(o) { o.traverse((m) => { if (m.isMesh && !m.userData.outline) { m.geometry.dispose(); m.material.dispose(); } }); }
+/** Build and draw it. Returns the problems; on success it is what the stage shows. */
+async function show(item, tilt = true) {
+  let made;
+  caught = [];
+  try {
+    made = item.model ? dressModel(await loadModel(item), TSL, surface) : buildObject(item.code, TSL, style);
+    if (!made.parts) throw new Error('build() made no parts');
+  } catch (e) { caught = null; return [e.message]; }
+  const before = shown;
+  if (before) scene.remove(before.object);
+  scene.add(made.object);
+  await new Promise((r) => setTimeout(r, 300));
+  const problems = [...new Set([...caught, ...made.problems])];
+  caught = null;
+  if (problems.length) { scene.remove(made.object); free(made.object); if (before) scene.add(before.object); return problems.slice(0, 5); }
+  if (before) free(before.object);
+  shown = { ...item, ...made };
+  light(item.model ? surface : style);
+  choices();
+  if (tilt) {
+    const reach = Math.hypot(...made.size) / 2, d = (reach * (item.model ? 0.8 : 1.02)) / Math.sin((16 * Math.PI) / 180) / Math.min(1, cam.aspect);
+    orbit.target.set(0, made.size[1] / 2, 0);
+    cam.position.set(d * 0.55, made.size[1] / 2 + d * 0.2, d * 0.8);
+  }
+  $('title').textContent = item.title;
+  $('facts').textContent = `${item.model ? '' : `${made.parts} parts, ${made.materials} TSL materials, `}${Math.round(made.triangles).toLocaleString()} triangles. Drawn with ${backend}. ${item.model ? item.by : item.by ? `Written by ${item.by}.` : ''}`;
+  $('code').textContent = item.code ?? '// The surface is TSL, in surfaces.js beside this page. The mesh is not code.';
+  list();
+  return [];
+}
+
+// ---- Objects: examples shipped beside the page, then this browser's own.
+const examples = await fetch('./objects/index.json').then((r) => (r.ok ? r.json() : [])).catch(() => []);
+const models = [{ title: 'Turtle', model: './objects/turtle.glb', by: 'Mesh by an image-to-3D service, surface by TSL.' }];
+let mine = [];
+try { mine = JSON.parse(localStorage.getItem('tsl-objects') || '[]'); } catch { /* private window */ }
+const keep = (item) => { mine = [item, ...mine.filter((m) => m.title !== item.title)].slice(0, 24); try { localStorage.setItem('tsl-objects', JSON.stringify(mine)); } catch { /* full or refused */ } };
+function list() {
+  $('list').replaceChildren(...[...models, ...mine, ...examples].map((o) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    const label = document.createElement('span');
+    label.textContent = o.title;
+    if (o.thumb) { const img = new Image(); img.src = o.thumb; img.alt = ''; b.append(img); }
+    b.append(label);
+    b.setAttribute('aria-pressed', String(!!shown && shown.code === o.code && shown.model === o.model));
+    b.onclick = () => grow(b, o);
+    return b;
+  }));
+}
+/** The card grows into the stage: a shared-element transition, done by the browser. */
+async function grow(card, o) {
+  if (busy) return say('Stop the current one first.');
+  let p = [];
+  const swap = async () => { card.style.viewTransitionName = ''; stage.style.viewTransitionName = 'object'; scrollTo(0, 0); p = await open(o); };
+  if (document.startViewTransition) {
+    card.style.viewTransitionName = 'object';
+    const t = document.startViewTransition(swap);
+    await t.finished.catch(() => {});
+    stage.style.viewTransitionName = '';
+  } else await swap();
+  say(p.length ? `${o.title} did not build: ${p[0]}` : '');
+  ready();
+}
+/** A small picture of the stage for the card. */
+async function picture() {
+  orbit.update();
+  renderer.render(scene, cam);
+  const c = document.createElement('canvas'), src = renderer.domElement, n = Math.min(src.width, src.height);
+  c.width = c.height = 300;
+  c.getContext('2d').drawImage(src, (src.width - n) / 2, (src.height - n) / 2, n, n, 0, 0, 300, 300);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+const open = (o) => { if (o.model) return show(o); const bad = checkSource(o.code); return bad.length ? Promise.resolve(bad) : show(o); };
+
+// ---- Generate: ask, check, build, and send the exact errors back.
+async function generate(title, notes, images) {
+  busy = new AbortController();
+  ready();
+  const start = Date.now();
+  let gap = false, good = null;
+  try {
+    say(`Sorting ${title}`);
+    const kind = (notes && shown.kind) || parseKind(await writer.ask([{ role: 'user', content: kindFor(title) }], { signal: busy.signal }));
+    let history = [{ role: 'system', content: systemFor(kind) }, { role: 'user', content: askFor(title, '', STYLE_HINTS[style]) }];
+    if (notes) history.push({ role: 'assistant', content: '```js\n' + shown.code + '\n```' }, { role: 'user', content: improveFor(title, notes) });
+    for (let t = 1; t <= 4; t++) {
+      const step = t === 1 ? 'Writing' : 'Fixing';
+      say(`${step} ${title}`);
+      const reply = await writer.ask(history, { images: t === 1 ? images : undefined, signal: busy.signal, onText: (x) => say(`${step} ${title}: ${x.split('\n').length} lines, ${Math.round((Date.now() - start) / 1000)} s`) });
+      const raw = addMissingTSL(extractCode(reply), (n) => n in TSL);
+      let bad = [...checkSource(raw), ...rigProblem(kind, raw)];
+      if (!bad.length) {
+        const item = { title, kind, code: numericIndexes(raw), by: writer.name.split(',')[0] };
+        bad = await show(item);
+        if (!bad.length) {
+          good = item;
+          item.thumb = await picture();
+          keep(item);
+          list();
+          if (shown.floating.length && !gap && t < 4) { gap = true; bad = shown.floating.slice(0, 8).map((f) => `floating: ${f} touches nothing else. Move it so it overlaps what it belongs to (leave it only if it should hang in the air)`); }
+        }
+      }
+      if (!bad.length) break;
+      say(`Try ${t}: ${bad[0]}`);
+      history = [...history.slice(0, 2), { role: 'assistant', content: '```js\n' + raw + '\n```' }, { role: 'user', content: repairFor(bad) }];
+    }
+    say(good ? `${title} is ready, ${Math.round((Date.now() - start) / 1000)} s.` : `${title} did not build in four tries. Try again, or describe it differently.`);
+  } catch (e) {
+    say(busy.signal.aborted ? (good ? `Stopped. The last working ${title} is on the stage.` : 'Stopped.') : e.code === 'rate_limited' ? 'You have reached your usage limit for now. Try again later.' : `Could not generate: ${e.message ?? e.code}`);
+  }
+  busy = null;
+  ready();
+}
+/** Restyling rebuilds the same code with other materials, mesh detail and light. No model is asked. */
+function choices() {
+  const model = !!shown?.model, all = model ? SURFACES : STYLES, now = model ? surface : style;
+  $('styles').replaceChildren(...Object.entries(all).map(([k, y]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = y.label;
+    b.setAttribute('aria-pressed', String(k === now));
+    b.onclick = async () => {
+      if (busy) return say('Stop the current one first.');
+      if (model) surface = k;
+      else { style = k; try { localStorage.setItem('tsl-style', k); } catch { /* refused */ } }
+      const p = shown ? await show(shown, false) : [];
+      say(p.length ? `${y.label} did not work here: ${p[0]}` : '');
+      choices();
+      $('styles').querySelector('[aria-pressed=true]')?.focus();
+    };
+    return b;
+  }));
+}
+$('file').onchange = async () => {
+  const f = $('file').files[0];
+  if (!f || busy) return;
+  const item = { title: f.name.replace(/\.glb$/i, ''), model: URL.createObjectURL(f), by: 'Your file; surface by TSL.' };
+  const p = await show(item);
+  if (p.length) say(`Could not open that file: ${p[0]}`);
+  else { models.unshift(item); list(); say(''); }
+  ready();
+};
+
+function ready() {
+  $('go').textContent = busy ? 'Stop' : 'Generate';
+  $('go').disabled = !writer;
+  $('change').hidden = !writer || !shown || !!shown.model;
+  $('look').hidden = !writer?.sees;
+  $('revise').disabled = $('look').disabled = !!busy;
+  $('who').textContent = writer
+    ? `New objects are written by ${writer.name}. The code may only use TSL and a small modelling kit; anything else is refused before it runs. Your objects are kept in this browser.`
+    : 'Generating is not available in this view. The examples still work.';
+}
+$('make').onsubmit = (e) => { e.preventDefault(); if (busy) return busy.abort(); const t = $('prompt').value.trim(); if (t && writer) generate(t); };
+$('change').onsubmit = (e) => { e.preventDefault(); const w = $('wish').value.trim(); if (w && shown && !busy) { $('wish').value = ''; generate(shown.title, `- The person asks: ${w}`); } };
+$('look').onclick = async () => {
+  if (busy || !shown) return;
+  renderer.render(scene, cam);
+  const blob = await new Promise((r) => renderer.domElement.toBlob(r, 'image/png'));
+  generate(shown.title, '- The attached picture is the current render. Compare it with a real one and fix what is missing, misplaced, floating or out of proportion.', blob ? [blob] : undefined);
+};
+$('copy').onclick = () => navigator.clipboard.writeText($('code').textContent).then(() => { $('copy').textContent = 'Copied'; }, () => { $('copy').textContent = 'Select the code to copy it'; });
+
+ready();
+list();
+$('title').textContent = 'Type a title';
+choices();
+{ const p = await open(models[0]); if (p.length && examples[0]) await open(examples[0]); }
+ready();
+window.studioReady = true;
+</script>
+</body>
+</html>

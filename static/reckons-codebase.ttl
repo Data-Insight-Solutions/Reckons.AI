@@ -64,6 +64,13 @@ code:generation
     kpred:has-file "scripts/agent/gen-watch.ts" ;
     kpred:has-file "scripts/content/generation-runner.ts" ;
     kpred:has-file "scripts/content/gen-svg.ts" ;
+    kpred:has-file "scripts/content/gen-tsl-object.ts" ;
+    kpred:has-file "scripts/content/tsl-studio.ts" ;
+    kpred:has-file "scripts/content/tsl-object/render.ts" ;
+    kpred:has-file "scripts/content/tsl-object/kit.js" ;
+    kpred:has-file "scripts/content/tsl-object/check.js" ;
+    kpred:has-file "scripts/content/tsl-object/surfaces.js" ;
+    kpred:has-file "scripts/content/tsl-object/prompt.js" ;
     kpred:has-file "scripts/content/hub-assets.ts" ;
     kpred:has-file "scripts/content/gen-hub-assets.ts" ;
     kpred:tested-by "scripts/content/__tests__/hub-assets.test.ts" ;

@@ -15688,3 +15688,34 @@ kb:space-data-buildout rdf:type ktype:Feature ;
     kpred:tested-by "scripts/offline/__tests__/space-completeness.test.ts" .
 
 kb:registry-in-app kpred:known-issue "2026-12-28 (Opus, found in a real browser; the unit tests inject fetch, so they could not see it): the app's content security policy refuses a registry on any other web address. The publish page now also opens a downloaded index.json, and says why an outside address failed. Allowing more addresses is a security decision for Matt; hosting our registry on the app's own address needs no change." .
+
+## 2026-12-28 — Matt: TSL objects from a title alone, React or not, style presets, a live studio.
+kb:title-to-tsl-object rdf:type ktype:Phase ;
+    rdfs:label "F305.1 — a TSL object from a title: 'Dragon', 'Archer', 'Tower'" ;
+    kpred:feature-id "F305.1" ; kpred:part-of kb:tsl-node-visuals ; kpred:has-status "scaffolded" ; kpred:order 1 ;
+    kpred:relates-to kb:threlte, kb:prompt-generated-room ;
+    kpred:proposed "MATT, 2026-12-28 (chat): 'Lets see if we can generate TSL objects just based on a title. Dragon, Archer, Tower, etc.'; 'Can the Claude Artifact allow custom prompts, live TSL generation and render?'; 'We need presets, like high definition realistic vs Low Poly vs other like anime/manga styles.'" ;
+    kpred:description "A title goes to a local code model (qwen3-coder), which writes three.js TSL materials and places parts with a small modelling kit. A script checks the code, runs it in a headless browser with no network under WebGPU, and sends the exact errors back. The kit owns what the model is bad at: joints of a person or animal, a boat hull, tower walls. It also owns STYLE (standard, realistic, low poly, anime, manga), so one object changes style without asking a model again. npm run gen:tsl makes objects in a batch; npm run tsl:studio serves a page where a title is typed and rendered live with the local model." ;
+    kpred:principle "SHAPE IS THE HARD PART, NOT SHADERS. Writing valid TSL was reliable from the first run; composing a body in 3D was not. Moving anatomy into the kit did more than any change to the shader prompt." ;
+    kpred:measured "NO REACT NEEDED (2026-12-28). TSL and WebGPURenderer are part of three.js itself; the installed three 0.187 has both, and the generator, checks and studio page use plain three.js. React Three Fiber's place is taken here by Threlte 8. The app is 124 Svelte files and about 56,700 lines, which a move to React would rewrite." ;
+    kpred:measured "2026-12-28, qwen3-coder, one run each. FIRST KIT, 8 titles: 7 built, 3 named by a small vision model that was not told the title. WITH RIGS, 15 titles: all 15 built, in 13 to 79 seconds each, 7 named. A person's look is harsher than that: figures, animals, boats and towers read as toys, and titles with no rig (motorcycle, teapot, campfire) are poor. MATT, the same day: 'i'm not seeing it out of these objects yet.'" ;
+    kpred:constraint "GENERATED CODE IS UNTRUSTED. check.js is an allowlist (TSL, kit, Math, Array, Number), refuses routes to the Function constructor, and forces every index to a number. The generator also runs it with the network off. It is not yet used inside the app, and should not be without a sandboxed frame." ;
+    kpred:honest-note "A style changes surface, light, outline and mesh detail, not the modelling: 'realistic' is realistic light on simple shapes, not a sculpted asset. TSL materials do not survive export to GLB. Headless tests here use a software WebGPU adapter; frame rate on a real GPU was not measured." ;
+    kpred:open-question "FOR MATT: where should this live in the app, if anywhere: a node's 3D look, a generation option beside the image-to-3D path, or the games only? Nothing in the app uses it yet." ;
+    kpred:has-file "scripts/content/gen-tsl-object.ts" ;
+    kpred:has-file "scripts/content/tsl-studio.ts" ;
+    kpred:has-file "scripts/content/tsl-object/kit.js" ;
+    kpred:has-file "scripts/content/tsl-object/check.js" ;
+    kpred:has-file "scripts/content/tsl-object/prompt.js" ;
+    kpred:has-file "scripts/content/tsl-object/render.ts" ;
+    kpred:tested-by "scripts/content/tsl-object/__tests__/check.test.ts" .
+kb:tsl-mesh-surfaces rdf:type ktype:Phase ;
+    rdfs:label "F305.2 — TSL surfaces on a finished mesh, starting from an image" ;
+    kpred:feature-id "F305.2" ; kpred:part-of kb:tsl-node-visuals ; kpred:has-status "scaffolded" ; kpred:order 2 ;
+    kpred:depends-on kb:title-to-tsl-object ; kpred:relates-to kb:trellis-studio-integration ;
+    kpred:proposed "MATT, 2026-12-28 (chat), on the title-only objects: 'start with image should be a thing in this demo... but I imagine there are other existing resources for this step, I just wanted to review the TSL improvements in generated object quality. i'm not seeing it out of these objects yet...'" ;
+    kpred:principle "TSL IMPROVES SURFACE AND LIGHT, NOT SHAPE. On objects assembled from simple parts it cannot hide the parts. On a well-shaped mesh from an image-to-3D model the same shaders are a clear gain: detail finer than the baked texture, moss that settles only on what faces up, metal with patina, moving water light, and cel or ink drawing." ;
+    kpred:description "surfaces.js puts eight looks (original, realistic, underwater, overgrown, old bronze, low poly, anime, manga) on any loaded mesh and keeps its painted texture. The studio page opens with the Turtle mesh the app already ships and can open a person's own .glb, which stays in the browser." ;
+    kpred:remaining "The image step itself is not in this demo. A picture has to become a mesh first: F321 (TRELLIS Studio, local) is the planned route and is not installed; Meshy (cloud) exists in the app. The TripoSplat path makes splats, which these mesh materials do not apply to." ;
+    kpred:has-file "scripts/content/tsl-object/surfaces.js" ;
+    kpred:tested-by "scripts/content/tsl-object/__tests__/check.test.ts" .

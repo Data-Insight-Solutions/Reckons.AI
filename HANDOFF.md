@@ -3,6 +3,14 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-28, evening (Claude, Opus 5.6) — TSL objects and surfaces (F305.1, F305.2), branch `feat/tsl-title-objects`
+
+Matt asked whether React is needed for modern WebGPU work (it is not: TSL is three.js, already installed) and for TSL objects from a title.
+
+- **Built**: `npm run gen:tsl` (batch) and `npm run tsl:studio` (live page, local model). Style presets need no model.
+- **Verdict so far**: title-only objects are toys, and Matt does not see a quality gain in them. TSL surfaces on an image-made mesh are a clear gain.
+- **Next, if Matt wants it**: the image step. F321 (TRELLIS Studio) is the planned local route and is not installed.
+
 ## 2026-12-28, later (Claude, Opus 5.6) — second dev batch, 0.3.0 release prep, worktree cleanup
 
 Matt: "merge any remaining work to dev that seems useful, I want to review dev thoroughly, and you should try to get 0.3.0 ready."
