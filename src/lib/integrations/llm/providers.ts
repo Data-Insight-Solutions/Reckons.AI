@@ -6,6 +6,7 @@
  * respective provider endpoints — they never touch a backend server.
  */
 
+import { assertAiOn } from '../../ai-setup/ai-switch';
 import { DEFAULT_GEMINI_MODEL } from './cloud-models';
 import { pickDefaultOllamaModel, NO_OLLAMA_MODEL_MESSAGE } from './model-for-task';
 
@@ -48,6 +49,7 @@ export async function chatClaude(
   maxTokens = 1024,
   signal?: AbortSignal
 ): Promise<string> {
+  assertAiOn();
   const res = await fetch(CLAUDE_URL, {
     method: 'POST',
     signal,
@@ -83,6 +85,7 @@ export async function chatOpenAI(
   maxTokens = 1024,
   signal?: AbortSignal
 ): Promise<string> {
+  assertAiOn();
   const res = await fetch(OPENAI_URL, {
     method: 'POST',
     signal,
@@ -119,6 +122,7 @@ async function ollamaFetch(
   baseUrl: string,
   signal?: AbortSignal
 ): Promise<Response> {
+  assertAiOn();
   try {
     return await fetch(url, {
       method: 'POST',
@@ -309,6 +313,7 @@ export async function chatOpenRouter(
   maxTokens = 1024,
   signal?: AbortSignal
 ): Promise<string> {
+  assertAiOn();
   const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     signal,
@@ -347,6 +352,7 @@ export async function chatReckons(
   maxTokens = 1024,
   signal?: AbortSignal
 ): Promise<string> {
+  assertAiOn();
   const url = `${baseUrl.replace(/\/$/, '')}/v1/chat/completions`;
   const res = await fetch(url, {
     method: 'POST',
@@ -381,6 +387,7 @@ export async function chatChromeAI(
   system: string,
   maxTokens = 1024
 ): Promise<string> {
+  assertAiOn();
   const ai = (window as any).ai;
   if (!ai?.languageModel) {
     throw new Error(
@@ -413,6 +420,7 @@ export async function chatGemini(
   maxTokens = 1024,
   signal?: AbortSignal
 ): Promise<string> {
+  assertAiOn();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
   // Gemini uses alternating user/model roles; inject system as first user turn

@@ -57,6 +57,7 @@ const rows = (page: Page) => page.evaluate(async () => {
 });
 
 test('from no AI at all to a source read on this computer', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop-chrome', 'a phone is told this needs a computer, so there is no setup to walk through');
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   const fake = await fakeOllama(page);
@@ -107,14 +108,60 @@ test('from no AI at all to a source read on this computer', async ({ page }, inf
   expect(made.statements.every((s) => s.status === 'pending' && s.sourceId === made.sources[0].id)).toBe(true);
 });
 
-test('by hand opens the form, and AI stays one press away', async ({ page }) => {
-  const fake = await fakeOllama(page);
+test('a source nobody has read is a document: no statements, entities or review', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await fakeOllama(page);
   await start(page);
   const details = page.getByRole('region', { name: 'Source details' });
+  await expect(details.getByText('The harbor ferry leaves Pier Nine at dawn.')).toBeVisible({ timeout: 15_000 });
+  await expect(details.getByRole('heading', { name: 'Document', exact: true })).toBeVisible();
+  await expect(details).not.toContainText(/statement|entit|passage|review|extract/i);
+  await expect(page.locator('.source-option')).not.toContainText(/statement|entit/i);
+  await page.screenshot({ path: info.outputPath('document.png') });
+});
+
+test('by hand turns AI off in the space, everywhere, until it is turned back on', async ({ page }, info) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const fake = await fakeOllama(page);
+  await start(page);
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const details = page.getByRole('region', { name: 'Source details' });
+  await expect(nav.getByRole('button', { name: 'Analyze space' })).toBeVisible();
   await details.getByRole('button', { name: 'I’ll do it by hand' }).click();
-  await expect(details.getByRole('form', { name: 'Write a statement' })).toBeVisible();
-  await expect(details.getByRole('button', { name: 'I’ll do it by hand' })).toHaveCount(0);
-  await expect(details.getByRole('button', { name: 'Simplify with AI' })).toBeVisible();
+
+  const form = details.getByRole('form', { name: 'Write a statement' });
+  await expect(form).toBeVisible();
+  await expect(details.getByText('AI is off in this space.')).toBeVisible();
+  await expect(details.getByRole('button', { name: 'Simplify with AI' })).toHaveCount(0);
+  await expect(nav.getByRole('button', { name: 'Analyze space' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'reckon', exact: true })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('by-hand.png') });
+
+  // Every other way in keeps a document too, and says nothing about models.
+  await page.goto('/ingest?mode=note');
+  await page.getByTestId('ingest-title').fill('Kiln note');
+  await page.getByTestId('ingest-text').fill('The kiln is fired on Fridays.');
+  await expect(page.getByTestId('ingest-submit')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'use any LLM' })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('by-hand-add.png') });
+  await page.getByTestId('ingest-keep').click();
+  await expect(details.getByText('The kiln is fired on Fridays.')).toBeVisible({ timeout: 20_000 });
+  const kept = await rows(page);
+  expect(kept.sources.map((s) => s.title).sort()).toEqual(['Harbor memo', 'Kiln note']);
+  expect(kept.sources.every((s) => !s.extractionBackend)).toBe(true);
+  expect(kept.statements).toEqual([]);
+
+  // Shelly keeps her guides and loses her chat.
+  await page.goto('/?shelly=learn&perspective=sources&layout=force');
+  await expect(page.getByRole('tab', { name: 'learn' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('tab', { name: 'chat' })).toHaveCount(0);
+
+  await page.goto('/settings/local-ai');
+  await page.getByRole('button', { name: 'Turn AI on' }).click();
+  await expect(nav.getByRole('button', { name: 'Analyze space' })).toBeVisible();
+  await page.reload();
+  await expect(nav.getByRole('button', { name: 'Analyze space' })).toBeVisible({ timeout: 20_000 });
   expect(fake.chats).toBe(0);
 });
 

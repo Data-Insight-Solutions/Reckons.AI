@@ -137,3 +137,18 @@ test('declining the model keeps the source and invents nothing', async ({ page }
   expect(made.statements).toEqual([]);
   expect(made.sources).toHaveLength(1);
 });
+
+test('on a phone, "add a source" opens on the form and not on a folded list', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await clearStorage(page);
+  await page.goto('/?add=source');
+  const form = page.getByRole('form', { name: 'Add a source' });
+  await expect(form).toBeVisible({ timeout: 20_000 });
+  await form.getByLabel('Title').fill('Harbor memo');
+  await form.getByLabel('Text').fill('The harbor ferry leaves Pier Nine at dawn.');
+  await form.getByRole('button', { name: 'Add source' }).click();
+  // The new source is what the reader wants to see next, so the list folds out of its way.
+  await expect(page.getByRole('region', { name: 'Source details' })).toBeVisible({ timeout: 15_000 });
+  await expect(form).toBeHidden();
+});

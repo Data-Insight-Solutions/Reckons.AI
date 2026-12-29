@@ -87,7 +87,7 @@
           <button type="button" class="consent-btn primary" onclick={() => resolveConsent(true)}>
             Download ({pending.approxMB} MB)
           </button>
-          <button type="button" class="consent-btn" onclick={() => resolveConsent(false)}>
+          <button type="button" class="consent-btn" onclick={() => { if (adding && readsText) void updateSettings({ byHandMode: true }); resolveConsent(false); }}>
             {adding && readsText ? 'Not now, I’ll do it by hand' : 'Not now'}
           </button>
         </div>

@@ -7,7 +7,8 @@
   import TwoSourceCompare from '$lib/components/TwoSourceCompare.svelte';
   import { commitPrecomputedIngest } from '$lib/ingest/precomputed';
   import type { Source, ShareSignature } from '$lib/rdf/types';
-  import { settings, updateSettings } from '$lib/stores/settings.svelte';
+  import AiOffNote from '$lib/components/AiOffNote.svelte';
+  import { byHand, settings, updateSettings } from '$lib/stores/settings.svelte';
   import { requestManualLLM } from '$lib/stores/manual-llm.svelte';
   import { parseTriplesJSON, triplesToStatements } from '$lib/integrations/llm/extractor';
   import { computeDiff } from '$lib/rdf/diff';
@@ -988,14 +989,15 @@
         item.wikilinks = wikilinks;
 
         // Prepend wikilink hints for better entity extraction
-        if (wikilinks.length > 0) {
+        // By hand the file is kept word for word; these hints are for a model.
+        if (wikilinks.length > 0 && !byHand()) {
           text = `[Entities mentioned in this note: ${wikilinks.join(', ')}]\n\n${text}`;
         }
 
         // Strip YAML frontmatter — pass as context hint instead
         const fmMatch = text.match(/^---\n([\s\S]*?)\n---\n/);
         const fmText = fmMatch ? `[Frontmatter: ${fmMatch[1].replace(/\n/g, ' | ')}]\n\n` : '';
-        if (fmMatch) text = fmText + text.slice(fmMatch[0].length);
+        if (fmMatch && !byHand()) text = fmText + text.slice(fmMatch[0].length);
 
         item.status = 'extracting';
         vaultQueue = [...vaultQueue];
@@ -1176,8 +1178,7 @@
   <p class="kicker mono">add</p>
   <h1>add to your space.</h1>
   <p class="sub">
-    a single document, note, url or reminder. it will be parsed into atomic
-    facts for you to review.
+    a single document, note, url or reminder. {byHand() ? 'it is kept as it is, and you write what you take from it.' : 'keep it as it is, or let AI draft facts from it for you to review.'}
   </p>
 </header>
 
@@ -1268,7 +1269,7 @@
                 <span class="vault-error">{item.error}</span>
               {/if}
               {#if item.sourceId}
-                <a class="vault-review" href="/review?view=compare&source={item.sourceId}">review →</a>
+                <a class="vault-review" href={byHand() ? `/?perspective=sources&layout=force&sel=${encodeURIComponent(sourceNodeKey(item.sourceId))}` : `/review?view=compare&source=${item.sourceId}`}>{byHand() ? 'open' : 'review'} →</a>
               {/if}
             </div>
             <span class="vault-status mono">{item.status}</span>
@@ -1286,7 +1287,7 @@
           <span class="hint mono">processing… do not close this tab</span>
         {/if}
         {#if !vaultRunning && vaultDone === vaultQueue.length && vaultDone > 0}
-          <a href="/review" class="btn-primary">Review all →</a>
+          <a href={byHand() ? '/?perspective=sources&layout=force' : '/review'} class="btn-primary">{byHand() ? 'See your sources' : 'Review all'} →</a>
         {/if}
         <button class="btn-secondary" onclick={clearVault}>clear</button>
       </div>
@@ -1353,7 +1354,7 @@
     </label>
     <label>
       <span class="lbl mono">body</span>
-      <textarea bind:value={body} rows="9" data-testid="ingest-text" placeholder="write a note in your own words. it will be decomposed into facts."></textarea>
+      <textarea bind:value={body} rows="9" data-testid="ingest-text" placeholder="write a note in your own words."></textarea>
     </label>
   {:else if mode === 'triples'}
     <p class="hint" style="margin-bottom: 0.25rem;">Add facts directly — no AI needed. Great for structured notes.</p>
@@ -1405,6 +1406,11 @@
     </div>
   {:else}
     <div class="row">
+      {#if byHand()}<span></span>
+      <div class="action-group">
+        <button class="primary" data-testid="ingest-keep" onclick={() => submit(false)} disabled={!canSubmit}>{busy ? 'saving…' : 'Add source →'}</button>
+      </div>
+      {:else}
       <span class="backend mono">ingest: <strong>{settings().ingestBackend ?? settings().preferredBackend}</strong></span>
       <div class="action-group">
         <button
@@ -1413,8 +1419,8 @@
           disabled={!canCopyPrompt}
           title="Build the prompt and paste the response from any LLM — no API key needed"
         >use any LLM</button>
-        <button class="paste-btn mono" data-testid="ingest-keep" onclick={() => submit(false)} disabled={!canSubmit}
-          title="Save the source as it is and write the statements yourself. No AI runs.">I’ll do it by hand</button>
+        <button class="paste-btn mono" data-testid="ingest-keep" onclick={() => { void updateSettings({ byHandMode: true }); void submit(false); }} disabled={!canSubmit}
+          title="Keep the source as it is and write the statements yourself. Turns AI off in this space until you turn it back on.">I’ll do it by hand</button>
         <button class="primary" data-testid="ingest-submit" onclick={() => submit()} disabled={!canSubmit}>
           {busy ? 'reading…' : 'Simplify with AI →'}
         </button>
@@ -1424,9 +1430,11 @@
           </button>
         {/if}
       </div>
+      {/if}
     </div>
+    {#if byHand()}<AiOffNote />{/if}
 
-    {#if busy}
+    {#if busy && !byHand()}
       <div class="ingest-progress" role="status" aria-live="polite">
         <div
           class="ingest-progress-bar"

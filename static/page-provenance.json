@@ -1265,10 +1265,10 @@
       "path": "llm/local-models",
       "entity": "urn:reckons:llm/LocalModels",
       "graph": "docs-llm.ttl",
-      "factHash": "a4484db5805a859c",
+      "factHash": "ac53895e46895eb9",
       "factCount": 4,
       "floor": "evidence",
-      "pageHash": "7ae106a6643dfc23"
+      "pageHash": "ea6c6241fdeaa4e2"
     },
     {
       "path": "llm/retrieval-augmented",

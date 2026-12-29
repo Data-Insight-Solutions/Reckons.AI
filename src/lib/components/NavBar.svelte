@@ -5,6 +5,9 @@
   import { pendingStatements } from '$lib/stores/kb.svelte';
   import { analysisRunning, runAndStoreAnalysis } from '$lib/stores/auto-analyze.svelte';
   import type { AnalysisType } from '$lib/integrations/llm/re-analyze';
+  import { byHand } from '$lib/stores/settings.svelte';
+  import { storedDecisions } from '$lib/rdf/reckoning-written';
+  import { statements } from '$lib/stores/kb.svelte';
   import { openFeedback } from '$lib/stores/feedback.svelte';
 
   const items: { href: string; label: string; glyph?: string; svg?: string; img?: string; small?: boolean }[] = [
@@ -41,6 +44,12 @@
   const analysisActions = $derived(
     page.url.pathname.startsWith('/review') ? REVIEW_ACTIONS : DEFAULT_ACTIONS
   );
+
+  /**
+   * By hand, what needs a model leaves the bar (F333.1): analyze always, reckon unless this space
+   * already holds decisions to settle, which a person does without one.
+   */
+  const shown = $derived(!byHand() ? items : items.filter((it) => it.href !== '/reckoning' || storedDecisions(statements()).length > 0));
 
   const pendingCount = $derived(pendingStatements().length);
   const running = $derived(analysisRunning());
@@ -318,7 +327,7 @@
     <img src="/svg/circlegraph.svg" alt="Reckons.AI" class="wm-logo" />
   </a>
   <div class="divider"></div>
-  {#each items.slice(1) as it, i}
+  {#each shown.slice(1) as it, i}
     {#if it.href === '/ingest'}
       <!-- The add quick menu: one click from anywhere into a specific way of adding. -->
       <button
@@ -357,7 +366,7 @@
       <span class="label">{it.label}</span>
     </a>
     {/if}
-    {#if i === 1}
+    {#if i === 1 && !byHand()}
       <!-- Analyze popup button sits between review and reckon -->
       <button
         bind:this={analyzeTrigger}

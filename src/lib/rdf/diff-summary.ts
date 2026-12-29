@@ -88,7 +88,7 @@ export async function generateDiffSummary(
   // If nothing meaningful to summarize, return counts-only fallback
   const total = diff.summary.new + diff.summary.reinforces + diff.summary.conflicts
     + diff.summary.refines + diff.summary.synonymReinforces + diff.summary.antonymConflicts;
-  if (total === 0) return fallbackSummary(diff);
+  if (total === 0 || s.byHandMode) return fallbackSummary(diff); // by hand: the counts, no model (F333.1)
 
   const explicit = s.diffSummaryBackend ?? s.analyzeBackend;
   const provider = explicit ?? (await preferLocalBackend(s, explicit)) ?? s.preferredBackend;

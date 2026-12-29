@@ -39,7 +39,9 @@
   let loadingRuns = $state(false);
   let runError = $state('');
   let pickerOpen = $state(true);
-  $effect(() => { pickerOpen = !isCompact(); });
+  // On a phone the picker folds away to leave room for the canvas, except when there is nothing on the
+  // canvas yet or the reader came to add something: folded, the form they asked for is not on the page.
+  $effect(() => { pickerOpen = !isCompact() || adding || sources.length === 0; });
 
   $effect(() => {
     sourceScope;
@@ -124,6 +126,9 @@
     try { const url = new URL(uri); return ['http:', 'https:'].includes(url.protocol) ? url.href : null; }
     catch { return null; }
   }
+  /** Nobody and nothing has read it: it is a document, with no statements to list or review (F333.1). */
+  const isDocument = (source: { source?: Source; statements: Statement[]; id: string }) =>
+    !!source.source && !source.source.extractionBackend && !fullIndex.sources.find((s) => s.id === source.id)?.statements.length;
   const date = (time: number) => new Date(time).toLocaleString();
 </script>
 
@@ -137,7 +142,7 @@
         <button aria-pressed={controls.presentation === mode} onclick={() => controls.presentation = mode as typeof controls.presentation}>{mode === 'graph' ? 'Graph' : mode === 'folders' ? 'Folders' : mode === 'list' ? 'List' : 'Gallery'}</button>
       {/each}
     </div>
-    <p class="intro">Sources → sets → entities. Each set contains only the members this source contributed to.</p>
+    {#if fullIndex.sources.some((s) => s.statements.length)}<p class="intro">Sources → sets → entities. Each set contains only the members this source contributed to.</p>{/if}
     {#if controls.presentation === 'graph'}
       <details class="graph-tools"><summary>Graph controls</summary>{@render graphTools?.()}</details>
     {/if}
@@ -157,7 +162,7 @@
     </details>
     <label class="source-search">Find a source<input type="search" bind:value={controls.search} placeholder="Source title" /></label>
     <p class="selection-count" aria-live="polite">{controls.selectedIds.length} of {MAX_PROVENANCE_SOURCES} source slots used · {graph.sources.length + graph.shelved.length} shown · {index.sources.length} available</p>
-    {#if showAll}<p class="selection-count">Every source is on the canvas{eligibleSources.length > MAX_CANVAS_SOURCES ? `, up to ${MAX_CANVAS_SOURCES}` : ''}. Tick one to show what came from it.</p>{/if}
+    {#if showAll}<p class="selection-count">Every source is on the canvas{eligibleSources.length > MAX_CANVAS_SOURCES ? `, up to ${MAX_CANVAS_SOURCES}` : ''}.{#if fullIndex.sources.some((s) => s.statements.length)}{' '}Tick one to show what came from it.{/if}</p>{/if}
     <div class="source-options">
       {#each matchingSources as source (source.id)}
         <div class="source-option">
@@ -165,7 +170,7 @@
             <input type="checkbox" checked={controls.selectedIds.includes(source.id)}
               disabled={!controls.selectedIds.includes(source.id) && controls.selectedIds.length >= MAX_PROVENANCE_SOURCES}
               onchange={() => toggleSource(source.id)} />
-            <span>{source.title}<small>{source.entityKeys.length} entities · {source.statements.length} retained statements</small></span>
+            <span>{source.title}<small>{isDocument(source) ? source.source?.kind ?? 'document' : `${source.entityKeys.length} entities · ${source.statements.length} retained statements`}</small></span>
           </label>
           {#if graph.nodes.has(source.key)}
             <button class="inspect-source" aria-label={`Inspect source ${source.title}`} onclick={() => selectNode(source.key)}>↗</button>
@@ -198,15 +203,16 @@
           <p>{source.source.kind} · added {date(source.source.ingestedAt)}</p>
           {@const link = webLink(source.source.uri)}
           {#if link}<a href={link} target="_blank" rel="noopener noreferrer">Open source ↗</a>
-          {:else if source.source.uri}<p class="source-uri">{source.source.uri}</p>{/if}
+          {:else if source.source.uri && !/^(note|manual|document|reminder):\/\//.test(source.source.uri)}<p class="source-uri">{source.source.uri}</p>{/if}
         {:else}
           <p>{source.id === 'manual' ? 'These statements were entered directly by you.' : source.id === '__unrecorded__'
             ? 'No source association was recorded on these statements.'
             : 'The source metadata is unavailable. The recorded source ID remains on the statements.'}</p>
         {/if}
-        <div class="lineage" aria-label="Source extraction summary">
+        {@const plain = isDocument(source)}
+        {#if !plain}<div class="lineage" aria-label="Source extraction summary">
           <span>Source</span><span aria-hidden="true">→</span><span>{source.statements.length} retained statements</span><span aria-hidden="true">→</span><span>{source.entityKeys.length} entities</span>
-        </div>
+        </div>{/if}
         {#snippet trail()}
           <!-- A source nobody has read has no reading to explain (F333). -->
           {#if !source.source || source.source.extractionBackend || source.statements.length || runError || runs.some((run) => run.sourceId === source.id)}
@@ -222,11 +228,11 @@
           statements={fullIndex.sources.find((s) => s.id === source.id)?.statements ?? []} onterm={selectNode}
           jump={jump && jump.sourceKey === source.key ? jump : null} />
         {#if unread}{@render trail()}{/if}
-        <h4>Extracted entity groups</h4>
+        {#if !plain}<h4>Entity groups</h4>
         {#each source.groups as group (group.key)}
           <button class="detail-row" onclick={() => selected = group.key}>{group.label} <span>{group.members.length} entities →</span></button>
         {/each}
-        {#if !source.groups.length}<p>No active entity statements are retained for this source.</p>{/if}
+        {#if !source.groups.length}<p>No active entity statements are retained for this source.</p>{/if}{/if}
       {:else if node.kind === 'group'}
         {@const group = node.group}
         <p>{group.setIri ? 'Grouped using an existing set. Only members mentioned by this source are included.' : 'A summary of the entities mentioned by this source.'}</p>
@@ -246,6 +252,7 @@
           <button class="detail-row" onclick={() => selected = source.key}>{source.title} <span>extraction history →</span></button>
         {/each}
       {/if}
+      {#if node.kind !== 'source' || !isDocument(node.source)}
       <h4>{controls.reviewState === 'all' ? 'Retained' : 'Matching'} statements ({nodeStatements.length})</h4>
       <p class="statement-hint">Each status belongs to the original statement. {controls.reviewState === 'all' ? 'Rejected and superseded records remain in the source history.' : 'The source review-state filter is applied.'}</p>
       <div class="statement-list">
@@ -261,6 +268,7 @@
         {/each}
       </div>
       {#if nodeStatements.length > statementLimit}<button onclick={() => statementLimit += 20}>Show more statements</button>{/if}
+      {/if}
     </section>
   </AdaptivePanel>
 {/if}

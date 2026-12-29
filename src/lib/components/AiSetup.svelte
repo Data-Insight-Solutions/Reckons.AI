@@ -7,7 +7,8 @@
    * on until the model has read a sample in front of them.
    */
   import { onMount } from 'svelte';
-  import { settings, updateSettings } from '$lib/stores/settings.svelte';
+  import { byHand, settings, updateSettings } from '$lib/stores/settings.svelte';
+  import AiOffNote from './AiOffNote.svelte';
   import { extractorFor } from '$lib/integrations/llm/extractors';
   import { pickDefaultOllamaModel } from '$lib/integrations/llm/model-for-task';
   import { resetOllamaProbeCache } from '$lib/integrations/llm/prefer-local';
@@ -110,6 +111,7 @@
     // came here to change who reads their sources, not who they chat with.
     const nothingElse = !preferred || preferred.id === 'wasm' || !preferred.ready(s);
     await updateSettings({
+      byHandMode: undefined, // choosing a reader is choosing to have one
       ollamaBaseUrl: base.trim(), ingestBackend: 'ollama', ollamaIngestModel: test.model,
       ...(nothingElse ? { preferredBackend: 'ollama' as const } : {}),
     });
@@ -168,7 +170,12 @@
 <section class="ai-setup" aria-labelledby="ai-setup-title">
   <h2 id="ai-setup-title">Set up AI on your own computer</h2>
   <p>AI reads a source and drafts statements for you to review. It is optional: you can write them yourself instead. This guide uses <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a>, a free app that runs AI on your computer, so your text stays there.</p>
-  <p><a href={backHref}>{waiting ? `Back to “${waiting.title}”, I’ll do it by hand` : 'I’ll do it by hand'}</a></p>
+  {#if byHand()}
+    <AiOffNote what="You are working by hand. Finishing this guide turns it on." />
+    <p><a href={backHref}>{waiting ? `Back to “${waiting.title}”` : 'Back to your sources'}</a></p>
+  {:else}
+    <p><a href={backHref} onclick={() => updateSettings({ byHandMode: true })}>I’ll do it by hand</a>. That turns AI off in this space: nothing is read, suggested or analyzed for you.</p>
+  {/if}
 
   {#if platform === 'mobile'}
     <div class="step"><h3>This needs a computer</h3>

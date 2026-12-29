@@ -15722,8 +15722,8 @@ kb:ai-or-by-hand rdf:type ktype:Feature ;
     kpred:has-status "functional" ;
     kpred:priority "high" ;
     kpred:decided "MATT, 2026-12-29 (chat): \"We need a clever way to give the user an option, 'simplify with AI' 'I'll do it by hand' We need a much better local AI setup process and guidance also.\"" ;
-    kpred:description "The choice sits on the source, after the source is saved. 'Simplify with AI' reads it in place and its statements wait in Review; 'I'll do it by hand' opens the statement form. Neither is final: a source started by hand keeps the AI button. The line under the buttons says what would read it and whether the text leaves this computer. With nothing set up, the AI button opens the guide and the guide leads back to that source." ;
-    kpred:principle "SAVE FIRST, THEN ASK. A choice made before the source is safe is a gate; made after, both answers cost nothing and can be changed, so there is no setting to remember." ;
+    kpred:description "The choice sits on the source, after the source is saved. 'Simplify with AI' reads it in place and its statements wait in Review; 'I'll do it by hand' turns AI off for the space and opens the statement form (kb:by-hand-mode). Neither is final. The line under the buttons says what would read it and whether the text leaves this computer. With nothing set up, the AI button opens the guide and the guide leads back to that source." ;
+    kpred:principle "SAVE FIRST, THEN ASK. A choice made before the source is safe is a gate; made after, both answers cost nothing and can be changed." ;
     kpred:principle "LOOK BEFORE INSTRUCTING. The guide (/settings/local-ai) tells apart Ollama absent, running but refusing this site, refused by the browser, and running with no model, and shows only that fix for that system. It keeps looking, so a step ticks itself. The command it gives names this one site, never a wildcard. It downloads a model without a terminal, reads a sample in front of the person, and turns nothing on until they have seen the result." ;
     kpred:measured "2026-12-29: the guide against a real Ollama 0.40.25 with gemma3:27b on this machine read the three-sentence sample in 26 s including loading the model, and returned its facts correctly. Download sizes in the guide (3.4, 8.2 and 17.4 GB for gemma3 4b, 12b and 27b) were read from the Ollama registry the same day." ;
     kpred:remaining "gemma3:4b and gemma3:12b have not been measured on our notes, and the guide says so; most laptops will be offered one of them, so that bench comes first. The macOS and Windows commands follow Ollama's documentation and common practice and have not been run on those systems. The browser permission question on the public site has not been seen in a real browser. The hosted app can reach only this computer's own Ollama. Shelly's chat still asks with the plain download question. The Chrome built-in AI adapter calls an older browser interface and is not offered in the guide." ;
@@ -15731,3 +15731,17 @@ kb:ai-or-by-hand rdf:type ktype:Feature ;
     kpred:relates-to kb:ollama-auto-model, kb:integration-plugin-sdk, kb:provenance-view ;
     kpred:has-file "src/lib/ai-setup/ollama-setup.ts", "src/lib/ai-setup/reader.ts", "src/lib/stores/reading.svelte.ts", "src/lib/components/ReadingChoice.svelte", "src/lib/components/AiSetup.svelte", "src/routes/(app)/settings/local-ai/+page.svelte", "src/lib/components/DownloadConsentDialog.svelte" ;
     kpred:tested-by "tests/e2e/ai-or-by-hand.test.ts", "src/lib/ai-setup/__tests__/ollama-setup.test.ts", "tests/e2e/first-run-model.test.ts" .
+
+kb:by-hand-mode rdf:type ktype:Feature ;
+    rdfs:label "F333.1 — by hand is a way of working: AI off for the whole space, and an unread source is just a document" ;
+    kpred:feature-id "F333.1" ;
+    kpred:has-status "functional" ;
+    kpred:priority "high" ;
+    kpred:part-of kb:ai-or-by-hand ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"If the source has not had triples extracted, then it is just a document, no statements for review... I'll do it by hand would remove most automatic ingest statement extraction, analyze, and other features.\"" ;
+    kpred:description "One setting per space. While it is on, every way of adding a source keeps it as a document, captured notes stay notes, and nothing is refreshed, analyzed, summarized, matched by meaning or fact-checked by a model. The bar loses analyze, and loses reckon unless the space already holds decisions to settle. Review loses re-analyze and the AI summary, merging loses its AI panel, Shelly loses chat and keeps her guides and stories. One line says AI is off and turns it back on: on the source, on the add page, in the setup guide. A source nobody has read shows its text and nothing else: no counts of statements or entities, no passages, no review wording." ;
+    kpred:principle "ONE SWITCH UNDER THE SCREENS. ai-setup/ai-switch.ts is asked by every language-model provider, the in-browser model and the matching model before anything is sent or downloaded, so hiding a button is a courtesy and the refusal is the guarantee." ;
+    kpred:honest-note "Not covered: dictation, reading aloud and reading the text off a photo, which a person starts and which only change the form of their own words; and the setup guide's sample. The browser extension runs its own copy of the providers and does not know this setting. A new space starts with AI available, whatever the last one chose." ;
+    kpred:depends-on kb:source-first-space ;
+    kpred:has-file "src/lib/ai-setup/ai-switch.ts", "src/lib/components/AiOffNote.svelte", "src/lib/stores/settings.svelte.ts" ;
+    kpred:tested-by "src/lib/ai-setup/__tests__/ai-switch.test.ts", "tests/e2e/ai-or-by-hand.test.ts" .
