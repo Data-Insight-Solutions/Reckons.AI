@@ -5017,6 +5017,10 @@ kb:kokoro-tts rdf:type ktype:Feature ;
 kb:shelly-chat rdf:type ktype:Feature ;
     rdfs:label "Shelly Chat System" ;
     kpred:decided "MATT, 2026-10-13: Shelly's chat consent ('Shelly answers by sending the relevant parts of your graph to a language model', Allow / Not now) waits until the person reaches for something that needs a model, the same principle as the model download. The Getting started tour opens Shelly for the person; that alone no longer puts the question on screen. The tour's automatic first message is held back when a model would need consent, and sending a message, next stop or opening the explore tab raises the ask. The gate itself is unchanged: turtleChat still refuses every model call without consent. Weakness: on a first visit with a real provider the tour shows no Shelly text until the person asks. Pinned by tests/e2e/shelly-consent-lazy.test.ts." ;
+    kpred:issue "MATT, 2026-12-29 (on dev): Reckon refused with 'Shelly needs permission before showing your notes to a language model' and gave no way to allow it. CAUSE: Reckon and Shelly's Hume voice never passed the person's answer to turtleChat, so both were refused with every real model since the gate was added, even after Allow. No test saw it because they use the mock backend, which needs no permission. FIXED 2026-12-29: one question (AiPermission.svelte) is shown where the person asked, in Reckon, in the chat panel and before voice connects; it names where the facts go, and yes carries on. The answer is now a required field of turtleChat, so a new screen that forgets it fails the type check." ;
+    kpred:honest-note "The voice path is type-checked only: no test connects to Hume." ;
+    kpred:has-file "src/lib/components/AiPermission.svelte" ;
+    kpred:tested-by "tests/e2e/reckoning-permission.test.ts" ;
     kpred:tested-by "tests/e2e/shelly-consent-lazy.test.ts" ;
     kpred:moved-to "static/reckons-shipped.ttl" .
 

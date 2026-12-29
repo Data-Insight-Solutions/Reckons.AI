@@ -306,7 +306,7 @@ export interface TurtleChatOptions {
    * Explicit permission for a model to see this graph. Required: absence is a refusal, so a caller
    * that has not asked the user cannot accidentally proceed.
    */
-  consent?: 'granted' | 'declined';
+  consent: 'granted' | 'declined' | undefined;
   provider: TurtleChatProvider;
   apiKey: string;
   model?: string;
@@ -379,6 +379,14 @@ export function assembleSystemPrompt(opts: {
   return basePrompt;
 }
 
+/** `mock` and `manual` show the graph to nothing, so there is nothing to ask about. */
+const NO_MODEL_PROVIDERS = new Set(['mock', 'manual']);
+
+/** Whether turtleChat would refuse right now. Screens ask with this same rule, so the ask and the gate cannot disagree. */
+export function needsAiPermission(provider: string, consent: 'granted' | 'declined' | undefined): boolean {
+  return !NO_MODEL_PROVIDERS.has(provider) && consent !== 'granted';
+}
+
 /** Thrown when Shelly is asked to run before the user has agreed a model may see their graph. */
 export class AiConsentRequiredError extends Error {
   constructor() {
@@ -416,8 +424,7 @@ export async function turtleChat(opts: TurtleChatOptions): Promise<TurtleChatRes
    * be asking permission to do something that does not happen, which is exactly the kind of nag
    * that teaches people to click through the prompts that do matter.
    */
-  const NO_MODEL_PROVIDERS = new Set(['mock', 'manual']);
-  if (!NO_MODEL_PROVIDERS.has(provider) && opts.consent !== 'granted') throw new AiConsentRequiredError();
+  if (needsAiPermission(provider, opts.consent)) throw new AiConsentRequiredError();
   const system = assembleSystemPrompt({ kbContext, exploreMode, voiceMode, customPrompt, publishedMode, provider, purpose: opts.purpose })
     + buildContextSection(kbContext);
 

@@ -12,10 +12,11 @@
    */
 
   import AiOffNote from '$lib/components/AiOffNote.svelte';
+  import AiPermission from '$lib/components/AiPermission.svelte';
   import { aiOn, settings } from '$lib/stores/settings.svelte';
   import { confirmedStatements, statements, sources } from '$lib/stores/kb.svelte';
   import { allTypes } from '$lib/stores/entity-types.svelte';
-  import { turtleChat, resolveChatProvider, type TurtleChatProvider } from '$lib/integrations/llm/turtle-chat';
+  import { needsAiPermission, turtleChat, resolveChatProvider, type TurtleChatProvider } from '$lib/integrations/llm/turtle-chat';
   import type { KBContext } from '$lib/types/turtle-chat';
   import { RDF_TYPE } from '$lib/rdf/entity-types';
   import { fade } from 'svelte/transition';
@@ -305,16 +306,29 @@ After proposing, ask: "Does that work for you, or should I adjust?"`;
     };
   }
 
-  function getProvider(): { provider: TurtleChatProvider; apiKey: string; model?: string; ollamaBaseUrl?: string; reckonsBaseUrl?: string } {
+  function getProvider(): { provider: TurtleChatProvider; apiKey: string; model?: string; ollamaBaseUrl?: string; reckonsBaseUrl?: string; consent: 'granted' | 'declined' | undefined } {
     const s = settings();
     return {
       ...resolveChatProvider(s),
       ollamaBaseUrl: s.ollamaBaseUrl,
       reckonsBaseUrl: s.reckonsBaseUrl,
+      consent: s.aiUsageConsent,
     };
   }
 
+  // What the person asked for while no model may see their facts yet. The question shows where they asked, and yes carries on.
+  let waiting = $state<(() => void) | null>(null);
+  function askFirst(then: () => void): boolean {
+    const p = getProvider();
+    if (!needsAiPermission(p.provider, p.consent)) return false;
+    error = null;
+    waiting = then;
+    return true;
+  }
+  function carryOn() { const go = waiting; waiting = null; go?.(); }
+
   async function generateProposal() {
+    if (askFirst(generateProposal)) return;
     busy = true;
     error = null;
     proposal = '';
@@ -389,6 +403,7 @@ After proposing, ask: "Does that work for you, or should I adjust?"`;
   }
 
   async function generateTechnicalDetail() {
+    if (askFirst(generateTechnicalDetail)) return;
     busy = true;
     error = null;
     step = 'technical';
@@ -438,6 +453,7 @@ Do NOT include <kb-actions> blocks.`;
   async function sendVoiceMessage() {
     const text = voiceInput.trim();
     if (!text) return;
+    if (askFirst(sendVoiceMessage)) return;
     voiceInput = '';
     conversation = [...conversation, { role: 'user', text }];
 
@@ -480,6 +496,7 @@ Do NOT include <kb-actions> blocks.`;
   }
 
   function reset() {
+    waiting = null;
     situation = '';
     chosen = [];
     reckoningId = null;
@@ -685,12 +702,13 @@ Do NOT include <kb-actions> blocks.`;
       {#if error}
         <p class="error-msg">{error}</p>
       {/if}
+      {#if waiting && aiOn('reckon')}<div class="ask"><AiPermission who="A proposal is written" allowLabel="Allow and generate" ongranted={carryOn} /></div>{/if}
 
       {#if !aiOn('reckon')}<AiOffNote feature="reckon" what="A proposal is written by AI, from your facts." />{/if}
 
       <div class="btn-row">
-        <button class="btn-back" onclick={() => step = 'target'}>← Edit</button>
-        {#if aiOn('reckon')}<button class="btn-reckon" data-testid="generate-proposal" disabled={busy} onclick={generateProposal}>
+        <button class="btn-back" onclick={() => { waiting = null; step = 'target'; }}>← Edit</button>
+        {#if aiOn('reckon') && !waiting}<button class="btn-reckon" data-testid="generate-proposal" disabled={busy} onclick={generateProposal}>
           {busy ? 'Consulting graph…' : 'Generate Proposal'}
         </button>{/if}
       </div>
@@ -804,6 +822,7 @@ Do NOT include <kb-actions> blocks.`;
         <button class="btn-back" onclick={reset}>New Reckoning</button>
         {#if !technicalDetail && !busy}
           <button class="btn-technical" onclick={generateTechnicalDetail}>Show technical details</button>
+          {#if waiting}<AiPermission who="The details are written" ongranted={carryOn} />{/if}
         {/if}
         <button class="btn-next" onclick={() => { step = 'confirm'; proposal = ''; technicalDetail = ''; }}>Refine inputs →</button>
       </div>
@@ -844,6 +863,7 @@ Do NOT include <kb-actions> blocks.`;
     {#if error}
       <p class="error-msg">{error}</p>
     {/if}
+    {#if waiting}<AiPermission who="Reckons.AI answers" ongranted={carryOn} />{/if}
 
     <div class="voice-input-row">
       <textarea
@@ -1025,6 +1045,7 @@ Do NOT include <kb-actions> blocks.`;
   .proposal-detail  { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); margin: 0; line-height: 1.5; }
   .proposal-text    { font-size: 0.88rem; color: var(--ink-2); margin: 0; line-height: 1.6; }
 
+  .ask { margin-bottom: 1rem; }
   .btn-technical {
     background: var(--surface-2);
     color: var(--muted);
