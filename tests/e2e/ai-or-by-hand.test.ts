@@ -198,3 +198,30 @@ test('choosing setup in the download question is not undone when the add finishe
   await page.waitForTimeout(1500);
   await expect(page).toHaveURL(/\/settings\/local-ai/);
 });
+
+test('a Chrome with its own AI offers it, and it reads the source with nothing to install', async ({ page }, info) => {
+  test.setTimeout(60_000);
+  await fakeOllama(page);
+  await page.addInitScript(() => {
+    (globalThis as unknown as { LanguageModel: unknown }).LanguageModel = {
+      availability: async () => 'downloadable',
+      create: async () => ({
+        prompt: async () => JSON.stringify([{ subject: 'harbor ferry', predicate: 'leaves from', object: 'Pier Nine', objectType: 'entity', confidence: 0.9 }]),
+        destroy() {},
+      }),
+    };
+  });
+  await start(page);
+  await expect(page.getByRole('region', { name: 'Source details' }).getByText('No AI is set up yet.')).toBeVisible({ timeout: 15_000 });
+  await page.goto('/settings/local-ai');
+  await page.getByText('Other ways to use AI').click();
+  await page.screenshot({ path: info.outputPath('others.png'), fullPage: true });
+  await page.getByRole('button', { name: 'The AI built into this Chrome' }).click();
+  await expect(page).toHaveURL(/perspective=sources/);
+  const before = await rows(page);
+  expect(before.statements).toHaveLength(0);
+  await page.getByRole('button', { name: /Harbor memo/ }).first().click();
+  await page.getByRole('region', { name: 'Source details' }).getByRole('button', { name: 'Simplify with AI' }).click();
+  await page.getByRole('button', { name: 'Not now' }).click({ timeout: 15_000 }); // the search model, not the reader
+  await expect.poll(async () => (await rows(page)).statements.some((s) => s.o.value.toLowerCase().includes('pier'))).toBe(true);
+});

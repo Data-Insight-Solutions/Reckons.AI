@@ -16,8 +16,9 @@
  *
  * wllama is not a dependency of the app yet, so the package folder is passed in.
  */
-import { appendFileSync, createReadStream, existsSync, mkdirSync, readFileSync, statSync } from 'fs';
+import { appendFileSync, createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from 'fs';
 import http from 'http';
+import { tmpdir } from 'os';
 import path from 'path';
 import { chromium } from '@playwright/test';
 import { buildExtractedTripleSchema, buildExtractionUserPrompt, isSmallOllamaModel, parseTriplesJSON, type ExtractedTriple } from '../../src/lib/integrations/llm/extractor.js';
@@ -63,7 +64,9 @@ async function main() {
   const rows: Row[] = [];
   for (const arm of arg('arms', 'gpu,threads,single').split(',')) {
     const server = await serve(pkg, gguf, arm !== 'single');
-    const browser = await chromium.launch({ channel: arg('channel') || undefined, args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=vulkan', '--ignore-gpu-blocklist'] });
+    // A profile on disk: a private window caps its storage below the size of a useful model.
+    const profile = mkdtempSync(path.join(arg('profiles') || tmpdir(), 'reader-bench-'));
+    const browser = await chromium.launchPersistentContext(profile, { channel: arg('channel') || undefined, args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=vulkan', '--ignore-gpu-blocklist', ...(arg('no-f16') ? [] : ['--enable-dawn-features=vulkan_enable_f16_on_nvidia'])] });
     try {
       const page = await browser.newPage();
       await page.addInitScript('globalThis.__name = (f) => f'); // tsx names functions; the page must know how
@@ -112,7 +115,7 @@ async function main() {
         appendFileSync(out, JSON.stringify(row) + '\n');
         console.log(`${model} [${arm}] ${spec.title}: found ${found.length}/${row.total} of ${triples.length} · ${seconds.toFixed(1)}s · ${row.outPerSecond.toFixed(1)} tokens/s${error ? ` · FAILED ${error}` : ''}`);
       }
-    } finally { await browser.close(); server.close(); }
+    } finally { await browser.close(); server.close(); rmSync(profile, { recursive: true, force: true }); }
   }
   console.log(`\n${report(rows)}\n\nSaved to ${out}`);
 }

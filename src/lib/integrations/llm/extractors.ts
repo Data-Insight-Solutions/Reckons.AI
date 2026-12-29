@@ -141,8 +141,8 @@ const LIST: Extractor[] = [
     ready: always,
     model: () => 'chrome-ai',
     extract: async (r) => {
-      const { chatChromeAI } = await import('./providers');
-      return fromRaw(await chatChromeAI(userTurn(r), r.systemPrompt));
+      const [{ chatChromeAI }, { buildExtractedTripleSchema }] = await Promise.all([import('./providers'), import('./extractor')]);
+      return fromRaw(await chatChromeAI(userTurn(r), r.systemPrompt, undefined, buildExtractedTripleSchema()));
     },
   }),
   define({
