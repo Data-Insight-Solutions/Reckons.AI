@@ -65,7 +65,7 @@ export function removal(id: string, { settings: s, voice }: InUse): Removal {
   const used = (FIELDS[id as PluginId] ?? []).filter((f) => !!s[f]);
   const secret = used.some((f) => /Key|Token/.test(f));
   return {
-    loses: id === 'voice' ? (voice || secret ? 'Voice is turned off in this space, and a Hume key saved in it is deleted.' : undefined) : secret ? 'The key saved in this space is deleted.' : used.some((f) => /Url|Id$/.test(f)) ? 'The address or ID saved in this space is deleted.' : used.length ? 'It is turned off in this space.' : undefined,
+    loses: id === 'voice' ? (voice || secret ? 'Voice is turned off in this space, and a Hume key saved in it is deleted.' : undefined) : secret ? 'The key saved in this space is deleted.' : used.some((f) => /(Url|Id)$/.test(f)) ? 'The address or ID saved in this space is deleted.' : used.length ? 'It is turned off in this space.' : undefined,
     settings: Object.fromEntries((FIELDS[id as PluginId] ?? []).map((f) => [f, undefined])),
     ...(id === 'voice' ? { shelly: { voiceEnabled: false, humeApiKey: '', humeSecretKey: '', humeConfigId: '' } } : {}),
   };
