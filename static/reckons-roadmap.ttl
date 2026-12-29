@@ -15714,3 +15714,20 @@ kb:integration-plugin-sdk kpred:progress "2026-12-29 (Opus), status unchanged: t
 
 kb:optional-dependency-plugins kpred:measured "2026-12-29 INVENTORY, first pass, installed size on disk: node_modules is 1.8 GB. kokoro-js is 378 MB of it, for one voice feature, because it carries its own onnxruntime-node (208 MB), onnxruntime-web (92 MB) and transformers (48 MB). The large packages (transformers, kokoro-js, hume, pdfjs, tesseract, the splat viewer) are already loaded in the browser only when used, so the cost is in installing, not in opening the app. Always loaded: three and threlte, bits-ui, dexie, n3, marked, fflate, qrcode, sanitize-html." ;
     kpred:known-issue "2026-12-29: Hume, Kokoro and Whisper are named directly in the Shelly chat panel, ShellyVoice, provider-status and the Shelly settings page, so none of the three can be removed yet. Those four places are the work of the voice slice." .
+
+## 2026-12-29 — Matt, in chat: the choice on a source, and setting up local AI (Opus records and builds).
+kb:ai-or-by-hand rdf:type ktype:Feature ;
+    rdfs:label "F333 — simplify with AI, or do it by hand; and a guide that sets up AI on your own computer" ;
+    kpred:feature-id "F333" ;
+    kpred:has-status "functional" ;
+    kpred:priority "high" ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"We need a clever way to give the user an option, 'simplify with AI' 'I'll do it by hand' We need a much better local AI setup process and guidance also.\"" ;
+    kpred:description "The choice sits on the source, after the source is saved. 'Simplify with AI' reads it in place and its statements wait in Review; 'I'll do it by hand' opens the statement form. Neither is final: a source started by hand keeps the AI button. The line under the buttons says what would read it and whether the text leaves this computer. With nothing set up, the AI button opens the guide and the guide leads back to that source." ;
+    kpred:principle "SAVE FIRST, THEN ASK. A choice made before the source is safe is a gate; made after, both answers cost nothing and can be changed, so there is no setting to remember." ;
+    kpred:principle "LOOK BEFORE INSTRUCTING. The guide (/settings/local-ai) tells apart Ollama absent, running but refusing this site, refused by the browser, and running with no model, and shows only that fix for that system. It keeps looking, so a step ticks itself. The command it gives names this one site, never a wildcard. It downloads a model without a terminal, reads a sample in front of the person, and turns nothing on until they have seen the result." ;
+    kpred:measured "2026-12-29: the guide against a real Ollama 0.40.25 with gemma3:27b on this machine read the three-sentence sample in 26 s including loading the model, and returned its facts correctly. Download sizes in the guide (3.4, 8.2 and 17.4 GB for gemma3 4b, 12b and 27b) were read from the Ollama registry the same day." ;
+    kpred:remaining "gemma3:4b and gemma3:12b have not been measured on our notes, and the guide says so; most laptops will be offered one of them, so that bench comes first. The macOS and Windows commands follow Ollama's documentation and common practice and have not been run on those systems. The browser permission question on the public site has not been seen in a real browser. The hosted app can reach only this computer's own Ollama. Shelly's chat still asks with the plain download question. The Chrome built-in AI adapter calls an older browser interface and is not offered in the guide." ;
+    kpred:depends-on kb:source-first-space ;
+    kpred:relates-to kb:ollama-auto-model, kb:integration-plugin-sdk, kb:provenance-view ;
+    kpred:has-file "src/lib/ai-setup/ollama-setup.ts", "src/lib/ai-setup/reader.ts", "src/lib/stores/reading.svelte.ts", "src/lib/components/ReadingChoice.svelte", "src/lib/components/AiSetup.svelte", "src/routes/(app)/settings/local-ai/+page.svelte", "src/lib/components/DownloadConsentDialog.svelte" ;
+    kpred:tested-by "tests/e2e/ai-or-by-hand.test.ts", "src/lib/ai-setup/__tests__/ollama-setup.test.ts", "tests/e2e/first-run-model.test.ts" .

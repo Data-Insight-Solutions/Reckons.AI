@@ -71,7 +71,7 @@ async function submitMatchingMockIngest(page: Page): Promise<void> {
   await page.goto('/ingest');
   await page.getByPlaceholder(/what is this about/i).first().fill('Archived Match');
   await page.locator('textarea').first().fill('This note mentions the mock test source.');
-  await page.getByRole('button', { name: /extract statements/i }).click();
+  await page.getByRole('button', { name: /simplify with ai/i }).click();
   await expect(page.getByRole('dialog', { name: /archived entity mentioned/i })).toBeVisible({
     timeout: 15_000,
   });

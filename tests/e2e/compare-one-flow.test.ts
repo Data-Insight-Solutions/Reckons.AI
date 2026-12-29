@@ -18,7 +18,7 @@ async function addNote(page: Page, title: string, text: string) {
   await page.goto('/ingest');
   await page.getByPlaceholder(/what is this about/i).first().fill(title);
   await page.locator('textarea').first().fill(text);
-  const submit = page.getByRole('button', { name: /extract statements/i });
+  const submit = page.getByRole('button', { name: /simplify with ai/i });
   await expect(submit).not.toBeDisabled({ timeout: 5_000 });
   await submit.click();
   await page.waitForURL((url) => url.pathname === '/review' && url.searchParams.get('view') === 'compare', { timeout: 30_000 });

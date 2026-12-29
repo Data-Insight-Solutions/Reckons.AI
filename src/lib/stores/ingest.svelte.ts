@@ -51,7 +51,9 @@ export type IngestInput =
   | { kind: 'document'; title: string; text: string; filename?: string; original?: { bytes: Uint8Array; filename?: string; mediaType?: string } }
   | { kind: 'note'; title: string; body: string }
   | { kind: 'reminder'; title: string; body: string; dueAt?: number }
-  | { kind: 'repository'; repoUrl: string; token?: string };
+  | { kind: 'repository'; repoUrl: string; token?: string }
+  /** A source already in the space, read now with a model. Its record is updated, never copied (F333). */
+  | { kind: 'kept'; source: Source; text: string };
 
 export type IngestDone = {
   phase: 'done';
@@ -122,7 +124,7 @@ export async function ingest(
     return c;
   };
   const stopped = () => signal?.aborted === true;
-  const id = uuid();
+  const id = input.kind === 'kept' ? input.source.id : uuid();
   let title: string;
   let text: string;
   let uri: string;
@@ -136,7 +138,10 @@ export async function ingest(
   // pending facts, skipping LLM extraction entirely (F72 kb:ttl-aware-ingest).
   let turtleStatements: Statement[] | null = null;
 
-  if (input.kind === 'url') {
+  if (input.kind === 'kept') {
+    ({ title, uri, kind } = input.source);
+    text = input.text;
+  } else if (input.kind === 'url') {
     onProgress?.({ phase: 'fetching' });
     const ttl = await fetchTurtleFromUrl(input.url);
     if (ttl) {
@@ -185,7 +190,7 @@ export async function ingest(
     kind = 'reminder';
   }
 
-  const source: Source = {
+  const source: Source = input.kind === 'kept' ? { ...input.source } : {
     id,
     title,
     uri,
@@ -747,8 +752,8 @@ export async function ingest(
         id: 'wasm-fallback',
         type: 'info',
         title: 'Source added. No model read it.',
-        body: 'Open it in the Sources view to write statements yourself, or choose a model in Settings and add it again.',
-        action: { label: 'Settings', href: '/settings' },
+        body: 'It is in the Sources view. Write statements from it yourself, or set up AI and choose “Simplify with AI” on it.',
+        action: { label: 'Set up AI', href: '/settings/local-ai' },
       });
       return done;
     }
@@ -781,6 +786,9 @@ export async function buildIngestionPrompt(input: IngestInput): Promise<{ prompt
   } else if (input.kind === 'note') {
     title = input.title;
     text = input.body;
+  } else if (input.kind === 'kept') {
+    title = input.source.title;
+    text = input.text;
   } else {
     title = input.title;
     text = `Reminder: ${input.title}\n${input.body}${input.dueAt ? `\nDue: ${new Date(input.dueAt).toISOString()}` : ''}`;

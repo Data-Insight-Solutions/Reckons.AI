@@ -69,11 +69,10 @@
   <label>File<input type="file" accept=".txt,.md,.markdown,.csv,.json,.pdf,text/*,application/pdf" onchange={onFile} /></label>
   <label>Text<textarea bind:value={text} rows="5" placeholder="Paste or write the text here."></textarea></label>
   <label>Link (optional)<input type="url" bind:value={link} placeholder="https://…" /></label>
-  <p>Saved as it is, on this device. No AI reads it, and the link is not opened.</p>
+  <p>Saved as it is, on this device; the link is not opened. Then you choose: simplify it with AI, or do it by hand.</p>
   {#if notice}<p role="status">{notice}</p>{/if}
   {#if error}<p role="alert">{error}</p>{/if}
   <button type="submit" disabled={!ready}>{busy ? 'Working…' : 'Add source'}</button>
-  <a href="/ingest?mode=document">Have a model read it instead</a>
 </form>
 
 <style>
@@ -82,5 +81,4 @@
   .add-source-form input, .add-source-form textarea { width: 100%; min-width: 0; }
   .add-source-form p { margin: 0; font-size: 0.75rem; color: var(--muted); }
   .add-source-form button { min-height: 44px; }
-  .add-source-form a { font-size: 0.75rem; }
 </style>

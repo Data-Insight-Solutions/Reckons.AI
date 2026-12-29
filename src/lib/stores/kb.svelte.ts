@@ -184,10 +184,15 @@ export function onAfterAddSource(cb: (src: Source) => void) {
   _afterAddSourceHooks.push(cb);
 }
 
+/** The list with this source in it once: put() replaces a stored record, so the list must too (F333). */
+function withSource(src: Source): Source[] {
+  return _sources.some((s) => s.id === src.id) ? _sources.map((s) => (s.id === src.id ? src : s)) : [src, ..._sources];
+}
+
 export async function addSource(src: Source) {
   if (isReadOnly()) return;
   await db.sources.put(src);
-  _sources = [src, ..._sources];
+  _sources = withSource(src);
   for (const hook of _afterAddSourceHooks) hook(src);
 }
 
@@ -597,7 +602,7 @@ export async function persistIngestBatch(
     await writeStatementChangeLog(plan, source.id);
   });
 
-  _sources = [source, ..._sources];
+  _sources = withSource(source);
   for (const hook of _afterAddSourceHooks) {
     try {
       hook(source);

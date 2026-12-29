@@ -207,12 +207,21 @@
         <div class="lineage" aria-label="Source extraction summary">
           <span>Source</span><span aria-hidden="true">→</span><span>{source.statements.length} retained statements</span><span aria-hidden="true">→</span><span>{source.entityKeys.length} entities</span>
         </div>
-        <ExtractionTrail source={source.source} statements={fullIndex.sources.find((s) => s.id === source.id)?.statements ?? []}
-          runs={runs.filter((run) => run.sourceId === source.id)} loading={loadingRuns} error={runError} />
+        {#snippet trail()}
+          <!-- A source nobody has read has no reading to explain (F333). -->
+          {#if !source.source || source.source.extractionBackend || source.statements.length || runError || runs.some((run) => run.sourceId === source.id)}
+            <ExtractionTrail source={source.source} statements={fullIndex.sources.find((s) => s.id === source.id)?.statements ?? []}
+              runs={runs.filter((run) => run.sourceId === source.id)} loading={loadingRuns} error={runError} />
+          {/if}
+        {/snippet}
+        <!-- What to do with an unread source comes before the record of a reading that failed. -->
+        {@const unread = !!source.source && !source.source.extractionBackend}
+        {#if !unread}{@render trail()}{/if}
         <!-- Every statement of the source, whatever the review filter, so a passage's counts are its whole yield. -->
         <SourceDocument source={source.source} sourceId={source.id} sourceHash={source.source?.hash}
           statements={fullIndex.sources.find((s) => s.id === source.id)?.statements ?? []} onterm={selectNode}
           jump={jump && jump.sourceKey === source.key ? jump : null} />
+        {#if unread}{@render trail()}{/if}
         <h4>Extracted entity groups</h4>
         {#each source.groups as group (group.key)}
           <button class="detail-row" onclick={() => selected = group.key}>{group.label} <span>{group.members.length} entities →</span></button>

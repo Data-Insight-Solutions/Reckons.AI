@@ -9,6 +9,7 @@
   import { tick } from 'svelte';
   import StatementCard from './StatementCard.svelte';
   import PassageStatementForm from './PassageStatementForm.svelte';
+  import ReadingChoice from './ReadingChoice.svelte';
   import { officialKbActive } from '$lib/stores/official-kb.svelte';
 
   // Thin renderer: the derivation is in $lib/ingest/source-document (pure, tested). Text is read
@@ -94,6 +95,9 @@
       <h4>Document</h4>
       <p class="source-document-note">{notice}</p>
     {:else}
+      {#if source && canWrite && sourceText && !source.extractionBackend}
+        {#key docId}<ReadingChoice {source} text={sourceText} started={statements.length > 0} onhand={() => writing = { index: doc.passages[0]?.index ?? 0, excerpt: '' }} />{/key}
+      {/if}
       <h4>Document · {doc.passages.length} passage{doc.passages.length === 1 ? '' : 's'}</h4>
       {#if jumpMissing}<p class="source-document-note source-document-missing" role="status">{JUMP_NOT_FOUND}</p>{/if}
       <p class="source-document-note">Choose a passage to see the statements that came from it.{#if canWrite}{' '}Select some words to write a statement from them.{/if}</p>

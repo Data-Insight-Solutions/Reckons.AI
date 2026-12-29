@@ -14,6 +14,14 @@ Branch `feat/f332-no-model-space`, for dev, not merged. The plan and what remain
 - **Seen, not fixed**: the merge-grouping step after ingest compares keys with `kb:` while ids start `urn:kbase:`, so it
   looks like it never runs; names and relations in non-Latin scripts are saved as `anon-…` and `related-to`.
 
+## 2026-12-29, later (Claude, Opus 5.6) — F333: simplify with AI or by hand, and the AI setup guide
+
+Branch `feat/f333-ai-or-by-hand`, stacked on `feat/f332-no-model-space`; merge F332 first. Plan: `kb:ai-or-by-hand`.
+
+- **Built**: two buttons on every unread source; `/settings/local-ai` finds what is wrong with Ollama, downloads a model, tries it.
+- **Next**: bench gemma3:4b and gemma3:12b on the notes corpus, since the guide offers them to most laptops unmeasured
+  (about 12 GB of downloads; the disk was 96% full). Then try the macOS and Windows commands on real machines.
+
 ## 2026-12-28, later (Claude, Opus 5.6) — second dev batch, 0.3.0 release prep, worktree cleanup
 
 Matt: "merge any remaining work to dev that seems useful, I want to review dev thoroughly, and you should try to get 0.3.0 ready."

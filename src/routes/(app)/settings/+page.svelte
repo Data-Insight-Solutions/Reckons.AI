@@ -999,7 +999,7 @@
 {#if usedProviders.has('ollama')}
 <section id="s-ollama" class="card">
   <h3>ollama <span class="local-badge mono">local</span></h3>
-  <p class="hint">No API key needed. Run <code>ollama serve</code>, then pull a small model that suits the job (for example <code>ollama pull gemma3</code> for extraction and chat, <code>ollama pull qwen3-coder</code> for code). Leave the model box blank and Reckons.AI picks from what you have installed.</p>
+  <p class="hint">No API key needed. <a href="/settings/local-ai">Set it up step by step</a>: it checks what is wrong, downloads a model for you and tries it. Leave the model box blank and Reckons.AI picks from what you have installed.</p>
   <label class="field">
     <span class="lbl mono">base url</span>
     <input type="text" bind:value={ollamaBaseUrl} placeholder="http://localhost:11434" />
