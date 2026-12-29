@@ -11,7 +11,8 @@
    *   voice — minimal input, conversational refinement (mobile/voice-first)
    */
 
-  import { settings } from '$lib/stores/settings.svelte';
+  import AiOffNote from '$lib/components/AiOffNote.svelte';
+  import { byHand, settings } from '$lib/stores/settings.svelte';
   import { confirmedStatements, statements, sources } from '$lib/stores/kb.svelte';
   import { allTypes } from '$lib/stores/entity-types.svelte';
   import { turtleChat, resolveChatProvider, type TurtleChatProvider } from '$lib/integrations/llm/turtle-chat';
@@ -508,7 +509,7 @@ Do NOT include <kb-actions> blocks.`;
 
   <div class="mode-toggle">
     <button class="mode-btn" class:active={mode === 'form'}  onclick={() => { mode = 'form';  reset(); }}>form</button>
-    <button class="mode-btn" class:active={mode === 'voice'} onclick={() => { mode = 'voice'; reset(); }}>voice / chat</button>
+    {#if !byHand()}<button class="mode-btn" class:active={mode === 'voice'} onclick={() => { mode = 'voice'; reset(); }}>voice / chat</button>{/if}
   </div>
 </header>
 
@@ -685,11 +686,13 @@ Do NOT include <kb-actions> blocks.`;
         <p class="error-msg">{error}</p>
       {/if}
 
+      {#if byHand()}<AiOffNote what="A proposal is written by AI, from your facts." />{/if}
+
       <div class="btn-row">
         <button class="btn-back" onclick={() => step = 'target'}>← Edit</button>
-        <button class="btn-reckon" data-testid="generate-proposal" disabled={busy} onclick={generateProposal}>
+        {#if !byHand()}<button class="btn-reckon" data-testid="generate-proposal" disabled={busy} onclick={generateProposal}>
           {busy ? 'Consulting graph…' : 'Generate Proposal'}
-        </button>
+        </button>{/if}
       </div>
     </section>
   {/if}

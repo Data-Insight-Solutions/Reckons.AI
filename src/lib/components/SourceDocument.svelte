@@ -10,6 +10,7 @@
   import StatementCard from './StatementCard.svelte';
   import PassageStatementForm from './PassageStatementForm.svelte';
   import ReadingChoice from './ReadingChoice.svelte';
+  import { byHand } from '$lib/stores/settings.svelte';
   import { officialKbActive } from '$lib/stores/official-kb.svelte';
 
   // Thin renderer: the derivation is in $lib/ingest/source-document (pure, tested). Text is read
@@ -57,6 +58,10 @@
   let writing = $state<{ index: number; excerpt: string } | null>(null);
   $effect(() => { void docId; writing = null; });
   const canWrite = $derived(!!source && !officialKbActive());
+  /** Unread and unwritten: a document. No counts of statements that nobody has made (F333.1). */
+  const plain = $derived(!!source && !source.extractionBackend && !statements.length);
+  /** Writing tools wait for the person to say they are writing, on a document that has none yet. */
+  const writes = $derived(canWrite && (!plain || byHand() || !!writing));
   function chosenWords(index: number): string {
     const sel = document.getSelection();
     if (!sel || sel.isCollapsed) return '';
@@ -98,25 +103,25 @@
       {#if source && canWrite && sourceText && !source.extractionBackend}
         {#key docId}<ReadingChoice {source} text={sourceText} started={statements.length > 0} onhand={() => writing = { index: doc.passages[0]?.index ?? 0, excerpt: '' }} />{/key}
       {/if}
-      <h4>Document · {doc.passages.length} passage{doc.passages.length === 1 ? '' : 's'}</h4>
+      <h4>Document{#if !plain}{' '}· {doc.passages.length} passage{doc.passages.length === 1 ? '' : 's'}{/if}</h4>
       {#if jumpMissing}<p class="source-document-note source-document-missing" role="status">{JUMP_NOT_FOUND}</p>{/if}
-      <p class="source-document-note">Choose a passage to see the statements that came from it.{#if canWrite}{' '}Select some words to write a statement from them.{/if}</p>
+      {#if !plain || writes}<p class="source-document-note">{#if !plain}Choose a passage to see the statements that came from it.{' '}{/if}{#if writes}Select some words to write a statement from them.{/if}</p>{/if}
       <ol class="source-document-passages">
         {#each doc.passages as passage (passage.index)}
           {@const summary = statusSummary(passage.counts)}
           <!-- svelte-ignore a11y_no_noninteractive_element_interactions (selecting text is a shortcut; the button below does the same by keyboard) -->
-          <li onpointerup={() => takeWords(passage.index)} class="source-document-passage" data-passage-index={passage.index} class:open={openPassage === passage.index} data-passage={passage.number}>
-            <button class="source-document-boundary" aria-expanded={openPassage === passage.index}
+          <li onpointerup={() => takeWords(passage.index)} class="source-document-passage" class:plain data-passage-index={passage.index} class:open={openPassage === passage.index} data-passage={passage.number}>
+            {#if !plain}<button class="source-document-boundary" aria-expanded={openPassage === passage.index}
               onclick={() => (openPassage = openPassage === passage.index ? null : passage.index)}>
               <span class="mono">Passage {passage.number}</span>
               <span class="source-document-counts">{summary ?? 'no statements'}</span>
-            </button>
+            </button>{/if}
             {#if marked && marked.chunkIndex === passage.index}
               <p class="source-document-text">{marked.before}<mark class="source-document-mark" data-statement-id={marked.statementId}>{marked.highlight}</mark>{marked.after}</p>
             {:else}
               <p class="source-document-text">{passage.text}</p>
             {/if}
-            {#if source && canWrite}
+            {#if source && writes}
               {#if writing?.index === passage.index}
                 <PassageStatementForm {source} sourceText={sourceText ?? ''} excerpt={writing.excerpt} onsaved={() => { if (writing) writing = { ...writing, excerpt: '' }; }} onclose={() => writing = null} />
               {:else}
@@ -162,7 +167,8 @@
   .source-document-note { margin: 0.2rem 0 0.4rem; font-size: 0.75rem; color: var(--muted); }
   .source-document-passages { list-style: none; margin: 0; padding: 0; max-height: 26rem; overflow: auto; border: 1px solid var(--line); border-radius: var(--rad); background: var(--surface); }
   .source-document-passage { border-top: 1px dashed var(--line); }
-  .source-document-passage:first-child { border-top: none; }
+  .source-document-passage:first-child, .source-document-passage.plain { border-top: none; }
+  .source-document-passage.plain { padding-top: 0.5rem; }
   .source-document-passage.open { background: var(--surface-2); }
   .source-document-boundary { display: flex; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: 44px; padding: 0.35rem 0.6rem; border: none; background: none; color: var(--ink-2); cursor: pointer; text-align: left; font-size: 0.75rem; }
   .source-document-boundary:hover { color: var(--accent); }

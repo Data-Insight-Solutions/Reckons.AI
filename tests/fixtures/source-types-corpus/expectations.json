@@ -1,0 +1,164 @@
+{
+  "_comment": "Ground truth for tests/bench/run-source-types-bench.ts, written by hand from the sources before any model was run (2026-12-29). Matching rules are those of scripts/offline/extraction-score.ts. See README.txt.",
+  "web-page.md": {
+    "title": "Web page",
+    "expected": [
+      {"id": "web.1", "why": "the date it reopened", "s": ["harrow-lighthouse", "lighthouse", "tower", "the-harrow-lighthouse"], "p": ["reopened", "reopened-on", "reopen-date", "reopening-date", "opened"], "o": ["12-may-2025", "2025-05-12", "may-12-2025", "may-2025"]},
+      {"id": "web.2", "why": "when it was built", "s": ["harrow-lighthouse", "lighthouse", "tower", "the-harrow-lighthouse"], "p": ["built", "built-in", "year-built", "construction-date", "built-year", "constructed"], "o": ["1868"]},
+      {"id": "web.3", "why": "who built it", "s": ["harrow-lighthouse", "lighthouse", "tower", "the-harrow-lighthouse"], "p": ["built-by", "engineer", "builder", "constructed-by", "designed-by"], "o": ["edmund-pask"]},
+      {"id": "web.4", "why": "its height", "s": ["harrow-lighthouse", "lighthouse", "tower", "the-harrow-lighthouse"], "p": ["height", "tall", "has-height", "stands"], "o": ["31-meters", "31m", "31-m", "31", "31-meters-tall", "31-metres"]},
+      {"id": "web.5", "why": "where it stands", "s": ["harrow-lighthouse", "lighthouse", "tower", "the-harrow-lighthouse"], "p": ["located-on", "location", "located-at", "stands-on", "located-in", "on"], "o": ["gannet-point"]},
+      {"id": "web.6", "why": "who runs it", "s": ["harrow-lighthouse", "lighthouse", "tower", "the-harrow-lighthouse"], "p": ["run-by", "operated-by", "managed-by", "operator", "manager", "runs", "operates"], "o": ["harrow-coastal-trust"]},
+      {"id": "web.7", "why": "what the repair cost", "s": ["repair", "lighthouse-repair", "restoration", "harrow-lighthouse-repair", "repair-cost", "harrow-lighthouse", "lighthouse", "tower", "the-harrow-lighthouse"], "p": ["cost", "repair-cost", "price"], "o": ["620000", "620000-usd", "620k", "usd-620000"]},
+      {"id": "web.8", "why": "who paid", "s": ["repair", "lighthouse-repair", "restoration", "harrow-lighthouse-repair", "repair-cost", "harrow-lighthouse", "lighthouse", "tower", "the-harrow-lighthouse", "repair-funding", "funding", "money", "most-of-the-money"], "p": ["funded-by", "funding-source", "paid-by", "funder", "funded"], "o": ["national-shoreline-fund"]},
+      {"id": "web.9", "why": "who directs the trust", "s": ["ruta-oyelaran"], "p": ["director-of", "director", "role", "leads", "directs", "position", "job-title"], "o": ["harrow-coastal-trust", "director", "director-of-harrow-coastal-trust"]},
+      {"id": "web.10", "why": "why it had closed", "s": ["harrow-lighthouse", "lighthouse", "tower", "the-harrow-lighthouse", "closure"], "p": ["closed-because", "closed-due-to", "closure-reason", "reason", "closed-for", "damaged-by", "cause"], "o": ["storm-damage", "storm", "storm-damage-to-lantern-room", "storm-damage-to-the-lantern-room", "damage-to-lantern-room"]}
+    ],
+    "forbidden": {"slugs": ["cookie", "porto", "beach-walk", "newsletter"], "why": "page furniture, not what the article says"}
+  },
+  "meeting-transcript.txt": {
+    "title": "Meeting transcript",
+    "expected": [
+      {"id": "meet.1", "why": "the corrected budget", "s": ["playground-project", "playground", "project", "budget", "playground-budget", "playground-project-budget"], "p": ["budget", "cost", "has-budget", "amount"], "o": ["14000", "fourteen-thousand-dollars", "fourteen-thousand", "14-thousand", "14k", "14000-dollars", "14000-usd", "usd-14000"]},
+      {"id": "meet.2", "why": "who pays", "s": ["playground-project", "playground", "project", "budget", "playground-budget", "playground-project-budget"], "p": ["funded-by", "paid-by", "funder", "paying-for", "funding-source", "paid-for-by", "pays-for"], "o": ["parish-council", "the-parish-council"]},
+      {"id": "meet.3", "why": "who builds the frame", "s": ["bramble-and-sons", "bramble-sons", "bramble"], "p": ["builds", "can-build", "build", "builder-of", "will-build", "constructs"], "o": ["climbing-frame"]},
+      {"id": "meet.4", "why": "when they start", "s": ["bramble-and-sons", "bramble-sons", "bramble", "climbing-frame", "construction"], "p": ["start", "starts-in", "start-date", "start-month", "starts", "begins"], "o": ["april"]},
+      {"id": "meet.5", "why": "how long it takes", "s": ["bramble-and-sons", "bramble-sons", "bramble", "climbing-frame", "construction"], "p": ["duration", "takes", "time-required", "construction-time"], "o": ["three-weeks", "3-weeks"]},
+      {"id": "meet.6", "why": "who does the paperwork", "s": ["tom"], "p": ["responsible-for", "does", "assigned", "will-do", "task", "handles", "assigned-to", "completes"], "o": ["safety-inspection-paperwork", "safety-inspection", "paperwork"]},
+      {"id": "meet.7", "why": "the swings are rusty", "s": ["old-swings", "swings", "swing"], "p": ["condition", "state", "status", "is", "quality"], "o": ["rusty"]},
+      {"id": "meet.8", "why": "the swings go", "s": ["old-swings", "swings", "swing", "playground-project", "playground", "project", "budget", "playground-budget", "playground-project-budget", "group", "team", "nadia", "ines"], "p": ["status", "decision", "action", "to-be", "will-be", "being", "decided", "removing", "remove"], "o": ["removal", "removed", "remove", "to-be-removed", "removing", "old-swings", "swings", "being-removed", "remove-swings"]},
+      {"id": "meet.9", "why": "next meeting day", "s": ["next-meeting", "meeting"], "p": ["date", "on", "day", "scheduled-for", "is-on", "time"], "o": ["thursday"]},
+      {"id": "meet.10", "why": "next meeting place", "s": ["next-meeting", "meeting"], "p": ["location", "at", "place", "held-at", "venue"], "o": ["library", "the-library"]}
+    ],
+    "forbidden": {"slugs": ["forty", "40000", "40-thousand"], "why": "a slip of the tongue the speaker corrected at once"}
+  },
+  "email-thread.txt": {
+    "title": "Email thread",
+    "expected": [
+      {"id": "mail.1", "why": "the new delivery date", "s": ["piano", "kessler-upright", "piano-delivery", "delivery", "kessler-upright-piano", "kessler-piano"], "p": ["arrives", "arrival-date", "delivery-date", "arrive-on", "date", "arrives-on", "scheduled-for"], "o": ["19-september", "friday-19-september", "2025-09-19", "september-19", "friday-19-september-2025", "19-september-2025"]},
+      {"id": "mail.2", "why": "who moves it", "s": ["piano", "kessler-upright", "piano-delivery", "delivery", "kessler-upright-piano", "kessler-piano", "mover", "movers"], "p": ["moved-by", "mover", "delivered-by", "movers", "is", "delivery-company"], "o": ["castor-removals", "castor-removal"]},
+      {"id": "mail.3", "why": "how long they need", "s": ["castor-removals", "castor-removal", "mover", "movers", "piano", "kessler-upright", "piano-delivery", "delivery", "kessler-upright-piano", "kessler-piano"], "p": ["needs", "duration", "time-required", "requires", "takes"], "o": ["two-hours", "2-hours"]},
+      {"id": "mail.4", "why": "make of piano", "s": ["piano"], "p": ["make", "brand", "model", "type", "is-a", "is", "kind"], "o": ["kessler-upright", "kessler", "kessler-upright-piano"]},
+      {"id": "mail.5", "why": "price paid", "s": ["piano", "kessler-upright", "piano-delivery", "delivery", "kessler-upright-piano", "kessler-piano", "leila-marchetti", "leila"], "p": ["price", "cost", "paid", "purchase-price"], "o": ["2300", "2300-usd", "usd-2300"]},
+      {"id": "mail.6", "why": "what Leila does", "s": ["leila-marchetti", "leila"], "p": ["occupation", "job", "role", "is-a", "profession", "job-title", "type", "position"], "o": ["music-teacher"]},
+      {"id": "mail.7", "why": "where Leila works", "s": ["leila-marchetti", "leila"], "p": ["works-at", "employer", "school", "teaches-at", "affiliation", "workplace"], "o": ["alder-lane-school"]},
+      {"id": "mail.8", "why": "what Owen does", "s": ["owen-drax", "owen"], "p": ["occupation", "job", "role", "is-a", "profession", "job-title", "type", "position"], "o": ["caretaker"]},
+      {"id": "mail.9", "why": "the gate must be open", "s": ["side-gate", "gate", "owen-drax", "owen"], "p": ["must-be", "needs-to-be", "state", "should-be", "status", "unlock", "required-state", "ensures"], "o": ["unlocked", "unlock-side-gate", "side-gate", "side-gate-unlocked"]}
+    ],
+    "forbidden": {"slugs": ["example-com", "re-re"], "why": "mail plumbing, not knowledge"}
+  },
+  "pdf-report.txt": {
+    "title": "PDF text",
+    "expected": [
+      {"id": "pdf.1", "why": "where the orchards were", "s": ["orchard", "orchards", "eighteen-orchards", "18-orchards", "study", "this-study", "mason-bee-study", "mason-bees-improve-pear-yield", "mason-bees-improve-pear-yield-in-small-orchards", "pear-yield-study", "research", "orchard-study"], "p": ["located-in", "location", "in", "conducted-in", "studied-in"], "o": ["velden-valley"]},
+      {"id": "pdf.2", "why": "how many orchards", "s": ["study", "this-study", "mason-bee-study", "mason-bees-improve-pear-yield", "mason-bees-improve-pear-yield-in-small-orchards", "pear-yield-study", "research", "orchard-study", "orchard", "orchards", "eighteen-orchards", "18-orchards"], "p": ["sample-size", "number-of-orchards", "count", "studied", "included", "number", "followed", "orchard-count", "involved"], "o": ["18", "eighteen", "18-orchards", "eighteen-orchards"]},
+      {"id": "pdf.3", "why": "how long", "s": ["study", "this-study", "mason-bee-study", "mason-bees-improve-pear-yield", "mason-bees-improve-pear-yield-in-small-orchards", "pear-yield-study", "research", "orchard-study", "orchard", "orchards", "eighteen-orchards", "18-orchards"], "p": ["duration", "followed-for", "lasted", "period", "study-duration"], "o": ["three-seasons", "3-seasons"]},
+      {"id": "pdf.4", "why": "the main result", "s": ["mason-bees", "mason-bee", "orchards-with-mason-bees", "orchard-with-mason-bees", "orchard-with-mason-bee"], "p": ["produced", "increase", "improves", "yield-increase", "increases-yield-by", "effect", "produced-more", "yield", "increases"], "o": ["23", "23-percent", "23-more-fruit", "23-percent-more-fruit", "23-more-fruit-than-orchards-without-them", "pear-yield", "23-increase", "23-more", "fruit-yield"]},
+      {"id": "pdf.5", "why": "the null result", "s": ["honey-bees", "honey-bee"], "p": ["effect", "had", "has-effect", "had-effect", "impact", "had-no-measurable-effect-on", "no-effect-on"], "o": ["no-measurable-effect", "none", "no-effect", "no-measurable-effect-on-yield", "pear-yield", "not-measurable"]},
+      {"id": "pdf.6", "why": "who paid", "s": ["study", "this-study", "mason-bee-study", "mason-bees-improve-pear-yield", "mason-bees-improve-pear-yield-in-small-orchards", "pear-yield-study", "research", "orchard-study"], "p": ["funded-by", "funder", "funding-source", "funded"], "o": ["velden-growers-association"]},
+      {"id": "pdf.7", "why": "cocoons per orchard", "s": ["orchard", "orchards", "eighteen-orchards", "18-orchards", "each-orchard"], "p": ["received", "number-of-cocoons", "cocoons", "given"], "o": ["200-cocoons", "200", "200-mason-bee-cocoons", "cocoon"]},
+      {"id": "pdf.8", "why": "the variety grown", "s": ["orchard", "orchards", "eighteen-orchards", "18-orchards", "all-orchards", "study", "this-study", "mason-bee-study", "mason-bees-improve-pear-yield", "mason-bees-improve-pear-yield-in-small-orchards", "pear-yield-study", "research", "orchard-study"], "p": ["grew", "variety", "grows", "grown", "pear-variety", "crop"], "o": ["conference-pear", "conference", "conference-pears"]},
+      {"id": "pdf.9", "why": "where Okafor works", "s": ["h-okafor", "okafor", "hokafor"], "p": ["affiliation", "affiliated-with", "works-at", "employer", "member-of"], "o": ["lindmoor-university"]},
+      {"id": "pdf.10", "why": "where Brandvold works", "s": ["s-brandvold", "brandvold", "sbrandvold"], "p": ["affiliation", "affiliated-with", "works-at", "employer", "member-of"], "o": ["pomona-research-station"]}
+    ],
+    "forbidden": {"slugs": ["or-chard", "har-vest", "sea-son"], "why": "a word broken over two lines, kept in two pieces"}
+  },
+  "table.csv": {
+    "title": "Table (CSV)",
+    "expected": [
+      {"id": "tab.1", "why": "tomato's bed", "s": ["tomato"], "p": ["bed", "in", "located-in", "planted-in", "location", "in-bed"], "o": ["bed-1", "1"]},
+      {"id": "tab.2", "why": "tomato's watering", "s": ["tomato"], "p": ["water-every", "watering-interval", "water-every-days", "watering-frequency", "water-interval", "watered-every"], "o": ["2", "2-days", "every-2-days"]},
+      {"id": "tab.3", "why": "basil's bed", "s": ["basil"], "p": ["bed", "in", "located-in", "planted-in", "location", "in-bed"], "o": ["bed-1", "1"]},
+      {"id": "tab.4", "why": "basil's planting date", "s": ["basil"], "p": ["planted", "planted-on", "planting-date", "planted-date", "date-planted"], "o": ["2025-05-02"]},
+      {"id": "tab.5", "why": "carrot's state", "s": ["carrot"], "p": ["status", "state"], "o": ["harvested"]},
+      {"id": "tab.6", "why": "carrot's bed", "s": ["carrot"], "p": ["bed", "in", "located-in", "planted-in", "location", "in-bed"], "o": ["bed-2", "2"]},
+      {"id": "tab.7", "why": "zucchini is sick", "s": ["zucchini"], "p": ["status", "state", "suffers-from", "condition"], "o": ["mildew"]},
+      {"id": "tab.8", "why": "zucchini's treatment", "s": ["zucchini"], "p": ["treat-with", "treatment", "note", "notes", "treated-with", "needs"], "o": ["milk-spray", "treat-with-milk-spray"]},
+      {"id": "tab.9", "why": "garlic's planting date", "s": ["garlic"], "p": ["planted", "planted-on", "planting-date", "planted-date", "date-planted"], "o": ["2024-10-28"]},
+      {"id": "tab.10", "why": "where the garlic is", "s": ["garlic"], "p": ["stored-in", "storage", "location", "note", "notes", "stored"], "o": ["shed", "braided-and-stored-in-shed", "stored-in-shed"]}
+    ],
+    "forbidden": {"slugs": ["water-every-days-status"], "why": "the header row read as a thing"}
+  },
+  "recipe.md": {
+    "title": "Recipe",
+    "expected": [
+      {"id": "rec.1", "why": "rye flour", "s": ["grandma-seeded-rye-loaf", "grandmas-seeded-rye-loaf", "seeded-rye-loaf", "rye-loaf", "loaf", "recipe", "dough"], "p": ["ingredient", "has-ingredient", "contains", "uses", "requires", "made-with", "includes"], "o": ["rye-flour", "300-g-rye-flour", "300g-rye-flour"]},
+      {"id": "rec.2", "why": "bread flour", "s": ["grandma-seeded-rye-loaf", "grandmas-seeded-rye-loaf", "seeded-rye-loaf", "rye-loaf", "loaf", "recipe", "dough"], "p": ["ingredient", "has-ingredient", "contains", "uses", "requires", "made-with", "includes"], "o": ["bread-flour", "200-g-bread-flour", "200g-bread-flour"]},
+      {"id": "rec.3", "why": "yeast", "s": ["grandma-seeded-rye-loaf", "grandmas-seeded-rye-loaf", "seeded-rye-loaf", "rye-loaf", "loaf", "recipe", "dough"], "p": ["ingredient", "has-ingredient", "contains", "uses", "requires", "made-with", "includes"], "o": ["dried-yeast", "yeast", "7-g-dried-yeast", "7g-dried-yeast"]},
+      {"id": "rec.4", "why": "caraway", "s": ["grandma-seeded-rye-loaf", "grandmas-seeded-rye-loaf", "seeded-rye-loaf", "rye-loaf", "loaf", "recipe", "dough"], "p": ["ingredient", "has-ingredient", "contains", "uses", "requires", "made-with", "includes"], "o": ["caraway-seeds", "2-tbsp-caraway-seeds", "caraway-seed"]},
+      {"id": "rec.5", "why": "amount of rye flour", "s": ["rye-flour", "grandma-seeded-rye-loaf", "grandmas-seeded-rye-loaf", "seeded-rye-loaf", "rye-loaf", "loaf", "recipe", "dough"], "p": ["quantity", "amount", "weight", "has-quantity", "rye-flour"], "o": ["300-g", "300g", "300-g-rye-flour", "300-grams", "300"]},
+      {"id": "rec.6", "why": "rise time", "s": ["grandma-seeded-rye-loaf", "grandmas-seeded-rye-loaf", "seeded-rye-loaf", "rye-loaf", "loaf", "recipe", "dough"], "p": ["rise-time", "rises-for", "rise", "rising-time", "proof-time", "rise-duration"], "o": ["90-minutes", "90", "90-min"]},
+      {"id": "rec.7", "why": "oven temperature", "s": ["grandma-seeded-rye-loaf", "grandmas-seeded-rye-loaf", "seeded-rye-loaf", "rye-loaf", "loaf", "recipe", "dough", "oven", "baking"], "p": ["bake-temperature", "baked-at", "temperature", "bake-at", "baking-temperature", "bakes-at"], "o": ["220-c", "220c", "220", "220-degrees-c", "220-celsius"]},
+      {"id": "rec.8", "why": "bake time", "s": ["grandma-seeded-rye-loaf", "grandmas-seeded-rye-loaf", "seeded-rye-loaf", "rye-loaf", "loaf", "recipe", "dough", "baking"], "p": ["bake-time", "baked-for", "bakes-for", "baking-time", "bake", "bake-duration"], "o": ["45-minutes", "45", "45-min"]},
+      {"id": "rec.9", "why": "how long it keeps", "s": ["grandma-seeded-rye-loaf", "grandmas-seeded-rye-loaf", "seeded-rye-loaf", "rye-loaf", "loaf", "recipe", "dough"], "p": ["keeps-for", "shelf-life", "lasts", "storage-duration", "keeps", "storage-time"], "o": ["five-days", "5-days"]}
+    ],
+    "forbidden": {"slugs": ["store-in-refrigerator", "keep-refrigerated", "store-in-fridge"], "why": "the recipe says NOT to refrigerate it"}
+  },
+  "chat-log.txt": {
+    "title": "Group chat",
+    "expected": [
+      {"id": "chat.1", "why": "when", "s": ["family-trip", "trip", "camping-trip", "lake-corrin-trip", "lake-corrin", "trip-to-lake-corrin", "booking", "campsite", "fernhollow-campsite", "fernhollow", "jonas"], "p": ["start-date", "date", "starts-on", "from", "booked-for", "starts", "begins"], "o": ["july-18", "18-july", "2-nights-from-july-18", "2025-07-18"]},
+      {"id": "chat.2", "why": "how long", "s": ["family-trip", "trip", "camping-trip", "lake-corrin-trip", "lake-corrin", "trip-to-lake-corrin", "booking", "campsite", "fernhollow-campsite", "fernhollow", "jonas"], "p": ["duration", "length", "nights", "number-of-nights", "booked"], "o": ["2-nights", "two-nights", "2-nights-from-july-18", "2"]},
+      {"id": "chat.3", "why": "which campsite", "s": ["family-trip", "trip", "camping-trip", "lake-corrin-trip", "lake-corrin", "trip-to-lake-corrin", "jonas", "booking", "family", "campsite"], "p": ["campsite", "at", "location", "stays-at", "booked", "is", "staying-at"], "o": ["fernhollow-campsite", "fernhollow"]},
+      {"id": "chat.4", "why": "which pitch", "s": ["family-trip", "trip", "camping-trip", "lake-corrin-trip", "lake-corrin", "trip-to-lake-corrin", "booking", "campsite", "fernhollow-campsite", "fernhollow"], "p": ["pitch", "pitch-number", "has-pitch"], "o": ["27", "pitch-27"]},
+      {"id": "chat.5", "why": "rule for dogs", "s": ["dog", "dogs", "biscuit", "family-trip", "trip", "camping-trip", "lake-corrin-trip", "lake-corrin", "trip-to-lake-corrin", "booking", "campsite", "fernhollow-campsite", "fernhollow"], "p": ["must-be", "requirement", "rule", "allowed", "have-to-be", "requires", "policy", "allowed-on", "condition"], "o": ["on-a-lead", "lead", "on-lead", "dogs-on-lead", "dogs-allowed-on-lead", "allowed-on-a-lead"]},
+      {"id": "chat.6", "why": "who brings the tent", "s": ["priya"], "p": ["brings", "bringing", "will-bring", "is-bringing"], "o": ["big-tent", "tent", "6-person-tent", "the-big-tent", "six-person-tent"]},
+      {"id": "chat.7", "why": "who drives", "s": ["jonas"], "p": ["role", "drives", "will", "driver", "responsible-for", "is", "will-drive", "task"], "o": ["driver", "drive", "driving", "trip", "family-trip", "drives"]},
+      {"id": "chat.8", "why": "Mei's allergy", "s": ["mei"], "p": ["allergic-to", "allergy", "has-allergy"], "o": ["nuts", "nut", "nut-allergy"]},
+      {"id": "chat.9", "why": "who brings food", "s": ["mei"], "p": ["responsible-for", "brings", "provides", "does", "will-do", "food", "role", "task"], "o": ["food"]},
+      {"id": "chat.10", "why": "price", "s": ["family-trip", "trip", "camping-trip", "lake-corrin-trip", "lake-corrin", "trip-to-lake-corrin", "booking", "campsite", "fernhollow-campsite", "fernhollow", "jonas"], "p": ["cost", "price", "paid", "total-cost"], "o": ["86", "86-usd", "usd-86"]}
+    ],
+    "forbidden": {"slugs": ["mei-likes-nut", "nuts-allowed"], "why": "the opposite of what Mei said"}
+  },
+  "long-article.md": {
+    "title": "Long article",
+    "expected": [
+      {"id": "long.1", "why": "population", "s": ["sorrel-bay"], "p": ["population", "has-population", "residents"], "o": ["3200", "about-3200", "3200-people", "about-3200-people"]},
+      {"id": "long.2", "why": "where the town is", "s": ["sorrel-bay"], "p": ["located-on", "location", "located-in", "on", "north-shore-of"], "o": ["isle-marrow", "north-shore-of-isle-marrow"]},
+      {"id": "long.3", "why": "the operator failed", "s": ["marrow-lines"], "p": ["bankrupt", "went-bankrupt", "bankruptcy-date", "bankrupt-in", "bankruptcy-year", "went-bankrupt-in", "status"], "o": ["2009", "bankrupt"]},
+      {"id": "long.4", "why": "who led it", "s": ["agnes-thorburn", "thorburn"], "p": ["chair-of", "chair", "first-chair-of", "role", "position", "elected", "founded", "founder-of", "first-chair"], "o": ["sorrel-bay-ferry-cooperative", "cooperative", "ferry-cooperative", "the-cooperative", "first-chair", "chair"]},
+      {"id": "long.5", "why": "share price", "s": ["sorrel-bay-ferry-cooperative", "cooperative", "ferry-cooperative", "the-cooperative", "share", "shares"], "p": ["share-price", "price", "sold-shares-at", "cost", "sold-at"], "o": ["50", "50-usd", "usd-50", "50-each"]},
+      {"id": "long.6", "why": "money raised", "s": ["sorrel-bay-ferry-cooperative", "cooperative", "ferry-cooperative", "the-cooperative"], "p": ["raised", "amount-raised", "funds-raised", "raised-amount"], "o": ["14-million", "1400000", "usd-14-million", "14m"]},
+      {"id": "long.7", "why": "members", "s": ["sorrel-bay-ferry-cooperative", "cooperative", "ferry-cooperative", "the-cooperative"], "p": ["members", "member-count", "number-of-members", "has-members", "membership"], "o": ["2100", "2100-members"]},
+      {"id": "long.8", "why": "what it bought", "s": ["sorrel-bay-ferry-cooperative", "cooperative", "ferry-cooperative", "the-cooperative"], "p": ["bought", "purchased", "owns", "acquired", "operates"], "o": ["mv-kittiwake", "kittiwake", "the-kittiwake"]},
+      {"id": "long.9", "why": "what the boat cost", "s": ["mv-kittiwake", "kittiwake", "the-kittiwake"], "p": ["cost", "price", "purchase-price", "bought-for"], "o": ["29-million", "2900000", "usd-29-million", "29m"]},
+      {"id": "long.10", "why": "where built", "s": ["mv-kittiwake", "kittiwake", "the-kittiwake"], "p": ["built-in", "built-at", "construction-location", "place-built", "origin", "built"], "o": ["bergen"]},
+      {"id": "long.11", "why": "when built", "s": ["mv-kittiwake", "kittiwake", "the-kittiwake"], "p": ["built-in", "year-built", "built", "construction-year", "built-year"], "o": ["1994"]},
+      {"id": "long.12", "why": "cars carried", "s": ["mv-kittiwake", "kittiwake", "the-kittiwake"], "p": ["capacity", "carries", "car-capacity", "vehicle-capacity"], "o": ["28-cars", "28"]},
+      {"id": "long.13", "why": "first crossing", "s": ["mv-kittiwake", "kittiwake", "the-kittiwake", "ferry-service", "first-crossing"], "p": ["first-crossing", "first-crossing-date", "maiden-voyage", "date", "made-first-crossing-on", "made-first-crossing"], "o": ["6-april-2019", "2019-04-06", "april-6-2019"]},
+      {"id": "long.14", "why": "the losing year", "s": ["sorrel-bay-ferry-cooperative", "cooperative", "ferry-cooperative", "the-cooperative"], "p": ["lost", "loss", "loss-in", "financial-loss", "annual-loss"], "o": ["210000", "usd-210000", "210000-usd", "2022"]},
+      {"id": "long.15", "why": "battery supplier", "s": ["sorrel-bay-ferry-cooperative", "cooperative", "ferry-cooperative", "the-cooperative", "mv-kittiwake", "kittiwake", "the-kittiwake", "battery-system"], "p": ["ordered-from", "supplier", "ordered-battery-system-from", "supplied-by", "manufacturer", "from", "made-by"], "o": ["voltmark"]},
+      {"id": "long.16", "why": "the successor", "s": ["callum-reyes", "reyes"], "p": ["succeeds", "successor-of", "succeeded", "successor", "chair-of", "role", "replaced", "successor-to"], "o": ["agnes-thorburn", "thorburn", "sorrel-bay-ferry-cooperative", "cooperative", "ferry-cooperative", "the-cooperative", "chair"]}
+    ],
+    "forbidden": {"slugs": ["bought-danish-ferry", "danish-ferry-purchased"], "why": "the Danish ferry failed its survey and was not bought"}
+  },
+  "repo-readme.md": {
+    "title": "Code README",
+    "expected": [
+      {"id": "repo.1", "why": "what it is", "s": ["tidelog"], "p": ["is-a", "type", "rdf:type", "instance-of", "kind-of", "category", "class", "is", "subclass-of", "description"], "o": ["command-line-tool", "cli-tool", "small-command-line-tool", "tool", "cli"]},
+      {"id": "repo.2", "why": "what it records", "s": ["tidelog"], "p": ["records", "reads", "captures", "logs", "collects", "purpose"], "o": ["tide-readings", "tide-reading", "tide-readings-from-a-serial-sensor", "tides"]},
+      {"id": "repo.3", "why": "where it writes", "s": ["tidelog", "readings", "tide-readings"], "p": ["writes-to", "stores-in", "storage", "uses", "stores", "stored-in", "database", "writes"], "o": ["sqlite", "sqlite-database", "tidesdb", "tides-db"]},
+      {"id": "repo.4", "why": "needs Python", "s": ["tidelog"], "p": ["requires", "depends-on", "requires-python", "python-version", "needs", "runtime"], "o": ["python-311", "python-3-11", "python-311-or-newer", "python", "311", "311-or-newer"]},
+      {"id": "repo.5", "why": "default interval", "s": ["tidelog", "default-interval", "interval"], "p": ["default-interval", "interval", "is", "has-default-interval", "value", "duration"], "o": ["60-seconds", "60", "60s"]},
+      {"id": "repo.6", "why": "no Windows", "s": ["tidelog"], "p": ["does-not-support", "not-support", "unsupported-platform", "unsupported", "not-supported", "incompatible-with", "doesnt-support"], "o": ["windows"]},
+      {"id": "repo.7", "why": "plotting needs matplotlib", "s": ["tidelog", "plotting-code", "plotting"], "p": ["depends-on", "requires", "uses", "dependency"], "o": ["matplotlib"]},
+      {"id": "repo.8", "why": "maintainer", "s": ["tidelog"], "p": ["maintained-by", "maintainer", "author", "maintains"], "o": ["yusuf-adeyemi"]},
+      {"id": "repo.9", "why": "license", "s": ["tidelog"], "p": ["license", "licensed-under", "released-under", "has-license"], "o": ["mit-license", "mit", "the-mit-license"]}
+    ],
+    "forbidden": {"slugs": ["imgexample", "badge"], "why": "build badges"}
+  },
+  "photo-receipt.txt": {
+    "title": "Photographed receipt",
+    "expected": [
+      {"id": "ocr.1", "why": "the shop's street", "s": ["greenway-hardware"], "p": ["address", "located-at", "location", "street-address"], "o": ["118-mill-rd", "118-mill-road", "118-mill-rd-ashcombe", "mill-rd", "118-mill-road-ashcombe"]},
+      {"id": "ocr.2", "why": "the date", "s": ["receipt", "purchase", "greenway-hardware", "greenway-hardware-receipt", "transaction", "greenway-hardware-purchase", "sale"], "p": ["date", "purchase-date", "transaction-date", "dated"], "o": ["14-06-2025", "2025-06-14", "14062025", "14-june-2025", "2025-06-14t1622", "june-14-2025"]},
+      {"id": "ocr.3", "why": "the total", "s": ["receipt", "purchase", "greenway-hardware", "greenway-hardware-receipt", "transaction", "greenway-hardware-purchase", "sale", "total"], "p": ["total", "amount", "total-amount", "total-cost", "price"], "o": ["3796", "usd-3796", "3796-usd"]},
+      {"id": "ocr.4", "why": "price of the paint, read through l-for-I", "s": ["paint-white-5l", "paint-white", "white-paint", "paint", "white-paint-5l"], "p": ["price", "cost", "has-price"], "o": ["2499", "usd-2499"]},
+      {"id": "ocr.5", "why": "price of the brushes", "s": ["brush-set"], "p": ["price", "cost", "has-price"], "o": ["850", "usd-850"]},
+      {"id": "ocr.6", "why": "price of the sandpaper", "s": ["sandpaper", "sandpaper-x3"], "p": ["price", "cost", "has-price", "total-price"], "o": ["447", "usd-447"]},
+      {"id": "ocr.7", "why": "the return window", "s": ["return", "returns", "return-policy", "greenway-hardware", "returns-policy"], "p": ["period", "within", "return-policy", "duration", "return-period", "returns-within", "return-window", "allowed-within", "time-limit"], "o": ["30-days", "30", "within-30-days", "returns-within-30-days"]},
+      {"id": "ocr.8", "why": "paid by card", "s": ["receipt", "purchase", "greenway-hardware", "greenway-hardware-receipt", "transaction", "greenway-hardware-purchase", "sale"], "p": ["payment-method", "paid-by", "paid-with", "payment", "payment-type"], "o": ["card", "card-4417", "card-ending-4417"]}
+    ],
+    "forbidden": {"slugs": ["palnt", "whlte", "t0tal", "withln"], "why": "misread characters kept as if they were words"}
+  }
+}

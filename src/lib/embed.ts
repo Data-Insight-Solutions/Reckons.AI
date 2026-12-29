@@ -24,6 +24,7 @@
  */
 import { loadWithDeviceFallback, type InferenceDevice } from '$lib/integrations/llm/device-select';
 import { revisionFor } from '$lib/integrations/llm/model-revisions';
+import { aiOff, assertAiOn } from '$lib/ai-setup/ai-switch';
 
 /** Local alias — cannot import type from @huggingface/transformers (see note above) */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -95,6 +96,7 @@ async function isEmbedCached(model: string): Promise<boolean> {
  * "Download model?" dialog; only something the person clicked that needs a model may.
  */
 export async function isEmbedderReady(): Promise<boolean> {
+  if (aiOff()) return false;
   if (testEmbedderOn()) return true;
   const model = resolveModel();
   if (extractor && loadedModel === model) return true;
@@ -242,6 +244,7 @@ export function testEmbedding(text: string, dims = 512): Float32Array {
 }
 
 export async function embed(text: string): Promise<Float32Array> {
+  assertAiOn();
   if (testEmbedderOn()) return testEmbedding(text);
   const ex = await ensureEmbedder();
   const out = await ex(text, { pooling: 'mean', normalize: true });
@@ -249,6 +252,7 @@ export async function embed(text: string): Promise<Float32Array> {
 }
 
 export async function embedMany(texts: string[]): Promise<Float32Array[]> {
+  assertAiOn();
   if (testEmbedderOn()) return texts.map((t) => testEmbedding(t));
   const ex = await ensureEmbedder();
   return Promise.all(

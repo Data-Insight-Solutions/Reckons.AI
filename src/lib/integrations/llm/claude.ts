@@ -1,3 +1,4 @@
+import { assertAiOn } from '../../ai-setup/ai-switch';
 import {
   EXTRACTION_SYSTEM_PROMPT,
   buildExtractionUserPrompt,
@@ -74,6 +75,7 @@ export async function extractWithClaude(
   sourceTitle: string,
   opts: ClaudeOptions
 ): Promise<ExtractedTriple[]> {
+  assertAiOn();
   const model = opts.model ?? DEFAULT_MODEL;
   const res = await fetch(CLAUDE_URL, {
     method: 'POST',

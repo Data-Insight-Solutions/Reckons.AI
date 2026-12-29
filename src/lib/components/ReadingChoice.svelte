@@ -3,10 +3,12 @@
    * The choice on a kept source (F333): "Simplify with AI" or "I'll do it by hand".
    *
    * It sits on the source, after the source is safe, so neither answer loses anything and neither is
-   * final: a source can be started by hand and handed to AI later. What AI writes waits in Review.
+   * final. "By hand" is a way of working, not one form: it turns AI off for the whole space (F333.1),
+   * and the way back stays here. What AI writes waits in Review.
    */
   import { goto } from '$app/navigation';
-  import { settings } from '$lib/stores/settings.svelte';
+  import { byHand, settings, updateSettings } from '$lib/stores/settings.svelte';
+  import AiOffNote from './AiOffNote.svelte';
   import { page } from '$app/state';
   import { reading, readWithAI, stopReading } from '$lib/stores/reading.svelte';
   import { chosenReader } from '$lib/ai-setup/reader';
@@ -20,7 +22,6 @@
   }>();
 
   const reader = $derived(chosenReader(settings()));
-  let hand = $state(false);
   const setupHref = $derived(`/settings/local-ai?source=${encodeURIComponent(source.id)}`);
   const running = $derived(reading().id === source.id);
   let now = $state(Date.now());
@@ -42,27 +43,32 @@
   }
 </script>
 
-<div class="reading-choice" class:quiet={started || hand}>
+{#if byHand()}
+  <AiOffNote />
+{:else}
+<div class="reading-choice" class:quiet={started}>
   {#if running}
     <p role="status">Reading “{source.title}”… {Math.max(0, Math.round((now - reading().startedAt) / 1000))}s</p>
     <button type="button" onclick={stopReading}>Stop</button>
   {:else}
-    {#if !(started || hand)}<p class="reading-choice-lead">What next?</p>{/if}
+    {#if !started}<p class="reading-choice-lead">What next?</p>{/if}
     <div class="reading-choice-row">
       <button type="button" class="ai" onclick={simplify} disabled={!!reading().id}>{reading().id ? 'Reading another source…' : 'Simplify with AI'}</button>
-      {#if !(started || hand)}
-        <button type="button" onclick={() => { hand = true; onhand(); }}>I’ll do it by hand</button>
+      {#if !started}
+        <button type="button" onclick={() => { void updateSettings({ byHandMode: true }); onhand(); }}>I’ll do it by hand</button>
       {/if}
     </div>
     <p class="reading-choice-note">
       {#if reader}{reader.where}{' '}Its statements wait for your review. <a href={setupHref}>Change</a>
       {:else}No AI is set up yet. This opens a short guide.{/if}
+      {#if !started}<br />By hand turns AI off in this space. You can turn it back on at any time.{/if}
     </p>
   {/if}
   {#if reading().failedId === source.id}
     <p class="reading-choice-error" role="alert">It was not read, and the source is still here. {reading().error} <a href={setupHref}>Check the AI setup</a></p>
   {/if}
 </div>
+{/if}
 
 <style>
   .reading-choice { display: grid; gap: 0.4rem; margin: 0.6rem 0; padding: 0.7rem; border: 1px solid var(--accent); border-radius: var(--rad); }

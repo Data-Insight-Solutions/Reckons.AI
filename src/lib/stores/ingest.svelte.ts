@@ -25,6 +25,7 @@ import { settings } from './settings.svelte';
 import { addSuggestion } from './disambiguation.svelte';
 import { pushNotification } from './notifications.svelte';
 import { coverageNotice, extractionCoverage } from '../ingest/source-chunks';
+import { aiOff } from '../ai-setup/ai-switch';
 import {
   cancelExtractionRun,
   completeExtractionRun,
@@ -227,7 +228,8 @@ export async function ingest(
     return done;
   };
   // 'manual', or a name no extractor is registered under, means a person writes the statements.
-  if (!turtleStatements && (opts.extract === false || !chosenExtractor)) return keepOnly();
+  // By hand, every way of adding a source keeps it as a document (F333.1).
+  if (!turtleStatements && (opts.extract === false || aiOff() || !chosenExtractor)) return keepOnly();
   const hasKey = chosenExtractor?.ready(s) ?? false;
   const extractor = hasKey && chosenExtractor ? chosenExtractor : extractorFor('wasm')!;
   const backend = extractor.id;

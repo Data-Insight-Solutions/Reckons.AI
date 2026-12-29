@@ -13,7 +13,8 @@
   import { confirmedStatements, statements, sources, addStatements, addSource, updateStatement, setStatus } from '$lib/stores/kb.svelte';
   import { typeMap } from '$lib/stores/entity-types.svelte';
   import { ONBOARDING_TEMPLATES, BLANK_TEMPLATE } from '$lib/onboarding/templates';
-  import { settings, updateSettings } from '$lib/stores/settings.svelte';
+  import { byHand, settings, updateSettings } from '$lib/stores/settings.svelte';
+  import AiOffNote from './AiOffNote.svelte';
   import { offerApplied, type StoryOffer } from '$lib/rdf/story-offers';
   import { openFeedback } from '$lib/stores/feedback.svelte';
   import { RDF_TYPE } from '$lib/rdf/entity-types';
@@ -431,6 +432,7 @@
 
   /** True when a model call right now would be refused for lack of consent. */
   function modelNeedsConsent(): boolean {
+    if (byHand()) return true;
     const p: string = resolveChatProvider().provider; // widened: the gate below also names mock and manual
     return p !== 'mock' && p !== 'manual' && aiConsent !== 'granted';
   }
@@ -438,7 +440,7 @@
   /** The person asked for a model-backed answer: surface the ask (once) instead of an error. */
   function askConsentFirst(): boolean {
     if (!modelNeedsConsent()) return false;
-    consentWanted = true;
+    consentWanted = !byHand(); // by hand there is nothing to ask; the tab says so
     return true;
   }
 
@@ -1368,7 +1370,7 @@
       <img src="/svg/head1.svg" alt="" class="turtle-icon" />
       <Tabs.List class="tcp-tab-list">
         <Tabs.Trigger value="tutorial" class="tcp-tab">learn</Tabs.Trigger>
-        <Tabs.Trigger value="chat" class="tcp-tab">chat</Tabs.Trigger>
+        {#if !byHand()}<Tabs.Trigger value="chat" class="tcp-tab">chat</Tabs.Trigger>{/if}
         <Tabs.Trigger value="explore" class={!exploreTried && tab !== 'explore' ? 'tcp-tab tcp-tab-pulse' : 'tcp-tab'}>explore</Tabs.Trigger>
       </Tabs.List>
       <button class="close" onclick={onclose} aria-label="close">✕</button>
@@ -1389,7 +1391,9 @@
     the model is shown. Naming WHERE it runs matters more than the word "AI": "runs on this device"
     and "sends to openai" are different promises, and only one of them needs thinking about.
   -->
-  {#if aiConsent === undefined && consentWanted}
+  {#if byHand()}
+    {#if tab !== 'tutorial' && !currentStory}<div class="ai-consent"><AiOffNote what="Shelly’s guides and stories still work; her answers need AI." /></div>{/if}
+  {:else if aiConsent === undefined && consentWanted}
     <div class="ai-consent" role="group" aria-label="Allow Shelly to use a model">
       <p class="ai-consent-q">Shelly answers by sending the relevant parts of your graph to a language model.</p>
       <p class="ai-consent-where mono">{isWasmProvider ? 'runs on this device — nothing leaves it' : `sends to ${chatProvider}`}</p>
@@ -1499,7 +1503,7 @@
           {/if}
           {#if !isLastStep}
             <button class="primary" onclick={() => (tutorialStep += 1)}>next →</button>
-          {:else}
+          {:else if !byHand()}
             <button class="primary" onclick={() => (tab = 'chat')}>start chatting →</button>
           {/if}
         </div>
