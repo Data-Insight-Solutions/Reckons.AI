@@ -144,9 +144,24 @@ test('the end in the cave: the nest wakes, and three calls bring the family', as
     expect(await call.isVisible()).toBe(true);
   }).toPass({ timeout: 45_000, intervals: [20] });
   await page.keyboard.up('ArrowUp');
+  await expect(main).toHaveAttribute('data-heard', 'scream', { timeout: 25_000 });
   for (const who of ['brother', 'sister', 'mother']) { await expect(call).toBeEnabled({ timeout: 25_000 }); await call.click(); await expect(status).toContainText(who); }
   await expect(page.getByText('You found 1 of 4 traces and 0 of 4 pages.')).toBeVisible({ timeout: 60_000 });
+  await expect(main).toHaveAttribute('data-heard', 'peep');
   await page.getByRole('button', { name: 'Begin again' }).click();
   await expect(main).toHaveAttribute('data-place', 'cliff');
+  expect(errors).toEqual([]);
+});
+
+test('sound can be turned off, and stays off', async ({ page }) => {
+  const errors = await open(page), main = page.locator('main'), sound = page.getByRole('button', { name: 'Sound' });
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  await expect(async () => { await page.getByRole('button', { name: 'Call' }).click(); await expect(main).toHaveAttribute('data-heard', 'yip', { timeout: 500 }); }).toPass({ timeout: 25_000 });
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Sniff' }).click();
+  await expect(main).toHaveAttribute('data-heard', 'yip');
+  await page.reload();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
   expect(errors).toEqual([]);
 });

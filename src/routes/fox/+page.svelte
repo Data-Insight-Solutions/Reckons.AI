@@ -3,6 +3,8 @@
   import { onMount } from 'svelte';
   import * as THREE from 'three';
   import { heldKeys } from '$lib/game/fox/keys';
+  import { around, heard } from '$lib/game/fox/heard';
+  import { buildSpeaker, type Speaker } from '$lib/game/fox/speaker';
   import { leadingFinger } from '$lib/game/fox/finger';
   import IslandPage from '$lib/game/fox/IslandPage.svelte';
   import { buildIslandView, type IslandView } from '$lib/game/fox/island-scene';
@@ -19,6 +21,9 @@
   let side: SideView | null = null;
   /** Why the browser would not draw, in its own words. */
   let failed = $state('');
+  let speaker: Speaker | null = null;
+  let sound = $state(true), played = $state('');
+  const wake = () => speaker?.wake();
   let ready = $state(false);
   /** What is open over the game: a page, or the list of what is known. */
   let open = $state<PageId | 'known' | null>(null);
@@ -41,13 +46,14 @@
 
   function change(next: (g: FoxGame) => FoxGame) {
     const was = game, now = next(game);
+    speaker?.hear(heard(was, now));
     if (now.view !== was.view || (now.view === 'side' && now.side.clearing !== was.side.clearing)) { letGo(); veil = true; setTimeout(() => (veil = false), 220); }
     if (now.view === 'bird' && now !== was && (was.view === 'side' || Math.hypot(now.island.at.x - was.island.at.x, now.island.at.z - was.island.at.z) > 3)) island?.arrive();
     if (now.island.pages.length > was.island.pages.length) { open = now.island.pages[now.island.pages.length - 1]; letGo(); }
     game = now;
   }
   const again = () => { change(() => startGame()); open = null; };
-  const ACTS: Record<string, () => void> = { f: () => change(sniff), g: () => change(dig), c: () => change(call), b: () => change(switchView), e: () => change(switchView), enter: () => change(switchView) };
+  const ACTS: Record<string, () => void> = { f: () => { if (!bird) speaker?.hear([{ sound: 'sniff' }]); change(sniff); }, g: () => change(dig), c: () => change(call), b: () => change(switchView), e: () => change(switchView), enter: () => change(switchView) };
 
   function press(e: KeyboardEvent) {
     const key = e.key.toLowerCase(), onButton = e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement;
@@ -110,6 +116,7 @@
     if (asked === 'cave') { const g = startGame(); game = { ...g, side: { ...g.side, phase: 'play', clearing: 'cave', x: 18 }, island: { ...g.island, stonesDone: true, roundDone: true, callDone: true }, message: `${SCENES.cave.name}.` }; }
     const size = () => { renderer.setSize(stage.clientWidth, stage.clientHeight, false); island?.resize(stage.clientWidth, stage.clientHeight); side?.resize(stage.clientWidth, stage.clientHeight); };
     const watch = new ResizeObserver(size); watch.observe(stage);
+    speaker = buildSpeaker(); sound = speaker.on;
     let last = performance.now(), raf = 0, sharp = Math.min(2, window.devicePixelRatio), frames = 0, spent = 0;
     /** A device that draws under 20 pictures a second gets a softer picture, so that it keeps up. */
     const keepUp = (ms: number) => {
@@ -131,18 +138,19 @@
       if (game.view === 'bird') { if (!island) { island = buildIslandView(renderer, calm); if (asked === 'island') island.zoom(2.05); size(); } island.render(game.island, dt); }
       else { if (!side) { side = buildSideView(renderer, calm); size(); } side.render(game.side, !game.side.finale && push().x !== 0, dt, roundsMade(game.island)); }
       held.used();
+      speaker?.around(around(game)); played = speaker?.last ?? '';
       ready = true;
     };
     raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); watch.disconnect(); island?.dispose(); side?.dispose(); island = side = null; renderer.dispose(); };
+    return () => { cancelAnimationFrame(raf); watch.disconnect(); speaker?.stop(); speaker = null; island?.dispose(); side?.dispose(); island = side = null; renderer.dispose(); };
   });
 </script>
 
-<svelte:window onkeydown={press} onkeyup={release} onblur={letGo} />
+<svelte:window onkeydown={(e) => { wake(); press(e); }} onkeyup={release} onblur={letGo} onpointerdown={wake} onpointerup={wake} ontouchend={wake} />
 <svelte:head><title>Fox adventure · Reckons.AI</title></svelte:head>
 
 <main bind:this={stage} data-ready={ready} data-view={game.view} data-place={game.side.clearing} data-x={(bird ? game.island.at.x : game.side.x).toFixed(1)} data-z={game.island.at.z.toFixed(1)} data-y={(bird ? 0 : game.side.y).toFixed(1)}
-  data-bridge={game.island.bridge} data-lamps={lamps.filter(Boolean).length}>
+  data-bridge={game.island.bridge} data-heard={played} data-lamps={lamps.filter(Boolean).length}>
   <h1 class="sr">Fox adventure</h1>
   <canvas bind:this={canvas} aria-label={bird ? 'A small island seen from above, with a fox on it' : `A fox seen from the side, in ${SCENES[game.side.clearing].name}`}
     onpointerdown={(e) => touch(e, 'down')} onpointermove={(e) => touch(e, 'move')}
@@ -153,7 +161,8 @@
 
   <div class="top">
     <span class="chip">{bird ? (place ? SCENES[place].name : 'the island') : SCENES[game.side.clearing].name}</span>
-    <span class="chip lamps" role="img" aria-label="{lamps.filter(Boolean).length} of 3 lamps lit">{#each lamps as lit}<i class:lit></i>{/each}</span>
+    <span class="right"><button type="button" class="sound" aria-pressed={sound} aria-label="Sound" title={sound ? 'Sound is on' : 'Sound is off'} onclick={() => (sound = speaker?.toggle() ?? sound)}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" />{#if sound}<path d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" />{:else}<path d="M16.5 9.5l5 5M21.5 9.5l-5 5" />{/if}</svg></button>
+    <span class="chip lamps" role="img" aria-label="{lamps.filter(Boolean).length} of 3 lamps lit">{#each lamps as lit}<i class:lit></i>{/each}</span></span>
   </div>
 
   <div class="bottom">
@@ -214,6 +223,9 @@
   .veil.on { opacity: 1; transition: none; }
   .top { position: absolute; top: 0.8rem; left: 0.9rem; right: 0.9rem; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
   .chip { background: rgba(8, 40, 52, 0.78); padding: 0.5rem 0.8rem; border-radius: 8px; font-size: 0.85rem; }
+  .right { display: flex; gap: 0.5rem; align-items: center; }
+  .sound { padding: 0; display: grid; place-items: center; }
+  .sound path + path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
   .lamps { display: flex; gap: 0.5rem; padding: 0.7rem 0.75rem; }
   .lamps i { width: 12px; height: 12px; rotate: 45deg; background: #46606a; }
   .lamps i.lit { background: #ffd35a; box-shadow: 0 0 12px #ffd35a; }
