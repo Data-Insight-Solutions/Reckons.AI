@@ -1431,3 +1431,6 @@ code:scripts kpred:has-file "scripts/agent/lib/deputy-bench-score.ts", "scripts/
 code:publish kpred:tested-by "scripts/registry/__tests__/listing-policy.test.ts" .
 
 code:publish kpred:tested-by "tests/e2e/registry-panel.test.ts" .
+
+code:integrations kpred:has-file "src/lib/sound/compose.ts", "src/lib/sound/wav.ts", "src/lib/sound/speak.ts", "src/lib/sound/sounds.ts" .
+code:routes kpred:has-file "src/routes/(app)/sound/+page.svelte" .

@@ -563,6 +563,7 @@ export const PRESENTATION_IMAGE_PREDICATES = new Set([
   'urn:kbase:predicate/icon2d',
   'urn:kbase:predicate/photo',
   'urn:kbase:predicate/video',
+  'urn:kbase:predicate/audio',
   // A node's Gaussian splat file (F58.9.2): a picture of the thing, never an edge to a literal node.
   'urn:kbase:predicate/splat',
   // F115 (kb:camera-wall): the go2rtc stream name of a camera entity, shown as its live picture.
@@ -648,7 +649,7 @@ export function displayLiteralLabel(value: string): string {
   if (value.startsWith('data:')) {
     const semi = value.indexOf(';');
     const mime = value.slice(5, semi > 0 ? semi : 5);
-    return mime.startsWith('image/') ? '🖼 image' : '📎 data';
+    return mime.startsWith('image/') ? '🖼 image' : mime.startsWith('audio/') ? '♪ sound' : '📎 data';
   }
   if (/^https?:\/\//i.test(value)) {
     try { return '🔗 ' + new URL(value).hostname.replace(/^www\./, ''); } catch { /* fall through */ }

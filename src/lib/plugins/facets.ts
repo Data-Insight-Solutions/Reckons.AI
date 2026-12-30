@@ -16,6 +16,7 @@ export const FEATURES = {
   ai: 'AI and its models',
   look: 'How it looks',
   show: 'Pictures, 3D and cameras',
+  sound: 'Music and voice',
   backup: 'Backup and sync',
   share: 'Sharing and publishing',
   device: 'This device and others',
