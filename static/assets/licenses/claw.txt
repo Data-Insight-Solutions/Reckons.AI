@@ -1,0 +1,10 @@
+Pictures and sounds of the candy claw machine
+
+Sounds: six are cut from real recordings given to everybody under CC0. Who made each: claw-sounds.txt, beside this file.
+The tune is not a recording: a music model, ACE-Step 1.5 (MIT), made it on our own computer.
+
+The places behind the glass, the ground and the winner (static/assets/claw/*.webp) were drawn by an image model, Z-Image
+Turbo (Apache-2.0, https://huggingface.co/Tongyi-MAI/Z-Image-Turbo). The words and seeds are in
+scripts/game/claw-pictures.py. They are our own: no film, game or brand is shown or named.
+
+Everything else, the machine, claw, carts and sweets, is made by rule, in src/lib/game/claw/arcade.ts and sweets.ts.
