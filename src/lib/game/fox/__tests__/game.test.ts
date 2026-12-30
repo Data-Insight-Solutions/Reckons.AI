@@ -47,10 +47,37 @@ describe('one game, two views', () => {
     expect([shut.side.clearing, shut.message.includes('three lamps')]).toEqual(['thicket', true]);
     expect(stepSide(lit(thicket), 1 / 60, IDLE).side.clearing).toBe('cave');
   });
-  it('ends at home only when everything is found', () => {
-    const home = (found: string[]) => { const g = at(play(), 'den'); return stepSide(switchView({ ...g, side: { ...g.side, clearing: 'glade', hasLeftHome: true, found } }), 1 / 60, IDLE).side; };
-    expect(home([]).ended).toBe(false);
-    expect(home(allClues().map((c) => c.id)).ending).toBe('home');
+  it('ends in the cave: the nest wakes, three calls bring the family, and it is morning', () => {
+    let g = switchView(lit(at(play(), 'cave')));
+    const go = (seconds: number, move: -1 | 0 | 1 = 0, jump = false) => { for (let i = 0; i < seconds * 60; i++) g = stepSide(g, 1 / 60, { move, jump }); };
+    g = call(g); // nobody to call to yet
+    expect(g.side.finale).toBeNull();
+    go(1.9, -1);
+    expect(g.message).toMatch(/breathes in the dark/);
+    for (let i = 0; i < 8 && !g.side.finale; i++) go(0.5, g.side.x > 9 ? -1 : 0, true);
+    for (let i = 0; i < 8 && !g.side.finale; i++) go(0.4, -1, true);
+    expect(g.side.finale).not.toBeNull();
+    expect(g.side.found).toContain('nest');
+    expect(call(g)).toBe(g); // it can only stare
+    expect(switchView(g)).toBe(g);
+    const x = g.side.x; go(5, 1, true);
+    expect(Math.abs(g.side.x - x)).toBeLessThan(4);
+    for (const told of [/brother/, /sister/, /mother/]) { g = call(g); expect(g.message).toMatch(told); expect(call(g)).toBe(g); go(2); }
+    expect(g.side.ended).toBe(false);
+    go(12);
+    expect([g.side.ended, g.message]).toEqual([true, 'Morning comes in through the roof. All of you, together.']);
+  });
+  it('smells of the place it is in, says which way when something is there, and of flowers once they are open', () => {
+    const inside = (clearing: 'den' | 'glade' | 'hollow' | 'cave', x: number): FoxGame => ({ ...play(), side: { ...play().side, clearing, x } });
+    const empty = (['den', 'hollow'] as const).map((c) => sniff(inside(c, 3)).message);
+    expect(new Set(empty).size).toBe(2);
+    expect(sniff(inside('cave', 20)).message).toBe('Damp stone and old smoke. And faintly, leather wings: high up, to the west.');
+    expect(sniff(inside('glade', 2)).message).toMatch(/^Warm grass/);
+    expect(sniff(lit(inside('glade', 2))).message).toMatch(/^Flowers, three rings deep\. And faintly, something that flies/);
+    const done = allClues().map((c) => c.id), all = { ...play(), side: { ...play().side, clearing: 'glade' as const, found: done } };
+    expect(sniff(lit(all)).message).toMatch(/^Flowers.*every other smell/);
+    expect(sniff(at(lit(play()), 'glade')).message).toMatch(/Flowers/);
+    expect(sniff(at(play(), 'glade')).message).not.toMatch(/Flowers/);
   });
   it('goes at once only to places it has been in', () => {
     const g = switchView(play());

@@ -19,6 +19,8 @@
  * and jump buffering live here so the tests can prove the feel, not just the rules.
  */
 
+import { DOWN, LEAP as DOWN_FOR, NEEDED, callOut, over, stepFinale, told, wake, type Finale } from './finale';
+
 export type Phase = 'intro' | 'play';
 export type ClearingId = 'cliff' | 'den' | 'glade' | 'hollow' | 'stream' | 'thicket' | 'cave';
 
@@ -26,7 +28,7 @@ export interface Platform { x: number; w: number; top: number }
 export interface Segment { x: number; w: number }
 /** 'out' is a walk's end where no other place begins: from there it is the island, seen from above. */
 export interface ExitDef { x: number; to: ClearingId | 'out'; appear: number; hidden?: boolean; minY?: number; oneWay?: boolean }
-export interface ClueDef { id: string; label: string; clearing: ClearingId; x: number; y: number; foundMsg?: string }
+export interface ClueDef { id: string; label: string; clearing: ClearingId; x: number; y: number }
 /** A pressure plate in the side view. Orders run 1..n; the sequence is the puzzle. */
 export interface PlateDef { id: string; x: number; order: number }
 
@@ -36,7 +38,6 @@ export interface Scene {
   tint: { skyTop: string; skyBot: string; fog: string; ground: string; grass: string };
   width: number;
   entryX: number;
-  homeX?: number;
   ground: Segment[];
   platforms: Platform[];
   water: Segment[];
@@ -68,11 +69,11 @@ export interface FoxState {
   /** Puzzle: the scene's stone gate is open. Once open, stays open. */
   gateOpen: boolean;
   found: string[];
-  hasLeftHome: boolean;
   /** It has just walked off an end that leads outside. */
   out?: boolean;
   ended: boolean;
-  ending: 'home' | 'early' | null;
+  /** The end of the story, once the nest has woken. */
+  finale: Finale | null;
   message: string;
 }
 
@@ -104,7 +105,7 @@ export const SCENES: Record<ClearingId, Scene> = {
   },
   den: {
     id: 'den', name: 'the den clearing', tint: tint('#2b1d33', '#8a4a3a', '#3a2438', '#241a20', '#4a3a30'),
-    width: 34, entryX: 6, homeX: 6,
+    width: 34, entryX: 6,
     ground: [{ x: 0, w: 34 }],
     platforms: [{ x: 14, w: 4, top: 2.0 }, { x: 22, w: 3, top: 3.3 }],
     water: [],
@@ -181,12 +182,11 @@ export const SCENES: Record<ClearingId, Scene> = {
     platforms: [{ x: 5, w: 4, top: 2.0 }],
     water: [],
     exits: [{ x: 26, to: 'thicket', appear: 1 }],
-    clues: [{
-      id: 'nest', label: 'the pterodactyl nest', clearing: 'cave', x: 7, y: 2.2,
-      foundMsg: 'Found: the pterodactyl nest. Wings in the dark — the shadow that took your family was never a shadow at all.',
-    }],
+    clues: [{ id: 'nest', label: 'the pterodactyl nest', clearing: 'cave', x: 6, y: 2.2 }],
   },
 };
+
+const NEST_X = 6, STAND_X = 8.7, BREATHING_X = 16;
 
 export const CLEARING_IDS: ClearingId[] = ['cliff', 'den', 'glade', 'hollow', 'stream', 'thicket', 'cave'];
 
@@ -221,10 +221,9 @@ export function startFox(): FoxState {
     plateHit: null,
     gateOpen: false,
     found: [],
-    hasLeftHome: false,
     ended: false,
-    ending: null,
-    message: 'The cliff above the den. Family scent on the wind — your kit, your mother.',
+    finale: null,
+    message: 'The cliff above the den. Family scent on the wind — your brother, your mother.',
   };
 }
 
@@ -279,6 +278,7 @@ export interface Input { move: -1 | 0 | 1; jump: boolean }
 export function stepFox(state: FoxState, dt: number, input: Input): FoxState {
   if (state.ended) return state;
   if (!Number.isFinite(dt) || dt <= 0) return state;
+  if (state.finale) return stepEnd(state, state.finale, dt);
   if (state.phase === 'intro') {
     // The opening cutscene locks input. A state that jumps the fox off the cliff
     // (a test, a save) skips straight to play.
@@ -378,7 +378,6 @@ export function stepFox(state: FoxState, dt: number, input: Input): FoxState {
     if (onGround && heightOk && Math.abs(x - e.x) <= EXIT_ZONE) {
       if (e.to === 'out') return { ...state, x: e.appear, y: 0, vy: 0, onGround: true, airTime: 0, jumpBuffer: 0, plateProgress, plateHit, gateOpen, out: true };
       const next = SCENES[e.to];
-      const leftHome = state.hasLeftHome || e.to !== state.clearing;
       return {
         ...state,
         clearing: e.to,
@@ -389,39 +388,63 @@ export function stepFox(state: FoxState, dt: number, input: Input): FoxState {
         airTime: 0,
         jumpBuffer: 0,
         plateProgress: 0, plateHit: null, // the stones forget between clearings
-        hasLeftHome: leftHome,
         message: next.name + '.',
       };
     }
   }
 
-  // Return-home ending. homeX lives on the scene, not the state.
-  const homeX = sceneOf(state).homeX;
-  if (state.clearing === 'den' && state.hasLeftHome && homeX !== undefined
-    && Math.abs(x - homeX) <= 1 && onGround) {
-    const ending: 'home' | 'early' = allClues().every((c) => state.found.includes(c.id)) ? 'home' : 'early';
-    return {
-      ...state,
-      ended: true,
-      ending,
-      message: ending === 'home'
-        ? 'Every trace gathered: the den smells of family again — kits, and the mother’s voice. The mountain cave stands empty; the pterodactyl keeps its own counsel.'
-        : 'Home, early and empty-handed. The den forgives; the forest remembers.',
-    };
+  // The nest wakes for a fox that has climbed to it; on the way there, something can be heard.
+  if (state.clearing === 'cave') {
+    if (onGround && y > 1 && Math.abs(x - NEST_X) <= 2.6) return wakeNest({ ...state, x, y, vy: 0, onGround, facing: -1 });
+    if (state.x >= BREATHING_X && x < BREATHING_X) plateMsg = 'Something breathes in the dark ahead. Slow, and very large.';
   }
 
   return { ...state, x, y, vy, onGround, facing, airTime, jumpBuffer, plateProgress, plateHit, gateOpen, message: plateMsg ?? state.message };
 }
 
-/** Sniff for a clue, on its spot. */
-export function sniffFox(state: FoxState): FoxState {
-  if (state.ended || state.phase === 'intro') return state;
-  const clue = sceneOf(state).clues.find((c) =>
-    !state.found.includes(c.id) && Math.abs(c.x - state.x) <= SNIFF_DX && Math.abs(c.y - state.y) <= SNIFF_DY);
-  if (!clue) return { ...state, message: 'Only pine needles and wind.' };
+/** What a place smells of when there is nothing to find on the spot. */
+export const AIR: Record<ClearingId, string> = {
+  cliff: 'Wind.',
+  den: 'Old fur and cold earth. Nobody has slept here since.',
+  glade: 'Warm grass and blossom. Bees, and no foxes.',
+  hollow: 'Wet bark and mushrooms. Something with too many legs.',
+  stream: 'Cold water and moss. The stream has washed the rest away.',
+  thicket: 'Pine needles and wind, and no telling which is which.',
+  cave: 'Damp stone and old smoke.',
+};
+/** The same, once the flowers have opened round the white tree. */
+export const FLOWERS = 'Flowers, three rings deep. They have covered every other smell.';
+const FAINT: Record<string, string> = { feather: 'something that flies', footprints: 'wet fur, all four of them', scarf: 'wool, and your sister', nest: 'leather wings' };
+
+/** Sniff for a clue, on its spot. From further off, the nose says which way. `air` is what the place smells of just now. */
+export function sniffFox(state: FoxState, air = AIR[state.clearing]): FoxState {
+  if (state.ended || state.phase === 'intro' || state.finale) return state;
+  const left = sceneOf(state).clues.filter((c) => !state.found.includes(c.id));
+  const clue = left.find((c) => Math.abs(c.x - state.x) <= SNIFF_DX && Math.abs(c.y - state.y) <= SNIFF_DY);
+  if (!clue) {
+    const c = left[0];
+    if (!c) return { ...state, message: air };
+    const side = Math.abs(c.x - state.x) <= SNIFF_DX ? '' : c.x > state.x ? 'to the east' : 'to the west', high = c.y - state.y > SNIFF_DY ? 'high up' : '';
+    return { ...state, message: `${air.split('. ')[0].replace(/\.$/, '')}. And faintly, ${FAINT[c.id]}: ${[high, side].filter(Boolean).join(', ') || 'close by'}.` };
+  }
+  if (clue.id === 'nest') return wakeNest(state);
   const found = [...state.found, clue.id];
-  const left = allClues().length - found.length;
-  return { ...state, found, message: clue.foundMsg ?? `Found: ${clue.label}. ${left} left.` };
+  return { ...state, found, message: `Found: ${clue.label}. ${allClues().length - found.length} left.` };
+}
+
+const wakeNest = (state: FoxState): FoxState => { const finale = wake(); return { ...state, finale, found: state.found.includes('nest') ? state.found : [...state.found, 'nest'], message: told(finale) }; };
+/** The fox gives it room, and watches. */
+function stepEnd(state: FoxState, f: Finale, dt: number): FoxState {
+  const finale = stepFinale(f, dt), to = STAND_X - state.x, p = finale.calls >= NEEDED ? Math.min(1, Math.max(0, (finale.since - DOWN) / DOWN_FOR)) : 0;
+  // Down from the ledge in one leap, to stand among them.
+  if (p > 0) return { ...state, finale, x: STAND_X + p * 1.4, y: 2 * (1 - p) + Math.sin(p * Math.PI) * 1.2, vy: p < 1 ? 5 - p * 12 : 0, onGround: p >= 1, facing: p < 1 ? 1 : -1, ended: over(finale), message: told(finale) };
+  return { ...state, finale, x: state.x + Math.sign(to) * Math.min(Math.abs(to), dt * 2), facing: -1, ended: over(finale), message: told(finale) };
+}
+/** Its voice, which only the end of the story asks for from the side. */
+export function callFox(state: FoxState): FoxState {
+  if (!state.finale || state.ended) return state;
+  const finale = callOut(state.finale);
+  return finale === state.finale ? state : { ...state, finale, message: told(finale) };
 }
 
 /**
@@ -441,7 +464,7 @@ export function objectives(state: FoxState): Objective[] {
       label: 'The flying creature',
       done: creatureDone,
       hint: creatureDone
-        ? 'The pterodactyl roosts in the mountain cave, west of the thicket. The mystery is answered.'
+        ? 'A pterodactyl, in the mountain cave, west of the thicket. It has a nest to keep.'
         : has('feather')
           ? 'A feather from above. Something with wings is watching the clearings — look high, look dark.'
           : 'Something with wings took the scent of your family. Look up.',
@@ -451,7 +474,7 @@ export function objectives(state: FoxState): Objective[] {
       label: 'The missing family',
       done: familyDone,
       hint: familyDone
-        ? 'Their tracks lead home. The search ends where it began — at the den.'
+        ? 'All four went up to the mountain, on their own feet. Find a way in.'
         : [has('footprints') ? null : 'Old tracks in the stream bed.', has('scarf') ? null : 'A torn scarf in the thicket.']
             .filter(Boolean).join(' · '),
     },

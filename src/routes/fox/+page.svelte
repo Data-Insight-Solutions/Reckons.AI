@@ -7,7 +7,8 @@
   import IslandPage from '$lib/game/fox/IslandPage.svelte';
   import { buildIslandView, type IslandView } from '$lib/game/fox/island-scene';
   import { buildSideView, type SideView } from '$lib/game/fox/side-scene';
-  import { PAGES, lampsLit, type PageId } from '$lib/game/fox/island';
+  import { NEEDED, canCall } from '$lib/game/fox/finale';
+  import { PAGES, lampsLit, roundsMade, type PageId } from '$lib/game/fox/island';
   import { SCENES, allClues, objectives } from '$lib/game/fox/world';
   import { call, dig, placeAt, sniff, startGame, stepBird, stepSide, switchView, travel, type FoxGame } from '$lib/game/fox/game';
 
@@ -105,6 +106,8 @@
       const g = startGame();
       game = { ...g, view: 'bird', side: { ...g.side, phase: 'play', clearing: 'den', x: SCENES.den.entryX }, message: g.island.message };
     }
+    // ?view=cave starts at the door of the mountain, to look at the end without the walk there.
+    if (asked === 'cave') { const g = startGame(); game = { ...g, side: { ...g.side, phase: 'play', clearing: 'cave', x: 18 }, island: { ...g.island, stonesDone: true, roundDone: true, callDone: true }, message: `${SCENES.cave.name}.` }; }
     const size = () => { renderer.setSize(stage.clientWidth, stage.clientHeight, false); island?.resize(stage.clientWidth, stage.clientHeight); side?.resize(stage.clientWidth, stage.clientHeight); };
     const watch = new ResizeObserver(size); watch.observe(stage);
     let last = performance.now(), raf = 0, sharp = Math.min(2, window.devicePixelRatio), frames = 0, spent = 0;
@@ -126,7 +129,7 @@
       }
       // Each view is made when it is first looked at.
       if (game.view === 'bird') { if (!island) { island = buildIslandView(renderer, calm); if (asked === 'island') island.zoom(2.05); size(); } island.render(game.island, dt); }
-      else { if (!side) { side = buildSideView(renderer, calm); size(); } side.render(game.side, push().x !== 0, dt); }
+      else { if (!side) { side = buildSideView(renderer, calm); size(); } side.render(game.side, !game.side.finale && push().x !== 0, dt, roundsMade(game.island)); }
       held.used();
       ready = true;
     };
@@ -155,10 +158,13 @@
 
   <div class="bottom">
     <p role="status">{game.message}</p>
-    {#if playing && !led[game.view]}<p class="touch">{bird ? 'Hold a finger on the ground to lead the fox there' : 'Hold a finger where the fox should go. Touch higher to jump'}</p>{/if}
+    {#if game.side.ended}<p>You found {game.side.found.length} of {TOTAL} traces and {pages.length} of {ids.length} pages.</p>{/if}
+    {#if playing && !game.side.finale && !led[game.view]}<p class="touch">{bird ? 'Hold a finger on the ground to lead the fox there' : 'Hold a finger where the fox should go. Touch higher to jump'}</p>{/if}
     <div class="row">
       {#if game.side.ended}
         <button type="button" onclick={again}>Begin again</button>
+      {:else if game.side.finale}
+        {#if game.side.finale.calls < NEEDED}<button type="button" class="on voice" disabled={!canCall(game.side.finale)} onclick={ACTS.c}>Call</button>{/if}
       {:else if playing && bird}
         <button type="button" {...hold(' ')}>Sit</button>
         <button type="button" onclick={ACTS.f}>Sniff</button>
@@ -175,7 +181,7 @@
         <button type="button" onclick={() => { open = 'known'; letGo(); }}>Clues {game.side.found.length}/{TOTAL}</button>
       {/if}
     </div>
-    {#if playing}<p class="keys">{bird ? 'Arrows walk · Spacebar sits · F sniffs · G digs · C calls · E goes in · M pages' : 'Arrows walk · Spacebar jumps · F sniffs · B bird view · M clues'}</p>{/if}
+    {#if playing}<p class="keys">{game.side.finale ? 'C calls' : bird ? 'Arrows walk · Spacebar sits · F sniffs · G digs · C calls · E goes in · M pages' : 'Arrows walk · Spacebar jumps · F sniffs · B bird view · M clues'}</p>{/if}
   </div>
 
   {#if open}
@@ -216,10 +222,11 @@
   .bottom p.keys { font-size: 0.75rem; color: #d5e8ec; }
   .row { display: flex; gap: 0.45rem; justify-content: center; flex-wrap: wrap; }
   button { pointer-events: auto; min-height: 44px; min-width: 48px; padding: 0 0.85rem; border: 0; border-radius: 8px; background: rgba(8, 40, 52, 0.9); color: #fff; font: inherit; font-weight: 600; cursor: pointer; touch-action: none; user-select: none; }
+  button.voice { min-width: 9rem; min-height: 56px; font-size: 1.15rem; }
   button:active { background: #14566c; }
   button.on { background: #ffd35a; color: #2b2010; }
   button.close { background: #fff; color: #0b2a36; }
-  button:disabled { color: #93abb2; cursor: default; }
+  button:disabled { background: rgba(8, 40, 52, 0.9); color: #93abb2; cursor: default; }
   button:focus-visible { outline: 3px solid #ffd35a; outline-offset: 2px; }
   .book { position: absolute; inset: 0; background: rgba(6, 26, 34, 0.74); display: grid; place-content: center; gap: 0.8rem; padding: 1rem; }
   .sheet { width: min(80vw, 54vh, 26rem); rotate: -1.2deg; justify-self: center; }

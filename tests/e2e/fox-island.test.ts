@@ -126,3 +126,27 @@ test('the side view follows a finger too, and touching higher is a jump', async 
   expect(Math.abs((await x()) - stood)).toBeLessThan(1);
   expect(errors).toEqual([]);
 });
+
+test('the end in the cave: the nest wakes, and three calls bring the family', async ({ page }) => {
+  test.slow();
+  const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/fox?view=cave');
+  const main = page.locator('main'), status = page.getByRole('status'), call = page.getByRole('button', { name: 'Call' });
+  await expect(main).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Sniff' }).click();
+  await expect(status).toHaveText('Damp stone and old smoke. And faintly, leather wings: high up, to the west.');
+  // Hopping back and forth over the ledge until a hop lands on it: how far one carries depends on the machine.
+  await page.keyboard.down('ArrowUp');
+  await expect(async () => {
+    if (await call.isVisible()) return;
+    const key = (await place(page)).x > 7 ? 'ArrowLeft' : 'ArrowRight';
+    await page.keyboard.down(key); await page.waitForTimeout(250); await page.keyboard.up(key);
+    expect(await call.isVisible()).toBe(true);
+  }).toPass({ timeout: 45_000, intervals: [20] });
+  await page.keyboard.up('ArrowUp');
+  for (const who of ['brother', 'sister', 'mother']) { await expect(call).toBeEnabled({ timeout: 25_000 }); await call.click(); await expect(status).toContainText(who); }
+  await expect(page.getByText('You found 1 of 4 traces and 0 of 4 pages.')).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Begin again' }).click();
+  await expect(main).toHaveAttribute('data-place', 'cliff');
+  expect(errors).toEqual([]);
+});

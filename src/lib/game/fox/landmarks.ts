@@ -147,6 +147,8 @@ export function worked(g: THREE.BufferGeometry, seed: number, body = '#aaa297'):
   return new THREE.Mesh(paint(crumple(g, 0.07, seed), (_at, up, c) => { c.copy(base).offsetHSL(0, 0, (rnd() - 0.5) * 0.07); if (up > 0.6 && rnd() < 0.45) c.lerp(moss, 0.6); }), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 }
 export function tallStone(): THREE.Object3D { const g = new THREE.Group(), m = worked(new THREE.CylinderGeometry(0.26, 0.5, TALL_STONE.height + 0.4, 7, 5), 2); m.position.y = TALL_STONE.height / 2 - 0.2; m.rotation.y = 0.4; g.add(m); return g; }
+/** The three rings of flowers that count the rounds made of the white tree. */
+export const flowerRings = (): (Spot & { turn: number; tint: string })[][] => [1.25, 1.8, 2.35].map((r, k) => Array.from({ length: 11 + k * 5 }, (_, i) => { const a = (i / (11 + k * 5)) * Math.PI * 2 + k; return { x: LONE_TREE.x + Math.cos(a) * r, z: LONE_TREE.z + Math.sin(a) * r, turn: a, tint: ['#ff8fb8', '#ffd84d', '#ff7f6b'][k] }; }));
 export function whiteTree(): THREE.Group {
   const white = new THREE.Group(), blossom = leafy(0.01), petal = [new THREE.Color('#e7b9cf'), new THREE.Color('#fff6fa')], shade = dice(9);
   white.add(worked(new THREE.CylinderGeometry(0.13, 0.27, 1.8, 7, 3).translate(0, 0.85, 0), 6, '#ece5da'));
