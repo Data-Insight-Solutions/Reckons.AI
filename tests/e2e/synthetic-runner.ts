@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test';
  * `run-job` operation (tests/e2e/story-runner.ts), so a story that starts a job exercises the same channel.
  */
 
-export interface QueuedRequest { id: string; stage: string; parentId?: string; spaceId: string; prompt: string }
+export interface QueuedRequest { id: string; stage: string; parentId?: string; spaceId: string; prompt: string; seconds?: number }
 
 /** Advertise the stages and keep the heartbeat fresh. `unavailable` names stages the runner reports as missing. */
 export async function advertiseRunner(page: Page, unavailable: string[] = []) {
@@ -20,7 +20,7 @@ export async function advertiseRunner(page: Page, unavailable: string[] = []) {
       const writable = await (await generation.getFileHandle('capabilities.json', { create: true })).createWritable();
       await writable.write(JSON.stringify({
         version: 1, workspaceId: 'd67cf353-5af2-404b-b93d-41d10ffb6f15', heartbeat: Date.now(),
-        stages: ['image', 'video', 'splat'].map((stage) => ({
+        stages: ['image', 'video', 'splat', 'music'].map((stage) => ({
           stage, available: !unavailable.includes(stage),
           ...(unavailable.includes(stage) ? { reason: `${stage}: synthetic missing model` } : {}),
         })),
@@ -71,10 +71,12 @@ export async function finishJob(page: Page, id: string, state: 'completed' | 'fa
       await write('status.json', JSON.stringify({ request, state, error: 'Synthetic generation failure' }));
       return;
     }
-    const filename = { image: 'image.webp', video: 'video.webm', splat: 'splat.ply' }[request.stage as 'image' | 'video' | 'splat'];
+    const filename = { image: 'image.webp', video: 'video.webm', splat: 'splat.ply', music: 'music.mp3' }[request.stage as 'image' | 'video' | 'splat' | 'music'];
     const fixture = await (await fetch('/generated/carved-turtle/receipt.json')).json();
-    const receipt = fixture.stages[request.stage];
-    const bytes = await (await fetch(`/generated/carved-turtle/${filename}`)).arrayBuffer();
+    // No committed asset is music, so a sound of the fox game stands in for one.
+    const music = request.stage === 'music', receipt = music ? { ...fixture.stages.image, stage: 'music' } : fixture.stages[request.stage];
+    const bytes = await (await fetch(music ? '/sound/fox/breath.mp3' : `/generated/carved-turtle/${filename}`)).arrayBuffer();
+    if (music) receipt.settings = { ...receipt.settings, seconds: request.seconds };
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
     receipt.settings.seed = request.seed;
     if (request.stage !== 'splat') receipt.input.prompt = request.prompt;

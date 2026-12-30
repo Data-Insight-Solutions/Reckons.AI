@@ -1,9 +1,10 @@
 <script lang="ts">
   /**
    * Music and voice (F337.1): a plugin's page, reached from its cards; no navigation tab. The tunes are
-   * made by rule, with no AI. The voice is a small model that runs in this browser. Nothing is sent.
+   * made by rule, with no AI. The voice is a small model that runs in this browser. Music from a description
+   * (F337.2) is a job for a program on the person's own computer. Nothing is sent.
    */
-  import { onDestroy, tick } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import { LENGTHS, MOODS, RATE, compose, render, type Mood } from '$lib/sound/compose';
   import { MAX_SPOKEN, speak } from '$lib/sound/speak';
   import { wavBlob } from '$lib/sound/wav';
@@ -12,6 +13,9 @@
   import { kokoroStatus, onKokoroStatus } from '$lib/integrations/llm/kokoro-tts';
   import { deleteSource, persistSourceBatch, prepareStatementsForWrite, statements } from '$lib/stores/kb.svelte';
   import { officialKbActive } from '$lib/stores/official-kb.svelte';
+  import RunnerConnect from '$lib/components/RunnerConnect.svelte';
+  import { cancelJob, generationJobs as gen, submitJobs, useGenerationJobs } from '$lib/stores/generation-jobs.svelte';
+  import { DEFAULT_MUSIC_SECONDS, MUSIC_SECONDS, generationEntity, type GenerationRequest } from '$lib/generation/protocol';
 
   type Made = { sound: Omit<NewSound, 'id' | 'url'>; blob: Blob; play: string; kept: boolean };
   let mood = $state<Mood>('playful'), seconds = $state<number>(30);
@@ -23,9 +27,27 @@
   let left = false;
   onDestroy(() => { left = true; onKokoroStatus(() => {}); for (const m of [tune, speech]) if (m) URL.revokeObjectURL(m.play); });
 
+  // Music from a description: the jobs go on when this page is left, so it only shows them.
+  onMount(useGenerationJobs);
+  let words = $state(''), length = $state<number>(DEFAULT_MUSIC_SECONDS);
+  const pieces = $derived(gen.requests.filter((r) => r.stage === 'music').reverse());
+  async function makeMusic() {
+    if (!words.trim() || gen.busy) return;
+    error = '';
+    try { await submitJobs([{ stage: 'music', prompt: words.trim(), seconds: length }], 'sound'); } catch (e) { error = e instanceof Error ? e.message : String(e); }
+  }
+  function stateOf(r: GenerationRequest): string {
+    const job = gen.jobOf(r.id);
+    if (gen.attached.includes(r.id)) return 'Ready. It is saved, and waits in Review for you to keep it.';
+    if (job?.state === 'failed') return `It did not work: ${job.error || 'no checked result'}`;
+    return { cancelled: 'Stopped.', completed: 'Checking it…', running: 'Making it…', queued: 'Waiting for its turn…', failed: '' }[job?.state ?? 'queued'];
+  }
+
   const RULE = 'a rule in Reckons.AI, no AI model';
+  /** The document a sound of ours was saved with; none for a sound that came with something else. */
+  const sourceOf = (iri: string) => iri.startsWith(soundEntity('')) ? `sound-${iri.slice(soundEntity('').length)}` : iri.startsWith(generationEntity('')) ? `generation-${iri.slice(generationEntity('').length)}` : '';
   const labels = $derived(new Map(statements().filter((s) => s.p.value === 'http://www.w3.org/2000/01/rdf-schema#label').map((s) => [s.s.value, s.o.value])));
-  const kept = $derived([...audioMapFrom(statements())].map(([iri, url]) => ({ iri, url, name: labels.get(iri) ?? 'Sound', mine: iri.startsWith(soundEntity('')) })));
+  const kept = $derived([...audioMapFrom(statements())].map(([iri, url]) => ({ iri, url, name: labels.get(iri) ?? 'Sound', mine: !!sourceOf(iri) })));
 
   function swap(old: Made | null, sound: Made['sound'], samples: Float32Array, rate: number): Made {
     if (old) URL.revokeObjectURL(old.play);
@@ -66,7 +88,7 @@
   let removing = $state('');
   async function remove(iri: string) {
     if (removing !== iri) { removing = iri; return; }
-    await deleteSource(`sound-${iri.slice(soundEntity('').length)}`);
+    await deleteSource(sourceOf(iri));
     removing = '';
   }
 </script>
@@ -87,7 +109,7 @@
 <main class="sound">
   <header>
     <h1>Music and voice</h1>
-    <p>Make a tune, or have a text read aloud, and keep it in this space. Both are made in this browser and nothing is sent. <a href="/settings/plugins">All plugins</a></p>
+    <p>Make a tune, or have a text read aloud, and keep it in this space. Everything is made on your own device, and nothing is sent. <a href="/settings/plugins">All plugins</a></p>
   </header>
   {#if error}<p class="bad" role="alert">{error}</p>{/if}
 
@@ -121,6 +143,30 @@
     </section>
   </div>
 
+  <section class="box" data-testid="music">
+    <h2>Music from a description</h2>
+    <p>Say what it should sound like. A music model makes it, on a computer with its own graphics card: no browser or phone can run it. <a href="/settings/plugins#make-music">What it needs</a></p>
+    {#if !gen.capabilities}<RunnerConnect />
+    {:else if !gen.available('music')}<p class="quiet">{gen.reason('music')}</p>
+    {:else}
+      <label>What it should sound like <textarea bind:value={words} rows="3" maxlength="500" placeholder="Playful strings and flute, bouncy, a small fox exploring an island"></textarea></label>
+      <div class="choices" role="group" aria-label="Length of the music">
+        {#each MUSIC_SECONDS as n (n)}<button type="button" aria-pressed={length === n} onclick={() => (length = n)}>{n < 60 ? `${n} seconds` : n === 60 ? '1 minute' : `${n / 60} minutes`}</button>{/each}
+      </div>
+      <button type="button" class="primary" disabled={gen.busy || !words.trim() || officialKbActive()} onclick={makeMusic}>Make music</button>
+    {/if}
+    {#each pieces as r (r.id)}
+      <div class="made" data-testid="piece">
+        <p><strong>{r.prompt}</strong><br /><span class="quiet" role="status">{stateOf(r)}</span></p>
+        {#if gen.previews[r.id]}
+          <audio src={gen.previews[r.id]} controls aria-label={r.prompt}></audio>
+          <a href={gen.previews[r.id]} download="music.mp3">Download</a>
+        {:else if !gen.isFinished(r.id)}<button type="button" disabled={gen.busy} onclick={() => cancelJob(r)}>Stop</button>{/if}
+      </div>
+    {/each}
+    {#if gen.error}<p class="bad" role="alert">{gen.error}</p>{/if}
+  </section>
+
   <section>
     <h2>Sounds in this space</h2>
     {#if kept.length === 0}<p class="quiet">None yet.</p>{/if}
@@ -141,7 +187,7 @@
   h1 { font-size: 1.4rem; margin: 0; } h2 { font-size: 1rem; margin: 0; }
   p { margin: 0; font-size: 0.9rem; line-height: 1.5; overflow-wrap: anywhere; }
   .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; align-items: start; }
-  .cols section { padding: 1rem; border: 1px solid var(--line); border-radius: var(--rad); background: var(--surface); }
+  .cols section, .box { padding: 1rem; border: 1px solid var(--line); border-radius: var(--rad); background: var(--surface); }
   section { display: grid; gap: 0.75rem; min-width: 0; justify-items: start; }
   .choices, .row { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
   .made { display: grid; gap: 0.6rem; width: 100%; }

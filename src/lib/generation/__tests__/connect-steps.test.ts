@@ -88,10 +88,11 @@ import { describeService, serviceLine, SERVICE_PURPOSES } from '../services';
 describe('services as plugin-shaped records (F166.1.3)', () => {
   it('one typed record per service, separate ids, each its own install step', () => {
     const rows = SERVICE_PURPOSES.map(p => describeService(p, { available: p === 'image', active: false, idleSeconds: 600 }));
-    expect(new Set(rows.map(r => r.id)).size).toBe(3);
+    expect(new Set(rows.map(r => r.id)).size).toBe(4);
     expect(rows.every(r => r.kind === 'local-service' && r.purposes.length === 1 && r.install.docs)).toBe(true);
-    expect(rows.map(r => r.status)).toEqual(['idle', 'not-installed', 'not-installed']);
-    expect(rows[0].install.perServiceInstaller).toBe(false);
+    expect(rows.map(r => r.status)).toEqual(['idle', 'not-installed', 'not-installed', 'not-installed']);
+    // Only music has a setup script of its own; one script installs the other three.
+    expect(rows.filter(r => r.install.perServiceInstaller).map(r => r.purposes[0])).toEqual(['music']);
   });
   it('running when a request for it is active', () => expect(describeService('splat', { available: true, active: true, idleSeconds: 1 }).status).toBe('running'));
   it('plain line', () => expect(serviceLine(describeService('video', { available: false, active: false, idleSeconds: 1 }))).toBe('video generation: not installed'));

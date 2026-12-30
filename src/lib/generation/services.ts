@@ -6,7 +6,7 @@
  * 'running' means a request for it is being worked and 'idle' means installed and waiting.
  */
 export type ServiceStatus = 'not-installed' | 'installed' | 'running' | 'idle';
-export type ServicePurpose = 'image' | 'video' | 'splat';
+export type ServicePurpose = 'image' | 'video' | 'splat' | 'music';
 
 export interface ServiceDescriptor {
   id: string;
@@ -15,7 +15,7 @@ export interface ServiceDescriptor {
   purposes: ServicePurpose[];
   /** What it needs on this computer, in plain words. Sizes live in the setup guide's table. */
   requirements: string[];
-  /** Install step for THIS service. Today every service points at the same all-in-one script (separate installs: F58.9.21). */
+  /** Install step for THIS service. Music has its own; one script installs the other three (separate installs: F58.9.21). */
   install: { label: string; docs: string; command?: string; perServiceInstaller: boolean };
   status: ServiceStatus;
   /** Why it is not installed, when it is not. */
@@ -28,6 +28,7 @@ const SETUP = '/docs/features/generation-setup';
 const BASE: Record<ServicePurpose, Pick<ServiceDescriptor, 'id' | 'name' | 'requirements'>> = {
   image: { id: 'generation-image', name: 'image generation', requirements: ['stable-diffusion.cpp', 'Z-Image Turbo model files', 'a GPU with enough memory'] },
   video: { id: 'generation-video', name: 'video generation', requirements: ['stable-diffusion.cpp', 'Wan 2.2 model files', 'a GPU with enough memory', 'ffmpeg'] },
+  music: { id: 'generation-music', name: 'music generation', requirements: ['acestep.cpp', 'ACE-Step 1.5 model files', 'a GPU with enough memory', 'ffmpeg'] },
   splat: { id: 'generation-splat', name: 'splat generation', requirements: ['TripoSplat and its Python environment', 'its model files', 'an NVIDIA GPU with CUDA (not available on macOS)'] },
 };
 export const SERVICE_PURPOSES = Object.keys(BASE) as ServicePurpose[];
@@ -36,7 +37,7 @@ export function describeService(purpose: ServicePurpose, i: { available: boolean
   const b = BASE[purpose];
   return {
     ...b, kind: 'local-service', purposes: [purpose],
-    install: { label: `Install ${b.name}`, docs: SETUP, command: 'bash scripts/content/gen-setup.sh', perServiceInstaller: false },
+    install: { label: `Install ${b.name}`, docs: SETUP, command: `bash scripts/content/gen-setup${purpose === 'music' ? '-music' : ''}.sh`, perServiceInstaller: purpose === 'music' },
     status: !i.available ? 'not-installed' : i.active ? 'running' : 'idle',
     ...(i.reason ? { reason: i.reason } : {}),
     settings: [{ key: 'idleSeconds', label: 'Stop the runner after this many idle seconds', value: i.idleSeconds }],
