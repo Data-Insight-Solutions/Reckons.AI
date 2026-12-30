@@ -30,7 +30,7 @@ const base = {
 
 describe('turtleChat consent gate', () => {
   it('refuses when consent was never asked', async () => {
-    await expect(turtleChat({ ...base })).rejects.toBeInstanceOf(AiConsentRequiredError);
+    await expect(turtleChat({ ...base, consent: undefined })).rejects.toBeInstanceOf(AiConsentRequiredError);
   });
 
   it('refuses when the user declined', async () => {
@@ -42,7 +42,7 @@ describe('turtleChat consent gate', () => {
     const original = globalThis.fetch;
     globalThis.fetch = (() => { called = true; return Promise.reject(new Error('should not run')); }) as typeof fetch;
     try {
-      await expect(turtleChat({ ...base })).rejects.toBeInstanceOf(AiConsentRequiredError);
+      await expect(turtleChat({ ...base, consent: undefined })).rejects.toBeInstanceOf(AiConsentRequiredError);
       expect(called, 'a request was made despite no consent').toBe(false);
     } finally {
       globalThis.fetch = original;
@@ -55,7 +55,7 @@ describe('providers that show the graph to nothing', () => {
     // Asking permission for something that does not happen is the nag that teaches people to
     // click through the prompts that do matter. This exemption broke no existing behaviour —
     // it was found BY an existing test that asserts mock makes no request.
-    const r = await turtleChat({ ...base, provider: 'mock', apiKey: '' });
+    const r = await turtleChat({ ...base, consent: undefined, provider: 'mock', apiKey: '' });
     expect(r.message).toBeTruthy();
   });
 });

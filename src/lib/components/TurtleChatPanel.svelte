@@ -15,12 +15,13 @@
   import { ONBOARDING_TEMPLATES, BLANK_TEMPLATE } from '$lib/onboarding/templates';
   import { aiOn, settings, updateSettings } from '$lib/stores/settings.svelte';
   import AiOffNote from './AiOffNote.svelte';
+  import AiPermission from './AiPermission.svelte';
   import { offerApplied, type StoryOffer } from '$lib/rdf/story-offers';
   import { openFeedback } from '$lib/stores/feedback.svelte';
   import { RDF_TYPE } from '$lib/rdf/entity-types';
   import { GRAPH_FILTERS, type GraphFilter, type TurtleChatMessage, type KBAction, type KBContext } from '$lib/types/turtle-chat';
   import { buildKBContext as buildKBContextShared } from '$lib/rdf/kb-context';
-  import { turtleChat, resolveChatProvider as _resolveProvider, type TurtleChatProvider } from '$lib/integrations/llm/turtle-chat';
+  import { needsAiPermission, turtleChat, resolveChatProvider as _resolveProvider, type TurtleChatProvider } from '$lib/integrations/llm/turtle-chat';
   import type { Statement, Source } from '$lib/rdf/types';
   import { v4 as uuid } from 'uuid';
   import { applyShellyViewAdjust, activeStoryId, stopStory, storyAutoPlayRequested, clearStoryAutoPlay, storyStartStepRequested } from '$lib/stores/shelly-bridge.svelte';
@@ -434,7 +435,7 @@
   function modelNeedsConsent(): boolean {
     if (!aiOn('chat')) return true;
     const p: string = resolveChatProvider().provider; // widened: the gate below also names mock and manual
-    return p !== 'mock' && p !== 'manual' && aiConsent !== 'granted';
+    return needsAiPermission(p, aiConsent);
   }
 
   /** The person asked for a model-backed answer: surface the ask (once) instead of an error. */
@@ -444,10 +445,7 @@
     return true;
   }
 
-  async function grantAiConsent(granted: boolean) {
-    await updateSettings({ aiUsageConsent: granted ? 'granted' : 'declined' });
-    if (!granted) return;
-
+  async function afterConsent() {
     /*
      * SAYING YES HAS TO DO SOMETHING. Granting consent used to leave the refusal on screen —
      * "Shelly needs permission before showing your notes to a language model" — because errorMsg
@@ -1393,22 +1391,8 @@
   -->
   {#if !aiOn('chat')}
     {#if tab !== 'tutorial' && !currentStory}<div class="ai-consent"><AiOffNote feature="chat" what="Shelly’s guides and stories still work; her answers need AI." /></div>{/if}
-  {:else if aiConsent === undefined && consentWanted}
-    <div class="ai-consent" role="group" aria-label="Allow Shelly to use a model">
-      <p class="ai-consent-q">Shelly answers by sending the relevant parts of your graph to a language model.</p>
-      <p class="ai-consent-where mono">{isWasmProvider ? 'runs on this device — nothing leaves it' : `sends to ${chatProvider}`}</p>
-      <div class="ai-consent-actions">
-        <button class="primary" onclick={() => grantAiConsent(true)}>Allow</button>
-        <button onclick={() => grantAiConsent(false)}>Not now</button>
-      </div>
-    </div>
-  {:else if aiConsent === 'declined' && consentWanted}
-    <div class="ai-consent">
-      <p class="ai-consent-q">Shelly's model is off, so answers are unavailable. Everything that needs no model still works.</p>
-      <div class="ai-consent-actions">
-        <button class="primary" onclick={() => grantAiConsent(true)}>Turn it on</button>
-      </div>
-    </div>
+  {:else if consentWanted}
+    <AiPermission ongranted={afterConsent} />
   {/if}
 
   {#if tab !== 'tutorial' && !alphaNoteDismissed}
@@ -1718,6 +1702,7 @@
             {@const ShellyVoice = voiceModule.default}
             <ShellyVoice
               onclose={() => {}}
+              onneedspermission={askConsentFirst}
               onmessage={handleVoiceMessage}
               oninterim={(t) => { interimText = t; tick().then(() => { if (msgListRef) msgListRef.scrollTop = msgListRef.scrollHeight; }); }}
               onvolume={(v) => { voiceVolume = v; }}
@@ -2207,21 +2192,6 @@
     border-bottom: 1px solid var(--surface-3, #2a3a4d);
     background: var(--surface-2, #131c26);
   }
-  .ai-consent-q { font-size: 0.85rem; margin: 0 0 0.35rem; color: var(--ink-2); line-height: 1.45; }
-  .ai-consent-where { font-size: 0.72rem; color: var(--muted); margin: 0 0 0.7rem; }
-  .ai-consent-actions { display: flex; gap: 0.5rem; }
-  .ai-consent-actions button {
-    min-height: 44px;
-    padding: 0 1rem;
-    border-radius: var(--rad, 8px);
-    border: 1px solid var(--surface-3, #2a3a4d);
-    background: var(--surface-3, #1b2734);
-    color: var(--ink-2);
-    cursor: pointer;
-    font-size: 0.85rem;
-  }
-  .ai-consent-actions button.primary { background: var(--accent); border-color: var(--accent); color: #05231f; font-weight: 600; }
-
   /* Help block on the learn tab — quiet, at the end, found by someone looking for it. */
   .help-block {
     flex: 0 0 auto;

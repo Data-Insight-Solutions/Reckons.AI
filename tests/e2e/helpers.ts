@@ -109,10 +109,11 @@ function startConsentDismisser(page: Page): void {
   const tick = async () => {
     if (stopped) return;
     try {
-      const btn = page.getByRole('button', { name: /not now/i });
+      // Only the download dialog. The question about showing facts to a model also says "Not now", and answering it is up to the test.
+      const btn = page.locator('.consent-dialog').getByRole('button', { name: /not now/i });
       const visible = await btn.isVisible().catch(() => false);
       if (visible) {
-        if (await page.locator('.consent-dialog').isVisible().catch(() => false)) consentDismissals.set(page, (consentDismissals.get(page) ?? 0) + 1);
+        consentDismissals.set(page, (consentDismissals.get(page) ?? 0) + 1);
         await btn.click().catch(() => {});
       }
     } catch { /* page navigated or closed */ }

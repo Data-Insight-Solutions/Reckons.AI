@@ -13,7 +13,7 @@ const context = {
 describe('mock chat backend', () => {
   it('stays on the keyless mock provider instead of falling through to WASM', () => {
     expect(resolveChatProvider({ preferredBackend: 'mock', chatBackend: 'mock' })).toEqual({
-      provider: 'mock',
+      provider: 'mock', consent: undefined,
       apiKey: '',
       model: undefined,
     });
@@ -21,7 +21,7 @@ describe('mock chat backend', () => {
 
   it('returns a deterministic grounded response without making a model request', async () => {
     const result = await turtleChat({
-      provider: 'mock',
+      provider: 'mock', consent: undefined,
       apiKey: '',
       messages: [{ role: 'user', content: 'Help me decide.' }],
       kbContext: context,
@@ -36,7 +36,7 @@ describe('mock chat backend', () => {
     g.__RECKONS_MOCK_REPLY__ = 'OVERVIEW\nA scripted reply.';
     try {
       const result = await turtleChat({
-        provider: 'mock',
+        provider: 'mock', consent: undefined,
         apiKey: '',
         messages: [{ role: 'user', content: 'Help me decide.' }],
         kbContext: context,
