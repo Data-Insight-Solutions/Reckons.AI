@@ -2,6 +2,7 @@
   import '$lib/styles/global.css';
   import { onMount } from 'svelte';
   import * as THREE from 'three';
+  import { heldKeys } from '$lib/game/fox/keys';
   import IslandPage from '$lib/game/fox/IslandPage.svelte';
   import { buildIslandView, type IslandView } from '$lib/game/fox/island-scene';
   import { buildSideView, type SideView } from '$lib/game/fox/side-scene';
@@ -30,7 +31,7 @@
   const aims = $derived(objectives(game.side));
   const playing = $derived(game.side.phase === 'play' && !game.side.ended);
 
-  const held = new Set<string>();
+  const held = heldKeys();
   const WAYS: Record<string, [number, number]> = {
     arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1],
   };
@@ -52,25 +53,25 @@
     if (open) { if (key === 'escape' || key === 'm') open = null; return; }
     // A button in focus keeps these keys for itself.
     if (onButton && (key === ' ' || key === 'enter')) return;
-    if (WAYS[key] || key === ' ') { held.add(key); e.preventDefault(); }
+    if (WAYS[key] || key === ' ') { held.down(key); e.preventDefault(); }
     if (e.repeat) return;
     if (key === 'm') { open = pages.length && bird ? pages[pages.length - 1] : 'known'; letGo(); }
     else if (ACTS[key] && playing) ACTS[key]();
   }
-  const release = (e: KeyboardEvent) => { held.delete(e.key.toLowerCase()); };
+  const release = (e: KeyboardEvent) => { held.up(e.key.toLowerCase()); };
   /** Somebody has led the fox with a finger, so the hint about it can go. */
   let led = $state(false);
   function letGo() { held.clear(); finger = null; }
   const hold = (key: string) => ({
-    onpointerdown: (e: PointerEvent) => { e.preventDefault(); held.add(key); }, onpointerup: () => held.delete(key), onpointerleave: () => held.delete(key), onpointercancel: () => held.delete(key),
+    onpointerdown: (e: PointerEvent) => { e.preventDefault(); held.down(key); }, onpointerup: () => held.up(key), onpointerleave: () => held.up(key), onpointercancel: () => held.up(key),
     oncontextmenu: (e: Event) => e.preventDefault(),
-    onkeydown: (e: KeyboardEvent) => { if (e.key === ' ' || e.key === 'Enter') held.add(key); }, onkeyup: () => held.delete(key),
+    onkeydown: (e: KeyboardEvent) => { if (e.key === ' ' || e.key === 'Enter') held.down(key); }, onkeyup: () => held.up(key),
   });
   const point = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); finger = { x: e.clientX - r.left, y: e.clientY - r.top }; };
 
   function push(): { x: number; z: number } {
     let x = 0, z = 0;
-    for (const key of held) if (WAYS[key]) { x += WAYS[key][0]; z += WAYS[key][1]; }
+    for (const key of held.all()) if (WAYS[key]) { x += WAYS[key][0]; z += WAYS[key][1]; }
     if (!x && !z && finger && island) {
       const f = island.foxOnScreen(), dx = finger.x - f.x * canvas.clientWidth, dy = finger.y - f.y * canvas.clientHeight;
       // The ground is seen from an angle, so up the screen is further than it looks.
@@ -95,9 +96,17 @@
     }
     const size = () => { renderer.setSize(stage.clientWidth, stage.clientHeight, false); island?.resize(stage.clientWidth, stage.clientHeight); side?.resize(stage.clientWidth, stage.clientHeight); };
     const watch = new ResizeObserver(size); watch.observe(stage);
-    let last = performance.now(), raf = 0;
+    let last = performance.now(), raf = 0, sharp = Math.min(2, window.devicePixelRatio), frames = 0, spent = 0;
+    /** A device that draws under 20 pictures a second gets a softer picture, so that it keeps up. */
+    const keepUp = (ms: number) => {
+      if (asked === 'island' || ms > 1000) return; // a picture to keep, or a page that was in the background
+      spent += ms; if (++frames < 20) return;
+      if (spent / frames > 50 && sharp > 0.6) { sharp = Math.max(0.6, sharp * 0.7); renderer.setPixelRatio(sharp); size(); }
+      frames = spent = 0;
+    };
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
+      keepUp(now - last);
       const dt = Math.min(0.1, (now - last) / 1000); last = now;
       if (!open && dt > 0) {
         // Small even steps, so a slow computer plays the same game.
@@ -107,6 +116,7 @@
       // Each view is made when it is first looked at.
       if (game.view === 'bird') { if (!island) { island = buildIslandView(renderer, calm); if (asked === 'island') island.zoom(2.05); size(); } island.render(game.island, dt); }
       else { if (!side) { side = buildSideView(renderer, calm); size(); } side.render(game.side, push().x !== 0, dt); }
+      held.used();
       ready = true;
     };
     raf = requestAnimationFrame(loop);

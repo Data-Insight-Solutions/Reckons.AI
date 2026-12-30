@@ -3,6 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 /** The fox game (F316): the rules are proved in island.test.ts and game.test.ts; this proves a person can reach them. */
 const place = (page: Page) => page.locator('main').evaluate((m) => ({ x: Number((m as HTMLElement).dataset.x), z: Number((m as HTMLElement).dataset.z) }));
 async function open(page: Page) {
+  test.slow(); // a machine without a graphics card draws a few pictures a second, and the walk takes as long as it takes
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/fox/island'); // the island's first address still leads to it
