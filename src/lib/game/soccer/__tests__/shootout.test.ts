@@ -1,194 +1,77 @@
 import { describe, expect, it } from 'vitest';
-import {
-  AIM_MAX, BALL_START_Z, GOAL_HALF_WIDTH, LEVELS, SHOTS_PER_ROUND, clampAim,
-  continueFinal, levelSpec, nextShot, predictTrajectory, setAim, setPower, shoot, startShootout, step, type ShootoutState,
-} from '../shootout';
+import { CROSSBAR, FLIGHT, GOAL_HALF_WIDTH, LEVELS, ORANGE, PERFECT, WATCH, YELLOW, aimAt, bandOf, cancel, charge, continueFinal, levelSpec, meter, next, path, release, startShootout, step, type ShootoutState } from '../shootout';
 
-/** Step a flight to resolution at a fixed dt. Returns the resolved state. */
-const flyOut = (state: ShootoutState, dt = 1 / 120): ShootoutState => {
-  for (let i = 0; i < 10000 && state.phase === 'flight'; i++) state = step(state, dt);
-  return state;
-};
+/** Aim, hold until the meter shows this power, and let go; then play until it is decided. */
+function take(s: ShootoutState, x: number, y: number, power: number): ShootoutState {
+  s = release(step(charge(aimAt(s, x, y)), power * levelSpec(s.level).rise));
+  for (let i = 0; i < 600 && s.phase === 'flight'; i++) s = step(s, 1 / 60);
+  return s;
+}
+/** The wind's push over a perfect shot, taken off the aim. */
+const against = (level: number, x: number) => { const l = levelSpec(level), T = (FLIGHT * l.startZ) / 11; return x - (l.wind * T * T) / 2; };
 
-describe('aim and power', () => {
-  it('clamps aim just inside the posts and power to 0..1', () => {
-    expect(clampAim(AIM_MAX * 2)).toBeCloseTo(AIM_MAX);
-    expect(clampAim(-AIM_MAX * 2)).toBeCloseTo(-AIM_MAX);
-    const aimed = setAim(startShootout(), 99);
-    expect(aimed.aim).toBeCloseTo(AIM_MAX);
-    expect(setPower(startShootout(), -3).power).toBe(0);
-    expect(setPower(startShootout(), 3).power).toBe(1);
+describe('the meter', () => {
+  const l = LEVELS[0];
+  it('goes up while held, and down again when nobody lets go', () => { expect(meter(0, l)).toBe(0); expect(meter(l.rise / 2, l)).toBeCloseTo(0.5); expect(meter(l.rise, l)).toBeCloseTo(1); expect(meter(l.rise * 1.5, l)).toBeCloseTo(0.5); });
+  it('is green in the middle, then yellow, orange and red on both sides', () => {
+    for (const l of LEVELS) for (const side of [-1, 1]) {
+      const at = (d: number) => bandOf(PERFECT + side * d, l);
+      expect([at(0), at(l.green + 0.01), at(l.green + YELLOW + 0.01), at(l.green + YELLOW + ORANGE + 0.005)].map((k) => k.band)).toEqual(['green', 'yellow', 'orange', 'red']);
+      expect(at(l.green + 0.01).over).toBe(side > 0);
+    }
   });
+  it('leaves room for red at the top on every level', () => { for (const l of LEVELS) expect(PERFECT + l.green + YELLOW + ORANGE).toBeLessThan(0.97); });
+});
 
-  it('ignores aim/power edits once the ball is live', () => {
-    const live = shoot(startShootout());
-    expect(setAim(live, 0.3)).toBe(live);
-    expect(setPower(live, 0)).toBe(live);
-    expect(shoot(live)).toBe(live);
+describe('a shot', () => {
+  it('in the green goes exactly where it was aimed', () => {
+    for (const [x, y] of [[3.1, 0.4], [-3.1, 1.9], [2.6, 2]]) { const s = take(startShootout(), x, y, PERFECT); expect(Math.abs(s.ball.x - x)).toBeLessThan(0.1); expect(Math.abs(s.ball.y - y)).toBeLessThan(0.1); expect(s.lastResult).toBe('goal'); }
   });
-
-  it('rejects non-positive or non-finite flight steps without mutating state', () => {
-    const live = shoot(startShootout());
-    for (const dt of [0, -1, NaN, Infinity]) expect(step(live, dt)).toBe(live);
+  it('with orange or red power never scores: under is short, over is over the bar, wherever it is aimed', () => {
+    for (let level = 0; level < LEVELS.length; level++) for (const x of [-3.2, 0, 3]) for (const y of [0.2, 1.2, 2.2]) for (let p = 0.02; p <= 1; p += 0.02) {
+      const k = bandOf(p, levelSpec(level)); if (k.band === 'green' || k.band === 'yellow') continue;
+      expect(take(startShootout(level), against(level, x), y, p).lastResult, `${level} ${x} ${y} ${p}`).toBe(k.over ? 'over' : 'short');
+    }
+  });
+  it('in the yellow is a little high or a little low and slow', () => {
+    const over = take(startShootout(), 3.1, 1, PERFECT + 0.1), under = take(startShootout(), 3.1, 1, PERFECT - 0.1);
+    expect(over.ball.y).toBeGreaterThan(1.1); expect(over.lastResult).toBe('goal'); expect(under.ball.y).toBeLessThan(0.95); expect(under.t).toBeGreaterThan(over.t);
+    expect(take(startShootout(), 3.1, 2.25, PERFECT + 0.12).lastResult).toBe('over');
+  });
+  it('at the keeper is saved, and beside the goal is wide', () => { expect(take(startShootout(), 0, 1.2, PERFECT).lastResult).toBe('saved'); expect(take(startShootout(), 4.3, 1, PERFECT).lastResult).toBe('wide'); });
+  it('on the frame comes back', () => { const s = take(startShootout(), GOAL_HALF_WIDTH, 1, PERFECT); expect(s.lastResult).toBe('post'); expect(s.ball.vz).toBeGreaterThan(0); expect(take(startShootout(), 2.8, CROSSBAR, PERFECT).lastResult).toBe('post'); });
+  it('is moved by the wind, which a player can allow for', () => { const l = 4, straight = take(startShootout(l), 3.3, 0.5, PERFECT), allowed = take(startShootout(l), against(l, 3.3), 0.5, PERFECT); expect(straight.ball.x).toBeLessThan(3.05); expect(allowed.ball.x).toBeCloseTo(3.3, 1); });
+  it('ends in the same place at 20 or 144 pictures a second', () => {
+    const run = (fps: number) => { let s = release(step(charge(aimAt(startShootout(2), 2, 1)), PERFECT)); for (let i = 0; i < fps; i++) s = step(s, 1 / fps); return s; }; // one second
+    expect(run(20).lastResult).toBe(run(144).lastResult); expect(run(20).ball.x).toBeCloseTo(run(144).ball.x, 1);
   });
 });
 
-describe('the shootout', () => {
-  it('a centre shot is saved: the keeper has learned the middle', () => {
-    const state = flyOut(shoot(setPower(startShootout(), 1)));
-    expect(state.phase).toBe('result');
-    expect(state.lastResult).toBe('saved');
-    expect(state.goals).toBe(0);
-    expect(state.shot).toBe(1);
+describe('the keeper', () => {
+  const share = (level: number) => { let n = 0, all = 0; for (let x = -3.4; x <= 3.41; x += 0.4) for (let y = 0.2; y <= 2.2; y += 0.4) { all++; if (take(startShootout(level), against(level, x), y, PERFECT).lastResult === 'goal') n++; } return n / all; };
+  it('stops more on each level, and every level can be won with perfect shots into the corners', () => {
+    const s = LEVELS.map((_, i) => share(i)); for (let i = 1; i < s.length; i++) expect(s[i], s.join(' ')).toBeLessThan(s[i - 1]);
+    expect(s[0]).toBeGreaterThan(0.4); expect(s[4]).toBeGreaterThan(0.05); expect(s[4]).toBeLessThan(0.3);
+    for (let l = 0; l < LEVELS.length; l++) for (const x of [-3.35, 3.35]) for (const y of [0.25, 2.1]) expect(take(startShootout(l), against(l, x), y, PERFECT).lastResult, `${l} ${x} ${y}`).toBe('goal');
   });
-
-  it('a corner shot at full power beats the keeper', () => {
-    let state = setAim(startShootout(), AIM_MAX * 0.98);
-    state = flyOut(shoot(setPower(state, 1)));
-    expect(state.lastResult).toBe('goal');
-    expect(state.goals).toBe(1);
-  });
-
-  it('a dead-soft shot never reaches the goal line', () => {
-    const state = flyOut(shoot(setPower(startShootout(), 0)));
-    expect(state.lastResult).toBe('short');
-    expect(state.goals).toBe(0);
-  });
-
-  it('five shots end the round with a score', () => {
-    let state = startShootout();
-    for (let i = 0; i < SHOTS_PER_ROUND; i++) {
-      expect(state.phase).toBe('aim');
-      state = flyOut(shoot(setAim(setPower(state, i % 2 === 0 ? 1 : 0.5), i % 2 === 0 ? AIM_MAX * 0.98 : 0)));
-      expect(['goal', 'saved', 'short', 'over', 'wide', 'post']).toContain(state.lastResult);
-      if (state.phase === 'result') state = nextShot(state);
-    }
-    expect(state.phase).toBe('final');
-    expect(state.shot).toBe(SHOTS_PER_ROUND);
-    expect(state.goals).toBeLessThanOrEqual(SHOTS_PER_ROUND);
-    expect(state.message).toContain('Full time');
-    // The final whistle does not offer another shot.
-    expect(nextShot(state)).toBe(state);
-    expect(step(state, 1 / 60)).toBe(state);
-  });
-
-  it('the predicted trajectory matches the actual flight for the same aim and power', () => {
-    const aimed = setAim(setPower(startShootout(), 0.8), AIM_MAX * 0.9);
-    const predicted = predictTrajectory(aimed);
-    expect(predicted.length).toBeGreaterThan(5);
-    expect(predicted[0]).toMatchObject({ x: 0, z: BALL_START_Z });
-    // The real flight ends where the prediction says the ball meets the goal line.
-    const actual = flyOut(shoot(aimed));
-    expect(actual.lastResult).toBeTruthy();
-    const lastPredicted = predicted[predicted.length - 1];
-    expect(lastPredicted.z).toBeLessThanOrEqual(0.2);
-  });
-
-  it('a soft prediction stops before the goal line', () => {
-    const predicted = predictTrajectory(setPower(startShootout(), 0));
-    expect(predicted[predicted.length - 1].z).toBeGreaterThan(0);
-  });
-
-  it('restart resets the round', () => {
-    const fresh = startShootout();
-    expect(fresh.shot).toBe(0);
-    expect(fresh.goals).toBe(0);
-    expect(fresh.phase).toBe('aim');
-    expect(fresh.ball.z).toBe(BALL_START_Z);
-  });
-
-  it('the goal mouth is regulation-shaped and the ball starts on the spot', () => {
-    expect(GOAL_HALF_WIDTH * 2).toBeCloseTo(7.32);
-    expect(startShootout().ball).toMatchObject({ x: 0, z: BALL_START_Z });
-  });
+  it('stands until it reacts, and goes the right way', () => { let s = release(step(charge(aimAt(startShootout(), -3, 1)), PERFECT * LEVELS[0].rise)); s = step(s, 0.25); expect(s.keeper).toMatchObject({ x: 0, dive: -1 }); s = step(s, 0.15); expect(s.keeper.x).toBeLessThan(-0.3); });
 });
 
-describe('levels', () => {
-  it('the ladder escalates: quicker keeper, higher target, wind from level 3 on', () => {
-    expect(LEVELS.length).toBeGreaterThanOrEqual(5);
-    for (let i = 1; i < LEVELS.length; i++) {
-      expect(LEVELS[i].keeperReaction).toBeLessThanOrEqual(LEVELS[i - 1].keeperReaction);
-      expect(LEVELS[i].keeperSpeed).toBeGreaterThanOrEqual(LEVELS[i - 1].keeperSpeed);
-      expect(LEVELS[i].target).toBeGreaterThanOrEqual(LEVELS[i - 1].target);
-      expect(LEVELS[i].startZ).toBeGreaterThanOrEqual(LEVELS[i - 1].startZ);
-    }
-    expect(LEVELS[0].wind).toBe(0);
-    expect(Math.abs(LEVELS[LEVELS.length - 1].wind)).toBeGreaterThan(Math.abs(LEVELS[1].wind));
-    for (const lvl of LEVELS) expect(lvl.target).toBeGreaterThan(0);
-    for (const lvl of LEVELS) expect(lvl.target).toBeLessThanOrEqual(lvl.shots);
+describe('the round', () => {
+  it('takes one goal on level 1, two on level 2, and so on', () => expect(LEVELS.map((l) => l.target)).toEqual([1, 2, 3, 4, 5]));
+  it('cannot be aimed or kicked out of turn', () => { const s = release(step(charge(startShootout()), 0.9)); expect(aimAt(s, 3, 1)).toBe(s); expect(charge(s)).toBe(s); expect(release(startShootout()).phase).toBe('aim'); expect(cancel(charge(startShootout())).phase).toBe('aim'); expect(step(s, NaN)).toBe(s); });
+  it('goes on by itself after a shot, and ends as soon as the level is won or cannot be', () => {
+    const play = (level: number, powers: number[]) => { let s = startShootout(level); for (const p of powers) { expect(s.phase).toBe('aim'); s = take(s, against(level, 3.35), 2.1, p); expect(s.phase).toBe('after'); s = step(s, WATCH + 0.1); } return s; };
+    expect(play(0, [0.2, PERFECT])).toMatchObject({ phase: 'final', goals: 1, results: ['short', 'goal'], message: 'Level 1 cleared!' });
+    expect(play(1, [PERFECT])).toMatchObject({ phase: 'aim', goals: 1 }); expect(play(1, [PERFECT, PERFECT])).toMatchObject({ phase: 'final', goals: 2 });
+    expect(play(1, [0.2, 0.2, 0.2])).toMatchObject({ phase: 'aim' }); expect(play(1, [0.2, 0.2, 0.2, 0.2])).toMatchObject({ phase: 'final', goals: 0, message: '0 of 2 goals. Try again!' });
+    expect(next(startShootout()).phase).toBe('aim');
   });
-
-  it('levelSpec clamps junk indexes into the ladder', () => {
-    expect(levelSpec(-3).name).toBe(LEVELS[0].name);
-    expect(levelSpec(NaN).name).toBe(LEVELS[0].name);
-    expect(levelSpec(99).name).toBe(LEVELS[LEVELS.length - 1].name);
+  it('a cleared level leads to the next, a lost one starts again, and the last makes a champion', () => {
+    const end = (level: number, goals: number): ShootoutState => ({ ...startShootout(level), phase: 'final', goals, shot: levelSpec(level).shots });
+    expect(continueFinal(end(0, 1))).toMatchObject({ level: 1, phase: 'aim', goals: 0 }); expect(continueFinal(end(1, 1))).toMatchObject({ level: 1, phase: 'aim', goals: 0 });
+    const won = continueFinal(end(4, 5)); expect(won).toMatchObject({ champion: true, phase: 'final' }); expect(continueFinal(won)).toMatchObject({ level: 0, champion: false, phase: 'aim' });
   });
-
-  it('startShootout(level) opens that level with its own spot and brief', () => {
-    const last = startShootout(LEVELS.length - 1);
-    expect(last.level).toBe(LEVELS.length - 1);
-    expect(last.message).toContain(LEVELS[LEVELS.length - 1].name);
-    expect(last.ball.z).toBe(LEVELS[LEVELS.length - 1].startZ);
-    expect(startShootout(0).ball.z).toBe(BALL_START_Z);
-  });
-
-  it('wind bends the predicted flight away from the no-wind level', () => {
-    const calm = setAim(setPower(startShootout(0), 0.8), 0);
-    const windy = setAim(setPower(startShootout(3), 0.8), 0);
-    const calmEnd = predictTrajectory(calm).at(-1)!;
-    const windyEnd = predictTrajectory(windy).at(-1)!;
-    // Same aim and power, different levels: the crossing point must differ, and the
-    // windy one bends toward the wind's sign.
-    expect(windyEnd.z).toBeLessThan(1); // both predictions reach the goal mouth
-    expect(Math.abs(windyEnd.x - calmEnd.x)).toBeGreaterThan(0.05);
-    expect(windyEnd.x).toBeGreaterThan(calmEnd.x); // level 3 wind is positive
-  });
-
-  it('the last level is harder to beat from the centre than the first', () => {
-    // Centre shot at full power is saved on both ends of the ladder — but on the hardest
-    // level the keeper reacts in 0.06 s with 1.15 of reach, so it is saved almost at once.
-    const hard = flyOut(shoot(setPower(startShootout(LEVELS.length - 1), 1)));
-    expect(hard.lastResult).toBe('saved');
-    // The crosswind still bends the flight (it is a real force, not a cosmetic one),
-    // but on this level the keeper reads it in time.
-    expect(hard.goals).toBe(0);
-  });
-
-  it('a cleared round advances a level; a failed round replays it', () => {
-    // Level 0: corner shots at full power are goals (as the shootout tests show), so a
-    // perfect round clears the target of 2 and advances.
-    let state = startShootout(0);
-    for (let i = 0; i < LEVELS[0].shots; i++) {
-      state = flyOut(shoot(setAim(setPower(state, 1), AIM_MAX * 0.98)));
-      if (state.phase === 'result') state = nextShot(state);
-    }
-    expect(state.phase).toBe('final');
-    expect(state.goals).toBeGreaterThanOrEqual(LEVELS[0].target);
-    const advanced = continueFinal(state);
-    expect(advanced.level).toBe(1);
-    expect(advanced.shot).toBe(0);
-    expect(advanced.message).toContain(LEVELS[1].name);
-
-    // A failed round replays the SAME level.
-    const failed: ShootoutState = { ...startShootout(2), phase: 'final', shot: LEVELS[2].shots, goals: 0 };
-    const retry = continueFinal(failed);
-    expect(retry.level).toBe(2);
-    expect(retry.shot).toBe(0);
-    expect(retry.message).toContain('again');
-  });
-
-  it('clearing the last level crowns a champion, and a champion restarts the tournament', () => {
-    const champState: ShootoutState = {
-      ...startShootout(LEVELS.length - 1), phase: 'final',
-      shot: LEVELS[LEVELS.length - 1].shots, goals: LEVELS[LEVELS.length - 1].target,
-    };
-    const champion = continueFinal(champState);
-    expect(champion.champion).toBe(true);
-    expect(champion.message).toContain('Champion');
-    // A champion keeps playing; the next final whistle starts the tournament over.
-    const nextFinal: ShootoutState = { ...champion, phase: 'final', shot: LEVELS[LEVELS.length - 1].shots, goals: 0 };
-    const restarted = continueFinal(nextFinal);
-    expect(restarted.level).toBe(0);
-    expect(restarted.champion).toBe(false);
-  });
+  it('a goal stays in the net', () => { let s = take(startShootout(), 3.1, 1, PERFECT); s = step(s, 1.5); expect(s.ball.z).toBeLessThan(0); expect(s.ball.z).toBeGreaterThanOrEqual(-2); });
+  it('the drawn way ends at the aim', () => { const p = path(aimAt(startShootout(), 2, 1.5)); expect(p[0].z).toBe(11); expect(p.at(-1)!.x).toBeCloseTo(2); expect(p.at(-1)!.y).toBeCloseTo(1.5); });
 });

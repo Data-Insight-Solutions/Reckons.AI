@@ -1,0 +1,45 @@
+Recorded sounds of the soccer game (static/sound/soccer)
+
+Each is cut from a recording that its author gave to everybody under Creative Commons Zero (CC0). CC0 asks for no credit;
+it is given here gladly. The recordings come from FSD50K (Fonseca and others, 2020, https://zenodo.org/records/4060432),
+which lists the license of each clip. They were cut, made higher or lower, and mixed by scripts/game/soccer-sounds.ts.
+
+kick.mp3 — the foot on the ball
+  "found matress hit.wav" by apinasaundi, https://freesound.org/s/405705/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: bd9ef15ef47bade6685496db27026f46b96d0bd2b2c89414285332a6319d5d4c
+
+kick.mp3 — the foot on the ball
+  "5.wav" by adcbicycle, https://freesound.org/s/13957/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 2b6e0c9e69ef99b8d6dba2a59aabbdbf372f3cf8744d55ee106bbfb7e7a09817
+
+thud.mp3 — the ball on the post, or on the gloves
+  "Ball dropping on bench.wav" by casemundy, https://freesound.org/s/330523/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 6e53b375468986d52e84a73332b085d6afad92417197b864f1466a00069deeac
+
+goal.mp3 — the crowd after a goal
+  "goalloop.wav" by huubjeroen, https://freesound.org/s/113698/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 82694969876564c4bd856affe814ffd226c79f126f00ff7ab8d505c95a7cc95e
+
+goal.mp3 — the crowd after a goal
+  "Crowd Cheer" by FoolBoyMedia, https://freesound.org/s/397434/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 1fb4761e5ca66ea0440dabb8392806fe2ea664b628fb238e782d41b04e7f6fee
+
+ooh.mp3 — the crowd when it nearly went in
+  "Crowd Oooh.wav" by Adam_N, https://freesound.org/s/324890/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 8b6ecc7bae29d44f0efe75c422abc5c9dec0b926f84fd5f0f80ca2faed7f34d4
+
+aww.mp3 — the crowd when it was too short
+  "Crowd Oooh.wav" by Adam_N, https://freesound.org/s/324890/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 8b6ecc7bae29d44f0efe75c422abc5c9dec0b926f84fd5f0f80ca2faed7f34d4
+
+crowd.mp3 — the crowd all the time
+  "crowd_warmup.wav" by djnicke, https://freesound.org/s/410866/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 96d03f0baf7e4657b92b5c627aad718f493d769261eb266795a9f256533a9f9e
