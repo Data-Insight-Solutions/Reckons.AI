@@ -495,7 +495,7 @@
   @media (max-width: 600px) {
     .look-controls { right: .65rem; bottom: calc(8.4rem + env(safe-area-inset-bottom)); }.look-controls button { padding: .35rem .5rem; font-size: .75rem; }
     .hud { gap: .5rem; padding-inline: .65rem; }.brand { font-size: .8rem; }.round-info strong { font-size: .8rem; }.round-info .eyebrow { font-size: .6rem; }.hud button { padding: .5rem .65rem; }kbd { display: none; }.score { font-size: 1.1rem; min-width: 2rem; }
-    .owl-whisper { top: calc(4.8rem + env(safe-area-inset-top)); left: .65rem; right: .65rem; max-width: none; padding: .6rem; }.owl-whisper p { font-size: .78rem; }.losses { top: auto; bottom: 10rem; font-size: .75rem; }
+    .owl-whisper { top: calc(4.8rem + env(safe-area-inset-top)); left: .65rem; right: .65rem; max-width: none; padding: .6rem; }.owl-whisper p { font-size: .78rem; }.losses { top: auto; bottom: calc(12rem + env(safe-area-inset-bottom)); font-size: .75rem; }
     .welcome { padding: 1.3rem; }.welcome h1 { font-size: 2rem; }.welcome p { font-size: .9rem; }.welcome small { font-size: .7rem; }
     .spell-deck { gap: .4rem; padding-inline: .65rem; }.ready-spell { min-width: 0; flex: 1; padding: .5rem .6rem; font-size: .78rem; gap: .4rem; }.ready-spell span { min-width: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.ready-spell small { display: none; }.desktop-power { display: none; }.cast-button { min-width: 3.5rem; }.menu-button { padding: .6rem; }.menu-button span { display: none; }
     .target-button { left: .65rem; bottom: calc(8.4rem + env(safe-area-inset-bottom)); font-size: .75rem; }.notice { width: calc(100% - 1.3rem); max-width: none; font-size: .75rem; bottom: calc(5rem + env(safe-area-inset-bottom)); }

@@ -34,11 +34,12 @@ kb:spell-grove kpred:has-part kb:spell-grove-door .
 kb:spell-grove kpred:scene-width 14 ; kpred:scene-depth 16 ; kpred:gravity 4.5 ; kpred:light-intensity 12 .
 kb:spell-grove-potion kasset:model "assets/models/spell-bottle.glb" .
 kb:spell-grove-book kasset:model "assets/models/spell-books.glb" .
-kb:spell-grove-flowers rdf:type ktype:GameObject ; rdfs:label "Grove flowers" ; kpred:object-id "grove-flowers" ; kpred:object-kind "flowers" ; kpred:position "-2.8 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-flowers.glb" ; kpred:description "A solid selectable flowers. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-grove-lantern kasset:model "assets/models/spell-lamp.glb" .
+kb:spell-grove-flowers rdf:type ktype:GameObject ; rdfs:label "Grove flowers" ; kpred:object-id "grove-flowers" ; kpred:object-kind "flowers" ; kpred:position "-2.8 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-gazania.glb" ; kpred:description "A solid selectable flowers. Position and size are editable attributes; Accio summons it into reach." .
 kb:spell-grove kpred:has-part kb:spell-grove-flowers .
-kb:spell-grove-rock rdf:type ktype:GameObject ; rdfs:label "Grove rock" ; kpred:object-id "grove-rock" ; kpred:object-kind "rock" ; kpred:position "2.8 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-rock.glb" ; kpred:description "A solid selectable rock. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-grove-rock rdf:type ktype:GameObject ; rdfs:label "Grove rock" ; kpred:object-id "grove-rock" ; kpred:object-kind "rock" ; kpred:position "2.8 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-boulder.glb" ; kpred:description "A solid selectable rock. Position and size are editable attributes; Accio summons it into reach." .
 kb:spell-grove kpred:has-part kb:spell-grove-rock .
-kb:spell-grove-plant rdf:type ktype:GameObject ; rdfs:label "Grove plant" ; kpred:object-id "grove-plant" ; kpred:object-kind "plant" ; kpred:position "3 0.7 -1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-plant.glb" ; kpred:description "A solid selectable plant. Position and size are editable attributes; Accio summons it into reach." .
+kb:spell-grove-plant rdf:type ktype:GameObject ; rdfs:label "Grove plant" ; kpred:object-id "grove-plant" ; kpred:object-kind "plant" ; kpred:position "3 0.7 -1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-aloe.glb" ; kpred:description "A solid selectable plant. Position and size are editable attributes; Accio summons it into reach." .
 kb:spell-grove kpred:has-part kb:spell-grove-plant .
 story:spell-grove-story rdf:type story:Story ; rdfs:label "Grove story" ; story:description "A short guide to exploring this game space." ; story:autoplay "false" ; story:pace "12" .
 story:spell-grove-welcome rdf:type story:Step ; story:partOf story:spell-grove-story ; story:order 1 ; story:title "What else could it be?" ; story:content "Try Lapifors, Avifors, Stella or Bubulus on a selected object. A different shape changes what can happen next." ; story:highlight kb:spell-grove .
@@ -78,9 +79,9 @@ ktype:GameObject rdf:type ktype:EntityType ; rdfs:label "Game object" ;
 # ---------------------------------------------------------------------------
 
 <urn:kbase:concept/spell-grove> <urn:kbase:meta/glbModel> "/assets/models/spell-oak.glb" .
-<urn:kbase:concept/spell-grove-flowers> <urn:kbase:meta/glbModel> "/assets/models/spell-flowers.glb" .
-<urn:kbase:concept/spell-grove-rock> <urn:kbase:meta/glbModel> "/assets/models/spell-rock.glb" .
-<urn:kbase:concept/spell-grove-plant> <urn:kbase:meta/glbModel> "/assets/models/spell-plant.glb" .
+<urn:kbase:concept/spell-grove-flowers> <urn:kbase:meta/glbModel> "/assets/models/spell-gazania.glb" .
+<urn:kbase:concept/spell-grove-rock> <urn:kbase:meta/glbModel> "/assets/models/spell-boulder.glb" .
+<urn:kbase:concept/spell-grove-plant> <urn:kbase:meta/glbModel> "/assets/models/spell-aloe.glb" .
 <urn:kbase:concept/spell-grove-chest> <urn:kbase:meta/glbModel> "/assets/models/spell-chest.glb" .
 <urn:kbase:concept/spell-grove-potion> <urn:kbase:meta/glbModel> "/assets/models/spell-bottle.glb" .
 <urn:kbase:concept/spell-grove-book> <urn:kbase:meta/glbModel> "/assets/models/spell-books.glb" .

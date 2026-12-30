@@ -1,4 +1,8 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect as check, type Page } from '@playwright/test';
+
+// Every edit builds the room again. Drawn without a graphics card, as here, that holds the page for 2 to 3 seconds
+// (measured 2026-12-30; half a second with one), and these tests make several edits in a row.
+const expect = check.configure({ timeout: 20_000 });
 
 // These are deliberately small integration checks. The full lesson/physics suite is separate.
 test.setTimeout(90_000);

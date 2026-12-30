@@ -16,7 +16,7 @@ export const EXAMPLE_KBS: ExampleKb[] = [
   { id: 'data-insight-solutions', icon: '◆', title: 'Data Insight Solutions', label: 'Built with Reckons.AI', body: 'A real website published by Data Insight Solutions LLC: the person and company behind it, its services, credentials and posts as connected nodes, a scanned ring, and a link to the live site.', file: '/starter-data-insight-solutions.ttl', space: 'Data Insight Solutions', entities: 73, triples: 572 },
   // F314.2: /spells creates the game's four linked databases and keeps them in step itself, so this
   // opens the game rather than importing a copy. Counts cover all four files (SPELL_CANVAS_FILES).
-  { id: 'spell-canvas', icon: '✶', title: 'Spell Canvas', label: 'Interactive', body: 'A small spell game whose rooms, objects, spells and lessons are four linked spaces. Play it, then choose Edit space to change a room and watch the game follow.', file: SPELL_CANVAS_FILES[0], href: '/spells', entities: 130, triples: 1538 },
+  { id: 'spell-canvas', icon: '✶', title: 'Spell Canvas', label: 'Interactive', body: 'A small spell game whose rooms, objects, spells and lessons are four linked spaces. Play it, then choose Edit space to change a room and watch the game follow.', file: SPELL_CANVAS_FILES[0], href: '/spells', entities: 167, triples: 1959 },
   { id: 'triple-check', icon: '✓', title: 'Triple Check walkthrough', body: 'Four documents disagree about a fictional home battery, and an owners\' forum space comes with them. A guided story shows how Triple Check brings what it finds into Review.', file: '/starter-triple-check.ttl', space: 'Triple Check walkthrough', entities: 3, triples: 14 },
   {
     id: 'quickstart',

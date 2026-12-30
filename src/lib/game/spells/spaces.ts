@@ -12,7 +12,7 @@ import { presetChanges } from './presets';
 import { readSpells, type Spell } from './registry';
 import { loadSettings, saveSettings, settingsFacts, settingsFromFacts, validateSettings, type Fact, type SpellSettings } from './settings';
 import { SCENES, readScene, sceneEditFacts, type SceneName, type SceneSpec } from './scenes';
-import { MODEL_DATA } from './bundled-assets';
+import { MODEL_DATA, bundledBytes } from './bundled-assets';
 import { turtleFacts } from './registry';
 import { readCurriculum, readProgress, type Curriculum, type Progress, type CastingMode } from './progression';
 import { PREDICATE } from './settings';
@@ -29,6 +29,14 @@ export type GameSpaceName = keyof typeof GAME_SPACES;
 export interface SpaceSnapshot {
   settings: SpellSettings; spells: Spell[]; warnings: string[]; curriculum: Curriculum; progress: Progress;
   scenes: Partial<Record<SceneName, SceneSpec>>; treasures: Treasure[];
+}
+
+/** The simple models this game shipped until 2026-12-30, by checksum. Where a saved room still holds one, nobody chose it, so the scanned one takes its place; a model a person uploaded is never touched. */
+const RETIRED = new Set(['f708eb10f6f64d5a', '51e0ab1f48954381', '65754449fe514774', '9e37b8131d7e42a1', 'b8dc56e5d29f6fc1', 'f8daea9124a542a0', '53f4933ec547179c', '55b9903e9646dc40', '5b760eda2766f75f', '0c6ac729729acdf9', 'f6fc34c96a03420a']);
+export async function isRetired(url: string): Promise<boolean> {
+  if (!url.startsWith('data:') || url.length > 60_000) return false;
+  const sum = await crypto.subtle.digest('SHA-256', bundledBytes(url));
+  return RETIRED.has([...new Uint8Array(sum)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16));
 }
 
 export function activeFacts(statements: readonly Statement[]): Fact[] {
@@ -80,7 +88,8 @@ export async function openGameSpaces(onChange: (snapshot: SpaceSnapshot) => void
     try {
       for (const fact of turtleFacts(GAME_SPACES[name].ttl).filter(f => f.predicate === 'urn:kbase:asset/model')) {
         const data = MODEL_DATA[fact.object];
-        if (data && !await assetDb.glbOverrides.get(fact.subject)) await assetDb.glbOverrides.put({ id: fact.subject, url: data });
+        const kept = await assetDb.glbOverrides.get(fact.subject);
+        if (data && data !== kept?.url && (!kept || await isRetired(kept.url))) await assetDb.glbOverrides.put({ id: fact.subject, url: data });
       }
     } finally { assetDb.close(); }
   }

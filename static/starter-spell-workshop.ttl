@@ -34,6 +34,7 @@ kb:spell-workshop kpred:has-part kb:spell-workshop-door .
 kb:spell-workshop kpred:scene-width 14 ; kpred:scene-depth 16 ; kpred:gravity 4.5 ; kpred:light-intensity 12 .
 kb:spell-workshop-potion kasset:model "assets/models/spell-bottle.glb" .
 kb:spell-workshop-book kasset:model "assets/models/spell-books.glb" .
+kb:spell-workshop-lantern kasset:model "assets/models/spell-lamp.glb" .
 kb:spell-workshop-barrel rdf:type ktype:GameObject ; rdfs:label "Workshop barrel" ; kpred:object-id "workshop-barrel" ; kpred:object-kind "barrel" ; kpred:position "-2.8 0.5 0" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-barrel.glb" ; kpred:description "A solid selectable barrel. Position and size are editable attributes; Accio summons it into reach." .
 kb:spell-workshop kpred:has-part kb:spell-workshop-barrel .
 kb:spell-workshop-chest rdf:type ktype:GameObject ; rdfs:label "Workshop chest" ; kpred:object-id "workshop-chest" ; kpred:object-kind "chest" ; kpred:position "2.8 0.5 1" ; kpred:object-scale 1 ; kasset:model "assets/models/spell-chest.glb" ; kpred:description "A solid selectable chest. Position and size are editable attributes; Accio summons it into reach." .

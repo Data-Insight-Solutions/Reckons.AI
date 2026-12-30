@@ -13,10 +13,13 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MODEL_DATA, bundledBytes } from '../spells/bundled-assets';
+import { bundledBytes } from '../spells/data-url';
 
 export type NatureKind = 'pine' | 'oak' | 'rock' | 'plant' | 'flowers';
 export type NatureLibrary = Record<NatureKind, THREE.Group>;
+
+/** Only these five: the scanned models of the spell game are far larger. */
+const FILES = import.meta.glob<string>('../../../../static/assets/models/spell-{pine,oak,rock,plant,flowers}.glb', { eager: true, query: '?url&inline', import: 'default' });
 
 const KIND_FILE: Record<NatureKind, string> = {
   pine: 'spell-pine.glb',
@@ -60,7 +63,7 @@ export function loadNatureLibrary(): Promise<NatureLibrary> {
   if (!libraryPromise) {
     libraryPromise = Promise.all(
       (Object.keys(KIND_FILE) as NatureKind[]).map(async (kind) => {
-        const data = MODEL_DATA[`assets/models/${KIND_FILE[kind]}`];
+        const data = FILES[`../../../../static/assets/models/${KIND_FILE[kind]}`];
         if (!data) throw new Error(`nature-library: missing bundled asset ${KIND_FILE[kind]}`);
         const gltf = await new GLTFLoader().parseAsync(bundledBytes(data), '');
         const group = new THREE.Group();
