@@ -1,9 +1,11 @@
 // Builds static/starter-fox-adventure.ttl: what the fox game is today, read from the game itself, and a
-// Reckoning about it with its target half filled in (F336.1). `--check` fails when the file is out of date.
+// Reckoning about it: the games it should be like (F336.1) and what the checks said of them (F336.2). `--check` fails when the file is out of date.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { SCENES, type Scene } from '../../src/lib/game/fox/world.js';
 import { reckoningSource, reckoningStatements, NO_TARGET } from '../../src/lib/rdf/reckoning-entity.js';
 import { toTurtleFull } from '../../src/lib/rdf/serialize.js';
+import { writeChecks, type AspectCheck } from '../../src/lib/rdf/reference-checks.js';
+import { FOX_REFERENCES } from '../game/fox-target.js';
 import type { Source, Statement, Term } from '../../src/lib/rdf/types.js';
 
 const AT = Date.UTC(2026, 11, 29);
@@ -37,12 +39,20 @@ for (const s of scenes) {
   for (const c of s.clues) say(`${s.id}-clue-${c.id}`, place, `${P}holds-clue`, lit(c.label));
   if (s.plates?.length) say(`${s.id}-puzzle`, place, `${P}holds-puzzle`, lit(`${s.plates.length} stones to step on in the right order`));
 }
+say('island', GAME, `${P}main-view`, lit('on an island seen from a fixed high angle, with three secrets and nobody to fight'));
+say('pages', GAME, `${P}help-given`, lit('three pages of drawings, in a script that is not explained'));
 // Not true yet: nobody has played it on a real tablet (kb:fox-exploration says so).
 say('tablet', GAME, `${P}tried-on`, lit('a real tablet'), { status: 'pending' });
 
-const NOTE = 'The fox game can be played from start to end. It should become more like two real games: one for how it plays, one for how it looks.';
-const situation = ['story', 'side', 'bird', 'look', 'controls'].map((k) => `fox-${k}`);
-rows.push(...reckoningStatements('fox', situation, NOTE, AT, { ...NO_TARGET, statementIds: ['fox-tablet'], entity: GAME }));
+const NOTE = 'The fox game can be played from start to end. It should play like Tunic with puzzles and no fighting, and look like Evolving Islands, or a bit closer to real like Dragon.';
+const situation = ['story', 'side', 'island', 'pages', 'bird', 'look', 'controls'].map((k) => `fox-${k}`);
+rows.push(...reckoningStatements('fox', situation, NOTE, AT, { ...NO_TARGET, statementIds: ['fox-tablet'], entity: GAME, references: FOX_REFERENCES }));
+const { date, checks } = JSON.parse(readFileSync('scripts/game/fox-checks.json', 'utf8')) as { date: string; checks: AspectCheck[] };
+const known = new Set(FOX_REFERENCES.flatMap((ref) => ref.aspects.map((a) => `${ref.key} ${a}`)));
+// A reworded aspect would leave its check hanging on nothing.
+for (const c of checks) if (!known.has(`${c.reference} ${c.aspect}`)) throw new Error(`scripts/game/fox-checks.json is about "${c.aspect}", which the target no longer says. Run fox-checks.ts again.`);
+const row = (status: Statement['status']) => (key: string, s: string, p: string, value: string, isIri = false) => say(key, s, p, isIri ? iri(value) : lit(value), { status });
+writeChecks('fox', checks, date, row('confirmed'), row('pending'));
 
 const sources: Source[] = [
   { id: SOURCE, title: 'The fox game, read from its own code', uri: 'https://reckons.ai/fox', kind: 'note', ingestedAt: AT } as Source,

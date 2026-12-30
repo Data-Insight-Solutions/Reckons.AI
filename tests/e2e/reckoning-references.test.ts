@@ -4,7 +4,7 @@ import { clearStorage, waitForApp } from './helpers';
 /**
  * F336.1. Matt, 2026-12-29: "I want a video game, about 40% like this game, in these ways, and 60%
  * like this game in art style. That is a clear objective." The fox game's own space is the situation.
- * The two games in here are made up: which real ones to follow is the person's choice.
+ * It opens with the three real games Matt named (2026-12-29); the two in here are made up.
  */
 test.beforeEach(async ({ page }) => {
   await clearStorage(page);
@@ -24,7 +24,11 @@ test('the fox game gets a target made of a statement and two weighted examples, 
   await openFox(page);
   await expect(page.getByTestId('target-picker').locator('input[type="checkbox"]:checked')).toHaveCount(1);
 
-  await page.getByLabel('Be like something real').check();
+  // It opens with the games it really follows. Taken away here, to fill in others by hand.
+  await expect(page.getByTestId('reference')).toHaveCount(3);
+  await expect(page.getByTestId('reference').nth(0).getByLabel('Like what?')).toHaveValue('Tunic');
+  await expect(page.getByTestId('reference').nth(1).getByLabel('Counts for')).toHaveValue('45');
+  for (let left = 3; left > 0; left--) { await page.getByTestId('reference').first().getByRole('button', { name: 'Remove' }).click(); await expect(page.getByTestId('reference')).toHaveCount(left - 1); }
   await expect(page.getByTestId('target-entity').locator('option:checked')).toHaveText('Fox adventure');
   await page.getByTestId('add-reference').click();
   await page.getByTestId('add-reference').click();

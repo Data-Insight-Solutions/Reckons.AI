@@ -1091,6 +1091,7 @@
         ? `${clearingName} — platform the ledges, sniff out what the forest is hiding.`
         : 'Bird mode — the fox sits and the world is seen from above. Fly the map, read the hints, or click a clearing name to fast travel.'}
     </p>
+    <p class="sub"><a href="/fox/island">Try the island, seen from above</a></p>
   </header>
 
   <div class="stage" bind:this={host}>
@@ -1170,6 +1171,7 @@
   header { text-align: center; }
   h1 { font-family: var(--font-display); font-size: 1.4rem; margin: 0; letter-spacing: 0.04em; }
   .sub { color: var(--muted); font-size: 0.85rem; margin: 0.25rem 0 0; }
+  .sub a { color: var(--accent); }
   .stage {
     position: relative;
     width: min(92vw, 720px);
