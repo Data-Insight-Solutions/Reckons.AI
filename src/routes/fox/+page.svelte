@@ -204,4 +204,10 @@
   .wrap { justify-content: flex-start; }
   .wrap button { background: #1b5165; text-transform: capitalize; }
   @media (pointer: coarse) { .keys { display: none; } }
+  /* A short screen, such as a phone on its side: the words go to the top, so they never cover the fox. */
+  @media (max-height: 560px) {
+    .bottom { top: 0.8rem; bottom: 0.5rem; grid-template-rows: 1fr; }
+    .bottom p[role='status'] { align-self: start; max-width: calc(100% - 17rem); font-size: 0.88rem; }
+    .keys { display: none; }
+  }
 </style>

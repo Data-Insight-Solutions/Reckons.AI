@@ -36,6 +36,20 @@ describe('fox world v2 — platforming physics', () => {
     expect(landed.message).toMatch(/family is gone/i);
   });
 
+  it('goes off the edge of the cliff, never down through its ground', () => {
+    const [rock] = SCENES.cliff.ground, edge = rock.x + rock.w;
+    let s = startFox(), before = s.x, low = 0;
+    for (let i = 0; i < 400 && s.clearing === 'cliff'; i++) {
+      s = stepFox(s, DT, IDLE);
+      if (s.clearing !== 'cliff') break;
+      expect(s.x).toBeGreaterThanOrEqual(before); expect(s.x - before).toBeLessThan(0.35); before = s.x; low = Math.min(low, s.y);
+      // Its feet leave the ground only at the edge, and by the time it is below the top its tail is clear of the rock.
+      if (s.x < edge) expect(s.y).toBe(0);
+      if (s.y < 0) expect(s.x - 1).toBeGreaterThan(edge);
+    }
+    expect(low).toBeLessThan(-4);
+  });
+
   it('a state that jumps off the cliff skips the cutscene into play', () => {
     const s = play(startFox());
     expect(s.phase).toBe('play');

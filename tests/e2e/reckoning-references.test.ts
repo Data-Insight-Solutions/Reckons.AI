@@ -69,3 +69,47 @@ test('the fox game gets a target made of a statement and two weighted examples, 
   await expect(page.getByTestId('reference')).toContainText('Linked to “The bright glade”');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
+
+test('any version stands beside the example, and what a person says of it is kept', async ({ page }, info) => {
+  const fetched: string[] = [];
+  // The makers' pictures are never fetched in a test: a small drawing answers in their place.
+  await page.route('https://img.itch.zone/**', (route) => { fetched.push(route.request().url()); return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"><rect width="16" height="9" fill="teal"/></svg>' }); });
+  await openFox(page);
+  const record = page.getByTestId('track-record'), versions = record.getByTestId('version'), way = record.getByTestId('way').first();
+  await expect(versions).toHaveCount(9);
+  await expect(versions.last()).toHaveAttribute('aria-pressed', 'true');
+  const mine = record.getByTestId('version-picture');
+  const drawn = () => mine.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0);
+  await expect.poll(drawn).toBe(true);
+
+  // Nothing is asked of the other game's site until the person says so.
+  await record.getByRole('button', { name: /Evolving Islands/ }).click();
+  expect(fetched).toEqual([]);
+  await record.getByRole('button', { name: 'Show them from the web' }).click();
+  await expect(record.getByAltText(/Evolving Islands, from its own page/)).toBeVisible();
+  await page.screenshot({ path: info.outputPath('track-record.png'), fullPage: true });
+
+  const before = await mine.getAttribute('src');
+  await versions.first().click();
+  await expect(mine).not.toHaveAttribute('src', before!);
+  await record.getByRole('button', { name: 'from the side' }).click();
+  await expect(mine).toHaveAttribute('src', /v1-side/);
+  await expect.poll(drawn).toBe(true);
+  await way.getByRole('button', { name: 'Not yet' }).click();
+  await expect(record.getByTestId('track-note')).toContainText('You have judged 1 of');
+  await versions.last().click();
+  await expect(way.getByRole('button', { name: 'Not yet' })).toHaveAttribute('aria-pressed', 'false');
+  await way.getByRole('button', { name: 'Like it' }).click();
+  await expect(way.getByRole('button', { name: 'Like it' })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.reload();
+  await record.getByRole('button', { name: /Evolving Islands/ }).click();
+  await expect(way.getByRole('button', { name: 'Like it' })).toHaveAttribute('aria-pressed', 'true');
+  await way.getByRole('button', { name: 'Nearly' }).click(); // changing one's mind replaces it
+  await expect(way.getByRole('button', { name: 'Like it' })).toHaveAttribute('aria-pressed', 'false');
+  await way.getByRole('button', { name: 'Nearly' }).click(); // and the same again takes it back
+  await expect(record.getByTestId('track-note')).toContainText('You have judged 0 of');
+  await versions.first().click();
+  await expect(way.getByRole('button', { name: 'Not yet' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});

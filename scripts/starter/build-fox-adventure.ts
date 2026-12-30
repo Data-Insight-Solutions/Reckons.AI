@@ -1,11 +1,14 @@
 // Builds static/starter-fox-adventure.ttl: what the fox game is today, read from the game itself, and a
-// Reckoning about it: the games it should be like (F336.1) and what the checks said of them (F336.2). `--check` fails when the file is out of date.
+// Reckoning about it: the games it should be like (F336.1), what the checks said of them (F336.2), and every version in pictures (F336.3). `--check` fails when the file is out of date.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { SCENES, type Scene } from '../../src/lib/game/fox/world.js';
 import { reckoningSource, reckoningStatements, NO_TARGET } from '../../src/lib/rdf/reckoning-entity.js';
 import { toTurtleFull } from '../../src/lib/rdf/serialize.js';
 import { writeChecks, type AspectCheck } from '../../src/lib/rdf/reference-checks.js';
+import { writeVersions, versionEntity } from '../../src/lib/rdf/track-record.js';
+import { mapChecks } from '../../src/lib/game/fox/map-check.js';
 import { FOX_REFERENCES } from '../game/fox-target.js';
+import { FOX_VERSIONS, foxPicture } from '../game/fox-versions.js';
 import type { Source, Statement, Term } from '../../src/lib/rdf/types.js';
 
 const AT = Date.UTC(2026, 11, 29);
@@ -34,7 +37,7 @@ for (const s of scenes) {
   say(`${s.id}-type`, place, TYPE, iri(`${T}Place`));
   say(`${s.id}-label`, place, LABEL, lit(name));
   say(`${s.id}-in`, GAME, `${P}has-place`, iri(place));
-  for (const e of s.exits) say(`${s.id}-to-${e.to}`, place, `${P}leads-to`, iri(`${C}fox-${e.to}`));
+  for (const e of s.exits) if (e.to === 'out') say(`${s.id}-to-out-${e.x}`, place, `${P}leads-to`, iri(`${C}fox-island`)); else say(`${s.id}-to-${e.to}`, place, `${P}leads-to`, iri(`${C}fox-${e.to}`));
   for (const c of s.clues) say(`${s.id}-clue-${c.id}`, place, `${P}holds-clue`, lit(c.label));
   if (s.plates?.length) say(`${s.id}-puzzle`, place, `${P}holds-puzzle`, lit(`${s.plates.length} stones to step on in the right order`));
 }
@@ -42,6 +45,11 @@ say('island', GAME, `${P}main-view`, lit('from above at a fixed high angle: an i
 say('pages', GAME, `${P}help-given`, lit('four pages of drawings, in a script that is not explained'));
 say('sparkles', GAME, `${P}help-given`, lit('sparkles: the smaller the sparkle, the smaller the clue'));
 for (const act of ['sit', 'sniff, which says what is near and which way', 'dig', 'call']) say(`act-${act.slice(0, 4).trim()}`, GAME, `${P}fox-can`, lit(act));
+say('island-type', `${C}fox-island`, TYPE, iri(`${T}Place`));
+say('island-label', `${C}fox-island`, LABEL, lit('The island, seen from above'));
+say('island-in', GAME, `${P}has-place`, iri(`${C}fox-island`));
+const map = mapChecks(), agree = map.filter((c) => c.ok).length;
+say('one-map', GAME, `${P}both-views-agree`, lit(`${agree} of ${map.length} map checks pass`));
 // Not true yet: nobody has played it on a real tablet (kb:fox-exploration says so).
 say('tablet', GAME, `${P}tried-on`, lit('a real tablet'), { status: 'pending' });
 
@@ -54,6 +62,32 @@ const known = new Set(FOX_REFERENCES.flatMap((ref) => ref.aspects.map((a) => `${
 for (const c of checks) if (!known.has(`${c.reference} ${c.aspect}`)) throw new Error(`scripts/game/fox-checks.json is about "${c.aspect}", which the target no longer says. Run fox-checks.ts again.`);
 const row = (status: Statement['status']) => (key: string, s: string, p: string, value: string, isIri = false) => say(key, s, p, isIri ? iri(value) : lit(value), { status });
 writeChecks('fox', checks, date, row('confirmed'), row('pending'));
+
+// Its history in pictures, and a walk through it.
+const { versions: read } = JSON.parse(readFileSync('scripts/game/fox-history.json', 'utf8')) as { versions: { id: string; reads: Parameters<typeof writeVersions>[2][number]['reads'] }[] };
+writeVersions('fox', GAME, FOX_VERSIONS.map((v) => ({
+  ...v, pictures: [{ view: 'from the side', src: foxPicture(v.id, 'side') }, { view: 'from above', src: foxPicture(v.id, 'bird') }], reads: read.find((r) => r.id === v.id)!.reads,
+})), row('confirmed'));
+const STORY = 'urn:reckons:story/', tale = `${STORY}fox-track-record`;
+say('story-type', tale, TYPE, iri(`${STORY}Story`));
+say('story-label', tale, LABEL, lit('How the fox game came to look like this'));
+say('story-about', tale, `${STORY}description`, lit('Nine versions in eleven days, each with its picture, and how to judge them beside the real games.'));
+say('story-pace', tale, `${STORY}pace`, lit('9'));
+const STEPS: [string, string, string, string | null][] = [
+  ...FOX_VERSIONS.map((v) => [v.id, `${v.name}, ${v.date}`, v.changed, foxPicture(v.id, v.id === 'v3' || v.id === 'v5' || v.id === 'v9' ? 'side' : 'bird')] as [string, string, string, string]),
+  ['judge', 'Now you', 'Open A Reckoning and choose the one about this game. It shows any version beside the real games, with what the checks read. Only what you say there counts as met.', null],
+];
+STEPS.forEach(([id, title, content, picture], i) => {
+  const step = `${tale}-${id}`;
+  say(`step-${id}-type`, step, TYPE, iri(`${STORY}Step`));
+  say(`step-${id}-label`, step, LABEL, lit(title));
+  say(`step-${id}-of`, step, `${STORY}partOf`, iri(tale));
+  say(`step-${id}-order`, step, `${STORY}order`, lit(String(i + 1)));
+  say(`step-${id}-title`, step, `${STORY}title`, lit(title));
+  say(`step-${id}-content`, step, `${STORY}content`, lit(content));
+  say(`step-${id}-light`, step, `${STORY}highlight`, iri(id === 'judge' ? GAME : versionEntity(GAME, id)));
+  if (picture) say(`step-${id}-icon`, step, `${P}icon2d`, lit(picture));
+});
 
 const sources: Source[] = [
   { id: SOURCE, title: 'The fox game, read from its own code', uri: 'https://reckons.ai/fox', kind: 'note', ingestedAt: AT } as Source,

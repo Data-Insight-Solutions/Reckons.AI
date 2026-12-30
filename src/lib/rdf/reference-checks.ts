@@ -33,7 +33,7 @@ export interface AspectCheck {
 }
 export type Standing = 'met' | 'not met' | 'not checked' | 'refused' | 'for a person';
 
-const MOST = 0.75, FEW = 0.25;
+export const MOST = 0.75, FEW = 0.25;
 const share = (r: Reading) => r.yes / r.of;
 const usable = (r: Reading | null): r is Reading => !!r && r.of > 0;
 

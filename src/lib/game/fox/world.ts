@@ -95,7 +95,7 @@ export const SCENES: Record<ClearingId, Scene> = {
   // no way back up.
   cliff: {
     id: 'cliff', name: 'the cliff', tint: tint('#160d1c', '#7a3a4a', '#2a1420', '#1a1216', '#3a2a30'),
-    width: 20, entryX: 4,
+    width: 20, entryX: 8,
     ground: [{ x: 0, w: 16 }],
     platforms: [],
     water: [],
@@ -201,6 +201,9 @@ export function allClues(): ClueDef[] {
 /** Opening cutscene timing (seconds). The shadow crosses, the screech, the fall. */
 export const INTRO_SHADOW_T = 1.1;
 export const INTRO_FALL_T = 2.3;
+/** It runs to the edge and leaps: far enough out that no part of it passes through the rock (Matt, 2026-12-29). */
+export const CLIFF_EDGE = 16;
+const LEAP = { vx: 3, vy: 4.5 };
 
 export function startFox(): FoxState {
   return {
@@ -237,10 +240,12 @@ function stepIntro(state: FoxState, dt: number): FoxState {
     return { ...state, introT, message: 'A shadow crosses the sun — wings, huge; a screech that shakes the stones.' };
   }
   if (introT < INTRO_FALL_T) {
-    return { ...state, introT, message: 'The creature banks for another pass. The family scent is gone. The ground drops away, down to the sea.' };
+    const ran = (introT - INTRO_SHADOW_T) / (INTRO_FALL_T - INTRO_SHADOW_T), from = SCENES.cliff.entryX;
+    return { ...state, introT, x: from + (CLIFF_EDGE - from) * ran, message: 'The creature banks for another pass. The family scent is gone. The ground drops away, down to the sea.' };
   }
-  // Driven off: the fall is scripted gravity until the valley floor catches it.
-  const vy = state.vy - GRAVITY * dt;
+  // Driven off: over the edge in a leap, then gravity until the sea catches it.
+  const vy = (state.onGround ? LEAP.vy : state.vy) - GRAVITY * dt;
+  const x = (state.onGround ? CLIFF_EDGE : state.x) + LEAP.vx * dt;
   const y = state.y + vy * dt;
   if (y <= FALL_DEATH) {
     return {
@@ -257,7 +262,7 @@ function stepIntro(state: FoxState, dt: number): FoxState {
       message: 'The sea takes you, and gives you back by the old den, aching but whole. The family is gone.',
     };
   }
-  return { ...state, introT, y, vy, onGround: false, message: 'Falling — the cliff opens under you.' };
+  return { ...state, introT, x, y, vy, onGround: false, message: 'Over the edge, and the ground is gone.' };
 }
 
 function groundedAt(scene: Scene, x: number): boolean {

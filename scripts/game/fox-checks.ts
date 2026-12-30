@@ -7,15 +7,16 @@
  * The reference pictures are the games' own and state no license, so they are fetched to a folder outside
  * the repository, looked at, and removed. Only the readings are kept.
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, type Page } from '@playwright/test';
+import { chromium } from '@playwright/test';
+import { MODEL, OLLAMA, QUESTIONS, ask, daylight, type Answers } from './fox-look.js';
 import { FOX_REFERENCES } from './fox-target.js';
 import { standingOf, type AspectCheck, type Reading } from '../../src/lib/rdf/reference-checks.js';
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
-const APP = arg('app') ?? 'http://localhost:5173', OLLAMA = process.env.OLLAMA_BASE_URL, MODEL = 'qwen2.5vl:7b';
+const APP = arg('app') ?? 'http://localhost:5173';
 if (!OLLAMA) throw new Error('Set OLLAMA_BASE_URL: the pictures are looked at by a model on this computer.');
 
 type Crop = [x: number, y: number, w: number, h: number];
@@ -34,41 +35,10 @@ const PICTURES: Record<'islands' | 'dragon', [string, Crop | null][]> = {
 /** Our own other games: plainly different from both looks. */
 const OTHERS: [string, string, number][] = [['/soccer', 'canvas', 3000], ['/claw', 'canvas', 3000]];
 
-const QUESTIONS = {
-  facets: 'Is the land in this picture made of large flat triangles with visible hard edges (faceted low-poly), rather than smooth or textured?',
-  trees: 'Are there both rounded leafy trees and pointed pine trees in this picture?',
-  shore: 'Does the water get visibly lighter in a rim along the shore?',
-  above: 'Is the land seen from high above at an angle, so that its layout can be read like a map?',
-  real: 'Does this look close to realistic, with detailed textures, clouds or reflections, rather than a simple toy-like style?',
-};
-type Answers = Record<keyof typeof QUESTIONS, boolean> & { daylight: boolean };
 type Seen = { set: 'islands' | 'dragon' | 'others' | 'ours'; name: string; answers: Answers };
 
 const dir = arg('keep') ?? mkdtempSync(join(tmpdir(), 'fox-checks-'));
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-
-/** Strong color and little dark, counted over the picture: a rule, so no model is asked. */
-async function daylight(page: Page, file: string): Promise<boolean> {
-  return page.evaluate(async (src) => {
-    const img = new Image(); img.src = src; await img.decode();
-    const c = document.createElement('canvas'); c.width = 160; c.height = 90;
-    const g = c.getContext('2d')!; g.drawImage(img, 0, 0, 160, 90);
-    const d = g.getImageData(0, 0, 160, 90).data; let strong = 0, dark = 0;
-    for (let i = 0; i < d.length; i += 4) { const hi = Math.max(d[i], d[i + 1], d[i + 2]) / 255, lo = Math.min(d[i], d[i + 1], d[i + 2]) / 255; if (hi < 0.25) dark++; if (hi > 0.45 && (hi - lo) / hi > 0.45) strong++; }
-    const n = d.length / 4;
-    return strong / n >= 0.4 && dark / n <= 0.1;
-  }, `data:image/png;base64,${readFileSync(file).toString('base64')}`);
-}
-async function ask(file: string): Promise<Omit<Answers, 'daylight'>> {
-  const keys = Object.keys(QUESTIONS);
-  const res = await fetch(`${OLLAMA}/api/chat`, { method: 'POST', body: JSON.stringify({
-    model: MODEL, stream: false, options: { temperature: 0, num_ctx: 8192 },
-    format: { type: 'object', properties: Object.fromEntries(keys.map((k) => [k, { type: 'boolean' }])), required: keys },
-    messages: [{ role: 'user', content: `Look at this one picture from a game. Answer each question true or false from what is visible.\n${Object.entries(QUESTIONS).map(([k, q]) => `${k}: ${q}`).join('\n')}`, images: [readFileSync(file).toString('base64')] }],
-  }) });
-  if (!res.ok) throw new Error(`${MODEL}: ${res.status} ${await res.text()}`);
-  return JSON.parse((await res.json()).message.content);
-}
 
 /** One picture of a page of ours, with the buttons taken off it. */
 async function ours(path: string, element: string, wait: number, name: string, walk?: string): Promise<string> {
@@ -109,7 +79,7 @@ try {
   files.sort((a, b) => (a.set + a.name).localeCompare(b.set + b.name));
 
   const seen: Seen[] = [];
-  for (const f of files) seen.push({ set: f.set, name: f.name, answers: { ...(await ask(f.file)), daylight: await daylight(page, f.file) } });
+  for (const f of files) seen.push({ set: f.set, name: f.name, answers: { ...(await ask(page, f.file)), daylight: await daylight(page, f.file) } });
   const read = (sets: Seen['set'][], k: keyof Answers, birdOnly = false): Reading => { const of = seen.filter((s) => sets.includes(s.set) && !(birdOnly && s.name === 'side')); return { yes: of.filter((s) => s.answers[k]).length, of: of.length }; };
   const [tunic, islands, dragon] = FOX_REFERENCES;
   const look = (ref: typeof islands, n: number, k: keyof Answers): AspectCheck => ({

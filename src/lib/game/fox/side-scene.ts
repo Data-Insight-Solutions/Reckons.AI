@@ -75,12 +75,14 @@ function ground(scene: Scene, mood: Mood): THREE.Mesh {
   xs.sort((a, b) => a - b);
   const zs = [z1]; for (let d = step; zs[zs.length - 1] > (onIsland ? -112 : -26);) { const z = zs[zs.length - 1]; if (onIsland && z < -12) d *= 1.045; zs.push(z - d); }
   zs.reverse();
-  const nz = zs.length - 1, other = new THREE.Color(), low = new THREE.Color(mood.grass[0]), high = new THREE.Color(mood.grass[1]);
-  const at = Array.from({ length: nz + 1 }, (_, j) => xs.map((x) => {
+  const face = scene.id === 'cliff', nz = zs.length - (face ? 0 : 1), other = new THREE.Color(), low = new THREE.Color(mood.grass[0]), high = new THREE.Color(mood.grass[1]);
+  const at = Array.from({ length: zs.length }, (_, j) => xs.map((x) => {
     const edge = edges.some((e) => Math.abs(e - x) < 0.04), size = Math.max(step, j ? zs[j] - zs[j - 1] : step), z = zs[j] + (rnd() - 0.5) * size * 0.45, px = edge ? x : x + (rnd() - 0.5) * size * 0.45;
     // Banks run true along the fox's line and wander away from it.
     return new THREE.Vector3(px + bank(px, z), groundAt(scene, px, z), z);
   }));
+  // Rock all the way down on the viewer's side, seen when the view follows the fox over the edge.
+  if (face) at.push(at[at.length - 1].map((v) => new THREE.Vector3(v.x, DEEP * 4, v.z + 0.4)));
   const pos: number[] = [];
   const tri = (a: THREE.Vector3, b: THREE.Vector3, d: THREE.Vector3) => { for (const v of [a, b, d]) pos.push(v.x, v.y, v.z); };
   for (let j = 0; j < nz; j++) for (let i = 0; i < xs.length - 1; i++) {
@@ -267,7 +269,7 @@ function build(id: ClearingId, calm: boolean): Built {
       if (beast) {
         // It crosses once, high; then it comes back low, and the fox goes over the edge.
         const once = s.introT / INTRO_SHADOW_T, back = (s.introT - INTRO_SHADOW_T) / (INTRO_FALL_T - INTRO_SHADOW_T);
-        if (once < 1) beast.group.position.set(-14 + once * 40, 8.5, -7); else beast.group.position.set(-12 + back * 17, 7.4 - Math.sin(Math.min(1, back) * Math.PI * 0.5) * 3.6, 0.5);
+        if (once < 1) beast.group.position.set(-14 + once * 40, 8.5, -7); else beast.group.position.set(-9 + back * 21, 7.4 - Math.sin(Math.min(1, back) * Math.PI * 0.5) * 3.6, 0.5);
         beast.group.rotation.set(0.35, 0, back > 0 ? -0.18 : 0); beast.flap(t * 1.8);
       }
     },
@@ -304,15 +306,15 @@ export function buildSideView(renderer: THREE.WebGLRenderer, calm = false): Side
       const rise = Math.max(0, s.y - 1.5) * 0.45 + Math.min(0, s.y) * 0.5;
       camera.position.set(camX, 4.4 + rise, back); camera.lookAt(camX, 2.35 + rise, 0);
       now!.update(s, t, dt, camX);
-      const run = moving && s.onGround; walk += run ? dt * 13.2 : 0;
-      const stretch = THREE.MathUtils.clamp(s.vy * 0.03, -0.18, 0.18), falls = s.phase === 'intro' && s.introT > INTRO_FALL_T ? Math.min(6, (s.introT - INTRO_FALL_T) * 8) : 0;
+      const flees = s.phase === 'intro' && s.introT > INTRO_SHADOW_T, run = (moving || flees) && s.onGround; walk += run ? dt * 13.2 : 0;
+      const stretch = THREE.MathUtils.clamp(s.vy * 0.03, -0.18, 0.18), dive = flees && !s.onGround ? Math.max(-0.7, Math.min(0, s.vy * 0.07)) : 0;
       if (sprite) {
         const m = sprite.mesh, motion = !s.onGround ? 'leap' : run ? 'walk' : 'idle';
-        m.position.set(s.x + falls, s.y, 0); m.rotation.y = s.facing === 1 ? 0 : Math.PI; m.rotation.z = -falls * 0.12;
+        m.position.set(s.x, s.y, 0); m.rotation.y = s.facing === 1 ? 0 : Math.PI; m.rotation.z = dive;
         m.scale.set((1 - stretch * 0.5) * 0.92, (1 + stretch + (motion === 'idle' && !calm ? Math.sin(t * 2.4) * 0.006 : 0)) * 0.92, 1);
         sprite.setCell(foxSpriteCell(motion, motion === 'leap' ? (s.vy > 0 ? 0 : 1) : walk * 0.95));
         (m.material as THREE.MeshBasicMaterial).color.set(MOOD[s.clearing].fox);
-      } else if (spare) { spare.group.position.set(s.x + falls, s.y, 0); spare.group.rotation.y = s.facing === 1 ? 0 : Math.PI; spare.pose(moving, false, dt); }
+      } else if (spare) { spare.group.position.set(s.x, s.y, 0); spare.group.rotation.y = s.facing === 1 ? 0 : Math.PI; spare.pose(run, false, dt); }
       renderer.render(now!.scene, camera);
     },
     dispose() { gone = true; if (now) disposeAll(now.scene); sprite?.dispose(); spare?.dispose(); },

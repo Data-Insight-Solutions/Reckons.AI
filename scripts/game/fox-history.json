@@ -1,0 +1,339 @@
+{
+ "date": "2026-12-30",
+ "model": "qwen2.5vl:7b",
+ "versions": [
+  {
+   "id": "v1",
+   "reads": [
+    {
+     "reference": "2",
+     "aspect": "Land in large flat facets with hard edges",
+     "ours": {
+      "yes": 1,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Round leafy trees and pointed pines crowd together",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Strong daylight colors, with almost nothing dark",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    },
+    {
+     "reference": "3",
+     "aspect": "A bit closer to real: detailed ground, clouds and reflections",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "v2",
+   "reads": [
+    {
+     "reference": "2",
+     "aspect": "Land in large flat facets with hard edges",
+     "ours": {
+      "yes": 1,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Round leafy trees and pointed pines crowd together",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Strong daylight colors, with almost nothing dark",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    },
+    {
+     "reference": "3",
+     "aspect": "A bit closer to real: detailed ground, clouds and reflections",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "v3",
+   "reads": [
+    {
+     "reference": "2",
+     "aspect": "Land in large flat facets with hard edges",
+     "ours": {
+      "yes": 1,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Round leafy trees and pointed pines crowd together",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Strong daylight colors, with almost nothing dark",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    },
+    {
+     "reference": "3",
+     "aspect": "A bit closer to real: detailed ground, clouds and reflections",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "v4",
+   "reads": [
+    {
+     "reference": "2",
+     "aspect": "Land in large flat facets with hard edges",
+     "ours": {
+      "yes": 1,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Round leafy trees and pointed pines crowd together",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Strong daylight colors, with almost nothing dark",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    },
+    {
+     "reference": "3",
+     "aspect": "A bit closer to real: detailed ground, clouds and reflections",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "v5",
+   "reads": [
+    {
+     "reference": "2",
+     "aspect": "Land in large flat facets with hard edges",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Round leafy trees and pointed pines crowd together",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Strong daylight colors, with almost nothing dark",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    },
+    {
+     "reference": "3",
+     "aspect": "A bit closer to real: detailed ground, clouds and reflections",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "v6",
+   "reads": [
+    {
+     "reference": "2",
+     "aspect": "Land in large flat facets with hard edges",
+     "ours": {
+      "yes": 1,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Round leafy trees and pointed pines crowd together",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Strong daylight colors, with almost nothing dark",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    },
+    {
+     "reference": "3",
+     "aspect": "A bit closer to real: detailed ground, clouds and reflections",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "v7",
+   "reads": [
+    {
+     "reference": "2",
+     "aspect": "Land in large flat facets with hard edges",
+     "ours": {
+      "yes": 1,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Round leafy trees and pointed pines crowd together",
+     "ours": {
+      "yes": 1,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Strong daylight colors, with almost nothing dark",
+     "ours": {
+      "yes": 1,
+      "of": 2
+     }
+    },
+    {
+     "reference": "3",
+     "aspect": "A bit closer to real: detailed ground, clouds and reflections",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "v8",
+   "reads": [
+    {
+     "reference": "2",
+     "aspect": "Land in large flat facets with hard edges",
+     "ours": {
+      "yes": 2,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Round leafy trees and pointed pines crowd together",
+     "ours": {
+      "yes": 2,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Strong daylight colors, with almost nothing dark",
+     "ours": {
+      "yes": 2,
+      "of": 2
+     }
+    },
+    {
+     "reference": "3",
+     "aspect": "A bit closer to real: detailed ground, clouds and reflections",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "v9",
+   "reads": [
+    {
+     "reference": "2",
+     "aspect": "Land in large flat facets with hard edges",
+     "ours": {
+      "yes": 2,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Round leafy trees and pointed pines crowd together",
+     "ours": {
+      "yes": 2,
+      "of": 2
+     }
+    },
+    {
+     "reference": "2",
+     "aspect": "Strong daylight colors, with almost nothing dark",
+     "ours": {
+      "yes": 2,
+      "of": 2
+     }
+    },
+    {
+     "reference": "3",
+     "aspect": "A bit closer to real: detailed ground, clouds and reflections",
+     "ours": {
+      "yes": 0,
+      "of": 2
+     }
+    }
+   ]
+  }
+ ]
+}
