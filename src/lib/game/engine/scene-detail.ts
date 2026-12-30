@@ -41,7 +41,9 @@ export function plainSurfaces(root: THREE.Object3D) {
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as THREE.Material[]) {
-      if (!(m instanceof THREE.MeshStandardMaterial) || !(m.normalMap || m.roughnessMap || m.metalnessMap || m.aoMap)) continue;
+      if (!(m instanceof THREE.MeshStandardMaterial)) continue;
+      if (m.bumpMap || (m instanceof THREE.MeshPhysicalMaterial && m.clearcoat)) { m.bumpMap = null; if (m instanceof THREE.MeshPhysicalMaterial) m.clearcoat = 0; m.needsUpdate = true; }
+      if (!(m.normalMap || m.roughnessMap || m.metalnessMap || m.aoMap)) continue;
       if (m.metalnessMap) m.metalness = Math.min(m.metalness, 0.1); if (m.roughnessMap) m.roughness = Math.max(m.roughness, 0.8);
       m.normalMap = m.roughnessMap = m.metalnessMap = m.aoMap = null; m.needsUpdate = true;
     }
