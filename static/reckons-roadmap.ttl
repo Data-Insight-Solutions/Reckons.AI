@@ -13517,15 +13517,15 @@ kb:release-0-3-1 rdf:type ktype:Release ;
     rdfs:label "v0.3.1" ;
     kpred:version "0.3.1" ;
     kpred:has-status "planned" ;
-    kpred:description "The finished-work release after v0.3.0 (scope cut by Matt, 2026-12-18): the built work that was waiting in pull requests (3D library models on the hubs of the public examples, two new examples, the job-plan navigation layer, icons drawn by the local model, hover previews, dependency security fixes) plus two pieces built for it: view levels that hide log-level detail by default (F139.2) and local validation as a pre-configured plugin (F325). Public sharing through the registry (F217.2 to F217.4) joined it on 2026-12-28; collaborative building stays in v0.3.2." ;
-    kpred:has-part kb:entity-detail-levels, kb:local-space-validation, kb:example-space-review, kb:registry-listing-policy, kb:registry-root, kb:registry-in-app .
+    kpred:description "The finished-work release after v0.3.0 (scope cut by Matt, 2026-12-18): the built work that was waiting in pull requests (3D library models on the hubs of the public examples, two new examples, the job-plan navigation layer, icons drawn by the local model, hover previews, dependency security fixes) plus two pieces built for it: view levels that hide log-level detail by default (F139.2) and local validation as a pre-configured plugin (F325). The games joined it on 2026-12-30: soccer, candy claw, fox, the game maker, music and voice, and the new Spell Canvas rooms. Public sharing through the registry (F217.2 to F217.4) moved to v0.3.2 the same day." ;
+    kpred:has-part kb:entity-detail-levels, kb:local-space-validation, kb:example-space-review, kb:soccer-diorama, kb:claw-game, kb:fox-exploration, kb:music-and-voice, kb:game-outcome .
 
 kb:release-0-3-2 rdf:type ktype:Release ;
     rdfs:label "v0.3.2" ;
     kpred:version "0.3.2" ;
     kpred:has-status "planned" ;
-    kpred:description "Collaborative building, the Spell Canvas next pass and rule-checked ingest, moved here from v0.3.1 by Matt on 2026-12-18; the registry moved back to v0.3.1 on 2026-12-28. Scope not yet cut further; see kb:collaborative-space-building." ;
-    kpred:has-part kb:collaborative-space-building, kb:spell-canvas-next-pass, kb:rule-conflicts .
+    kpred:description "Collaborative building, the Spell Canvas next pass and rule-checked ingest, moved here from v0.3.1 by Matt on 2026-12-18; the registry (F217.2 to F217.4) left it on 2026-12-28 and came back on 2026-12-30. Scope not yet cut further; see kb:collaborative-space-building." ;
+    kpred:has-part kb:collaborative-space-building, kb:spell-canvas-next-pass, kb:rule-conflicts, kb:registry-listing-policy, kb:registry-root, kb:registry-in-app .
 
 kb:collaborative-space-building rdf:type ktype:Feature ;
     rdfs:label "Collaborative space building — ask another team's space, and receive the answer inside your own graph" ;
@@ -15747,7 +15747,7 @@ kb:payload-hostinger-spike kpred:progress "2026-12-01 (Opus): status planned -> 
     kpred:remaining "Back up ~/payload-data off the plan on a schedule (the terms say the servers are not an archive). Publish a tenant's pages as a static site into its own domain's folder. A customer login scoped to one tenant. The script half of the F319.7 terms check before the next publish." .
 
 ## 2026-12-28 — Matt, in chat, on the dev review (Opus records).
-kb:release-0-3-1 kpred:proposed "MATT, 2026-12-30 (chat): 'lets move all this to dev after pushing 0.3.0? Gaming 0.3.1?' Read as: the candy claw, the game maker and the new spell rooms wait for v0.3.0 to reach production, then go to dev, and the games are part of v0.3.1. Soccer, Make music and the fox were already in dev; v0.3.0 was cut on 2026-12-28 and holds none of them. NOT decided: whether the registry parts of v0.3.1 (F217.2 to F217.4) must be finished before the games ship." .
+kb:release-0-3-1 kpred:decided "MATT, 2026-12-30 (chat): 'lets move all this to dev after pushing 0.3.0? Gaming 0.3.1?' Then, asked whether the games wait for the registry: 'ship the games first, move sharing to 0.3.2'. So #791 (candy claw), #792 (game maker) and #794 (spell rooms) go to dev once v0.3.0 is in production, and v0.3.1 ships without F217.2, F217.3 and F217.4, which move to v0.3.2. This supersedes the 2026-12-28 decision about the registry. Soccer, Make music and the fox were already in dev; v0.3.0 was cut on 2026-12-28 and holds none of them." .
 kb:release-0-3-1 kpred:decided "MATT, 2026-12-28 (chat), asked whether registry sharing goes in 0.3.1 or later: 'Yes we can start pushing any public share to 0.3.1'. F217.2, F217.3 and F217.4 move back from v0.3.2. This supersedes that part of the 2026-12-18 decision." .
 kb:extraction-scoring kpred:decided "MATT, 2026-12-28 (chat), asked whether 39% recall was acceptable in exchange for disk: 'no that is much weaker on one of the worste aspects of the app right now, ingest / add and review are weak, we need to work on that further later. Reinstall that.' gemma3:27b is installed and first on the extraction route again; qwen3-coder is no longer an extraction candidate." .
 kb:release-pipeline kpred:decided "MATT, 2026-12-28 (chat): 'Yes to logical security PRs, that can fast track to Production if passing automated tests.' Applies to pull requests that hold security fixes only. They still go through staging, because the promotion gate allows no other route to main, and a promotion that also carries features stays Matt's merge." .
