@@ -13,11 +13,11 @@
       },
       "onDifferent": {
         "yes": 0,
-        "of": 9
+        "of": 8
       },
       "onOurs": {
-        "yes": 4,
-        "of": 4
+        "yes": 5,
+        "of": 5
       }
     },
     {
@@ -31,11 +31,11 @@
       },
       "onDifferent": {
         "yes": 2,
-        "of": 9
+        "of": 8
       },
       "onOurs": {
-        "yes": 3,
-        "of": 4
+        "yes": 5,
+        "of": 5
       }
     },
     {
@@ -49,11 +49,11 @@
       },
       "onDifferent": {
         "yes": 0,
-        "of": 9
+        "of": 8
       },
       "onOurs": {
-        "yes": 4,
-        "of": 4
+        "yes": 5,
+        "of": 5
       }
     },
     {
@@ -67,7 +67,7 @@
       },
       "onDifferent": {
         "yes": 4,
-        "of": 9
+        "of": 8
       },
       "onOurs": {
         "yes": 4,
@@ -85,7 +85,7 @@
       },
       "onDifferent": {
         "yes": 4,
-        "of": 9
+        "of": 8
       },
       "onOurs": {
         "yes": 4,
@@ -103,18 +103,18 @@
       },
       "onDifferent": {
         "yes": 0,
-        "of": 7
+        "of": 6
       },
       "onOurs": {
         "yes": 0,
-        "of": 4
+        "of": 5
       }
     },
     {
       "reference": "1",
       "aspect": "Seen from a fixed high angle that hides places behind things",
       "instrument": "a test of the game's rules",
-      "asks": "The third page cannot be seen from the view, and the other two can. Passes",
+      "asks": "The third page cannot be seen from the view, and the first two can. Passes",
       "onReference": null,
       "onDifferent": null,
       "onOurs": null

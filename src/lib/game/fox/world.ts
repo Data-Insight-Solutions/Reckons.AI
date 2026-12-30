@@ -2,11 +2,9 @@
  * Fox adventure (F316) v2 — pure state reducers. No meshes, no clocks, no browser state.
  *
  * Shape (MATT, 2026-12-18): the side-scroller is the play surface — platforming and
- * puzzle solving, hand-authored per clearing. Bird mode is the top-down navigation
- * map: it shows the path graph between clearings (including paths the side view
- * hides behind a wall) and lets the fox travel to any connected clearing. Content
- * clues stay withheld from the top-down view: they are found only by sniffing in
- * the side view, on the exact spot.
+ * puzzle solving, hand-authored per clearing. The bird view was a drawn map here
+ * until 2026-12-29, when the island took its place (island.ts); game.ts joins the two.
+ * Clues of the side view are found only by sniffing in it, on the exact spot.
  *
  * Story spine (MATT, 2026-12-21): the fox is separated from its family by a scary
  * flying creature that drives it off a cliff. It recovers from the fall fine but has
@@ -21,7 +19,6 @@
  * and jump buffering live here so the tests can prove the feel, not just the rules.
  */
 
-export type Mode = 'side' | 'bird';
 export type Phase = 'intro' | 'play';
 export type ClearingId = 'cliff' | 'den' | 'glade' | 'hollow' | 'stream' | 'thicket' | 'cave';
 
@@ -48,12 +45,9 @@ export interface Scene {
   plates?: PlateDef[];
   /** X of the stone gate the completed sequence opens. Absent = no gate. */
   gateX?: number;
-  /** Map position in bird mode, 0..1 in both axes. */
-  node: { x: number; y: number };
 }
 
 export interface FoxState {
-  mode: Mode;
   /** 'intro' runs the opening cutscene (cliff fall); 'play' is the game. */
   phase: Phase;
   /** Seconds elapsed inside the opening cutscene. */
@@ -77,13 +71,11 @@ export interface FoxState {
   ended: boolean;
   ending: 'home' | 'early' | null;
   message: string;
-  bird: { x: number; y: number };
 }
 
 export const GRAVITY = 18;
 export const JUMP_V = 9;
 export const MOVE_SPEED = 5.5;
-export const BIRD_SPEED = 0.45;      // map units / second
 export const SNIFF_DX = 1.2;
 export const SNIFF_DY = 1.6;
 export const EXIT_ZONE = 0.7;
@@ -96,8 +88,8 @@ const tint = (skyTop: string, skyBot: string, fog: string, ground: string, grass
 export const SCENES: Record<ClearingId, Scene> = {
   // The opening clearing (MATT, 2026-12-21 story spine): the cliff where the
   // family was. The ground ends at x=16 and the void begins — the intro cutscene
-  // scripts the fall into the den; the exit is one-way so the bird map never
-  // offers a way back up.
+  // scripts the fall into the den; the exit is one-way so there is
+  // no way back up.
   cliff: {
     id: 'cliff', name: 'the cliff', tint: tint('#160d1c', '#7a3a4a', '#2a1420', '#1a1216', '#3a2a30'),
     width: 20, entryX: 4,
@@ -106,7 +98,6 @@ export const SCENES: Record<ClearingId, Scene> = {
     water: [],
     exits: [{ x: 16, to: 'den', appear: 6, oneWay: true }],
     clues: [],
-    node: { x: 0.06, y: 0.9 },
   },
   den: {
     id: 'den', name: 'the den clearing', tint: tint('#2b1d33', '#8a4a3a', '#3a2438', '#241a20', '#4a3a30'),
@@ -116,7 +107,6 @@ export const SCENES: Record<ClearingId, Scene> = {
     water: [],
     exits: [{ x: 34, to: 'glade', appear: 1 }],
     clues: [],
-    node: { x: 0.16, y: 0.72 },
   },
   glade: {
     id: 'glade', name: 'the bright glade', tint: tint('#123a4a', '#7fb0a0', '#1d4a52', '#1c2a24', '#3f6a4a'),
@@ -127,11 +117,10 @@ export const SCENES: Record<ClearingId, Scene> = {
     exits: [
       { x: 0, to: 'den', appear: 32 },
       { x: 36, to: 'hollow', appear: 1 },
-      // Hidden path: only reachable from the high ledge (minY gate), drawn only in bird mode.
+      // Hidden path: only reachable from the high ledge (minY gate), told by the hints.
       { x: 26, to: 'thicket', appear: 33, hidden: true, minY: 2.0 },
     ],
     clues: [{ id: 'feather', label: 'a loose feather', clearing: 'glade', x: 17.5, y: 4.0 }],
-    node: { x: 0.42, y: 0.34 },
   },
   hollow: {
     id: 'hollow', name: 'the hollow', tint: tint('#1a1430', '#5a3a6a', '#241a3a', '#20182a', '#4a3a5a'),
@@ -144,7 +133,6 @@ export const SCENES: Record<ClearingId, Scene> = {
       { x: 38, to: 'stream', appear: 1 },
     ],
     clues: [],
-    node: { x: 0.68, y: 0.6 },
   },
   stream: {
     id: 'stream', name: 'the stream', tint: tint('#0a1e33', '#2a5a7a', '#0e2a44', '#16222c', '#2a5a5a'),
@@ -167,7 +155,6 @@ export const SCENES: Record<ClearingId, Scene> = {
       { id: 'stone-3', x: 6.5, order: 3 },
     ],
     gateX: 23,
-    node: { x: 0.86, y: 0.26 },
   },
   thicket: {
     id: 'thicket', name: 'the thicket', tint: tint('#060d12', '#12332a', '#0a1a16', '#101c18', '#1e4a34'),
@@ -182,7 +169,6 @@ export const SCENES: Record<ClearingId, Scene> = {
       { x: 38, to: 'cave', appear: 1 },
     ],
     clues: [{ id: 'scarf', label: 'a torn scarf', clearing: 'thicket', x: 26, y: 0.6 }],
-    node: { x: 0.58, y: 0.86 },
   },
   // The mountain cave (MATT, 2026-12-21): the shadow was a pterodactyl, and it
   // hides here. Dark, narrow; the nest sits on a ledge so the reveal is earned.
@@ -197,7 +183,6 @@ export const SCENES: Record<ClearingId, Scene> = {
       id: 'nest', label: 'the pterodactyl nest', clearing: 'cave', x: 19, y: 2.2,
       foundMsg: 'Found: the pterodactyl nest. Wings in the dark — the shadow that took your family was never a shadow at all.',
     }],
-    node: { x: 0.74, y: 0.94 },
   },
 };
 
@@ -217,7 +202,6 @@ export const INTRO_FALL_T = 2.3;
 
 export function startFox(): FoxState {
   return {
-    mode: 'side',
     phase: 'intro',
     introT: 0,
     clearing: 'cliff',
@@ -236,7 +220,6 @@ export function startFox(): FoxState {
     ended: false,
     ending: null,
     message: 'The cliff above the den. Family scent on the wind — your kit, your mother.',
-    bird: { x: SCENES.den.node.x, y: SCENES.den.node.y },
   };
 }
 
@@ -269,7 +252,6 @@ function stepIntro(state: FoxState, dt: number): FoxState {
       onGround: true,
       airTime: 0,
       jumpBuffer: 0,
-      bird: { x: SCENES.den.node.x, y: SCENES.den.node.y },
       message: 'You land, aching but whole. The ridge is behind you. The family is gone.',
     };
   }
@@ -284,18 +266,9 @@ function overWater(scene: Scene, x: number): boolean {
   return scene.water.some((wseg) => x >= wseg.x && x <= wseg.x + wseg.w);
 }
 
-export function connected(a: ClearingId, b: ClearingId): boolean {
-  if (a === b) return false;
-  // oneWay exits (the cliff fall) are not travel routes: the bird map never offers
-  // a way back up to a place the story has already taken away.
-  const direct = SCENES[a].exits.some((e) => e.to === b && !e.oneWay);
-  const back = SCENES[b].exits.some((e) => e.to === a && !e.oneWay);
-  return direct || back;
-}
+export interface Input { move: -1 | 0 | 1; jump: boolean }
 
-export interface Input { move: -1 | 0 | 1; jump: boolean; lift?: -1 | 0 | 1 }
-
-/** Advance the fox by dt seconds. In bird mode the same input flies the bird. */
+/** Advance the fox by dt seconds. */
 export function stepFox(state: FoxState, dt: number, input: Input): FoxState {
   if (state.ended) return state;
   if (!Number.isFinite(dt) || dt <= 0) return state;
@@ -305,7 +278,6 @@ export function stepFox(state: FoxState, dt: number, input: Input): FoxState {
     if (state.clearing !== 'cliff') return { ...state, phase: 'play' };
     return stepIntro(state, dt);
   }
-  if (state.mode === 'bird') return stepBird(state, dt, input);
 
   // --- side view: platforming ---
   let { x, y, vy, onGround, facing, airTime, jumpBuffer, plateProgress, plateHit, gateOpen } = state;
@@ -433,51 +405,9 @@ export function stepFox(state: FoxState, dt: number, input: Input): FoxState {
   return { ...state, x, y, vy, onGround, facing, airTime, jumpBuffer, plateProgress, plateHit, gateOpen, message: plateMsg ?? state.message };
 }
 
-/** Bird mode: the cursor flies the map; jump settles the fox onto a connected clearing. */
-function stepBird(state: FoxState, dt: number, input: Input): FoxState {
-  const bx = Math.min(1, Math.max(0, state.bird.x + input.move * BIRD_SPEED * dt));
-  const by = Math.min(1, Math.max(0, state.bird.y + (input.lift ?? 0) * BIRD_SPEED * dt));
-  if (input.jump) {
-    const target = CLEARING_IDS.find((id) => {
-      const n = SCENES[id].node;
-      return Math.abs(n.x - bx) < 0.09 && Math.abs(n.y - by) < 0.12;
-    });
-    if (target && connected(state.clearing, target)) {
-      const next = SCENES[target];
-      return {
-        ...state,
-        mode: 'side',
-        clearing: target,
-        x: next.entryX,
-        y: 0,
-        vy: 0,
-        onGround: true,
-        airTime: 0,
-        jumpBuffer: 0,
-        plateProgress: 0, plateHit: null, // the stones forget between clearings
-        hasLeftHome: true,
-        bird: { x: next.node.x, y: next.node.y },
-        message: 'The bird settles. The fox is elsewhere.',
-      };
-    }
-    return { ...state, bird: { x: bx, y: by }, message: 'The bird circles. No path from here.' };
-  }
-  return { ...state, bird: { x: bx, y: by } };
-}
-
-/** Toggle side/bird. Frozen once ended, and frozen through the opening cutscene. */
-export function toggleFox(state: FoxState): FoxState {
-  if (state.ended || state.phase === 'intro') return state;
-  if (state.mode === 'side') {
-    const n = SCENES[state.clearing].node;
-    return { ...state, mode: 'bird', bird: { x: n.x, y: n.y }, message: 'The fox sits. Up and away: every clearing at a glance.' };
-  }
-  return { ...state, mode: 'side', message: 'Down among the ferns.' };
-}
-
-/** Sniff for a clue. Side view only; content clues never appear in bird mode. */
+/** Sniff for a clue, on its spot. */
 export function sniffFox(state: FoxState): FoxState {
-  if (state.ended || state.mode !== 'side' || state.phase === 'intro') return state;
+  if (state.ended || state.phase === 'intro') return state;
   const clue = sceneOf(state).clues.find((c) =>
     !state.found.includes(c.id) && Math.abs(c.x - state.x) <= SNIFF_DX && Math.abs(c.y - state.y) <= SNIFF_DY);
   if (!clue) return { ...state, message: 'Only pine needles and wind.' };
@@ -488,7 +418,7 @@ export function sniffFox(state: FoxState): FoxState {
 
 /**
  * The two story objectives (MATT, 2026-12-21): the mystery of the flying creature,
- * and the search for the missing family. Bird mode shows these as hints — where the
+ * and the search for the missing family. The pages show these as hints — where the
  * remaining traces live, never the exact spot.
  */
 export interface Objective { id: 'creature' | 'family'; label: string; hint: string; done: boolean }

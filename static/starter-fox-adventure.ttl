@@ -1,5 +1,5 @@
-# generated 2026-12-30T01:57:12.163Z
-# 206 statements — full annotated export
+# generated 2026-12-30T02:35:31.788Z
+# 211 statements — full annotated export
 
 @prefix kb: <urn:kbase:concept/> .
 @prefix src: <urn:kbase:source/> .
@@ -17,11 +17,10 @@ kb:fox-adventure
     rdf:type <urn:kbase:type/Project> ;
     rdfs:label "Fox adventure" ;
     pred:story "A flying shadow drives a young fox off a cliff, and it looks for its family." ;
-    pred:main-view "from the side, running and jumping" ;
-    pred:second-view "from above, a map to find the way" ;
+    pred:second-view "from the side, running and jumping inside each place" ;
     pred:goal "find out what the flying creature is" ;
     pred:goal "find the missing family" ;
-    pred:art-style "low-poly trees and grass in 3D, with a drawn fox" ;
+    pred:art-style "low-poly land in 3D; the fox is drawn from the side and modelled from above" ;
     pred:controls "keyboard, or buttons on the screen" ;
     pred:has-place kb:fox-cliff ;
     pred:has-place kb:fox-den ;
@@ -30,8 +29,13 @@ kb:fox-adventure
     pred:has-place kb:fox-stream ;
     pred:has-place kb:fox-thicket ;
     pred:has-place kb:fox-cave ;
-    pred:main-view "on an island seen from a fixed high angle, with three secrets and nobody to fight" ;
-    pred:help-given "three pages of drawings, in a script that is not explained" .
+    pred:main-view "from above at a fixed high angle: an island with three secrets and nobody to fight" ;
+    pred:help-given "four pages of drawings, in a script that is not explained" ;
+    pred:help-given "sparkles: the smaller the sparkle, the smaller the clue" ;
+    pred:fox-can "sit" ;
+    pred:fox-can "sniff, which says what is near and which way" ;
+    pred:fox-can "dig" ;
+    pred:fox-can "call" .
 
 kb:fox-cliff
     rdf:type <urn:kbase:type/Place> ;
@@ -86,7 +90,8 @@ kb:reckoning-fox
     pred:situation-statement <urn:kbase:stmt/fox-side> ;
     pred:situation-statement <urn:kbase:stmt/fox-island> ;
     pred:situation-statement <urn:kbase:stmt/fox-pages> ;
-    pred:situation-statement <urn:kbase:stmt/fox-bird> ;
+    pred:situation-statement <urn:kbase:stmt/fox-sparkles> ;
+    pred:situation-statement <urn:kbase:stmt/fox-act-snif> ;
     pred:situation-statement <urn:kbase:stmt/fox-look> ;
     pred:situation-statement <urn:kbase:stmt/fox-controls> ;
     pred:target-statement <urn:kbase:stmt/fox-tablet> ;
@@ -193,8 +198,8 @@ kb:reckoning-fox-ref-2-yucwkq-check
     pred:check-instrument "a vision model on this computer (qwen2.5vl:7b)" ;
     pred:check-asks "Is the land in this picture made of large flat triangles with visible hard edges (faceted low-poly), rather than smooth or textured?" ;
     pred:reads-on-reference "yes to 4 of 4 pictures" ;
-    pred:reads-on-different "yes to 0 of 9 pictures" ;
-    pred:reads-on-ours "yes to 4 of 4 pictures" ;
+    pred:reads-on-different "yes to 0 of 8 pictures" ;
+    pred:reads-on-ours "yes to 5 of 5 pictures" ;
     pred:check-standing "met: It says yes to ours as it does to the reference." ;
     pred:checked-on "2026-12-30" .
 
@@ -204,8 +209,8 @@ kb:reckoning-fox-ref-2-1y9xx2t-check
     pred:check-instrument "a vision model on this computer (qwen2.5vl:7b)" ;
     pred:check-asks "Are there both rounded leafy trees and pointed pine trees in this picture?" ;
     pred:reads-on-reference "yes to 3 of 4 pictures" ;
-    pred:reads-on-different "yes to 2 of 9 pictures" ;
-    pred:reads-on-ours "yes to 3 of 4 pictures" ;
+    pred:reads-on-different "yes to 2 of 8 pictures" ;
+    pred:reads-on-ours "yes to 5 of 5 pictures" ;
     pred:check-standing "met: It says yes to ours as it does to the reference." ;
     pred:checked-on "2026-12-30" .
 
@@ -215,8 +220,8 @@ kb:reckoning-fox-ref-2-qnia5p-check
     pred:check-instrument "a color count, by rule" ;
     pred:check-asks "At least 40% of the picture strongly colored and at most 10% dark" ;
     pred:reads-on-reference "yes to 4 of 4 pictures" ;
-    pred:reads-on-different "yes to 0 of 9 pictures" ;
-    pred:reads-on-ours "yes to 4 of 4 pictures" ;
+    pred:reads-on-different "yes to 0 of 8 pictures" ;
+    pred:reads-on-ours "yes to 5 of 5 pictures" ;
     pred:check-standing "met: It says yes to ours as it does to the reference." ;
     pred:checked-on "2026-12-30" .
 
@@ -226,7 +231,7 @@ kb:reckoning-fox-ref-2-1oyyv3g-check
     pred:check-instrument "a vision model on this computer (qwen2.5vl:7b)" ;
     pred:check-asks "Is the land seen from high above at an angle, so that its layout can be read like a map?" ;
     pred:reads-on-reference "yes to 4 of 4 pictures" ;
-    pred:reads-on-different "yes to 4 of 9 pictures" ;
+    pred:reads-on-different "yes to 4 of 8 pictures" ;
     pred:reads-on-ours "yes to 4 of 4 pictures" ;
     pred:check-standing "refused: It also says yes to things that are plainly different." ;
     pred:checked-on "2026-12-30" .
@@ -237,7 +242,7 @@ kb:reckoning-fox-ref-2-1dk49lz-check
     pred:check-instrument "a vision model on this computer (qwen2.5vl:7b)" ;
     pred:check-asks "Does the water get visibly lighter in a rim along the shore?" ;
     pred:reads-on-reference "yes to 4 of 4 pictures" ;
-    pred:reads-on-different "yes to 4 of 9 pictures" ;
+    pred:reads-on-different "yes to 4 of 8 pictures" ;
     pred:reads-on-ours "yes to 4 of 4 pictures" ;
     pred:check-standing "refused: It also says yes to things that are plainly different." ;
     pred:checked-on "2026-12-30" .
@@ -248,8 +253,8 @@ kb:reckoning-fox-ref-3-wtmo18-check
     pred:check-instrument "a vision model on this computer (qwen2.5vl:7b)" ;
     pred:check-asks "Does this look close to realistic, with detailed textures, clouds or reflections, rather than a simple toy-like style?" ;
     pred:reads-on-reference "yes to 6 of 6 pictures" ;
-    pred:reads-on-different "yes to 0 of 7 pictures" ;
-    pred:reads-on-ours "yes to 0 of 4 pictures" ;
+    pred:reads-on-different "yes to 0 of 6 pictures" ;
+    pred:reads-on-ours "yes to 0 of 5 pictures" ;
     pred:check-standing "not met: It does not see this in ours yet." ;
     pred:checked-on "2026-12-30" .
 
@@ -257,7 +262,7 @@ kb:reckoning-fox-ref-1-1pxf5uj-check
     rdf:type <urn:kbase:type/AspectCheck> ;
     rdfs:label "Check: Seen from a fixed high angle that hides places behind things" ;
     pred:check-instrument "a test of the game's rules" ;
-    pred:check-asks "The third page cannot be seen from the view, and the other two can. Passes" ;
+    pred:check-asks "The third page cannot be seen from the view, and the first two can. Passes" ;
     pred:reads-on-reference "not tried" ;
     pred:reads-on-different "not tried" ;
     pred:reads-on-ours "not tried" ;
@@ -329,19 +334,8 @@ src:reckoning-fox
 <urn:kbase:stmt/fox-side>
     rdf:type rdf:Statement ;
     rdf:subject kb:fox-adventure ;
-    rdf:predicate pred:main-view ;
-    rdf:object "from the side, running and jumping" ;
-    meta:status "confirmed" ;
-    meta:confidence "1"^^xsd:decimal ;
-    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
-    prov:wasDerivedFrom src:fox-adventure-game ;
-    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
-
-<urn:kbase:stmt/fox-bird>
-    rdf:type rdf:Statement ;
-    rdf:subject kb:fox-adventure ;
     rdf:predicate pred:second-view ;
-    rdf:object "from above, a map to find the way" ;
+    rdf:object "from the side, running and jumping inside each place" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
@@ -374,7 +368,7 @@ src:reckoning-fox
     rdf:type rdf:Statement ;
     rdf:subject kb:fox-adventure ;
     rdf:predicate pred:art-style ;
-    rdf:object "low-poly trees and grass in 3D, with a drawn fox" ;
+    rdf:object "low-poly land in 3D; the fox is drawn from the side and modelled from above" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
@@ -814,7 +808,7 @@ src:reckoning-fox
     rdf:type rdf:Statement ;
     rdf:subject kb:fox-adventure ;
     rdf:predicate pred:main-view ;
-    rdf:object "on an island seen from a fixed high angle, with three secrets and nobody to fight" ;
+    rdf:object "from above at a fixed high angle: an island with three secrets and nobody to fight" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
@@ -825,7 +819,62 @@ src:reckoning-fox
     rdf:type rdf:Statement ;
     rdf:subject kb:fox-adventure ;
     rdf:predicate pred:help-given ;
-    rdf:object "three pages of drawings, in a script that is not explained" ;
+    rdf:object "four pages of drawings, in a script that is not explained" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-sparkles>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:help-given ;
+    rdf:object "sparkles: the smaller the sparkle, the smaller the clue" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-act-sit>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:fox-can ;
+    rdf:object "sit" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-act-snif>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:fox-can ;
+    rdf:object "sniff, which says what is near and which way" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-act-dig>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:fox-can ;
+    rdf:object "dig" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-act-call>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate pred:fox-can ;
+    rdf:object "call" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
@@ -920,11 +969,22 @@ src:reckoning-fox
     prov:wasDerivedFrom src:reckoning-fox ;
     dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
 
-<urn:kbase:stmt/reckoning-fox-sit-fox-bird>
+<urn:kbase:stmt/reckoning-fox-sit-fox-sparkles>
     rdf:type rdf:Statement ;
     rdf:subject kb:reckoning-fox ;
     rdf:predicate pred:situation-statement ;
-    rdf:object <urn:kbase:stmt/fox-bird> ;
+    rdf:object <urn:kbase:stmt/fox-sparkles> ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"reckoning-fox\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:reckoning-fox ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/reckoning-fox-sit-fox-act-snif>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:reckoning-fox ;
+    rdf:predicate pred:situation-statement ;
+    rdf:object <urn:kbase:stmt/fox-act-snif> ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"reckoning-fox\",\"updatedAt\":1798502400000}}" ;
@@ -1716,7 +1776,7 @@ src:reckoning-fox
     rdf:type rdf:Statement ;
     rdf:subject kb:reckoning-fox-ref-2-yucwkq-check ;
     rdf:predicate pred:reads-on-different ;
-    rdf:object "yes to 0 of 9 pictures" ;
+    rdf:object "yes to 0 of 8 pictures" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
@@ -1727,7 +1787,7 @@ src:reckoning-fox
     rdf:type rdf:Statement ;
     rdf:subject kb:reckoning-fox-ref-2-yucwkq-check ;
     rdf:predicate pred:reads-on-ours ;
-    rdf:object "yes to 4 of 4 pictures" ;
+    rdf:object "yes to 5 of 5 pictures" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
@@ -1837,7 +1897,7 @@ src:reckoning-fox
     rdf:type rdf:Statement ;
     rdf:subject kb:reckoning-fox-ref-2-1y9xx2t-check ;
     rdf:predicate pred:reads-on-different ;
-    rdf:object "yes to 2 of 9 pictures" ;
+    rdf:object "yes to 2 of 8 pictures" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
@@ -1848,7 +1908,7 @@ src:reckoning-fox
     rdf:type rdf:Statement ;
     rdf:subject kb:reckoning-fox-ref-2-1y9xx2t-check ;
     rdf:predicate pred:reads-on-ours ;
-    rdf:object "yes to 3 of 4 pictures" ;
+    rdf:object "yes to 5 of 5 pictures" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
@@ -1958,7 +2018,7 @@ src:reckoning-fox
     rdf:type rdf:Statement ;
     rdf:subject kb:reckoning-fox-ref-2-qnia5p-check ;
     rdf:predicate pred:reads-on-different ;
-    rdf:object "yes to 0 of 9 pictures" ;
+    rdf:object "yes to 0 of 8 pictures" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
@@ -1969,7 +2029,7 @@ src:reckoning-fox
     rdf:type rdf:Statement ;
     rdf:subject kb:reckoning-fox-ref-2-qnia5p-check ;
     rdf:predicate pred:reads-on-ours ;
-    rdf:object "yes to 4 of 4 pictures" ;
+    rdf:object "yes to 5 of 5 pictures" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
@@ -2079,7 +2139,7 @@ src:reckoning-fox
     rdf:type rdf:Statement ;
     rdf:subject kb:reckoning-fox-ref-2-1oyyv3g-check ;
     rdf:predicate pred:reads-on-different ;
-    rdf:object "yes to 4 of 9 pictures" ;
+    rdf:object "yes to 4 of 8 pictures" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
@@ -2189,7 +2249,7 @@ src:reckoning-fox
     rdf:type rdf:Statement ;
     rdf:subject kb:reckoning-fox-ref-2-1dk49lz-check ;
     rdf:predicate pred:reads-on-different ;
-    rdf:object "yes to 4 of 9 pictures" ;
+    rdf:object "yes to 4 of 8 pictures" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
@@ -2299,7 +2359,7 @@ src:reckoning-fox
     rdf:type rdf:Statement ;
     rdf:subject kb:reckoning-fox-ref-3-wtmo18-check ;
     rdf:predicate pred:reads-on-different ;
-    rdf:object "yes to 0 of 7 pictures" ;
+    rdf:object "yes to 0 of 6 pictures" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
@@ -2310,7 +2370,7 @@ src:reckoning-fox
     rdf:type rdf:Statement ;
     rdf:subject kb:reckoning-fox-ref-3-wtmo18-check ;
     rdf:predicate pred:reads-on-ours ;
-    rdf:object "yes to 0 of 4 pictures" ;
+    rdf:object "yes to 0 of 5 pictures" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
@@ -2387,7 +2447,7 @@ src:reckoning-fox
     rdf:type rdf:Statement ;
     rdf:subject kb:reckoning-fox-ref-1-1pxf5uj-check ;
     rdf:predicate pred:check-asks ;
-    rdf:object "The third page cannot be seen from the view, and the other two can. Passes" ;
+    rdf:object "The third page cannot be seen from the view, and the first two can. Passes" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;

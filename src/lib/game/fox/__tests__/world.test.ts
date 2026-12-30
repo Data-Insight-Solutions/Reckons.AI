@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CLEARING_IDS, GRAVITY, JUMP_V, SCENES, allClues, connected, objectives, sceneOf,
-  sniffFox, startFox, stepFox, toggleFox, type ClearingId, type FoxState, type Input,
+  CLEARING_IDS, GRAVITY, JUMP_V, SCENES, allClues, objectives, sceneOf,
+  sniffFox, startFox, stepFox, type ClearingId, type FoxState, type Input,
 } from '../world';
 
 const IDLE: Input = { move: 0, jump: false };
@@ -22,7 +22,6 @@ describe('fox world v2 — platforming physics', () => {
     const s0 = startFox();
     expect(s0.phase).toBe('intro');
     expect(s0.clearing).toBe('cliff');
-    expect(s0.mode).toBe('side');
     expect(s0.found).toEqual([]);
     // Input is locked while the cutscene runs.
     const pushed = run(s0, DT, { move: 1, jump: true }, 0.5);
@@ -121,61 +120,8 @@ describe('fox world v2 — platforming physics', () => {
   });
 });
 
-describe('fox world v2 — bird mode navigation', () => {
-  it('bird mode freezes the fox and moves only the cursor', () => {
-    let s = toggleFox(play(startFox()));
-    expect(s.mode).toBe('bird');
-    const before = { x: s.x, clearing: s.clearing };
-    s = run(s, DT, { move: 1, jump: false }, 1.0);
-    expect(s.x).toBe(before.x);
-    expect(s.clearing).toBe(before.clearing);
-    expect(s.bird.x).toBeGreaterThan(SCENES.den.node.x);
-  });
-
-  it('the bird cursor clamps to the 0..1 map', () => {
-    let s = toggleFox(play(startFox()));
-    s = run(s, DT, { move: 1, jump: false, lift: 1 }, 5.0);
-    expect(s.bird.x).toBe(1);
-    expect(s.bird.y).toBe(1);
-    s = run(s, DT, { move: -1, jump: false, lift: -1 }, 5.0);
-    expect(s.bird.x).toBe(0);
-    expect(s.bird.y).toBe(0);
-  });
-
-  it('settling on a connected clearing travels; an unconnected one does not', () => {
-    let s = toggleFox(play(startFox())); // in the den
-    s = { ...s, bird: { x: SCENES.glade.node.x, y: SCENES.glade.node.y } };
-    s = stepFox(s, DT, { move: 0, jump: true });
-    expect(s.mode).toBe('side');
-    expect(s.clearing).toBe('glade');
-    expect(s.hasLeftHome).toBe(true);
-
-    // Back in bird mode over the stream (not connected to glade): circling, no travel.
-    s = toggleFox(s);
-    s = { ...s, bird: { x: SCENES.stream.node.x, y: SCENES.stream.node.y } };
-    s = stepFox(s, DT, { move: 0, jump: true });
-    expect(s.mode).toBe('bird');
-    expect(s.clearing).toBe('glade');
-    expect(s.message).toMatch(/circles/i);
-  });
-
-  it('the path graph connects the intended pairs only', () => {
-    expect(connected('den', 'glade')).toBe(true);
-    expect(connected('glade', 'hollow')).toBe(true);
-    expect(connected('hollow', 'stream')).toBe(true);
-    expect(connected('stream', 'thicket')).toBe(true);
-    expect(connected('glade', 'thicket')).toBe(true); // hidden path
-    expect(connected('thicket', 'cave')).toBe(true);  // the pterodactyl's roost
-    expect(connected('den', 'stream')).toBe(false);
-    expect(connected('den', 'thicket')).toBe(false);
-    // The cliff fall is one-way: the bird map never offers a way back up to it.
-    expect(connected('cliff', 'den')).toBe(false);
-    expect(connected('den', 'cliff')).toBe(false);
-  });
-});
-
 describe('fox world v2 — clues and endings', () => {
-  it('sniff finds a clue only at its spot, side mode only', () => {
+  it('sniff finds a clue only at its spot', () => {
     // Feather rides the glade ledge {x:16,w:3,top:3.4}; clue at (17.5, 4.0).
     let s: FoxState = { ...play(startFox()), clearing: 'glade' as const, x: 17.5, y: 3.4, onGround: true, vy: 0 };
     s = sniffFox(s);
@@ -185,10 +131,6 @@ describe('fox world v2 — clues and endings', () => {
     const wrong = sniffFox({ ...s, x: 5, y: 0 });
     expect(wrong.found).toEqual(['feather']);
     expect(wrong.message).toMatch(/pine needles/i);
-
-    // Bird mode: sniff is a no-op (content clues stay withheld from the top-down view).
-    const bird = sniffFox(toggleFox(s));
-    expect(bird.found).toEqual(['feather']);
   });
 
   it('returning home ends early without all three clues, and fully with them', () => {
@@ -207,7 +149,6 @@ describe('fox world v2 — clues and endings', () => {
     const s = { ...play(startFox()), ended: true, ending: 'early' as const };
     expect(stepFox(s, DT, { move: 1, jump: true })).toBe(s);
     expect(sniffFox(s)).toBe(s);
-    expect(toggleFox(s)).toBe(s);
   });
 
   it('invalid dt is a no-op', () => {
@@ -322,8 +263,6 @@ describe('fox world v2 — scene data', () => {
       expect(scene.id).toBe(id);
       expect(scene.width).toBeGreaterThanOrEqual(20);
       expect(scene.ground.length).toBeGreaterThan(0);
-      expect(scene.node.x).toBeGreaterThanOrEqual(0);
-      expect(scene.node.x).toBeLessThanOrEqual(1);
       for (const clue of scene.clues) expect(clue.clearing).toBe(id);
       for (const exit of scene.exits) expect(CLEARING_IDS).toContain(exit.to);
     }
@@ -338,11 +277,6 @@ describe('fox world v2 — scene data', () => {
   });
 });
 describe('fox world v2 — story spine (MATT, 2026-12-21)', () => {
-  it('the opening cutscene locks the bird toggle too', () => {
-    expect(toggleFox(startFox()).mode).toBe('side');
-    expect(toggleFox(startFox()).phase).toBe('intro');
-  });
-
   it('the pterodactyl nest sits on the cave ledge: ground-level sniffing finds nothing', () => {
     // Cave floor, y=0: the nest at y=2.2 is out of sniff reach (SNIFF_DY 1.6).
     const floor: FoxState = { ...play(startFox(), 'cave'), x: 19, y: 0, onGround: true };

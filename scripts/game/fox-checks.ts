@@ -1,5 +1,5 @@
 /**
- * Compares the fox island with the things it should be like (F336.2) and writes scripts/game/fox-checks.json,
+ * Compares the fox game, in both its views, with the things it should be like (F336.2) and writes scripts/game/fox-checks.json,
  * which build-fox-adventure.ts puts into the fox Reckoning.
  *
  *   OLLAMA_BASE_URL=http://localhost:11434 npx tsx scripts/game/fox-checks.ts --app=http://localhost:5173 [--keep=dir]
@@ -32,7 +32,7 @@ const PICTURES: Record<'islands' | 'dragon', [string, Crop | null][]> = {
     .map((p) => [itch(`aW1hZ2UvNTc3NzUwNy8zNDk5OT${p}`), null] as [string, null]),
 };
 /** Our own other games: plainly different from both looks. */
-const OTHERS: [string, string, number][] = [['/fox', '.stage', 13_000], ['/soccer', 'canvas', 3000], ['/claw', 'canvas', 3000]];
+const OTHERS: [string, string, number][] = [['/soccer', 'canvas', 3000], ['/claw', 'canvas', 3000]];
 
 const QUESTIONS = {
   facets: 'Is the land in this picture made of large flat triangles with visible hard edges (faceted low-poly), rather than smooth or textured?',
@@ -99,28 +99,30 @@ try {
   })));
   const shots: [Seen['set'], string, Promise<string>][] = [
     ...OTHERS.map(([path, el, wait]) => ['others', path, ours(path, el, wait, `others${path.replace('/', '-')}`)] as [Seen['set'], string, Promise<string>]),
-    ['ours', 'whole', ours('/fox/island?view=island', 'canvas', 4000, 'ours-whole')],
-    ['ours', 'start', ours('/fox/island', 'canvas', 4000, 'ours-start')],
-    ['ours', 'west', ours('/fox/island', 'canvas', 3000, 'ours-west', 'ArrowLeft')],
-    ['ours', 'north', ours('/fox/island', 'canvas', 3000, 'ours-north', 'ArrowUp')],
+    ['ours', 'whole', ours('/fox?view=island', 'canvas', 4000, 'ours-whole')],
+    ['ours', 'start', ours('/fox?view=bird', 'canvas', 4000, 'ours-start')],
+    ['ours', 'side', ours('/fox', 'canvas', 13_000, 'ours-side')],
+    ['ours', 'west', ours('/fox?view=bird', 'canvas', 3000, 'ours-west', 'ArrowLeft')],
+    ['ours', 'north', ours('/fox?view=bird', 'canvas', 3000, 'ours-north', 'ArrowUp')],
   ];
   for (const [set, name, file] of shots) files.push({ set, name, file: await file });
   files.sort((a, b) => (a.set + a.name).localeCompare(b.set + b.name));
 
   const seen: Seen[] = [];
   for (const f of files) seen.push({ set: f.set, name: f.name, answers: { ...(await ask(f.file)), daylight: await daylight(page, f.file) } });
-  const read = (sets: Seen['set'][], k: keyof Answers): Reading => { const of = seen.filter((s) => sets.includes(s.set)); return { yes: of.filter((s) => s.answers[k]).length, of: of.length }; };
+  const read = (sets: Seen['set'][], k: keyof Answers, birdOnly = false): Reading => { const of = seen.filter((s) => sets.includes(s.set) && !(birdOnly && s.name === 'side')); return { yes: of.filter((s) => s.answers[k]).length, of: of.length }; };
   const [tunic, islands, dragon] = FOX_REFERENCES;
   const look = (ref: typeof islands, n: number, k: keyof Answers): AspectCheck => ({
     reference: ref.key, aspect: ref.aspects[n],
     instrument: k === 'daylight' ? 'a color count, by rule' : `a vision model on this computer (${MODEL})`,
     asks: k === 'daylight' ? 'At least 40% of the picture strongly colored and at most 10% dark' : QUESTIONS[k],
-    onReference: read([ref === islands ? 'islands' : 'dragon'], k), onDifferent: read(['others', ref === islands ? 'dragon' : 'islands'], k), onOurs: read(['ours'], k),
+    // What only a view from above can show is not asked of the side view.
+    onReference: read([ref === islands ? 'islands' : 'dragon'], k), onDifferent: read(['others', ref === islands ? 'dragon' : 'islands'], k), onOurs: read(['ours'], k, k === 'above' || k === 'shore'),
   });
   const rule = (n: number, asks: string): AspectCheck => ({ reference: tunic.key, aspect: tunic.aspects[n], instrument: "a test of the game's rules", asks, onReference: null, onDifferent: null, onOurs: null });
   const checks: AspectCheck[] = [
     look(islands, 0, 'facets'), look(islands, 1, 'trees'), look(islands, 2, 'daylight'), look(islands, 3, 'above'), look(islands, 4, 'shore'), look(dragon, 0, 'real'),
-    rule(0, 'The third page cannot be seen from the view, and the other two can. Passes'),
+    rule(0, 'The third page cannot be seen from the view, and the first two can. Passes'),
     rule(2, 'The game is finished with no page found, and finding a page changes nothing else. Passes'),
   ];
   writeFileSync('scripts/game/fox-checks.json', `${JSON.stringify({ date: new Date().toISOString().slice(0, 10), model: MODEL, checks }, null, 2)}\n`);

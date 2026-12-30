@@ -9,6 +9,7 @@
     shadow: 'A drawing: a low sun on the left, a tall stone, its long shadow, and a small fox sitting at the end of the shadow with its eyes closed.',
     stones: 'A drawing: a dotted path from the shore up to a mountain. Along it, in this order, stand the marks of water, a leaf, the sun and a peak.',
     round: 'A drawing: a white tree seen from above, with paw prints going round it in a circle, three times.',
+    call: 'A drawing: a fox on a point of land with its head up and its mouth open, facing the sun as it comes out of the sea. Three curved lines go out from its mouth, and three come back.',
   };
 </script>
 
@@ -26,6 +27,10 @@
         <g transform="translate({[36, 72, 112, 150][i]} {[140, 104, 86, 62][i]})"><circle class="stone" r="19" />
           {#each MARK_LINES[mark] as [a, b, c, d]}<path d="M{a * 12} {b * 12}L{c * 12} {d * 12}" />{/each}</g>
       {/each}
+    {:else if id === 'call'}
+      <path d="M4 128h40q30 0 46 14t46 14h60M112 168q9-6 18 0t18 0t18 0t18 0" /><path d="M150 156a24 24 0 0 1 48 0M174 122v-9M148 132l-7-6M199 131l-2 2" />
+      <path class="stone" d="M30 126q-4-26 16-32l6-14-10-18 12 6 18-8-8 14 4 6q-10 24-6 46zM30 124q-16 4-18-14q10 6 18 0z" />
+      {#each [0, 1, 2] as i}<path d="M{84 + i * 13} {46 - i * 5}q{8 + i * 2} {12 + i * 4} 0 {26 + i * 9}" /><path class="dots" d="M{186 - i * 13} {28 + i * 5}q-{8 + i * 2} {12 + i * 3} 0 {24 + i * 8}" />{/each}
     {:else}
       {#each [26, 44, 62] as r}<circle class="dots" cx="100" cy="86" {r} />{/each}
       <path class="stone" d="M100 70l12 6 5 11-7 11-13 3-12-8-1-13z" /><path d="M100 86v-9M100 86l8 6M100 86l-8 6" />
