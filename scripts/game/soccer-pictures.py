@@ -6,7 +6,7 @@
 
 Nobody in them is real: Z-Image Turbo (Apache-2.0) drew the people, on this machine, from the words and seeds below. The
 grass is a real scan from ambientCG (CC0). Needs Pillow, numpy and OpenCV; --make also needs stable-diffusion.cpp, see
-scripts/assets/gen-setup.sh.
+scripts/content/gen-setup.sh.
 """
 import io, os, subprocess, sys, urllib.request, zipfile
 from pathlib import Path
