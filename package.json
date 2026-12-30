@@ -109,6 +109,7 @@
     "bench:llm:list": "npx tsx tests/bench/run-bench.ts --list",
     "bench:tts": "npx tsx tests/bench/run-tts-bench.ts",
     "bench:tts:save": "npx tsx tests/bench/run-tts-bench.ts --save",
+    "sound:check": "npx tsx tests/bench/run-sound-check.ts",
     "bench:stt": "npx tsx tests/bench/run-stt-bench.ts",
     "bench:stt:save": "npx tsx tests/bench/run-stt-bench.ts --save",
     "bench:coding": "npx tsx tests/bench/run-coding-bench.ts",

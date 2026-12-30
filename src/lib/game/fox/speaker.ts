@@ -2,7 +2,8 @@
 import type { Mood } from '$lib/sound/compose';
 import type { Heard, TuneId } from './heard';
 import type { Made } from './sound.worker';
-import { RATE } from './voices';
+import { RECORDED, fileOf } from './recorded';
+import { RATE, type SoundId } from './voices';
 
 const TUNES: Record<TuneId, { mood: Mood; seed: number; seconds: number; loud: number }> = {
   walk: { mood: 'calm', seed: 7, seconds: 48, loud: 0.13 }, island: { mood: 'playful', seed: 12, seconds: 48, loud: 0.1 }, cave: { mood: 'mystery', seed: 5, seconds: 48, loud: 0.13 },
@@ -17,7 +18,16 @@ export function buildSpeaker(): Speaker {
   let tune: { id: TuneId; gain: GainNode; from: AudioBufferSourceNode } | null = null;
   try { on = localStorage.getItem(KEEP) !== 'off'; } catch { /* a private window: sound on, not remembered */ }
 
+  /** Real recordings, and which comes next. Until they are here, or if they never come, the ones made by rule are played. */
+  const real = new Map<string, { all: AudioBuffer[]; next: number }>(); let asked = false;
+  async function fetchReal(c: AudioContext) {
+    await Promise.all(Object.entries(RECORDED).map(async ([id, names]) => {
+      try { real.set(id, { next: 0, all: await Promise.all(names.map(async (n) => { const r = await fetch(fileOf(n)); if (!r.ok) throw new Error(String(r.status)); return c.decodeAudioData(await r.arrayBuffer()); })) }); } catch { /* the one made by rule stays */ }
+    }));
+    asked = true;
+  }
   function buffer(id: string): AudioBuffer | null {
+    const r = real.get(id as SoundId); if (r) return r.all[r.next++ % r.all.length];
     const have = ready.get(id); if (have) return have;
     const samples = made.get(id); if (!samples || !ctx) return null;
     const b = ctx.createBuffer(1, samples.length, RATE); b.getChannelData(0).set(samples); ready.set(id, b); made.delete(id);
@@ -44,6 +54,7 @@ export function buildSpeaker(): Speaker {
         ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = 0.85;
         // Many sounds at once stay under the top.
         const lid = ctx.createDynamicsCompressor(); out.connect(lid).connect(ctx.destination);
+        void fetchReal(ctx);
         worker = new Worker(new URL('./sound.worker.ts', import.meta.url), { type: 'module' });
         worker.onmessage = (e: MessageEvent<Made>) => made.set(e.data.id, e.data.samples);
         worker.postMessage({ tunes: Object.entries(TUNES).map(([id, t]) => ({ id: `tune-${id}`, mood: t.mood, seed: t.seed, seconds: t.seconds })) });
@@ -58,7 +69,7 @@ export function buildSpeaker(): Speaker {
       if (!on || ctx?.state !== 'running') return;
       if (tune && tune.id !== want) { const old = tune; tune = null; glide(old.gain, 0, 0.9); old.from.stop(ctx.currentTime + 2.5); }
       if (want && !tune) { const t = start(`tune-${want}`, 0, { round: true }); if (t) { tune = { id: want, ...t }; glide(t.gain, TUNES[want].loud, 2); } }
-      if (near > 0 && !breath) breath = start('breath', 0, { round: true })?.gain ?? null;
+      if (near > 0 && !breath && asked) breath = start('breath', 0, { round: true })?.gain ?? null;
       if (breath) breath.gain.setTargetAtTime(near, ctx.currentTime, 0.3);
     },
     toggle() {

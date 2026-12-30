@@ -4,6 +4,7 @@
   import * as THREE from 'three';
   import { heldKeys } from '$lib/game/fox/keys';
   import { around, heard } from '$lib/game/fox/heard';
+  import { CREDITS } from '$lib/game/fox/recorded';
   import { buildSpeaker, type Speaker } from '$lib/game/fox/speaker';
   import { leadingFinger } from '$lib/game/fox/finger';
   import IslandPage from '$lib/game/fox/IslandPage.svelte';
@@ -202,6 +203,7 @@
             <p><b>Go back to</b></p>
             <div class="row wrap">{#each game.visited as id (id)}<button type="button" onclick={() => { open = null; change((g) => travel(g, id)); }}>{SCENES[id].name.replace(/^the /, '')}</button>{/each}</div>
           {/if}
+          <p class="credits"><a href={CREDITS} target="_blank" rel="noopener">Who recorded the sounds</a></p>
         </div>
       {:else}<div class="sheet"><IslandPage id={open} /></div>{/if}
       <div class="row">
@@ -219,6 +221,7 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .fail { position: absolute; inset: 30% 1rem auto; margin: auto; max-width: 34rem; text-align: center; line-height: 1.5; }
   .fail .why { font-size: 0.8rem; color: #b9d3da; }
+  .credits a { color: inherit; font-size: 0.85rem; display: inline-block; padding: 0.6rem 0; }
   .veil { position: absolute; inset: 0; background: #0b2a36; opacity: 0; pointer-events: none; transition: opacity 0.45s ease-out; }
   .veil.on { opacity: 1; transition: none; }
   .top { position: absolute; top: 0.8rem; left: 0.9rem; right: 0.9rem; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }

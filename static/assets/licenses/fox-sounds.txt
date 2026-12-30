@@ -1,0 +1,51 @@
+Recorded sounds of the fox game (static/sound/fox)
+
+Each is cut from a recording that its author gave to everybody under Creative Commons Zero (CC0). CC0 asks for no credit;
+it is given here gladly. The recordings come from FSD50K (Fonseca and others, 2020, https://zenodo.org/records/4060432),
+which lists the license of each clip. They were cut, made higher or lower, and mixed by scripts/game/fox-sounds.ts.
+Every other sound of the game is made by rule, in src/lib/game/fox/voices.ts.
+
+step-1.mp3 — a paw in the grass
+  "grass footsteps fast.mp3" by DSOADigital, https://freesound.org/s/362249/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 2a29f9181419f250a12bad8d87c612875601f7ddedf169830dd1f1b233df6d66
+
+step-2.mp3 — the next paw
+  "grass footsteps fast.mp3" by DSOADigital, https://freesound.org/s/362249/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 2a29f9181419f250a12bad8d87c612875601f7ddedf169830dd1f1b233df6d66
+
+land.mp3 — landing after a jump
+  "Landing_Forest_1.wav" by KieranKeegan, https://freesound.org/s/422751/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: e3d82338d2dfe2c35206ddf5a1872940a4bfaec64fffa33e29adce5665a978b3
+
+splash.mp3 — falling into water
+  "Water splash, emptying a bucket 6" by wormer2, https://freesound.org/s/417752/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 267324d933f1d92d07e7ab124fbd0fc74167a26ee3195c672f5e84390553e1ea
+
+sniff.mp3 — the nose
+  "sniffing_dog.wav" by ivolipa, https://freesound.org/s/260248/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 316f571a40055c155e1832fd0f34266c65f44fc0e8f4f2ec6c64b1c796297183
+
+yip.mp3 — the fox's call, a small dog's bark made higher
+  "Dog Double Bark" by Jace, https://freesound.org/s/155309/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 89bcf707b75a0e3d58c5974274dffdf4399c9a65a2f8918d572199e0efeac0ca
+
+breath.mp3 — the nest, a man's snore made slower
+  "Male Snore 2.wav" by mattyharm, https://freesound.org/s/432996/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: f47508673ccfaa5033ee2c01885df29ca8cffe59cb2f6c2f7801d51c734b5311
+
+scream.mp3 — the pterodactyl, a crane and a crow made slower, together
+  "Cranes 4.wav" by straget, https://freesound.org/s/424141/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: fd69c50b7d9f0f1f0ba2a9c5e258572e8fcff03d0081075cd13557a84906518c
+
+scream.mp3 — the pterodactyl, a crane and a crow made slower, together
+  "corvo.mp3" by sonia98cristina, https://freesound.org/s/387543/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: e47af0f71b5ba305420bf8dc4f0709d997a70ae4eccc89b4c01d58f64cd83190

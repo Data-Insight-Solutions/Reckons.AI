@@ -165,3 +165,14 @@ test('sound can be turned off, and stays off', async ({ page }) => {
   await expect(sound).toHaveAttribute('aria-pressed', 'false');
   expect(errors).toEqual([]);
 });
+
+test('the recordings are played, and without them the game still has sound', async ({ page }) => {
+  const asked: string[] = []; page.on('response', (r) => { if (r.url().includes('/sound/fox/')) asked.push(`${r.status()} ${r.url().split('/').pop()}`); });
+  const errors = await open(page), main = page.locator('main'), call = page.getByRole('button', { name: 'Call' });
+  await expect(async () => { await call.click(); await expect(main).toHaveAttribute('data-heard', 'yip', { timeout: 500 }); }).toPass({ timeout: 25_000 });
+  await expect.poll(() => asked.filter((a) => /^20\d /.test(a)).length).toBe(8);
+  expect(errors).toEqual([]);
+  await page.route('**/sound/fox/**', (r) => r.abort());
+  await page.reload();
+  await expect(async () => { await call.click({ timeout: 2_000 }); await expect(main).toHaveAttribute('data-heard', 'yip', { timeout: 500 }); }).toPass({ timeout: 25_000 });
+});
