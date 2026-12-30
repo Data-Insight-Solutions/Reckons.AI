@@ -44,13 +44,16 @@ test('a page is found and read with the keyboard, and doing what it shows opens 
   expect(errors).toEqual([]);
 });
 
-test('a finger held on the land walks there, and the buttons fit the screen', async ({ page }) => {
-  const errors = await open(page);
+test('a finger held on the land walks there, and the buttons fit the screen', async ({ page }, info) => {
+  const errors = await open(page), hint = page.getByText('Hold a finger on the ground');
+  // Told only where there is no keyboard, and only until it has been done.
+  if (info.project.name.startsWith('mobile')) await expect(hint).toBeVisible(); else await expect(hint).toBeHidden();
   const box = (await page.locator('canvas').boundingBox())!, from = await place(page);
   await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.45);
   await page.mouse.down();
   await expect.poll(async () => (await place(page)).x, { timeout: 15_000 }).toBeGreaterThan(from.x + 0.8);
   await page.mouse.up();
+  await expect(hint).toHaveCount(0);
   for (const name of ['Sit', 'Sniff', 'Dig', 'Call', 'Go in', /^Pages/]) {
     const b = (await page.getByRole('button', { name }).boundingBox())!;
     expect(b.x).toBeGreaterThanOrEqual(0);

@@ -66,7 +66,7 @@ function groundAt(scene: Scene, x: number, z: number): number {
 
 const bank = (x: number, z: number) => Math.min(1, Math.max(0, (Math.abs(z) - 0.8) / 2.5)) * noise(x * 0.09 + 3, z * 0.55) * 1.3;
 function ground(scene: Scene, mood: Mood): THREE.Mesh {
-  const onIsland = isWalk(scene.id), step = 0.62, x0 = -16, x1 = scene.width + 16, z1 = 7.5, rnd = dice(scene.width * 7), xs: number[] = [], edges = scene.ground.flatMap((g) => [g.x, g.x + g.w]).filter((x) => x > 0 && x < scene.width);
+  const onIsland = isWalk(scene.id), step = 0.62, x0 = -16, x1 = scene.width + 16, z1 = scene.id === 'cliff' ? 7.5 : 12.5, rnd = dice(scene.width * 7), xs: number[] = [], edges = scene.ground.flatMap((g) => [g.x, g.x + g.w]).filter((x) => x > 0 && x < scene.width);
   for (let x = x0; x <= x1; x += step) if (!edges.some((e) => Math.abs(e - x) < 0.34)) xs.push(x);
   // A drop begins exactly where the rules say it does, so the picture never lies about a jump.
   for (const e of edges) xs.push(e - 0.03, e + 0.03);

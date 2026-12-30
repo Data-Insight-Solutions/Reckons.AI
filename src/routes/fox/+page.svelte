@@ -58,6 +58,8 @@
     else if (ACTS[key] && playing) ACTS[key]();
   }
   const release = (e: KeyboardEvent) => { held.delete(e.key.toLowerCase()); };
+  /** Somebody has led the fox with a finger, so the hint about it can go. */
+  let led = $state(false);
   function letGo() { held.clear(); finger = null; }
   const hold = (key: string) => ({
     onpointerdown: (e: PointerEvent) => { e.preventDefault(); held.add(key); }, onpointerup: () => held.delete(key), onpointerleave: () => held.delete(key), onpointercancel: () => held.delete(key),
@@ -119,7 +121,7 @@
   data-bridge={game.island.bridge} data-lamps={lamps.filter(Boolean).length}>
   <h1 class="sr">Fox adventure</h1>
   <canvas bind:this={canvas} aria-label={bird ? 'A small island seen from above, with a fox on it' : `A fox seen from the side, in ${SCENES[game.side.clearing].name}`}
-    onpointerdown={(e) => { if (!bird) return; canvas.setPointerCapture(e.pointerId); point(e); }} onpointermove={(e) => { if (finger) point(e); }}
+    onpointerdown={(e) => { if (!bird) return; canvas.setPointerCapture(e.pointerId); point(e); led = true; }} onpointermove={(e) => { if (finger) point(e); }}
     onpointerup={() => (finger = null)} onpointercancel={() => (finger = null)}></canvas>
   <div class="veil" class:on={veil} aria-hidden="true"></div>
 
@@ -132,6 +134,7 @@
 
   <div class="bottom">
     <p role="status">{game.message}</p>
+    {#if playing && bird && !led}<p class="touch">Hold a finger on the ground to lead the fox there</p>{/if}
     <div class="row">
       {#if game.side.ended}
         <button type="button" onclick={again}>Begin again</button>
@@ -203,7 +206,8 @@
   .known p { margin: 0 0 0.8rem; line-height: 1.5; }
   .wrap { justify-content: flex-start; }
   .wrap button { background: #1b5165; text-transform: capitalize; }
-  @media (pointer: coarse) { .keys { display: none; } }
+  .bottom p.touch { display: none; background: #ffd35a; color: #2b2010; font-weight: 600; }
+  @media (pointer: coarse) { .keys { display: none; } .bottom p.touch { display: block; } }
   /* A short screen, such as a phone on its side: the words go to the top, so they never cover the fox. */
   @media (max-height: 560px) {
     .bottom { top: 0.8rem; bottom: 0.5rem; grid-template-rows: 1fr; }
