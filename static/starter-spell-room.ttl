@@ -18,7 +18,7 @@ kb:spell-room rdf:type ktype:GameScene ; rdfs:label "The Moon Study" ;
 kb:spellbook-door rdf:type ktype:Concept ; rdfs:label "Open the spellbook space" ;
     <urn:reckons:leap> "b0314000-0000-4000-8000-000000000002" ;
     kpred:description "The spellbook lists available spells, their representations, queued demonstrations and the editable settings. Those setting attributes are the source of truth." .
-kb:spell-play rdf:type ktype:Concept ; rdfs:label "Play in the space" ; <urn:reckons:leap> "/interact" .
+kb:spell-play rdf:type ktype:Concept ; rdfs:label "Play in the space" ; <urn:reckons:leap> "/spells" .
 
 kb:spell-room-potion rdf:type ktype:GameObject ; rdfs:label "Study potion" ;
     kpred:object-id "room-potion" ; kpred:object-kind "potion" ; kpred:position "-2.65 2.95 -2.7" ;

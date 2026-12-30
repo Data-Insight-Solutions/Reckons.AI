@@ -2,13 +2,18 @@
   import '$lib/styles/global.css';
   import { onMount } from 'svelte';
   import { heldKeys } from '$lib/game/fox/keys';
-  import { CANDY, LEVELS, levelOf, missing, onward, press, startClaw, step, towards, wouldCatch, type Candy, type ClawState, type Want } from '$lib/game/claw/machine';
-  import { buildArcade, type Arcade } from '$lib/game/claw/arcade';
+  import { LOOKS } from '$lib/game/maker/looks';
+  import { LEVELS, levelOf, missing, onward, press, startClaw, step, towards, wouldCatch, type Candy, type ClawState, type Want } from '$lib/game/claw/machine';
+  import { buildArcade, type Arcade, type ArcadeLook } from '$lib/game/claw/arcade';
   import { buildClips, type Clips } from '$lib/game/clips';
+  import MadeGame from '$lib/game/maker/MadeGame.svelte';
+  import type { GamePlan } from '$lib/game/maker/plan';
 
   const CREDITS = '/assets/licenses/claw.txt';
   let canvas: HTMLCanvasElement, main: HTMLElement;
   let game = $state.raw<ClawState>(startClaw()), ready = $state(false), failed = $state(''), sound = $state(true), finger = $state(false), played = $state(''), icon = $state.raw<Record<Candy, string> | null>(null);
+  /** A game somebody made with the same machine (F294.9), told before it starts. */
+  let made = $state.raw<{ plan: GamePlan; id: string } | null>(null), missingGame = $state(false), told = $state(true);
   /** Where the mouse or finger is over the bed; none while the keys are used. */
   let goal: Want | null = null, touching = -1, view: Arcade | null = null, clips: Clips | null = null;
 
@@ -25,7 +30,7 @@
   const act = () => { clips?.wake(); change(game.phase === 'won' || game.phase === 'out' || game.phase === 'final' ? onward(game) : press(game)); };
 
   function at(e: PointerEvent): Want { const r = canvas.getBoundingClientRect(), up = e.pointerType === 'mouse' ? 0 : 44; return view!.point(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - up - r.top) / r.height) * 2); }
-  function down(e: PointerEvent) { if (!view || e.button) return; clips?.wake(); finger = e.pointerType !== 'mouse'; goal = at(e); if (finger) { touching = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch { /* the finger is gone */ } } else if (game.phase === 'aim' || game.phase === 'carry') act(); }
+  function down(e: PointerEvent) { if (!view || !told || e.button) return; clips?.wake(); finger = e.pointerType !== 'mouse'; goal = at(e); if (finger) { touching = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch { /* the finger is gone */ } } else if (game.phase === 'aim' || game.phase === 'carry') act(); }
   function move(e: PointerEvent) { if (view && (e.pointerType === 'mouse' || e.pointerId === touching)) { if (e.pointerType === 'mouse') finger = false; goal = at(e); } }
   const held = heldKeys();
   function keydown(e: KeyboardEvent) {
@@ -35,27 +40,40 @@
 
   onMount(() => {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; finger = window.matchMedia('(pointer: coarse)').matches;
-    try { view = buildArcade(canvas, calm); } catch (e) { failed = e instanceof Error ? e.message : String(e); return; }
+    let gone = false, end = () => {};
+    void (async () => {
+      let look = null;
+      if (new URLSearchParams(location.search).has('kb')) {
+        const [{ gameToPlay }, { clawKit }] = await Promise.all([import('$lib/game/maker/games'), import('$lib/game/maker/kit')]), found = await gameToPlay('claw');
+        if (found.plan) { const k = clawKit(found.plan); look = k.look; game = startClaw(0, 0, k.kit); made = { plan: found.plan, id: found.id! }; told = false; } missingGame = found.missing;
+      }
+      if (!gone) end = start(look);
+    })().catch((e) => { failed = e instanceof Error ? e.message : String(e); });
+    return () => { gone = true; end(); };
+
+    function start(look: ArcadeLook | null) {
+    try { view = buildArcade(canvas, calm, look); } catch (e) { failed = e instanceof Error ? e.message : String(e); return () => {}; }
     clips = buildClips('claw', ['motor', 'grab', 'pop', 'chute', 'ding', 'won'], { name: 'tune', seconds: 33.391 }); sound = clips.on;
-    const from = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('level')) : 0; if (from > 1 && from <= LEVELS.length) game = startClaw(from - 1, from - 1); else if (from > LEVELS.length) game = onward({ ...startClaw(LEVELS.length - 1, LEVELS.length), phase: 'won' });
+    const from = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('level')) : 0; if (made) { /* its own levels */ } else if (from > 1 && from <= LEVELS.length) game = startClaw(from - 1, from - 1); else if (from > LEVELS.length) game = onward({ ...startClaw(LEVELS.length - 1, LEVELS.length), phase: 'won' });
     const watch = new ResizeObserver(() => view?.resize(main.clientWidth, main.clientHeight));
-    let raf = 0, last = 0, gone = false;
+    let raf = 0, last = 0;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop); const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
       const go = (a: string[], b: string[]) => (b.some((k) => held.has(k)) ? 1 : 0) - (a.some((k) => held.has(k)) ? 1 : 0), x = go(['arrowleft', 'a'], ['arrowright', 'd']), z = go(['arrowup', 'w'], ['arrowdown', 's']); held.used();
-      if (dt) change(step(game, x || z ? { x, z } : goal ? towards(game, goal) : { x: 0, z: 0 }, dt)); view!.render(game, dt, goal); main.dataset.sweets = `${view!.sweets()}/${game.on.filter(Boolean).length + (game.loose ? 1 : 0)}`;
+      if (dt && told) change(step(game, x || z ? { x, z } : goal ? towards(game, goal) : { x: 0, z: 0 }, dt)); view!.render(game, dt, goal); main.dataset.sweets = `${view!.sweets()}/${game.on.filter(Boolean).length + (game.loose ? 1 : 0)}`;
     };
     view.ready.then(() => { if (gone) return; icon = view!.icons(); watch.observe(main); view!.resize(main.clientWidth, main.clientHeight); ready = true; last = performance.now(); raf = requestAnimationFrame(loop); }, () => { failed = 'The pictures did not load.'; });
     return () => { gone = true; cancelAnimationFrame(raf); watch.disconnect(); clips?.stop(); view?.dispose(); view = null; };
+    }
   });
 </script>
 
 <svelte:window onkeydown={keydown} onkeyup={(e) => held.up(e.key.toLowerCase())} onblur={() => held.clear()} ontouchend={() => clips?.wake()} />
-<svelte:head><title>Candy claw · Reckons.AI</title></svelte:head>
+<svelte:head><title>{made?.plan.name ?? 'Candy claw'} · Reckons.AI</title></svelte:head>
 
 <main bind:this={main} data-ready={ready} data-phase={game.phase} data-level={game.level + 1} data-tries={game.tries} data-coins={game.coins} data-event={game.event} data-n={game.n} data-held={game.held === null ? '' : game.on[game.held]} data-under={green === null ? '' : game.on[green]} data-x={game.x.toFixed(2)} data-z={game.z.toFixed(2)} data-heard={played}>
-  <h1 class="sr">Candy claw</h1>
-  <canvas bind:this={canvas} aria-label="A claw machine full of candy. Little carts drive sweets round a chocolate track; the chute is at the front, on the left"
+  <h1 class="sr">{made?.plan.name ?? 'Candy claw'}</h1>
+  <canvas bind:this={canvas} aria-label="A claw machine full of {made ? 'things to catch' : 'candy'}. Little carts drive round a track; the chute is at the front, on the left"
     onpointerdown={down} onpointermove={move} onpointerup={(e) => { if (e.pointerId === touching) touching = -1; }} onpointercancel={() => { touching = -1; goal = null; }} oncontextmenu={(e) => e.preventDefault()}></canvas>
   {#if failed}<p class="wait">The game cannot be drawn here. {failed}</p>{:else if !ready}<p class="wait">Filling the machine…</p>{/if}
 
@@ -63,25 +81,27 @@
     <div class="board">
       <b>Level {game.level + 1}</b><span class="name">{level.name}</span>
       <span class="wants">
-        {#each wanted as w, i (i)}<span class="want" class:done={w.done} role="img" aria-label="{CANDY[w.c].name}{w.done ? ', in' : ', still to bring'}">{#if icon}<img src={icon[w.c]} alt="" width="38" height="38" />{/if}</span>{/each}
-        <span class="want" class:later={!game.coinOut} class:done={game.phase === 'won' || game.phase === 'final'} role="img" aria-label="gold coin{game.phase === 'won' ? ', in' : game.coinOut ? ', on its cart' : ', comes out last'}">{#if icon}<img src={icon.coin} alt="" width="38" height="38" />{/if}</span>
+        {#each wanted as w, i (i)}<span class="want" class:done={w.done} role="img" aria-label="{game.kit.names[w.c].name}{w.done ? ', in' : ', still to bring'}">{#if icon}<img src={icon[w.c]} alt="" width="38" height="38" />{/if}</span>{/each}
+        <span class="want" class:later={!game.coinOut} class:done={game.phase === 'won' || game.phase === 'final'} role="img" aria-label="{game.kit.names.coin.name}{game.phase === 'won' ? ', in' : game.coinOut ? ', on its cart' : ', comes out last'}">{#if icon}<img src={icon.coin} alt="" width="38" height="38" />{/if}</span>
       </span>
     </div>
     <div class="right">
-      <span class="chip" title="Gold coins won">{#if icon}<img src={icon.coin} alt="Gold coins" width="28" height="28" />{/if}<b>{game.coins}</b></span>
+      <span class="chip" title="Won so far">{#if icon}<img src={icon.coin} alt="{game.kit.names.coin.name}, won" width="28" height="28" />{/if}<b>{game.coins}</b></span>
       <button type="button" class="sound" aria-pressed={sound} aria-label="Sound" title={sound ? 'Sound is on' : 'Sound is off'} onclick={() => (sound = clips?.toggle() ?? sound)}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" style="fill:currentColor;stroke:none" />{#if sound}<path d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" />{:else}<path d="M16.5 9.5l5 5M21.5 9.5l-5 5" />{/if}</svg></button>
     </div>
   </div>
 
+  <MadeGame plan={made?.plan ?? null} id={made?.id ?? null} missing={missingGame} ready={ready} {told} onstart={() => { clips?.wake(); told = true; }} />
   {#if game.phase === 'final'}
-    <div class="race">
+    <div class="race" class:own={made} style:background-image={made ? `linear-gradient(transparent 45%, #0b1020e0), url('${made.plan.view || LOOKS[made.plan.look].view}')` : null}>
+      {#if made && icon}<img class="prize" src={icon.coin} alt="" width="96" height="96" />{/if}
       <div class="end"><h2>{game.message}</h2><button type="button" class="go" onclick={act}>Play again</button><p class="credits"><a href={CREDITS} target="_blank" rel="noopener">Who made the pictures and sounds</a></p></div>
     </div>
   {:else if game.phase === 'won' || game.phase === 'out'}
     <div class="end card" class:won={game.phase === 'won'}>
       <h2 role="status">{game.message}</h2>
-      <p>{game.phase === 'won' ? (game.level + 1 < LEVELS.length ? `${game.coins} of ${LEVELS.length} coins. Next: ${LEVELS[game.level + 1].name}.` : 'That was the last one.') : 'The carts are the same as before.'}</p>
-      <button type="button" class="go" onclick={act}>{game.phase === 'out' ? 'Try again' : game.level + 1 < LEVELS.length ? `Level ${game.level + 2}` : 'To the race'}</button>
+      <p>{game.phase === 'won' ? (game.level + 1 < game.kit.levels.length ? `${game.coins} of ${game.kit.levels.length} won. Next: ${game.kit.levels[game.level + 1].name}.` : 'That was the last one.') : 'The carts are the same as before.'}</p>
+      <button type="button" class="go" onclick={act}>{game.phase === 'out' ? 'Try again' : game.level + 1 < game.kit.levels.length ? `Level ${game.level + 2}` : made ? 'The end' : 'To the race'}</button>
       <p class="credits"><a href={CREDITS} target="_blank" rel="noopener">Who made the pictures and sounds</a></p>
     </div>
   {:else}
@@ -120,6 +140,7 @@
   .card { position: absolute; left: 50%; bottom: 12vh; translate: -50% 0; width: min(92vw, 420px); background: rgba(74, 14, 46, 0.93); border-radius: 22px; padding: 1.2rem 1.4rem 0.6rem; animation: rise 0.45s ease-out; } .card.won { animation-delay: 0.7s; animation-fill-mode: backwards; }
   @keyframes rise { from { transform: translateY(30px); opacity: 0; } }
   .race { position: absolute; inset: 0; background: linear-gradient(transparent 45%, #2a0716e0), url('/assets/claw/race.webp') 57% 30% / cover; display: flex; align-items: flex-end; justify-content: center; padding: 1rem 1rem 6vh; }
+  .race.own { background-size: cover; background-position: center; } .prize { position: absolute; top: 18vh; left: 50%; translate: -50% 0; width: min(46vw, 300px); height: auto; filter: drop-shadow(0 18px 30px #0009); }
   @media (max-width: 559px) { .name { display: none; } }
   @media (max-height: 460px) { .bottom { align-items: flex-end; } .grip { width: 170px; } .card { bottom: 3vh; } }
   @media (prefers-reduced-motion: reduce) { .card { animation: none; } }

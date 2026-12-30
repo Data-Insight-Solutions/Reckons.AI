@@ -194,7 +194,7 @@ export async function openGameSpaces(onChange: (snapshot: SpaceSnapshot) => void
     play(name: SceneName, lesson?: string) {
       const target = findKbByStableId(GAME_SPACES[name].stableId);
       if (!target) throw new Error('That destination is no longer registered.');
-      switchToKb(target.id, { to: kbUrl(target.id, '/interact') + (lesson ? `&lesson=${encodeURIComponent(lesson)}` : '') });
+      switchToKb(target.id, { to: kbUrl(target.id, '/spells') + (lesson ? `&lesson=${encodeURIComponent(lesson)}` : '') });
     },
     visit(name: GameSpaceName) {
       // Scene = space. Future diorama exits carry urn:reckons:leap stable ids and use this same switch.

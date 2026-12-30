@@ -18,7 +18,7 @@ async function editFact(page: Page, subject: string, key: string, value: string,
   }, { subject, key, value, status });
 }
 async function roomEditor(page: Page) {
-  await page.goto('/interact');
+  await page.goto('/spells');
   await expect(page.getByRole('button', { name: 'Enter space', exact: true })).toBeVisible({ timeout: 30_000 });
   await page.locator('.menu-button').click();
   await page.getByRole('button', { name: 'Edit space', exact: true }).click();
@@ -102,7 +102,7 @@ test('a model uploaded on the graph entity replaces its running game representat
 });
 
 test('spellbook settings saved in another tab change the current balloon count immediately', async ({ page }) => {
-  await page.goto('/interact');
+  await page.goto('/spells');
   await expect(page.getByRole('button', { name: 'Enter space', exact: true })).toBeVisible({ timeout: 30_000 });
   await page.locator('.target-button').click();
   await expect(page.getByRole('button', { name: /^Select balloon / })).toHaveCount(5);

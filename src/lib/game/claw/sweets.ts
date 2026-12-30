@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { CANDY, type Candy } from './machine';
 
-export interface Sweets { make(candy: Candy, color?: number): THREE.Object3D; cart(color: number): { body: THREE.Group; wheels: THREE.Object3D[]; seat: THREE.Object3D }; dispose(): void }
+export interface Sweets { make(candy: Candy, color?: number): THREE.Object3D; /** A thick round token with somebody's own picture on both sides. */ badge(candy: Candy, face: THREE.Texture): THREE.Object3D; cart(color: number): { body: THREE.Group; wheels: THREE.Object3D[]; seat: THREE.Object3D }; dispose(): void }
 /** Bright, and told apart by how light they are as well as by hue. */
 export const COLORS = ['#ff4f7b', '#2fc7b5', '#ffb52e', '#8d5bff', '#57c84d', '#ff7a3c', '#3d9bff'];
 
@@ -98,6 +98,11 @@ export function buildSweets(waffle: THREE.Texture): Sweets {
   };
 
   return {
+    badge(candy, face) {
+      const win = candy === 'coin', r = win ? 0.37 : 0.33, g = new THREE.Group(), rim = COLORS[Object.keys(CANDY).indexOf(candy) % COLORS.length];
+      const front = mesh(disc(r, 0.12), mat(`badge${candy}`, () => new THREE.MeshPhysicalMaterial({ map: face, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.1 })), 0, r);
+      g.add(front, mesh(shape(`rim${r}`, () => new THREE.TorusGeometry(r * 0.97, 0.05, 12, 56)), win ? gold() : glaze(rim), 0, r)); return g;
+    },
     make(candy, n = 0) { return made[candy](COLORS[n % COLORS.length], n); },
     cart(n) {
       const body = new THREE.Group(), wheels: THREE.Object3D[] = [], color = COLORS[n % COLORS.length], wafer = mat('wafer', () => new THREE.MeshStandardMaterial({ map: waffle, bumpMap: waffle, bumpScale: 2, roughness: 0.7 }));

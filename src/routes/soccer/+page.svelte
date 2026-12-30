@@ -3,17 +3,21 @@
   import { onMount } from 'svelte';
   import { heldKeys } from '$lib/game/fox/keys';
   import { down, idle, lost, move, up, type Hands, type Touch } from '$lib/game/soccer/hands';
-  import { LEVELS, ORANGE, PERFECT, YELLOW, aimAt, charge, continueFinal, levelSpec, meter, next, release, startShootout, step, type ShootoutState } from '$lib/game/soccer/shootout';
-  import { buildStadium, type Stadium } from '$lib/game/soccer/stadium';
+  import { ORANGE, PERFECT, YELLOW, aimAt, charge, continueFinal, meter, next, release, specOf, startShootout, step, type ShootoutState } from '$lib/game/soccer/shootout';
+  import { buildStadium, type Stadium, type StadiumLook } from '$lib/game/soccer/stadium';
   import { buildClips, type Clips } from '$lib/game/clips';
+  import MadeGame from '$lib/game/maker/MadeGame.svelte';
+  import type { GamePlan } from '$lib/game/maker/plan';
 
   const CREDITS = '/assets/licenses/soccer.txt';
   let canvas: HTMLCanvasElement, main: HTMLElement;
   let game = $state.raw<ShootoutState>(startShootout()), hands = $state.raw<Hands>(idle());
   let ready = $state(false), failed = $state(''), sound = $state(true), finger = $state(false), played = $state('');
+  /** A game somebody made with the same shootout (F294.9), told before it starts. */
+  let made = $state.raw<{ plan: GamePlan; id: string; end: string } | null>(null), missingGame = $state(false), told = $state(true);
   let view: Stadium | null = null, clips: Clips | null = null;
 
-  const spec = $derived(levelSpec(game.level)), power = $derived(game.phase === 'charge' ? meter(game.held, spec) : (game.kicked?.power ?? 0));
+  const spec = $derived(specOf(game)), power = $derived(game.phase === 'charge' ? meter(game.held, spec) : (game.kicked?.power ?? 0));
   const cleared = $derived(game.goals >= spec.target);
   /** The colors along the meter, in percent of its length. */
   const zones = $derived.by(() => {
@@ -32,7 +36,7 @@
   const onward = () => change(game.phase === 'final' ? continueFinal(game) : next(game));
 
   function touch(e: PointerEvent, what: 'down' | 'move' | 'up' | 'lost') {
-    if (!view) return;
+    if (!view || !told) return;
     const kind = e.pointerType === 'mouse' ? 'mouse' : 'finger', r = canvas.getBoundingClientRect();
     if (what === 'down') { if (e.button) return; clips?.wake(); finger = kind === 'finger'; try { canvas.setPointerCapture(e.pointerId); } catch { /* the pointer is gone */ } if (game.phase === 'after' && game.after > 0.7) return onward(); }
     const t: Touch = { kind, id: e.pointerId, at: view.point(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2) };
@@ -41,17 +45,29 @@
   const held = heldKeys();
   function press(e: KeyboardEvent) {
     const k = e.key.toLowerCase(), onButton = e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement; clips?.wake();
-    if (k.startsWith('arrow')) { e.preventDefault(); finger = false; held.down(k); return; }
+    if (!told) return; if (k.startsWith('arrow')) { e.preventDefault(); finger = false; held.down(k); return; }
     if ((k === ' ' || k === 'enter') && !onButton) { e.preventDefault(); if (e.repeat) return; if (game.phase === 'aim') change(charge(game)); else if (game.phase === 'after' || game.phase === 'final') onward(); }
   }
   function lift(e: KeyboardEvent) { const k = e.key.toLowerCase(); held.up(k); if ((k === ' ' || k === 'enter') && game.phase === 'charge' && hands.doing === null) change(release(game)); }
 
   onMount(() => {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; finger = window.matchMedia('(pointer: coarse)').matches;
-    try { view = buildStadium(canvas, calm); } catch (e) { failed = e instanceof Error ? e.message : String(e); return; }
+    let gone = false, end = () => {};
+    void (async () => {
+      let look = null;
+      if (new URLSearchParams(location.search).has('kb')) {
+        const [{ gameToPlay }, { soccerKit }] = await Promise.all([import('$lib/game/maker/games'), import('$lib/game/maker/kit')]), found = await gameToPlay('soccer');
+        if (found.plan) { const k = soccerKit(found.plan); look = k.look; game = startShootout(0, k.levels); made = { plan: found.plan, id: found.id!, end: k.end }; told = false; } missingGame = found.missing;
+      }
+      if (!gone) end = start(look);
+    })().catch((e) => { failed = e instanceof Error ? e.message : String(e); });
+    return () => { gone = true; end(); };
+
+    function start(look: StadiumLook | null) {
+    try { view = buildStadium(canvas, calm, look); } catch (e) { failed = e instanceof Error ? e.message : String(e); return () => {}; }
     clips = buildClips('soccer', ['kick', 'goal', 'ooh', 'aww', 'thud'], { name: 'crowd', seconds: 9.5 }); sound = clips.on;
     const watch = new ResizeObserver(() => view?.resize(main.clientWidth, main.clientHeight)); watch.observe(main);
-    let raf = 0, last = performance.now(), gone = false;
+    let raf = 0, last = performance.now();
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now;
       const go = (a: string, b: string) => (held.has(b) ? 1 : 0) - (held.has(a) ? 1 : 0), x = go('arrowleft', 'arrowright'), y = go('arrowdown', 'arrowup'); held.used();
@@ -61,18 +77,21 @@
     };
     view.ready.then(() => { if (gone) return; ready = true; last = performance.now(); raf = requestAnimationFrame(loop); }, () => { failed = 'The pictures of the stadium did not load.'; });
     return () => { gone = true; cancelAnimationFrame(raf); watch.disconnect(); clips?.stop(); view?.dispose(); view = null; };
+    }
   });
 </script>
 
 <svelte:window onkeydown={press} onkeyup={lift} onblur={() => { held.clear(); const b = lost({ s: game, h: hands }); hands = b.h; if (b.s !== game) change(b.s); }} ontouchend={() => clips?.wake()} />
-<svelte:head><title>Soccer shootout · Reckons.AI</title></svelte:head>
+<svelte:head><title>{made?.plan.name ?? 'Soccer shootout'} · Reckons.AI</title></svelte:head>
 
 <main bind:this={main} data-ready={ready} data-phase={game.phase} data-level={game.level + 1} data-goals={game.goals} data-shot={game.shot} data-result={game.lastResult ?? ''} data-band={game.kicked?.band ?? ''} data-x={game.target.x.toFixed(2)} data-y={game.target.y.toFixed(2)} data-power={power.toFixed(2)} data-heard={played}>
-  <h1 class="sr">Soccer shootout</h1>
-  <canvas bind:this={canvas} aria-label="A stadium at night, seen from behind the ball, with a keeper in the goal"
+  <h1 class="sr">{made?.plan.name ?? 'Soccer shootout'}</h1>
+  <canvas bind:this={canvas} aria-label="A {made ? 'goal' : 'stadium at night'}, seen from behind the ball, with a keeper in the goal"
     onpointerdown={(e) => touch(e, 'down')} onpointermove={(e) => touch(e, 'move')} onpointerup={(e) => touch(e, 'up')} onpointercancel={(e) => touch(e, 'lost')} oncontextmenu={(e) => e.preventDefault()}></canvas>
   <div class="shade"></div>
   {#if failed}<p class="wait">The game cannot be drawn here. {failed}</p>{:else if !ready}<p class="wait">Filling the stadium…</p>{/if}
+
+  <MadeGame plan={made?.plan ?? null} id={made?.id ?? null} missing={missingGame} {ready} {told} onstart={() => { clips?.wake(); told = true; }} />
 
   <div class="top">
     <div class="left"><div class="board">
@@ -92,8 +111,8 @@
   <div class="bottom">
     {#if game.phase === 'final'}
       <div class="end">
-        <p role="status">{game.message}</p>
-        <div class="row"><button type="button" class="go" onclick={onward}>{game.champion ? 'Play again' : !cleared ? 'Try again' : game.level + 1 < LEVELS.length ? `Level ${game.level + 2}` : 'Lift the cup'}</button></div>
+        <p role="status">{made && game.champion ? made.end : game.message}</p>
+        <div class="row"><button type="button" class="go" onclick={onward}>{game.champion ? 'Play again' : !cleared ? 'Try again' : game.level + 1 < game.levels.length ? `Level ${game.level + 2}` : 'Lift the cup'}</button></div>
         <p class="credits"><a href={CREDITS} target="_blank" rel="noopener">Who made the pictures and sounds</a></p>
       </div>
     {:else}

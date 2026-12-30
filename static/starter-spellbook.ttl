@@ -11,7 +11,7 @@ kb:spellbook rdf:type ktype:Concept ; rdfs:label "The Spellbook" ;
     <urn:reckons:leap> "b0314000-0000-4000-8000-000000000001" ;
     kpred:has-part kb:spell-balloons, kb:spell-box, kb:spell-mic, kb:spell-room-settings ;
     kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/engine/spell-poc.ts" .
-kb:spell-play rdf:type ktype:Concept ; rdfs:label "Play in the space" ; <urn:reckons:leap> "/interact" .
+kb:spell-play rdf:type ktype:Concept ; rdfs:label "Play in the space" ; <urn:reckons:leap> "/spells" .
 kb:spell-balloons rdf:type ktype:GameBalloonSettings ; rdfs:label "Balloons" ;
     kpred:count 5 ; kpred:buoyancy-decay 0.045 ;
     kpred:description "Space settings: count 1-12, buoyancy-decay 0.005-0.15. Edit attributes here or tell the Owl: set balloons to 8." .

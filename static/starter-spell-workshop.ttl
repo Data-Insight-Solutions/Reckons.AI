@@ -13,7 +13,7 @@ kb:spell-workshop rdf:type ktype:GameScene ; rdfs:label "The Ember Workshop" ;
     kpred:has-file "src/lib/game/engine/spell-poc.ts" .
 kb:spellbook-door rdf:type ktype:Concept ; rdfs:label "The spellbook" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000002" .
 kb:spell-next-room rdf:type ktype:Concept ; rdfs:label "To the glass grove" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000004" .
-kb:spell-play rdf:type ktype:Concept ; rdfs:label "Enter space" ; <urn:reckons:leap> "/interact" .
+kb:spell-play rdf:type ktype:Concept ; rdfs:label "Enter space" ; <urn:reckons:leap> "/spells" .
 
 kb:spell-workshop kpred:wall-color "#483337" ; kpred:floor-color "#635148" ; kpred:sky-color "#27171b" ; kpred:light-color "#ffb979" .
 

@@ -105,7 +105,7 @@ async function unlockFixtureSpells(page: Page) {
 }
 
 for (const auto of [false, true]) test(`Alohomora only casts on a compatible selected object with auto-cast ${auto ? 'on' : 'off'}`, async ({ page }) => {
-  await page.goto('/interact'); await unlockFixtureSpells(page);
+  await page.goto('/spells'); await unlockFixtureSpells(page);
   if (!auto) { await menu(page); await page.getByRole('button', { name: /^Auto-cast on/ }).click(); await close(page); }
   await enter(page); await readySpell(page, 'Alohomora');
   const castButton = page.getByRole('button', { name: 'Cast', exact: true });
@@ -139,7 +139,7 @@ for (const auto of [false, true]) test(`Alohomora only casts on a compatible sel
 });
 
 test('default easy entry, locked spells, settings import/export and saved tap preference', async ({ page }) => {
-  await page.goto('/spells?source=legacy'); await expect(page).toHaveURL(/\/interact\?source=legacy$/);
+  await page.goto('/interact?source=legacy'); await expect(page).toHaveURL(/\/spells\?source=legacy$/);
   await expect(page.locator('.ready-spell')).toContainText('Wingardium Leviosa');
   await menu(page); await expect(page.locator('.chips button')).toHaveCount(24); await expect(page.locator('.chips svg')).toHaveCount(24);
   await expect(page.locator('.chips').getByRole('button', { name: 'Alohomora Level 3' })).toBeDisabled();
@@ -162,7 +162,7 @@ test('default easy entry, locked spells, settings import/export and saved tap pr
 test('earned progression persists, reaches level five, opens a real chest and a labelled route', async ({ page }) => {
   // Room for up to three rounds of the timed Ascendio lesson below, at software-GPU speed.
   test.setTimeout(420_000);
-  await page.goto('/interact'); await enter(page); await liftAll(page);
+  await page.goto('/spells'); await enter(page); await liftAll(page);
   await expectTimedFinish(page);
   await expect(page.locator('.round-info')).toContainText('Level 3', { timeout: 35_000 });
   await expect(page.getByLabel('Lesson result')).toContainText('Stay and explore');
@@ -202,7 +202,7 @@ test('earned progression persists, reaches level five, opens a real chest and a 
 });
 
 test('a door stays where it stands when a spell lifts it (Matt, 2026-12-03 iPad test)', async ({ page }) => {
-  await page.goto('/interact'); await enter(page);
+  await page.goto('/spells'); await enter(page);
   // The object list renders only while the chooser is open (it pauses the round), so open it to read.
   const doors = page.locator('.target-list [data-object-id$="door"]');
   const where = async () => {
@@ -219,7 +219,7 @@ test('a door stays where it stands when a spell lifts it (Matt, 2026-12-03 iPad 
 });
 
 test('very easy is optional and does not advance the skill ladder', async ({ page }) => {
-  await page.goto('/interact'); await lessons(page);
+  await page.goto('/spells'); await lessons(page);
   await page.getByRole('button', { name: 'Play The quietest spell', exact: true }).click(); await cast(page, 'Petrificus Totalus');
   await page.locator('.target-button').click(); await expect(page.getByRole('button', { name: /^Select balloon / })).toHaveCount(5); await close(page);
   await expect(page.getByLabel('Lesson result')).toContainText('The quietest spell complete');
@@ -237,7 +237,7 @@ test('very easy is optional and does not advance the skill ladder', async ({ pag
 });
 
 test('Lumos reveals the moonlit willow and earns Moonwatcher once, persisting after reload', async ({ page }) => {
-  await page.goto('/interact'); await enter(page);
+  await page.goto('/spells'); await enter(page);
   await cast(page, 'Lumos'); await expect(page.locator('canvas[data-runtime]')).toHaveAttribute('data-moon-discovered', 'false');
   await targetCast(page, 'window', 'Lumos');
   await expect(page.locator('canvas[data-runtime]')).toHaveAttribute('data-moon-discovered', 'true');
@@ -249,18 +249,18 @@ test('Lumos reveals the moonlit willow and earns Moonwatcher once, persisting af
 });
 
 test('the game editor and spaces gallery both lead into the interactive view', async ({ page }) => {
-  await page.goto('/interact'); await menu(page);
+  await page.goto('/spells'); await menu(page);
   await page.getByRole('button', { name: 'Space settings', exact: true }).click();
   await page.getByRole('button', { name: 'Open full editor', exact: true }).click();
   await page.getByRole('link', { name: 'Enter interactive view', exact: true }).click({ timeout: 30_000 });
-  await expect(page).toHaveURL(/\/interact\?kb=/); await expect(page.getByRole('button', { name: 'Enter space', exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page).toHaveURL(/\/spells\?kb=/); await expect(page.getByRole('button', { name: 'Enter space', exact: true })).toBeVisible({ timeout: 30_000 });
   await page.goto('/kb');
   await page.getByRole('link', { name: 'Enter interactive view · Spell Canvas · The Moon Study', exact: true }).click();
-  await expect(page).toHaveURL(/\/interact\?kb=/); await expect(page.locator('.round-info')).toContainText('Moon Study', { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/spells\?kb=/); await expect(page.locator('.round-info')).toContainText('Moon Study', { timeout: 30_000 });
 });
 
 test('a conventional remote can choose spells and targets without casting on focus', async ({ page }) => {
-  await page.goto('/interact'); await expect(page.getByRole('button', { name: 'Enter space', exact: true })).toBeVisible({ timeout: 30_000 });
+  await page.goto('/spells'); await expect(page.getByRole('button', { name: 'Enter space', exact: true })).toBeVisible({ timeout: 30_000 });
   const focusWithArrows = async (name: string) => {
     const desired = page.getByRole('button', { name, exact: true });
     for (let i = 0; i < 45; i++) {
@@ -286,7 +286,7 @@ test('a conventional remote can choose spells and targets without casting on foc
 
 test('manual mastery is distinct and changing casting mode mid-round makes practice', async ({ page }) => {
   test.setTimeout(180_000); // Two real timed rounds, including setup and the manual target/Cast inputs.
-  await page.goto('/interact'); await menu(page); await page.getByRole('button', { name: /^Auto-cast on/ }).click();
+  await page.goto('/spells'); await menu(page); await page.getByRole('button', { name: /^Auto-cast on/ }).click();
   await expect(page.getByRole('button', { name: /^Auto-cast off/ })).toHaveAttribute('aria-pressed', 'false'); await close(page);
   await enter(page); await liftAll(page); await expectTimedFinish(page);
   await expect(page.locator('.round-info')).toContainText('Level 3', { timeout: 35_000 });
@@ -301,7 +301,7 @@ test('manual mastery is distinct and changing casting mode mid-round makes pract
 });
 
 test('mouse and touch materialize scenery only on a spell; dragging marks practice', async ({ page }) => {
-  await page.goto('/interact'); await menu(page); await page.getByRole('button', { name: /^Auto-cast on/ }).click(); await close(page); await enter(page);
+  await page.goto('/spells'); await menu(page); await page.getByRole('button', { name: /^Auto-cast on/ }).click(); await close(page); await enter(page);
   await page.locator('.target-button').click(); const plant = page.locator('[data-object-id="room-plant"]');
   await expect(plant).toHaveAttribute('data-materialized', 'false'); await plant.click();
   const p = await point(page, [3, 0.7, -1]);
@@ -322,7 +322,7 @@ test('mouse and touch materialize scenery only on a spell; dragging marks practi
 });
 
 test('custom objects and treasure selection authored in the graph survive reload on mobile', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 }); await page.goto('/interact'); await menu(page);
+  await page.setViewportSize({ width: 390, height: 844 }); await page.goto('/spells'); await menu(page);
   await page.getByRole('button', { name: 'Edit space', exact: true }).click();
   const href = await page.getByRole('link', { name: 'Edit in another tab' }).getAttribute('href');
   const editor = await page.context().newPage();
@@ -347,7 +347,7 @@ test('custom objects and treasure selection authored in the graph survive reload
 
 test('the live 3D viewport fills desktop, portrait and landscape above the slim footer', async ({ page }) => {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
-    await page.setViewportSize(viewport); await page.goto('/interact'); await expect(page.getByRole('button', { name: 'Enter space', exact: true })).toBeVisible({ timeout: 30_000 });
+    await page.setViewportSize(viewport); await page.goto('/spells'); await expect(page.getByRole('button', { name: 'Enter space', exact: true })).toBeVisible({ timeout: 30_000 });
     const canvas = page.locator('canvas[data-runtime]'); await expect(canvas).toHaveAttribute('data-scenery', 'live-3d'); await expect(canvas).toHaveAttribute('data-materials', '2k-pbr');
     const box = (await canvas.boundingBox())!, footer = (await page.locator('.spell-deck').boundingBox())!;
     expect(box.x).toBe(0); expect(box.y).toBe(0); expect(box.width).toBe(viewport.width); expect(Math.abs(box.height - footer.y)).toBeLessThan(1); expect(Math.abs(footer.y + footer.height - viewport.height)).toBeLessThan(1);
@@ -356,7 +356,7 @@ test('the live 3D viewport fills desktop, portrait and landscape above the slim 
 });
 
 test('WebXR entry renders stereo, controller casting works, and session end restores the page', async ({ page }) => {
-  await installSpellXR(page); await page.goto('/interact'); await page.getByRole('button', { name: 'Enter VR', exact: true }).click();
+  await installSpellXR(page); await page.goto('/spells'); await page.getByRole('button', { name: 'Enter VR', exact: true }).click();
   await expect(page.locator('canvas[data-runtime]')).toHaveAttribute('data-xr', 'presenting');
   await page.waitForTimeout(400);
   await page.evaluate(() => (window as any).__spellXR.select());
@@ -370,7 +370,7 @@ test('WebXR entry renders stereo, controller casting works, and session end rest
 });
 
 test('look controls and background dragging move the camera while targets retain their identities', async ({ page }) => {
-  await page.goto('/interact'); await expect(page.getByRole('button', { name: 'Look left', exact: true })).toBeVisible({ timeout: 30_000 });
+  await page.goto('/spells'); await expect(page.getByRole('button', { name: 'Look left', exact: true })).toBeVisible({ timeout: 30_000 });
   const canvas = page.locator('canvas[data-runtime]');
   await page.getByRole('button', { name: 'Look left', exact: true }).click();
   await expect.poll(() => canvas.getAttribute('data-look-angle')).toMatch(/^-0\.3/);
@@ -386,7 +386,7 @@ test('look controls and background dragging move the camera while targets retain
 });
 
 test('WebXR permission rejection is recoverable and gaze can activate headset controls', async ({ page }) => {
-  await installSpellXR(page); await page.goto('/interact');
+  await installSpellXR(page); await page.goto('/spells');
   await page.evaluate(() => (window as any).__spellXR.deny(true)); await page.getByRole('button', { name: 'Enter VR', exact: true }).click();
   await menu(page); await expect(page.getByRole('dialog')).toContainText('Headset permission denied');
   await page.evaluate(() => (window as any).__spellXR.deny(false)); await page.getByRole('button', { name: 'Enter VR', exact: true }).click();

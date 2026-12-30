@@ -44,8 +44,13 @@ export const LEVELS: readonly Level[] = [
   { name: 'The grand race', brief: 'Three for the cart, then the last coin. Carry the heavy ones gently.', needs: ['donut', 'bear', 'lolly'], carts: [...row(0, ['gumdrop', 'donut', 'mint', 'lolly', 'gumdrop']), ...row(1, ['bear', 'mint'], 0.2)], speed: [-1.15, 0.8], jerky: 0.7, reach: 0.5, slippery: 1, tries: 10 },
 ];
 
+/** Everything about a machine that a person can choose (F294.9). The rules, the tracks and the six kinds, light to heavy, stay as they are. */
+export interface ClawKit { levels: readonly Level[]; names: Record<Candy, { name: string; plural: string }>; /** Said at the very end. */ end: string }
+export const CANDY_KIT: ClawKit = { levels: LEVELS, names: CANDY, end: 'Five coins. You are in the race!' };
+
 export interface Loose { cart: number; candy: Candy; x: number; y: number; z: number; /** Seconds it has been falling. */ t: number; home: boolean }
 export interface ClawState {
+  kit: ClawKit;
   level: number; phase: Phase; /** Seconds of play in this level: where the carts are follows from it. */ time: number;
   x: number; z: number; y: number; vx: number; vz: number;
   /** How far the claw hangs out of true, in radians, to the right and towards the player. */
@@ -61,10 +66,10 @@ export interface ClawState {
 }
 export interface Want { x: number; z: number }
 
-export const levelOf = (s: ClawState) => LEVELS[s.level];
-export const startClaw = (level = 0, coins = 0): ClawState => {
-  const l = LEVELS[level];
-  return { level, phase: 'aim', time: 0, x: -0.6, z: 0.9, y: TOP, vx: 0, vz: 0, sx: 0, sz: 0, svx: 0, svz: 0, held: null, off: 0, slip: 0, on: l.carts.map((c) => c.candy), loose: null, got: [], coinOut: l.needs.length === 0, tries: l.tries, coins, event: '', n: 0, message: l.brief };
+export const levelOf = (s: ClawState) => s.kit.levels[s.level];
+export const startClaw = (level = 0, coins = 0, kit: ClawKit = CANDY_KIT): ClawState => {
+  const l = kit.levels[level];
+  return { kit, level, phase: 'aim', time: 0, x: -0.6, z: 0.9, y: TOP, vx: 0, vz: 0, sx: 0, sz: 0, svx: 0, svz: 0, held: null, off: 0, slip: 0, on: l.carts.map((c) => c.candy), loose: null, got: [], coinOut: l.needs.length === 0, tries: l.tries, coins, event: '', n: 0, message: l.brief };
 };
 
 const tell = (s: ClawState, event: Event, message: string): ClawState => ({ ...s, event, message, n: s.n + 1 });
@@ -96,15 +101,15 @@ export function press(s: ClawState): ClawState {
   if (s.phase === 'aim' && !s.loose?.home && s.tries > 0) return tell({ ...s, phase: 'down', tries: s.tries - 1 }, 'down', 'Down it goes');
   if (s.phase === 'carry' && s.held !== null) {
     const p = tip(s), home = overChute(p), candy = s.on[s.held]!;
-    return tell({ ...s, phase: 'aim', held: null, slip: 0, loose: { cart: s.held, candy, ...p, y: s.y - 0.5, t: 0, home }, on: s.on.map((c, i) => (i === s.held ? null : c)) }, 'let-go', home ? `In goes the ${CANDY[candy].name}` : 'Not over the chute. It hops back on its cart');
+    return tell({ ...s, phase: 'aim', held: null, slip: 0, loose: { cart: s.held, candy, ...p, y: s.y - 0.5, t: 0, home }, on: s.on.map((c, i) => (i === s.held ? null : c)) }, 'let-go', home ? `In goes the ${s.kit.names[candy].name}` : 'Not over the chute. It hops back on its cart');
   }
   return s;
 }
 /** On from the end of a level: the next one, or the same again. */
 export function onward(s: ClawState): ClawState {
-  if (s.phase === 'out') return startClaw(s.level, s.coins);
-  if (s.phase === 'won') return s.level + 1 < LEVELS.length ? startClaw(s.level + 1, s.coins) : { ...s, phase: 'final', message: 'Five coins. You are in the race!' };
-  return s.phase === 'final' ? startClaw() : s;
+  if (s.phase === 'out') return startClaw(s.level, s.coins, s.kit);
+  if (s.phase === 'won') return s.level + 1 < s.kit.levels.length ? startClaw(s.level + 1, s.coins, s.kit) : { ...s, phase: 'final', message: s.kit.end };
+  return s.phase === 'final' ? startClaw(0, 0, s.kit) : s;
 }
 
 function hang(a: number, v: number, pull: number, dt: number): [number, number] {
@@ -147,7 +152,7 @@ function tick(s: ClawState, want: Want, dt: number): ClawState {
     if (n.y <= LOW) {
       const p = tip(n); let near = -1, d = l.reach;
       n.on.forEach((c, i) => { if (!c) return; const at = cartAt(l, i, n.time), far = Math.hypot(at.x - p.x, at.z - p.z); if (far < d) { near = i; d = far; } });
-      n = near < 0 ? tell({ ...n, phase: 'up', held: null }, 'miss', 'Missed') : tell({ ...n, phase: 'up', held: near, off: d / l.reach, slip: 0 }, 'caught', `Got the ${CANDY[n.on[near]!].name}`);
+      n = near < 0 ? tell({ ...n, phase: 'up', held: null }, 'miss', 'Missed') : tell({ ...n, phase: 'up', held: near, off: d / l.reach, slip: 0 }, 'caught', `Got the ${n.kit.names[n.on[near]!].name}`);
     }
   } else if (n.phase === 'up') {
     n.y = Math.min(TOP, s.y + UP * dt);
@@ -161,7 +166,7 @@ function tick(s: ClawState, want: Want, dt: number): ClawState {
     n.slip = Math.max(0, n.slip + heavy * (Math.max(0, n.off - 0.45) * 0.55 + Math.max(0, swing - HURRY) * 2.4) * dt - (swing < 0.06 ? 0.12 * dt : 0));
     if (n.slip >= 1) {
       const p = tip(n), home = n.phase === 'carry' && overChute(p);
-      n = tell({ ...n, phase: n.phase === 'carry' ? 'aim' : 'up', loose: { cart: n.held, candy, ...p, y: n.y - 0.5, t: 0, home }, on: n.on.map((c, i) => (i === n.held ? null : c)), held: null, slip: 0 }, 'slip', home ? 'It slipped, right into the chute!' : `The ${CANDY[candy].name} slipped. Slower with the heavy ones`);
+      n = tell({ ...n, phase: n.phase === 'carry' ? 'aim' : 'up', loose: { cart: n.held, candy, ...p, y: n.y - 0.5, t: 0, home }, on: n.on.map((c, i) => (i === n.held ? null : c)), held: null, slip: 0 }, 'slip', home ? 'It slipped, right into the chute!' : `The ${n.kit.names[candy].name} slipped. Slower with the heavy ones`);
     }
   }
   return n;
@@ -170,15 +175,15 @@ function tick(s: ClawState, want: Want, dt: number): ClawState {
 export const FALL = 0.9;
 
 function arrive(s: ClawState, candy: Candy): ClawState {
-  if (candy === 'coin') return tell({ ...s, phase: 'won', coins: s.coins + 1 }, 'won', 'The gold coin!');
+  if (candy === 'coin') return tell({ ...s, phase: 'won', coins: s.coins + 1 }, 'won', `The ${s.kit.names.coin.name}!`);
   const needed = missing(s).includes(candy), got = [...s.got, candy], n = { ...s, got };
-  if (!needed) return tell({ ...n, tries: s.tries + 1 }, 'spare', `A spare ${CANDY[candy].name}: it buys one more try`);
+  if (!needed) return tell({ ...n, tries: s.tries + 1 }, 'spare', `A spare ${s.kit.names[candy].name}: it buys one more try`);
   const left = missing(n);
   // The first cart brings the coin, whatever it had before.
-  if (!left.length && !s.coinOut) return tell({ ...n, coinOut: true, on: n.on.map((c, i) => (i === 0 ? 'coin' : c)) }, 'coin', 'Here comes the gold coin!');
-  return tell(n, 'chute', `Still to bring: ${list(left)}`);
+  if (!left.length && !s.coinOut) return tell({ ...n, coinOut: true, on: n.on.map((c, i) => (i === 0 ? 'coin' : c)) }, 'coin', `Here comes the ${s.kit.names.coin.name}!`);
+  return tell(n, 'chute', `Still to bring: ${list(left, s.kit)}`);
 }
-export function list(candy: readonly Candy[]): string {
+export function list(candy: readonly Candy[], kit: ClawKit = CANDY_KIT): string {
   const count = new Map<Candy, number>(); for (const c of candy) count.set(c, (count.get(c) ?? 0) + 1);
-  return [...count].map(([c, k]) => (k > 1 ? `${k} ${CANDY[c].plural}` : `one ${CANDY[c].name}`)).join(' and ');
+  return [...count].map(([c, k]) => (k > 1 ? `${k} ${kit.names[c].plural}` : `one ${kit.names[c].name}`)).join(' and ');
 }

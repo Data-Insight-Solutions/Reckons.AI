@@ -7,18 +7,23 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CANDY, CART_TOP, CHUTE, FALL, HALF_X, HALF_Z, LEVELS, TOP, TRACKS, cartAt, levelOf, overChute, tip, wouldCatch, type Candy, type ClawState, type Want } from './machine';
 import { COLORS, buildSweets, drawn, molded, rounded, stripes } from './sweets';
+import { isEmoji } from '$lib/game/maker/plan';
+import { emojiPicture } from '$lib/game/picture';
 
 const AT = '/assets/claw/', ROOF = 6.15, W = HALF_X + 0.65, D = HALF_Z + 0.6;
 /** One color for each kind, so that the picture above and the sweet on its cart look the same. Gumdrops come in all of them. */
 const PAINT: Record<Candy, number> = { gumdrop: 5, mint: 0, bear: 4, donut: 0, lolly: 3, coin: 0 };
+/** Another look for the same machine (F294.9): the place behind it, the ground, its colors, and a picture on each thing to catch. */
+export interface ArcadeLook { /** None: the candy country, with its sweets and trees. */ view: string | null; ground: string | null; case: string; stripe: string; pictures: Partial<Record<Candy, string>> }
 export interface Arcade { render(s: ClawState, dt: number, goal: Want | null): void; /** Where on the bed a point of the screen (-1..1) is. */ point(nx: number, ny: number): Want; resize(w: number, h: number): void; dispose(): void; readonly ready: Promise<void>; /** A little picture of each sweet. */ icons(): Record<Candy, string>; /** How many sweets are drawn now. */ sweets(): number }
 
-export function buildArcade(canvas: HTMLCanvasElement, calm: boolean): Arcade {
+export function buildArcade(canvas: HTMLCanvasElement, calm: boolean, look: ArcadeLook | null = null): Arcade {
+  const plain = !!look?.ground;
   const small = Math.min(window.innerWidth, window.innerHeight) < 700, renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(small ? 1.75 : 2, window.devicePixelRatio)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80), loads: Promise<unknown>[] = [], loader = new THREE.TextureLoader(), owned: { dispose(): void }[] = [];
   const own = <T extends { dispose(): void }>(x: T): T => { owned.push(x); return x; };
-  const load = (file: string) => { let done = () => {}, lost = (_: unknown) => {}; loads.push(new Promise<void>((ok, no) => { done = ok; lost = no; })); const t = loader.load(AT + file, () => done(), undefined, (e) => lost(e)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return own(t); };
+  const load = (file: string) => { let done = () => {}, lost = (_: unknown) => {}; loads.push(new Promise<void>((ok, no) => { done = ok; lost = no; })); const t = loader.load(/^(\/|data:|blob:)/.test(file) ? file : AT + file, () => done(), undefined, (e) => lost(e)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return own(t); };
   const tiled = (file: string, x: number, y = x) => { const t = load(file); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(x, y); return t; };
   const pm = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment(), env = own(pm.fromScene(room, 0.03)); scene.environment = env.texture; scene.environmentIntensity = 0.5; pm.dispose(); room.dispose();
 
@@ -29,11 +34,11 @@ export function buildArcade(canvas: HTMLCanvasElement, calm: boolean): Arcade {
 
   const add = <T extends THREE.Object3D>(o: T, x = 0, y = 0, z = 0): T => { o.position.set(x, y, z); scene.add(o); return o; };
   const solid = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => { const o = add(new THREE.Mesh(own(g), m), x, y, z); o.castShadow = o.receiveShadow = true; return o; };
-  const pink = own(new THREE.MeshPhysicalMaterial({ color: '#ff6fa5', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 })), cream = own(new THREE.MeshPhysicalMaterial({ color: '#fff3e2', roughness: 0.4, clearcoat: 0.5 })), chrome = own(new THREE.MeshPhysicalMaterial({ color: '#e9eef5', metalness: 1, roughness: 0.16 }));
-  const cane = own(stripes('#fff8f2', '#e2264d')); const caneMat = (x: number, y: number) => { const t = own(cane.clone()); t.repeat.set(x, y); t.needsUpdate = true; return own(new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.1 })); };
+  const pink = own(new THREE.MeshPhysicalMaterial({ color: look?.case ?? '#ff6fa5', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 })), cream = own(new THREE.MeshPhysicalMaterial({ color: '#fff3e2', roughness: 0.4, clearcoat: 0.5 })), chrome = own(new THREE.MeshPhysicalMaterial({ color: '#e9eef5', metalness: 1, roughness: 0.16 }));
+  const cane = own(stripes('#fff8f2', look?.stripe ?? '#e2264d')); const caneMat = (x: number, y: number) => { const t = own(cane.clone()); t.repeat.set(x, y); t.needsUpdate = true; return own(new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.1 })); };
 
   // The bed: frosting, with the tracks pressed into it.
-  const frosting = tiled('frosting.webp', 0.3), bed = own(new THREE.MeshPhysicalMaterial({ map: frosting, color: '#ffc4d6', bumpMap: frosting, bumpScale: 4, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4 }));
+  const frosting = tiled(look?.ground ?? 'frosting.webp', 0.3), bed = own(new THREE.MeshPhysicalMaterial({ map: frosting, color: plain ? '#ffffff' : '#ffc4d6', bumpMap: frosting, bumpScale: 4, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4 }));
   const floor = new THREE.Shape([[-W, -D], [W, -D], [W, D], [-W, D]].map(([x, y]) => new THREE.Vector2(x, y))), h = CHUTE.half, hole = new THREE.Path([[-h, -h], [-h, h], [h, h], [h, -h]].map(([x, y]) => new THREE.Vector2(CHUTE.x + x, -CHUTE.z + y))); floor.holes.push(hole);
   const ground = new THREE.Mesh(own(new THREE.ShapeGeometry(floor)), bed); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   const crumb = tiled('crumbs.webp', 1), road = own(new THREE.MeshStandardMaterial({ map: crumb, bumpMap: crumb, bumpScale: 3, roughness: 0.85 })), icing = own(new THREE.MeshPhysicalMaterial({ color: '#fffaf0', roughness: 0.35, clearcoat: 0.6 }));
@@ -52,7 +57,7 @@ export function buildArcade(canvas: HTMLCanvasElement, calm: boolean): Arcade {
   for (const x of [-W, W]) for (const z of [-D, D]) { solid(new THREE.CylinderGeometry(0.13, 0.13, ROOF, 20), caneMat(2, 9), x, ROOF / 2, z); solid(new THREE.SphereGeometry(0.2, 20, 14), pink, x, 0.05, z); }
   for (const z of [-D, D]) solid(rounded(2 * W + 0.5, 0.36, 0.3, 0.12), pink, 0, -0.12, z); for (const x of [-W, W]) solid(rounded(0.3, 0.36, 2 * D + 0.4, 0.12), pink, x, -0.12, 0);
   const front = solid(new THREE.BoxGeometry(2 * W + 0.3, 5, 0.2), pink, 0, -2.75, D); front.castShadow = false; const beams = [-D, D].map((z) => solid(rounded(2 * W + 0.6, 0.62, 0.34, 0.14), pink, 0, ROOF + 0.2, z)); for (const x of [-W, W]) solid(rounded(0.34, 0.62, 2 * D + 0.4, 0.14), pink, x, ROOF + 0.2, 0);
-  const drip = solid(molded(Array.from({ length: 15 }, (_, i) => [-W + (i * 2 * W) / 14, -0.12 - 0.13 * Math.abs(Math.sin(i * 2.3)), 0, 0.33, 0.2 + 0.2 * Math.abs(Math.sin(i * 1.7)), 0.12] as [number, number, number, number, number, number]), 0.12, 110), cream, 0, 0.02, D + 0.1); drip.castShadow = false;
+  const drip = solid(molded(Array.from({ length: 15 }, (_, i) => [-W + (i * 2 * W) / 14, -0.12 - 0.13 * Math.abs(Math.sin(i * 2.3)), 0, 0.33, 0.2 + 0.2 * Math.abs(Math.sin(i * 1.7)), 0.12] as [number, number, number, number, number, number]), 0.12, 110), cream, 0, 0.02, D + 0.1); drip.castShadow = false; drip.visible = !plain;
   const bulbs = new THREE.InstancedMesh(own(new THREE.SphereGeometry(0.075, 12, 10)), own(new THREE.MeshBasicMaterial({ toneMapped: false })), 21), bd = new THREE.Object3D(), bc = new THREE.Color(); for (let i = 0; i < 21; i++) { bd.position.set(-W + (i * 2 * W) / 20, ROOF + 0.2, D + 0.2); bd.updateMatrix(); bulbs.setMatrixAt(i, bd.matrix); } scene.add(bulbs);
   const rails = [-1, 1].map((s) => solid(new THREE.CylinderGeometry(0.05, 0.05, 2 * D, 10).rotateX(Math.PI / 2), chrome, s * (HALF_X + 0.35), ROOF - 0.25, 0)); rails.forEach((r) => (r.castShadow = false));
   const beam = solid(rounded(2 * HALF_X + 0.7, 0.12, 0.16, 0.05), chrome, 0, ROOF - 0.25, 0), trolley = solid(rounded(0.55, 0.3, 0.5, 0.1), pink, 0, ROOF - 0.35, 0); beam.castShadow = trolley.castShadow = false;
@@ -60,6 +65,7 @@ export function buildArcade(canvas: HTMLCanvasElement, calm: boolean): Arcade {
 
   const wafer = tiled('waffle.webp', 1.4), sweets = own(buildSweets(wafer));
   const hill: THREE.Object3D[] = [];
+  if (!plain) {
   // The country inside the case: lollipop trees and gumdrop bushes at the back, out of the way of claw and carts.
   const caneTree = (() => { const pts = [[0, 0], [0, 0.5], [0, 1], [0.03, 1.2], [0.16, 1.36], [0.32, 1.33], [0.4, 1.15]].map(([x, y]) => new THREE.Vector3(x, y, 0)); return own(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.07, 12)); })(), treeMat = caneMat(14, 1);
   for (const [x, z, turn, size] of [[-3.4, -2.75, 0.2, 1.1], [3.4, -2.7, 2.7, 1.25]] as const) { const t = new THREE.Mesh(caneTree, treeMat); t.castShadow = true; add(t, x, 0, z).rotation.y = turn; t.scale.setScalar(size); }
@@ -68,6 +74,8 @@ export function buildArcade(canvas: HTMLCanvasElement, calm: boolean): Arcade {
   const dab = own(new THREE.LatheGeometry([[0, 0], [0.42, 0], [0.47, 0.07], [0.42, 0.15], [0.34, 0.17], [0.36, 0.24], [0.3, 0.31], [0.23, 0.32], [0.24, 0.38], [0.16, 0.45], [0.08, 0.5], [0, 0.52]].map(([x, y]) => new THREE.Vector2(x, y)), 48)), red = own(new THREE.MeshPhysicalMaterial({ color: '#c3082f', roughness: 0.1, clearcoat: 1 })), ball = own(new THREE.SphereGeometry(0.11, 20, 14));
   { const p = dab.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.07 * Math.sin(Math.atan2(z, x) * 8 + y * 9); p.setX(i, x * k); p.setZ(i, z * k); } dab.computeVertexNormals(); }
   for (const [x, z, size] of [[-3.15, -2.2, 0.8], [3.35, -1.8, 0.9], [3.2, 2.45, 1], [2.45, 2.8, 0.7], [3.4, 1.5, 0.6], [-3.4, 0.5, 0.6], [-1.1, 2.85, 0.5], [0.5, -0.25, 1]]) { const g = new THREE.Group(), a = new THREE.Mesh(dab, cream), b = new THREE.Mesh(ball, red); b.position.y = 0.58; g.add(a, b); g.scale.setScalar(size); for (const m of [a, b]) m.castShadow = m.receiveShadow = true; if (x === 0.5) hill.push(g); add(g, x, 0, z); }
+
+  }
 
   // The claw
   const claw = new THREE.Group(), hub = new THREE.Mesh(own(new THREE.SphereGeometry(0.21, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.55)), pink), neck = new THREE.Mesh(own(new THREE.CylinderGeometry(0.15, 0.2, 0.16, 20)), chrome), fingers: THREE.Group[] = []; neck.position.y = -0.06; claw.add(hub, neck);
@@ -82,8 +90,9 @@ export function buildArcade(canvas: HTMLCanvasElement, calm: boolean): Arcade {
   const MANY = small ? 90 : 160, paper = new THREE.InstancedMesh(own(new THREE.PlaneGeometry(0.1, 0.06)), own(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.4 })), MANY), pd = new THREE.Object3D(), bits = Array.from({ length: MANY }, (_, i) => ({ a: i * 2.4, r: 0.4 + ((i * 37) % 100) / 32, up: 3 + ((i * 53) % 100) / 40, spin: 3 + (i % 7) })); bits.forEach((_, i) => paper.setColorAt(i, bc.set(COLORS[i % COLORS.length]))); paper.frustumCulled = false; paper.visible = false; scene.add(paper);
 
   let level = -1, carts: { group: THREE.Group; wheels: THREE.Object3D[]; seat: THREE.Object3D; load: THREE.Object3D | null; candy: Candy | null; was: THREE.Vector3; bob: number }[] = [], open = 0.5, clock = 0, seenN = -1, party = 9, flying: THREE.Object3D | null = null, flyingOf = '';
-  const views = LEVELS.map((_, i) => load(`view${i + 1}.webp`)), size = { w: 1, h: 1 };
-  const loadFor = (i: number, c: Candy) => { const o = sweets.make(c, c === 'gumdrop' ? i * 2 + 1 : PAINT[c]); if (c === 'coin') o.scale.setScalar(1.08); return o; };
+  const views = look?.view ? [load(look.view)] : LEVELS.map((_, i) => load(`view${i + 1}.webp`)), size = { w: 1, h: 1 };
+  const faces = new Map(Object.entries(look?.pictures ?? {}).map(([c, file]) => [c, load(isEmoji(file) ? emojiPicture(file) : file)])), thing = (c: Candy, n: number) => (faces.has(c) ? sweets.badge(c, faces.get(c)!) : sweets.make(c, n));
+  const loadFor = (i: number, c: Candy) => { const o = thing(c, c === 'gumdrop' ? i * 2 + 1 : PAINT[c]); if (c === 'coin') o.scale.setScalar(1.08); return o; };
   /** Every sweet on show is in here, so that a new level can clear the last one's: left in the scene they would stand still beside the new ones. */
   const shown = new THREE.Group(); scene.add(shown);
   function lay(s: ClawState) {
@@ -92,7 +101,7 @@ export function buildArcade(canvas: HTMLCanvasElement, calm: boolean): Arcade {
     const two = levelOf(s).carts.some((c) => c.track === 1); lanes[1].visible = two; for (const o of hill) o.visible = !two; frame();
   }
   /** The picture behind, as large as it must be to fill the screen, its horizon above the bed. */
-  function frame() { const t = views[Math.max(0, level)], img = t.image as HTMLImageElement | undefined; if (!img?.width) return; const a = size.w / size.h, b = img.width / img.height; if (a > b) { t.repeat.set(1, b / a); t.offset.set(0, 1 - b / a); } else { t.repeat.set(a / b, 1); t.offset.set((1 - a / b) / 2, 0); } scene.background = t; scene.backgroundIntensity = 0.92; }
+  function frame() { const t = views[Math.min(views.length - 1, Math.max(0, level))], img = t.image as HTMLImageElement | undefined; if (!img?.width) return; const a = size.w / size.h, b = img.width / img.height; if (a > b) { t.repeat.set(1, b / a); t.offset.set(0, 1 - b / a); } else { t.repeat.set(a / b, 1); t.offset.set((1 - a / b) / 2, 0); } scene.background = t; scene.backgroundIntensity = 0.92; }
 
   const v = new THREE.Vector3(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.3), ray = new THREE.Raycaster();
   const sit = (candy: Candy) => (candy === 'coin' ? 0.03 : 0) + CART_TOP - 0.03;
@@ -115,7 +124,7 @@ export function buildArcade(canvas: HTMLCanvasElement, calm: boolean): Arcade {
         const want = s.on[i]; if (want !== c.candy) { if (c.load) shown.remove(c.load); c.load = want ? loadFor(i, want) : null; c.candy = want; c.bob = 0; if (c.load) shown.add(c.load); } c.bob += dt;
         if (!c.load) return;
         if (s.held === i) { const tall = CANDY[want!].tall; c.load.position.set(at.x, headY - 0.28 - tall, at.z); c.load.rotation.set(s.sz + Math.sin(clock * 21) * s.slip * 0.13, c.load.rotation.y, -s.sx + Math.cos(clock * 17) * s.slip * 0.13); c.load.position.y -= s.slip * 0.24; c.load.scale.setScalar(want === 'coin' ? 1.08 : 1); }
-        else { const fresh = Math.min(1, c.bob / 0.3); c.load.position.set(p.x - Math.sin(p.turn) * 0.13, sit(want!) + (1 - fresh) * 0.3, p.z - Math.cos(p.turn) * 0.13); c.load.rotation.set(0, want === 'coin' ? clock * 1.8 : p.turn * 0.35 + (i % 3 - 1) * 0.3, 0); c.load.scale.setScalar((want === 'coin' ? 1.08 : 1) * (0.6 + 0.4 * fresh)); }
+        else { const fresh = Math.min(1, c.bob / 0.3); c.load.position.set(p.x - Math.sin(p.turn) * 0.13, sit(want!) + (1 - fresh) * 0.3, p.z - Math.cos(p.turn) * 0.13); c.load.rotation.set(0, faces.has(want!) ? (calm ? 0 : Math.sin(clock * 1.6 + i) * 0.35) - p.x * 0.09 : want === 'coin' ? clock * 1.8 : p.turn * 0.35 + (i % 3 - 1) * 0.3, 0); c.load.scale.setScalar((want === 'coin' ? 1.08 : 1) * (0.6 + 0.4 * fresh)); }
       });
       // What is falling: straight down the chute, or down and back to its cart in one hop.
       const key = s.loose ? `${s.loose.cart}${s.loose.candy}` : ''; if (key !== flyingOf) { if (flying) shown.remove(flying); flying = s.loose ? loadFor(s.loose.cart, s.loose.candy) : null; flyingOf = key; if (flying) shown.add(flying); }
@@ -134,7 +143,7 @@ export function buildArcade(canvas: HTMLCanvasElement, calm: boolean): Arcade {
     sweets: () => shown.children.length,
     icons() {
       const little = new THREE.Scene(), eye = new THREE.PerspectiveCamera(24, 1, 0.1, 10), out = {} as Record<Candy, string>, keep = renderer.getPixelRatio(); little.environment = env.texture; little.environmentIntensity = 0.4; little.add(new THREE.HemisphereLight('#fff', '#d9a', 0.5)); const l = new THREE.DirectionalLight('#fff', 1.3); l.position.set(-1, 3, 3); little.add(l); renderer.setPixelRatio(1); renderer.setSize(96, 96, false);
-      for (const c of Object.keys(CANDY) as Candy[]) { const o = sweets.make(c, PAINT[c]), tall = CANDY[c].tall; o.rotation.y = 0.35; little.add(o); eye.position.set(0, tall * 0.5 + 0.35, tall * 2.9); eye.lookAt(0, tall * 0.5, 0); renderer.render(little, eye); out[c] = canvas.toDataURL('image/webp', 0.9); little.remove(o); }
+      for (const c of Object.keys(CANDY) as Candy[]) { const o = thing(c, PAINT[c]), tall = CANDY[c].tall; o.rotation.y = 0.35; little.add(o); eye.position.set(0, tall * 0.5 + 0.35, tall * 2.9); eye.lookAt(0, tall * 0.5, 0); renderer.render(little, eye); out[c] = canvas.toDataURL('image/webp', 0.9); little.remove(o); }
       renderer.setPixelRatio(keep); renderer.setSize(size.w, size.h, false); return out;
     },
     dispose() { for (const o of owned) o.dispose(); renderer.dispose(); },

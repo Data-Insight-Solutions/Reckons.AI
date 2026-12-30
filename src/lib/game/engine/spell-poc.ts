@@ -63,7 +63,7 @@ function loadModels() {
 const vec = (x = 0, y = 0, z = 0) => ({ x, y, z });
 const fixedStep = 1 / 60;
 
-/** Loaded only by /interact. Objects, effect functions and objective reducers are independent content slots. */
+/** Loaded only by /spells. Objects, effect functions and objective reducers are independent content slots. */
 export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   await (rapierReady ??= RAPIER.init()); // compat embeds WASM; never downloads physics from a CDN
   const models = new Map(await loadModels());

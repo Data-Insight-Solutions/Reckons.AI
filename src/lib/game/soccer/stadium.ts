@@ -4,7 +4,9 @@
  * video models of this project, standing where they belong. Rules are in shootout.ts; this only draws them.
  */
 import * as THREE from 'three';
-import { BALL_R, CROSSBAR, GOAL_HALF_WIDTH, NET_DEEP, levelSpec, path, type ShootoutState } from './shootout';
+import { isEmoji } from '$lib/game/maker/plan';
+import { emojiPicture } from '$lib/game/picture';
+import { BALL_R, CROSSBAR, GOAL_HALF_WIDTH, NET_DEEP, path, specOf, type ShootoutState } from './shootout';
 import { KEEPER, frameOf } from './keeper';
 
 const AT = '/assets/soccer/';
@@ -65,14 +67,16 @@ function buildNet() {
 }
 
 /** The lit boards behind the goal. */
-function boards(): THREE.CanvasTexture {
+function boards(words: readonly string[]): THREE.CanvasTexture {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 64; const g = c.getContext('2d')!;
   const back = g.createLinearGradient(0, 0, 2048, 0); for (let i = 0; i <= 4; i++) back.addColorStop(i / 4, i % 2 ? '#0c6f68' : '#062b33'); g.fillStyle = back; g.fillRect(0, 0, 2048, 64);
-  g.fillStyle = '#eafffb'; g.font = '800 40px system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; ['RECKONS.AI', 'PLAY FAIR', 'RECKONS.AI', 'AIM · HOLD · LET GO'].forEach((t, i) => g.fillText(t, 256 + i * 512, 34));
+  g.fillStyle = '#eafffb'; g.font = '800 40px system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; words.forEach((t, i) => g.fillText(t, 256 + i * 512, 34, 480));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
 
-export function buildStadium(canvas: HTMLCanvasElement, calm: boolean): Stadium {
+/** Another place for the same game (F294.9): what is behind the goal, the ground, and a picture on the ball. */
+export interface StadiumLook { view: string; ground: string; ball: string | null; words: readonly string[] }
+export function buildStadium(canvas: HTMLCanvasElement, calm: boolean, look: StadiumLook | null = null): Stadium {
   const small = Math.min(window.innerWidth, window.innerHeight) < 700, renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(small ? 1.75 : 2, window.devicePixelRatio)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -80,7 +84,7 @@ export function buildStadium(canvas: HTMLCanvasElement, calm: boolean): Stadium 
   const loads: Promise<unknown>[] = [], loader = new THREE.TextureLoader(), owned: { dispose(): void }[] = [];
   const load = (file: string, space: THREE.ColorSpace = THREE.SRGBColorSpace) => {
     let done = () => {}, lost = (_: unknown) => {}; loads.push(new Promise<void>((ok, no) => { done = ok; lost = no; }));
-    const t = loader.load(AT + file, () => done(), undefined, (e) => lost(e)); t.colorSpace = space; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); owned.push(t); return t;
+    const t = loader.load(/^(\/|data:|blob:)/.test(file) ? file : AT + file, () => done(), undefined, (e) => lost(e)); t.colorSpace = space; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); owned.push(t); return t;
   };
 
   // Light: four floodlight towers, of which the nearest two throw shadows, and what comes back from the stands.
@@ -92,16 +96,16 @@ export function buildStadium(canvas: HTMLCanvasElement, calm: boolean): Stadium 
 
   // Grass
   const spot = { value: 11 }, clock = { value: 0 }, joy = { value: 0 };
-  const color = load('grass-color.webp'), normal = load('grass-normal.webp', THREE.NoColorSpace), rough = load('grass-rough.webp', THREE.NoColorSpace);
-  for (const t of [color, normal, rough]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(50, 35); }
-  const turf = new THREE.MeshStandardMaterial({ map: color, normalMap: normal, normalScale: new THREE.Vector2(1.1, 1.1), roughnessMap: rough, color: '#cfe0b8' });
+  const color = load(look?.ground ?? 'grass-color.webp'), normal = load('grass-normal.webp', THREE.NoColorSpace), rough = load('grass-rough.webp', THREE.NoColorSpace);
+  for (const t of [color, normal, rough]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(50, 35); } if (look) { color.wrapS = color.wrapT = THREE.MirroredRepeatWrapping; color.repeat.set(22, 15.4); }
+  const turf = new THREE.MeshStandardMaterial({ map: color, normalMap: normal, normalScale: new THREE.Vector2(1.1, 1.1), roughnessMap: rough, color: look ? '#ffffff' : '#cfe0b8' }); if (look) { turf.normalMap = turf.roughnessMap = null; turf.roughness = 0.9; turf.bumpMap = color; turf.bumpScale = 3; }
   turf.onBeforeCompile = (s) => {
     s.uniforms.SPOTZ = spot; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGround;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = (modelMatrix * vec4(position,1.0)).xz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vGround; uniform float SPOTZ;\n${LINES}`)
       .replace('#include <map_fragment>', /* glsl */ `
         vec3 near = texture2D(map, vMapUv).rgb, wide = texture2D(map, vMapUv * 0.137 + 0.31).rgb;
-        diffuseColor.rgb *= near * mix(vec3(1.0), wide / 0.19, 0.35);
-        float mown = smoothstep(-0.04, 0.04, sin(vGround.y * 3.14159 / 2.75)); diffuseColor.rgb *= mix(0.8, 1.14, mown);
+        diffuseColor.rgb *= near${look ? '' : ' * mix(vec3(1.0), wide / 0.19, 0.35)'};
+        float mown = smoothstep(-0.04, 0.04, sin(vGround.y * 3.14159 / 2.75)); diffuseColor.rgb *= mix(${look ? '0.94, 1.06' : '0.8, 1.14'}, mown);
         float paint = chalk(vGround) * smoothstep(0.02, 0.16, near.g + 0.06); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86), paint * 0.9);`);
   };
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(100, 70), turf); ground.rotation.x = -Math.PI / 2; ground.position.z = 18; ground.receiveShadow = true; scene.add(ground);
@@ -112,7 +116,7 @@ export function buildStadium(canvas: HTMLCanvasElement, calm: boolean): Stadium 
     const near = Math.random() ** 0.8, z = 15.6 - near * 9, x = (Math.random() - 0.5) * (1.6 + (16.6 - z) * 1.1); o.position.set(x, 0, z); o.rotation.set((Math.random() - 0.5) * 0.7, Math.random() * 6.3, (Math.random() - 0.5) * 0.7); o.scale.set(1, (0.02 + Math.random() * 0.022) * Math.min(1, 0.15 + (1 - near) * 2.2), 1); o.updateMatrix(); blades.setMatrixAt(i, o.matrix);
     const stripe = Math.sin((z * Math.PI) / 2.75) > 0 ? 1.1 : 0.8; blades.setColorAt(i, tint.setRGB((0.13 + Math.random() * 0.06) * stripe, (0.24 + Math.random() * 0.1) * stripe, 0.05 * stripe));
   }
-  blades.receiveShadow = true; scene.add(blades);
+  blades.receiveShadow = true; if (!look) scene.add(blades); else owned.push(blade, blades.material as THREE.Material);
 
   // The stand, its people never quite still, and wild after a goal.
   const standAt = { z: -9, y: 0.7, w: 21, h: 21 * (880 / 1536) }, people = (file: string) => new THREE.ShaderMaterial({ side: THREE.DoubleSide,
@@ -130,10 +134,16 @@ export function buildStadium(canvas: HTMLCanvasElement, calm: boolean): Stadium 
         gl_FragColor = vec4(min(vec3(1.0), c + flash * vec3(1.0,1.05,1.15)), 1.0);
         #include <colorspace_fragment>
       }` });
+  if (look) {
+    const backdrop = load(look.view); // cut to the middle, so that a square picture is not stretched
+    void loads.at(-1)!.then(() => { const i = backdrop.image as HTMLImageElement, k = i.width / i.height / (46 / 27.6); if (k > 1) { backdrop.repeat.set(1 / k, 1); backdrop.offset.set((1 - 1 / k) / 2, 0); } else { backdrop.repeat.set(1, k); backdrop.offset.set(0, (1 - k) / 2); } }, () => {});
+    const place = new THREE.Mesh(new THREE.PlaneGeometry(46, 27.6), new THREE.MeshBasicMaterial({ map: backdrop, color: '#e8e8e8' })); place.position.set(0, 5.6, -12); scene.add(place); }
+  else {
   const middle = people('stand.webp'), beside = people('stand2.webp'), column = new THREE.MeshStandardMaterial({ color: '#59616a', roughness: 0.9 });
   for (const side of [-3, -2, -1, 0, 1, 2, 3]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(standAt.w, standAt.h), side % 2 ? beside : middle); m.position.set(side * standAt.w, standAt.y + standAt.h / 2, standAt.z); if (side < 0) m.scale.x = -1; scene.add(m); }
   for (const x of [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.55, standAt.h, 0.5), column); m.position.set(x * standAt.w, standAt.y + standAt.h / 2, standAt.z + 0.2); scene.add(m); }
-  const sign = boards(), board = new THREE.Mesh(new THREE.PlaneGeometry(120, 1), new THREE.MeshBasicMaterial({ map: sign, toneMapped: false, color: '#c4c4c4' })); sign.repeat.set(5, 1); board.position.set(0, 0.5, -6.5); scene.add(board);
+  }
+  const sign = boards(look?.words ?? ['RECKONS.AI', 'PLAY FAIR', 'RECKONS.AI', 'AIM · HOLD · LET GO']), board = new THREE.Mesh(new THREE.PlaneGeometry(120, 1), new THREE.MeshBasicMaterial({ map: sign, toneMapped: false, color: '#c4c4c4' })); sign.repeat.set(5, 1); board.position.set(0, 0.5, -6.5); scene.add(board);
   const shine = new THREE.Mesh(new THREE.PlaneGeometry(120, 3), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}', fragmentShader: 'varying vec2 v; void main(){ gl_FragColor=vec4(0.1,0.6,0.55, 0.2*v.y*v.y);}' })); shine.rotation.x = -Math.PI / 2; shine.position.set(0, 0.012, -5); scene.add(shine);
 
   // Goal
@@ -147,6 +157,9 @@ export function buildStadium(canvas: HTMLCanvasElement, calm: boolean): Stadium 
   // Ball
   const skin = ballMaps(); owned.push(skin.map, skin.bump);
   const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 48, 32), new THREE.MeshPhysicalMaterial({ map: skin.map, bumpMap: skin.bump, bumpScale: 1.4, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.4 })); ball.castShadow = true; ball.rotation.set(0.5, 0.4, 0); scene.add(ball);
+
+  // A picture on the ball: a large round sticker, front and back.
+  if (look?.ball) { ball.rotation.set(-0.12, 0, 0); const face = load(isEmoji(look.ball) ? emojiPicture(look.ball) : look.ball); for (let i = 0; i < 2; i++) { const g = new THREE.SphereGeometry(BALL_R * 1.012, 24, 16, 0, Math.PI * 2, 0, 1.15), p = g.attributes.position, uv = g.attributes.uv as THREE.BufferAttribute; for (let k = 0; k < p.count; k++) uv.setXY(k, 0.5 + p.getX(k) / (BALL_R * 1.7), 0.5 - p.getZ(k) / (BALL_R * 1.7)); const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ map: face, roughness: 0.4, clearcoat: 0.4 })); m.rotation.set(Math.PI / 2, i * Math.PI, 0, 'YXZ'); ball.add(m); } }
 
   // Keeper: one picture out of a sheet, turned to the camera.
   const sheet = load(KEEPER.file); sheet.repeat.set(1 / KEEPER.cols, 1 / KEEPER.rows);
@@ -173,9 +186,9 @@ export function buildStadium(canvas: HTMLCanvasElement, calm: boolean): Stadium 
     point(nx, ny) { ray.setFromCamera(new THREE.Vector2(nx, ny), camera); return ray.ray.intersectPlane(plane, hitAt) ? { x: hitAt.x, y: hitAt.y } : { x: 0, y: 1 }; },
     resize(w, h) { renderer.setSize(w, h, false); aspect = w / Math.max(1, h); level = -1; },
     render(s, dt, sure) {
-      if (s.level !== level) { level = s.level; const z = levelSpec(level).startZ; spot.value = z; place(z); }
+      if (s.level !== level) { level = s.level; const z = specOf(s).startZ; spot.value = z; place(z); }
       clock.value += calm ? dt * 0.25 : dt; sign.offset.x = calm ? 0 : clock.value * 0.012;
-      const glad = s.phase === 'after' && s.lastResult === 'goal' ? 1 : s.phase === 'final' && s.goals >= levelSpec(s.level).target ? 0.8 : 0; joy.value += (glad * (calm ? 0.25 : 1) - joy.value) * Math.min(1, dt * (glad ? 7 : 1.2));
+      const glad = s.phase === 'after' && s.lastResult === 'goal' ? 1 : s.phase === 'final' && s.goals >= specOf(s).target ? 0.8 : 0; joy.value += (glad * (calm ? 0.25 : 1) - joy.value) * Math.min(1, dt * (glad ? 7 : 1.2));
       if (s.phase === 'after' && s.lastResult === 'goal' && was && was.ball.z > -NET_DEEP + 0.4 && s.ball.z <= -NET_DEEP + 0.4) net.strike(s.ball.x, s.ball.y, 0.75);
       net.swing(dt);
       ball.position.set(s.ball.x, s.ball.y, s.ball.z);

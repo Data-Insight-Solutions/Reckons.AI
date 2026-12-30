@@ -198,7 +198,7 @@ export function useGenerationJobs(): () => void {
  * Queue a plan of jobs. Derivations name an earlier item in the same plan (`parent`), or an
  * existing request ID (`parentId`). The whole plan is checked before any job is written.
  */
-export async function submitJobs(items: (JobPlanItem & { parentId?: string; seed?: number })[], origin: JobOrigin): Promise<GenerationRequest[]> {
+export async function submitJobs(items: (JobPlanItem & { parentId?: string; seed?: number; /** The entity it is made for: a kept result becomes its picture (F278). */ forEntity?: string })[], origin: JobOrigin): Promise<GenerationRequest[]> {
   if (busy) throw new Error('Another job is being added. Try again in a moment.');
   followSpace();
   if (!client || !capabilities) throw new Error('No local generation runner is connected.');
@@ -216,7 +216,7 @@ export async function submitJobs(items: (JobPlanItem & { parentId?: string; seed
       created.push(parseRequest({
         version: 1, id: crypto.randomUUID(), spaceId, stage: item.stage, prompt: item.prompt,
         seed: item.seed ?? Math.floor(Math.random() * 2147483648),
-        ...(item.stage !== 'image' ? { parentId } : {}),
+        ...(item.stage !== 'image' ? { parentId } : {}), ...(item.forEntity ? { forEntity: item.forEntity } : {}),
       }));
     }
     const now = Date.now();

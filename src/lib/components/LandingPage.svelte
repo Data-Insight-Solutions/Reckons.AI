@@ -578,6 +578,14 @@
         </button>
       {/each}
 
+      <button class="template-card" data-testid="landing-games" onclick={() => goto('/interact')}>
+        <span class="tmpl-icon">🎮</span>
+        <strong class="tmpl-label">Play or make a game</strong>
+        <p class="tmpl-desc">Four small games to play, and a few questions from Shelly that turn two of them into your own.</p>
+        <span class="tmpl-scenario mono">works on this device</span>
+        <span class="tmpl-cta">Open →</span>
+      </button>
+
       <button
         class="template-card"
         data-testid="landing-example-{GAME_EXAMPLE.id}"

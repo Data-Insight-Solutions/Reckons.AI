@@ -13,7 +13,7 @@ kb:spell-grove rdf:type ktype:GameScene ; rdfs:label "The Glass Grove" ;
     kpred:has-file "src/lib/game/engine/spell-poc.ts" .
 kb:spellbook-door rdf:type ktype:Concept ; rdfs:label "The spellbook" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000002" .
 kb:spell-next-room rdf:type ktype:Concept ; rdfs:label "To the moon study" ; <urn:reckons:leap> "b0314000-0000-4000-8000-000000000001" .
-kb:spell-play rdf:type ktype:Concept ; rdfs:label "Enter space" ; <urn:reckons:leap> "/interact" .
+kb:spell-play rdf:type ktype:Concept ; rdfs:label "Enter space" ; <urn:reckons:leap> "/spells" .
 
 kb:spell-grove kpred:wall-color "#254333" ; kpred:floor-color "#4e6753" ; kpred:sky-color "#122c25" ; kpred:light-color "#aff3c5" .
 

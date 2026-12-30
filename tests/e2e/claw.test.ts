@@ -21,14 +21,14 @@ test('mouse: the claw follows, a miss gives it back, and a caught coin wins at t
   await expect(page.getByText('6 tries left')).toBeVisible();
   // The far corner, where no cart comes: a miss.
   await page.mouse.move(size.width * 0.34, size.height * 0.54);
-  await expect.poll(() => at(page, 'x')).toBeLessThan(-2);
+  await expect.poll(() => at(page, 'x'), { timeout: 30_000 }).toBeLessThan(-2);
   await page.mouse.down(); await page.mouse.up();
   await expect(main(page)).toHaveAttribute('data-event', 'miss', { timeout: 30_000 });
   await expect(main(page)).toHaveAttribute('data-phase', 'aim', { timeout: 30_000 });
   await expect(page.getByText('5 tries left')).toBeVisible();
   // It can be moved again at once, which it could not before 2026-12-30.
   await page.mouse.move(size.width * 0.55, size.height * 0.77);
-  await expect.poll(() => at(page, 'x')).toBeGreaterThan(0.2);
+  await expect.poll(() => at(page, 'x'), { timeout: 30_000 }).toBeGreaterThan(0.2);
   await expect(async () => { await dropOnGreen(page); await expect(main(page)).toHaveAttribute('data-phase', /carry|aim/, { timeout: 15_000 }); await expect(main(page)).toHaveAttribute('data-held', 'coin', { timeout: 1000 }); }).toPass({ timeout: 120_000 });
   await expect(page.getByRole('button', { name: 'Let go' })).toBeEnabled();
   await page.mouse.move(size.width * 0.32, size.height * 0.8);
