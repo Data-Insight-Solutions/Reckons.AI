@@ -4,6 +4,9 @@
   import * as THREE from 'three';
   import { heldKeys } from '$lib/game/fox/keys';
   import { around, heard } from '$lib/game/fox/heard';
+  import { pack, unpack } from '$lib/game/fox/saved';
+  import { keepHere, readHere } from '$lib/game/progress';
+  import GameStart from '$lib/game/maker/GameStart.svelte';
   import { CREDITS } from '$lib/game/fox/recorded';
   import { buildSpeaker, type Speaker } from '$lib/game/fox/speaker';
   import { leadingFinger } from '$lib/game/fox/finger';
@@ -53,12 +56,16 @@
     if (now.island.pages.length > was.island.pages.length) { open = now.island.pages[now.island.pages.length - 1]; letGo(); }
     game = now;
   }
-  const again = () => { change(() => startGame()); open = null; };
+  const again = () => { change(() => startGame()); open = null; asking = false; keepHere('fox', null); };
+  /** Somebody came back: the game waits until they say to go on, or to start again. */
+  let asking = $state(false), keeping = false, keptAt = 0;
+  function keepGame() { if (!keeping || asking) return; const p = pack(game); if (p) keepHere('fox', p); else if (game.side.ended) keepHere('fox', null); }
   const ACTS: Record<string, () => void> = { f: () => { if (!bird) speaker?.hear([{ sound: 'sniff' }]); change(sniff); }, g: () => change(dig), c: () => change(call), b: () => change(switchView), e: () => change(switchView), enter: () => change(switchView) };
 
   function press(e: KeyboardEvent) {
     const key = e.key.toLowerCase(), onButton = e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (asking) return;
     if (open) { if (key === 'escape' || key === 'm') open = null; return; }
     // A button in focus keeps these keys for itself.
     if (onButton && (key === ' ' || key === 'enter')) return;
@@ -108,6 +115,7 @@
       renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
     } catch (e) { failed = e instanceof Error ? e.message : String(e); return; }
+    keeping = !asked; const kept = asked ? null : unpack(readHere('fox')); if (kept) { game = kept; asking = true; }
     // ?view=bird starts on the island, past the opening; ?view=island shows all of it, for a picture.
     if (asked === 'bird' || asked === 'island') {
       const g = startGame();
@@ -130,7 +138,7 @@
       raf = requestAnimationFrame(loop);
       keepUp(now - last);
       const dt = Math.min(0.1, (now - last) / 1000); last = now;
-      if (!open && dt > 0) {
+      if (!open && !asking && dt > 0) {
         // Small even steps, so a slow computer plays the same game.
         const n = Math.ceil(dt / 0.012), way = push(), move = Math.sign(way.x) as -1 | 0 | 1, up = [' ', 'arrowup', 'w'].some((k) => held.has(k)), sit = held.has(' ');
         change((g) => { for (let i = 0; i < n; i++) g = g.view === 'bird' ? stepBird(g, dt / n, { ...way, sit }) : stepSide(g, dt / n, { move, jump: up }); return g; });
@@ -139,11 +147,13 @@
       if (game.view === 'bird') { if (!island) { island = buildIslandView(renderer, calm); if (asked === 'island') island.zoom(2.05); size(); } island.render(game.island, dt); }
       else { if (!side) { side = buildSideView(renderer, calm); size(); } side.render(game.side, !game.side.finale && push().x !== 0, dt, roundsMade(game.island)); }
       held.used();
+      if (now - keptAt > 3000) { keptAt = now; keepGame(); }
       speaker?.around(around(game)); played = speaker?.last ?? '';
       ready = true;
     };
     raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); watch.disconnect(); speaker?.stop(); speaker = null; island?.dispose(); side?.dispose(); island = side = null; renderer.dispose(); };
+    addEventListener('pagehide', keepGame);
+    return () => { keepGame(); removeEventListener('pagehide', keepGame); cancelAnimationFrame(raf); watch.disconnect(); speaker?.stop(); speaker = null; island?.dispose(); side?.dispose(); island = side = null; renderer.dispose(); };
   });
 </script>
 
@@ -156,6 +166,7 @@
   <canvas bind:this={canvas} aria-label={bird ? 'A small island seen from above, with a fox on it' : `A fox seen from the side, in ${SCENES[game.side.clearing].name}`}
     onpointerdown={(e) => touch(e, 'down')} onpointermove={(e) => touch(e, 'move')}
     onpointerup={(e) => finger.up(e.pointerId)} onpointercancel={(e) => finger.up(e.pointerId)}></canvas>
+  {#if asking && !failed}<GameStart title="Fox adventure" say="You were {game.view === 'bird' ? 'on the island' : `in ${SCENES[game.side.clearing].name}`}, with {pages.length} of {ids.length} pages" go="Go on" {ready} oncontinue={() => { wake(); asking = false; }} onagain={() => { wake(); again(); }} />{/if}
   <div class="veil" class:on={veil} aria-hidden="true"></div>
 
   {#if failed}<div class="fail" role="alert"><p><b>This window cannot draw the game.</b> It needs 3D graphics (WebGL), which preview panes inside other programs often switch off.</p><p>Open this page in Chrome, Edge, Firefox or Safari: <b>{location.href}</b></p><p class="why">{failed}</p></div>{/if}

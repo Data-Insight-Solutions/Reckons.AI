@@ -37,7 +37,7 @@ test('mouse: the claw follows, a miss gives it back, and a caught coin wins at t
   await expect(main(page)).toHaveAttribute('data-phase', 'won', { timeout: 30_000 });
   await expect(main(page)).toHaveAttribute('data-heard', 'won');
   await page.getByRole('button', { name: 'Level 2' }).click();
-  await expect(main(page)).toHaveAttribute('data-level', '2'); await expect(main(page)).toHaveAttribute('data-coins', '1');
+  await expect(main(page)).toHaveAttribute('data-level', '2'); await expect(main(page)).toHaveAttribute('data-coins', '1'); await expect(main(page)).toHaveAttribute('data-stored', '1');
   await expect(page.getByRole('img', { name: 'gumdrop, still to bring' })).toHaveCount(2);
   // Only this level's sweets are drawn. Until 2026-12-30 the last level's stood still among the carts.
   await expect.poll(async () => { const [drawn, there] = (await main(page).getAttribute('data-sweets'))!.split('/'); return drawn === there; }).toBe(true);

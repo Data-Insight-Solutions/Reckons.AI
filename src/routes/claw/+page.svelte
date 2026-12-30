@@ -7,6 +7,8 @@
   import { buildArcade, type Arcade, type ArcadeLook } from '$lib/game/claw/arcade';
   import { buildClips, type Clips } from '$lib/game/clips';
   import MadeGame from '$lib/game/maker/MadeGame.svelte';
+  import GameStart from '$lib/game/maker/GameStart.svelte';
+  import { NONE, fit, keepHere, readHere, soFar, won as wonLevel, type Progress } from '$lib/game/progress';
   import type { GamePlan } from '$lib/game/maker/plan';
 
   const CREDITS = '/assets/licenses/claw.txt';
@@ -14,9 +16,19 @@
   let game = $state.raw<ClawState>(startClaw()), ready = $state(false), failed = $state(''), sound = $state(true), finger = $state(false), played = $state(''), icon = $state.raw<Record<Candy, string> | null>(null);
   /** A game somebody made with the same machine (F294.9), told before it starts. */
   let made = $state.raw<{ plan: GamePlan; id: string } | null>(null), missingGame = $state(false), told = $state(true);
+  /** A developer's jump to one level, which is not kept. */
+  let trying = false;
   /** Where the mouse or finger is over the bed; none while the keys are used. */
   let goal: Want | null = null, touching = -1, view: Arcade | null = null, clips: Clips | null = null;
 
+
+  /** How far the player is; a level that is won is kept at once. */
+  let kept = $state.raw<Progress>(NONE), unsaved = $state(false), stored = $state(-1);
+  async function keepUp(now: Progress) {
+    kept = now; if (missingGame || trying) return;
+    try { if (made) await (await import('$lib/game/maker/games')).keepProgress(made.id, now); else if (!keepHere('claw', now)) throw new Error(); unsaved = false; stored = now.level; } catch { unsaved = true; }
+  }
+  function again() { clips?.wake(); game = startClaw(0, 0, game.kit); void keepUp({ ...kept, level: 0 }); told = true; }
   const level = $derived(levelOf(game)), left = $derived(missing(game)), green = $derived(game.phase === 'aim' && game.level < 2 ? wouldCatch(game) : null);
   /** What the level asks for, in order, each with whether it is in. */
   const wanted = $derived.by(() => { const still = [...left]; return level.needs.map((c) => { const i = still.lastIndexOf(c); if (i < 0) return { c, done: true }; still.splice(i, 1); return { c, done: false }; }); });
@@ -24,7 +36,7 @@
   const HEARD: Record<string, string> = { down: 'motor', caught: 'grab', miss: 'grab', slip: 'pop', 'let-go': 'pop', chute: 'chute', spare: 'ding', coin: 'ding', won: 'won' };
 
   function change(now: ClawState) {
-    const was = game; game = now; if (now.n === was.n) return;
+    const was = game; game = now; if (now.phase === 'won' && was.phase !== 'won') void keepUp(wonLevel(kept, now.level, now.kit.levels.length)); if (now.n === was.n) return;
     const name = HEARD[now.event]; if (name) clips?.play(name, now.event === 'miss' ? 0.5 : 1); played = clips?.last ?? '';
   }
   const act = () => { clips?.wake(); change(game.phase === 'won' || game.phase === 'out' || game.phase === 'final' ? onward(game) : press(game)); };
@@ -35,7 +47,7 @@
   const held = heldKeys();
   function keydown(e: KeyboardEvent) {
     const k = e.key.toLowerCase(), onButton = e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement; clips?.wake();
-    if (k.startsWith('arrow') || 'wasd'.includes(k)) { if (e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); goal = null; finger = false; held.down(k); } else if ((k === ' ' || k === 'enter') && !onButton) { e.preventDefault(); if (!e.repeat) act(); }
+    if (k.startsWith('arrow') || 'wasd'.includes(k)) { if (e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); goal = null; finger = false; held.down(k); } else if ((k === ' ' || k === 'enter') && !onButton && told) { e.preventDefault(); if (!e.repeat) act(); }
   }
 
   onMount(() => {
@@ -45,7 +57,7 @@
       let look = null;
       if (new URLSearchParams(location.search).has('kb')) {
         const [{ gameToPlay }, { clawKit }] = await Promise.all([import('$lib/game/maker/games'), import('$lib/game/maker/kit')]), found = await gameToPlay('claw');
-        if (found.plan) { const k = clawKit(found.plan); look = k.look; game = startClaw(0, 0, k.kit); made = { plan: found.plan, id: found.id! }; told = false; } missingGame = found.missing;
+        if (found.plan) { const k = clawKit(found.plan); look = k.look; kept = fit(found.progress, k.kit.levels.length); game = startClaw(kept.level, kept.level, k.kit); made = { plan: found.plan, id: found.id! }; told = false; } missingGame = found.missing;
       }
       if (!gone) end = start(look);
     })().catch((e) => { failed = e instanceof Error ? e.message : String(e); });
@@ -54,7 +66,9 @@
     function start(look: ArcadeLook | null) {
     try { view = buildArcade(canvas, calm, look); } catch (e) { failed = e instanceof Error ? e.message : String(e); return () => {}; }
     clips = buildClips('claw', ['motor', 'grab', 'pop', 'chute', 'ding', 'won'], { name: 'tune', seconds: 33.391 }); sound = clips.on;
-    const from = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('level')) : 0; if (made) { /* its own levels */ } else if (from > 1 && from <= LEVELS.length) game = startClaw(from - 1, from - 1); else if (from > LEVELS.length) game = onward({ ...startClaw(LEVELS.length - 1, LEVELS.length), phase: 'won' });
+    const from = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('level')) : 0; trying = from > 0;
+    if (!made && !missingGame && !trying) { kept = fit(readHere('claw') as Progress | null, LEVELS.length); if (kept.level) { game = startClaw(kept.level, kept.level); told = false; } }
+    if (made) { /* its own levels */ } else if (from > 1 && from <= LEVELS.length) game = startClaw(from - 1, from - 1); else if (from > LEVELS.length) game = onward({ ...startClaw(LEVELS.length - 1, LEVELS.length), phase: 'won' });
     const watch = new ResizeObserver(() => view?.resize(main.clientWidth, main.clientHeight));
     let raf = 0, last = 0;
     const loop = (now: number) => {
@@ -71,7 +85,7 @@
 <svelte:window onkeydown={keydown} onkeyup={(e) => held.up(e.key.toLowerCase())} onblur={() => held.clear()} ontouchend={() => clips?.wake()} />
 <svelte:head><title>{made?.plan.name ?? 'Candy claw'} · Reckons.AI</title></svelte:head>
 
-<main bind:this={main} data-ready={ready} data-phase={game.phase} data-level={game.level + 1} data-tries={game.tries} data-coins={game.coins} data-event={game.event} data-n={game.n} data-held={game.held === null ? '' : game.on[game.held]} data-under={green === null ? '' : game.on[green]} data-x={game.x.toFixed(2)} data-z={game.z.toFixed(2)} data-heard={played}>
+<main bind:this={main} data-ready={ready} data-stored={stored} data-phase={game.phase} data-level={game.level + 1} data-tries={game.tries} data-coins={game.coins} data-event={game.event} data-n={game.n} data-held={game.held === null ? '' : game.on[game.held]} data-under={green === null ? '' : game.on[green]} data-x={game.x.toFixed(2)} data-z={game.z.toFixed(2)} data-heard={played}>
   <h1 class="sr">{made?.plan.name ?? 'Candy claw'}</h1>
   <canvas bind:this={canvas} aria-label="A claw machine full of {made ? 'things to catch' : 'candy'}. Little carts drive round a track; the chute is at the front, on the left"
     onpointerdown={down} onpointermove={move} onpointerup={(e) => { if (e.pointerId === touching) touching = -1; }} onpointercancel={() => { touching = -1; goal = null; }} oncontextmenu={(e) => e.preventDefault()}></canvas>
@@ -91,7 +105,9 @@
     </div>
   </div>
 
-  <MadeGame plan={made?.plan ?? null} id={made?.id ?? null} missing={missingGame} ready={ready} {told} onstart={() => { clips?.wake(); told = true; }} />
+  <MadeGame plan={made?.plan ?? null} id={made?.id ?? null} missing={missingGame} ready={ready} {told} onstart={() => { clips?.wake(); told = true; }} onagain={kept.level ? again : undefined} saved={soFar(kept)} go={kept.level ? `Go on at level ${kept.level + 1}` : 'Play'} />
+  {#if !made && !told}<GameStart title="Candy claw" say={soFar(kept)} go="Go on at level {kept.level + 1}" {ready} oncontinue={() => { clips?.wake(); told = true; }} onagain={again} />{/if}
+  {#if unsaved}<p class="unsaved" role="status">This browser could not keep your level. It lasts until the page is closed.</p>{/if}
   {#if game.phase === 'final'}
     <div class="race" class:own={made} style:background-image={made ? `linear-gradient(transparent 45%, #0b1020e0), url('${made.plan.view || LOOKS[made.plan.look].view}')` : null}>
       {#if made && icon}<img class="prize" src={icon.coin} alt="" width="96" height="96" />{/if}
@@ -144,4 +160,5 @@
   @media (max-width: 559px) { .name { display: none; } }
   @media (max-height: 460px) { .bottom { align-items: flex-end; } .grip { width: 170px; } .card { bottom: 3vh; } }
   @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+  .unsaved { position: absolute; z-index: 4; left: 50%; top: 5rem; translate: -50% 0; width: max-content; max-width: 92vw; margin: 0; padding: 0.5rem 0.9rem; color: #fff; background: rgba(10, 14, 28, 0.9); border-radius: 12px; font-size: 0.9rem; }
 </style>

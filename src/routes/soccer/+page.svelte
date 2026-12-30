@@ -7,6 +7,8 @@
   import { buildStadium, type Stadium, type StadiumLook } from '$lib/game/soccer/stadium';
   import { buildClips, type Clips } from '$lib/game/clips';
   import MadeGame from '$lib/game/maker/MadeGame.svelte';
+  import GameStart from '$lib/game/maker/GameStart.svelte';
+  import { NONE, fit, keepHere, readHere, soFar, won as wonLevel, type Progress } from '$lib/game/progress';
   import type { GamePlan } from '$lib/game/maker/plan';
 
   const CREDITS = '/assets/licenses/soccer.txt';
@@ -18,6 +20,14 @@
   let view: Stadium | null = null, clips: Clips | null = null;
 
   const spec = $derived(specOf(game)), power = $derived(game.phase === 'charge' ? meter(game.held, spec) : (game.kicked?.power ?? 0));
+
+  /** How far the player is; a level that is won is kept at once. */
+  let kept = $state.raw<Progress>(NONE), unsaved = $state(false), stored = $state(-1);
+  async function keepUp(now: Progress) {
+    kept = now; if (missingGame) return;
+    try { if (made) await (await import('$lib/game/maker/games')).keepProgress(made.id, now); else if (!keepHere('soccer', now)) throw new Error(); unsaved = false; stored = now.level; } catch { unsaved = true; }
+  }
+  function again() { clips?.wake(); game = startShootout(0, game.levels); hands = idle(); void keepUp({ ...kept, level: 0 }); told = true; }
   const cleared = $derived(game.goals >= spec.target);
   /** The colors along the meter, in percent of its length. */
   const zones = $derived.by(() => {
@@ -28,6 +38,7 @@
 
   function change(now: ShootoutState) {
     const was = game; game = now;
+    if (now.phase === 'final' && was.phase !== 'final' && now.goals >= specOf(now).target) void keepUp(wonLevel(kept, now.level, now.levels.length));
     if (was.phase === 'charge' && now.phase === 'flight') clips?.play('kick', 0.5 + now.kicked!.power * 0.5);
     if (was.phase === 'flight' && now.phase === 'after') { const r = now.lastResult!; clips?.play(r === 'goal' ? 'goal' : r === 'short' ? 'aww' : 'ooh'); if (r === 'post' || r === 'saved') clips?.play('thud'); }
     if (now.phase === 'aim' && was.phase !== 'aim' && was.phase !== 'charge') hands = idle();
@@ -57,8 +68,9 @@
       let look = null;
       if (new URLSearchParams(location.search).has('kb')) {
         const [{ gameToPlay }, { soccerKit }] = await Promise.all([import('$lib/game/maker/games'), import('$lib/game/maker/kit')]), found = await gameToPlay('soccer');
-        if (found.plan) { const k = soccerKit(found.plan); look = k.look; game = startShootout(0, k.levels); made = { plan: found.plan, id: found.id!, end: k.end }; told = false; } missingGame = found.missing;
+        if (found.plan) { const k = soccerKit(found.plan); look = k.look; kept = fit(found.progress, k.levels.length); game = startShootout(kept.level, k.levels); made = { plan: found.plan, id: found.id!, end: k.end }; told = false; } missingGame = found.missing;
       }
+      if (!made && !missingGame) { kept = fit(readHere('soccer') as Progress | null, game.levels.length); if (kept.level) { game = startShootout(kept.level); told = false; } }
       if (!gone) end = start(look);
     })().catch((e) => { failed = e instanceof Error ? e.message : String(e); });
     return () => { gone = true; end(); };
@@ -84,14 +96,16 @@
 <svelte:window onkeydown={press} onkeyup={lift} onblur={() => { held.clear(); const b = lost({ s: game, h: hands }); hands = b.h; if (b.s !== game) change(b.s); }} ontouchend={() => clips?.wake()} />
 <svelte:head><title>{made?.plan.name ?? 'Soccer shootout'} · Reckons.AI</title></svelte:head>
 
-<main bind:this={main} data-ready={ready} data-phase={game.phase} data-level={game.level + 1} data-goals={game.goals} data-shot={game.shot} data-result={game.lastResult ?? ''} data-band={game.kicked?.band ?? ''} data-x={game.target.x.toFixed(2)} data-y={game.target.y.toFixed(2)} data-power={power.toFixed(2)} data-heard={played}>
+<main bind:this={main} data-ready={ready} data-stored={stored} data-phase={game.phase} data-level={game.level + 1} data-goals={game.goals} data-shot={game.shot} data-result={game.lastResult ?? ''} data-band={game.kicked?.band ?? ''} data-x={game.target.x.toFixed(2)} data-y={game.target.y.toFixed(2)} data-power={power.toFixed(2)} data-heard={played}>
   <h1 class="sr">{made?.plan.name ?? 'Soccer shootout'}</h1>
   <canvas bind:this={canvas} aria-label="A {made ? 'goal' : 'stadium at night'}, seen from behind the ball, with a keeper in the goal"
     onpointerdown={(e) => touch(e, 'down')} onpointermove={(e) => touch(e, 'move')} onpointerup={(e) => touch(e, 'up')} onpointercancel={(e) => touch(e, 'lost')} oncontextmenu={(e) => e.preventDefault()}></canvas>
   <div class="shade"></div>
   {#if failed}<p class="wait">The game cannot be drawn here. {failed}</p>{:else if !ready}<p class="wait">Filling the stadium…</p>{/if}
 
-  <MadeGame plan={made?.plan ?? null} id={made?.id ?? null} missing={missingGame} {ready} {told} onstart={() => { clips?.wake(); told = true; }} />
+  <MadeGame plan={made?.plan ?? null} id={made?.id ?? null} missing={missingGame} {ready} {told} onstart={() => { clips?.wake(); told = true; }} onagain={kept.level ? again : undefined} saved={soFar(kept)} go={kept.level ? `Go on at level ${kept.level + 1}` : 'Play'} />
+  {#if !made && !told}<GameStart title="Soccer shootout" say={soFar(kept)} go="Go on at level {kept.level + 1}" {ready} oncontinue={() => { clips?.wake(); told = true; }} onagain={again} />{/if}
+  {#if unsaved}<p class="unsaved" role="status">This browser could not keep your level. It lasts until the page is closed.</p>{/if}
 
   <div class="top">
     <div class="left"><div class="board">
@@ -165,4 +179,5 @@
   .end .credits { margin: 0.7rem 0 0; font-size: 0.85rem; font-weight: 400; } .credits a { color: inherit; display: inline-block; padding: 0.5rem; }
   @media (max-height: 460px) { .brief { display: none; } .hint { position: fixed; top: 1rem; left: 25%; right: 25%; } .meter { height: 26px; } .end { margin-bottom: 2vh; } }
   @media (prefers-reduced-motion: reduce) { .call { animation: none; } }
+  .unsaved { position: absolute; z-index: 4; left: 50%; top: 5rem; translate: -50% 0; width: max-content; max-width: 92vw; margin: 0; padding: 0.5rem 0.9rem; color: #fff; background: rgba(10, 14, 28, 0.9); border-radius: 12px; font-size: 0.9rem; }
 </style>

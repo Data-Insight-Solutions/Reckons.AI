@@ -13826,6 +13826,12 @@ kb:game-outcome rdf:type ktype:Phase ;
     kpred:tested-by    "src/lib/game/maker/__tests__/plan.test.ts", "tests/e2e/game-maker.test.ts" ;
     kpred:remaining    "As of 2026-12-30: spells and exploring are not templates yet. What inspires the game is kept, and steers only pictures drawn afterwards; it does not change the rules or the speed. Sounds and music are those of the template. A made game stays in the browser it was made in until its space is exported. The done test above, by somebody who has not built a game, has not been run." .
 
+kb:game-outcome kpred:decided "MATT, 2026-12-30 (chat): 'The spell game has some persistent storage for games, like the current player level, the persistence needs to be added to other game templates.'" ;
+    kpred:progress "2026-12-30 (Opus): the claw, soccer and fox games remember the player. A made game keeps the next level and the most levels won as two statements in its own knowledge base, kept through a change of answers and dropped when it becomes another kind of game. The claw, soccer and fox games that come with the app keep theirs in this browser's local storage, because they have no knowledge base. Coming back asks: go on, or start again. The cards on /interact show the next level. The fox keeps its whole walk, except during the opening and the last scene." ;
+    kpred:remaining "2026-12-30: progress in the games that come with the app does not move to another device. There is one player for each browser; two people who share one also share the level." ;
+    kpred:has-file "src/lib/game/progress.ts", "src/lib/game/fox/saved.ts", "src/lib/game/maker/GameStart.svelte" ;
+    kpred:tested-by "src/lib/game/__tests__/progress.test.ts", "tests/e2e/game-progress.test.ts" .
+
 kb:outcome-reckoning kpred:decided "MATT, 2026-11-12 (chat): \"This sort of regeneration of downstream composite or output asset is exactly what I should be doing within a Reckons.AI space. Add the business card design, and process to the DIS space?\" Asked what the PUBLIC space may show, he chose: front as printed, back with the phone number removed (email, website and LinkedIn QR kept)." ;
     kpred:has-part kb:derived-output-regenerates .
 
