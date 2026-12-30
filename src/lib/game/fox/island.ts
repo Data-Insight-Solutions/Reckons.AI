@@ -12,7 +12,8 @@
  *
  * Pure rules: no meshes, no clock, no browser. x runs right on the screen, z runs toward the viewer.
  */
-export interface Spot { x: number; z: number }
+import { LEDGES, PITS, WALKS, type Spot } from './walk';
+export type { Spot };
 export type PageId = 'shadow' | 'stones' | 'round' | 'call';
 /** What lies under the ground. Only the nose finds it. */
 export type BuriedId = 'call' | 'ribbon' | 'ball';
@@ -63,18 +64,20 @@ export const STONE_ORDER: Mark[] = ['wave', 'leaf', 'sun', 'peak'];
 export const LONE_TREE: Spot = { x: 5.4, z: -2.4 };
 export const ROUNDS = 3;
 export const DOOR: Spot = { x: 0.4, z: -7.5 };
-/** Where the clearings of the side view are on the island (world.ts). The cave is behind the door. */
+/** A paw stone on each walk (walk.ts) marks the place it goes through. The cave is behind the door. */
 export const PLACES: Record<PlaceId, Spot> = {
-  den: { x: -5.6, z: 11 }, glade: { x: 3, z: -1.2 }, hollow: { x: -10.6, z: -3.4 }, stream: { x: -0.5, z: -0.9 }, thicket: { x: 5.4, z: -8.3 }, cave: DOOR,
+  den: { x: -5.6, z: 11 }, glade: { x: 4.3, z: -1.7 }, hollow: { x: -11.4, z: -3.5 }, stream: { x: -4.4, z: -3.2 }, thicket: { x: 3.4, z: -7.9 }, cave: DOOR,
 };
-export const PLACE_REACH = 1.5;
-/** The creek, from the mountain to the sea. Shallow enough to walk through. */
-export const CREEK: Spot[] = [{ x: -3.2, z: -10.6 }, { x: -2.6, z: -8 }, { x: -1.4, z: -6.4 }, { x: -1.7, z: -4 }, { x: -0.7, z: -2.3 }, { x: -1.3, z: 0 }, { x: -1.1, z: 1.8 }];
+export const PLACE_REACH = 1.3;
+/** The creek, from the mountain to the sea, in two arms. Shallow enough to walk through. */
+export const CREEK: Spot[] = [{ x: -3.2, z: -10.6 }, { x: -2.6, z: -8 }, { x: -1.4, z: -6.4 }, { x: -1.9, z: -4.6 }, { x: -2.2, z: -2.9 }, { x: -2.1, z: -1.2 }, { x: -2, z: 1.2 }];
+export const EAST_ARM: Spot[] = [{ x: -1.4, z: -6.4 }, { x: -0.3, z: -5 }, { x: 0.5, z: -3.8 }, { x: 0.7, z: -2.5 }, { x: 0.4, z: -1 }, { x: 0.3, z: 1.4 }];
+/** Still water in the thicket. */
+export const POOL = { x: 5.75, z: -8.78, r: 0.62 };
 /** Worn ways between the places. */
-export const TRAILS: Spot[][] = [
-  [PLACES.den, { x: -1.5, z: 11.2 }, { x: 1.4, z: 9 }, { x: 1.6, z: 6 }], [{ x: 1.6, z: 0 }, { x: 1.4, z: -3.6 }, { x: 0.6, z: -6.6 }],
-  [{ x: 1.5, z: -1.4 }, PLACES.glade, { x: 4.6, z: -1 }, { x: 7.4, z: -2.6 }, { x: 9.6, z: -3.2 }, ECHO], [{ x: 1.4, z: -3.6 }, { x: -1.8, z: -3.4 }, { x: -7.6, z: -3.4 }, PLACES.hollow],
-  [{ x: 1, z: -5.6 }, { x: 3.2, z: -7.4 }, PLACES.thicket, { x: 7.4, z: -9 }, PAGES.round],
+export const TRAILS: (readonly Spot[])[] = [
+  ...Object.values(WALKS),
+  [{ x: 1.6, z: 8.2 }, { x: 1.6, z: 6 }], [{ x: 1.6, z: 0 }, { x: 1.7, z: -2.3 }, { x: 1.6, z: -4 }, { x: 0.8, z: -6.6 }], [{ x: 1.1, z: -5.8 }, { x: 1.7, z: -7.3 }],
 ];
 
 export const SPEED = 4.3;
@@ -119,7 +122,8 @@ export function heightAt(x: number, z: number): number {
   const peak = hill(x, z, -1, -13.2, 7.4, 5.6) * 9.6 * (1 + noise(x * 0.8, z * 0.8) * 0.22);
   const west = hill(x, z, -11.2, -8.4, 3.8, 4.2) * 3.4;
   const ridge = hill(x, z, 9.4, -5.6, 5.4, 2.3) * 4.6;
-  const bed = x > -4.5 && x < 1 && z > -11 && z < 2.5 ? 0.24 * (1 - smooth(0.2, 0.75, toLine({ x, z }, CREEK))) : 0;
+  const wet = x > -4.5 && x < 2 && z > -11 && z < 2.5 ? Math.min(toLine({ x, z }, CREEK), toLine({ x, z }, EAST_ARM)) : Math.hypot(x - POOL.x, z - POOL.z) - 0.3;
+  const bed = 0.24 * (1 - smooth(0.2, 0.75, wet));
   const h = -2 + land * (2.75 + rough) + (peak + west + ridge) * smooth(0.3, 0.9, land) - bed;
   const beach = x > 5 && x < 15 && z > -6 && z < 0 ? 1 - smooth(0.7, 1.9, toLine({ x, z }, BEACH)) : 0;
   return h + (0.5 + rough * 0.4 - h) * beach;
@@ -130,8 +134,8 @@ const onBridge = (p: Spot) => Math.abs(p.x - BRIDGE.x) <= BRIDGE.width && p.z <=
 /** What the fox stands on: the land, or a stepping stone once they have come up. */
 export const footing = (p: Spot, bridge: boolean) => (bridge && onBridge(p) ? Math.max(0.32, heightAt(p.x, p.z)) : heightAt(p.x, p.z));
 
-/** Solid things: the tall stone, the lone tree. */
-const SOLID: { at: Spot; r: number }[] = [{ at: TALL_STONE, r: 0.6 }, { at: LONE_TREE, r: 0.55 }];
+/** Solid things: the tall stone, the lone tree, flat rocks, and holes to go round. */
+const SOLID: { at: Spot; r: number }[] = [{ at: TALL_STONE, r: 0.6 }, { at: LONE_TREE, r: 0.55 }, ...PITS.map((at) => ({ at, r: 0.34 })), ...LEDGES.map((at) => ({ at, r: 0.28 }))];
 export function canStand(p: Spot, bridge: boolean): boolean {
   if (SOLID.some((s) => near(p, s.at, s.r))) return false;
   return footing(p, bridge) > 0.1;
@@ -201,7 +205,8 @@ export function stepIsland(s: IslandState, dt: number, input: IslandInput): Isla
     const far = Math.min(1, push) * SPEED * dt, dx = (input.x / push) * far, dz = (input.z / push) * far;
     n.heading = Math.atan2(dz, dx);
     // Straight on, or along whatever is in the way.
-    for (const to of [{ x: s.at.x + dx, z: s.at.z + dz }, { x: s.at.x + dx, z: s.at.z }, { x: s.at.x, z: s.at.z + dz }]) {
+    const bend = (a: number) => ({ x: s.at.x + dx * Math.cos(a) - dz * Math.sin(a), z: s.at.z + dx * Math.sin(a) + dz * Math.cos(a) });
+    for (const to of [bend(0), { x: s.at.x + dx, z: s.at.z }, { x: s.at.x, z: s.at.z + dz }, bend(0.8), bend(-0.8), bend(1.35), bend(-1.35)]) {
       if ((to.x !== s.at.x || to.z !== s.at.z) && canStep(s.at, to, s.bridge)) { n.at = to; n.moving = true; break; }
     }
   } else if (input.sit || s.sitting > 0) n.sitting = s.sitting + dt;

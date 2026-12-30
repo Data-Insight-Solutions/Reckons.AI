@@ -1,6 +1,6 @@
 <script lang="ts">
   import { PAGE_TEXT, STONE_ORDER, signFor, type PageId } from './island';
-  import { MARK_LINES } from './island-scene';
+  import { MARK_LINES } from './landmarks';
 
   let { id }: { id: PageId } = $props();
   const words = $derived(PAGE_TEXT[id].split(' '));

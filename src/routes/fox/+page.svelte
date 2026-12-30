@@ -14,7 +14,8 @@
   let stage: HTMLElement;
   let island: IslandView | null = null;
   let side: SideView | null = null;
-  let failed = $state(false);
+  /** Why the browser would not draw, in its own words. */
+  let failed = $state('');
   let ready = $state(false);
   /** What is open over the game: a page, or the list of what is known. */
   let open = $state<PageId | 'known' | null>(null);
@@ -84,7 +85,7 @@
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true });
       renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-    } catch { failed = true; return; }
+    } catch (e) { failed = e instanceof Error ? e.message : String(e); return; }
     // ?view=bird starts on the island, past the opening; ?view=island shows all of it, for a picture.
     if (asked === 'bird' || asked === 'island') {
       const g = startGame();
@@ -122,7 +123,7 @@
     onpointerup={() => (finger = null)} onpointercancel={() => (finger = null)}></canvas>
   <div class="veil" class:on={veil} aria-hidden="true"></div>
 
-  {#if failed}<p class="fail">This browser cannot draw the game: it needs WebGL.</p>{/if}
+  {#if failed}<div class="fail" role="alert"><p><b>This window cannot draw the game.</b> It needs 3D graphics (WebGL), which preview panes inside other programs often switch off.</p><p>Open this page in Chrome, Edge, Firefox or Safari: <b>{location.href}</b></p><p class="why">{failed}</p></div>{/if}
 
   <div class="top">
     <span class="chip">{bird ? (place ? SCENES[place].name : 'the island') : SCENES[game.side.clearing].name}</span>
@@ -177,7 +178,8 @@
   main { position: fixed; inset: 0; overflow: hidden; background: #1c678e; color: #fff; font-family: var(--font-body); }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .fail { position: absolute; inset: 40% 1rem auto; text-align: center; }
+  .fail { position: absolute; inset: 30% 1rem auto; margin: auto; max-width: 34rem; text-align: center; line-height: 1.5; }
+  .fail .why { font-size: 0.8rem; color: #b9d3da; }
   .veil { position: absolute; inset: 0; background: #0b2a36; opacity: 0; pointer-events: none; transition: opacity 0.45s ease-out; }
   .veil.on { opacity: 1; transition: none; }
   .top { position: absolute; top: 0.8rem; left: 0.9rem; right: 0.9rem; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }

@@ -24,7 +24,8 @@ export type ClearingId = 'cliff' | 'den' | 'glade' | 'hollow' | 'stream' | 'thic
 
 export interface Platform { x: number; w: number; top: number }
 export interface Segment { x: number; w: number }
-export interface ExitDef { x: number; to: ClearingId; appear: number; hidden?: boolean; minY?: number; oneWay?: boolean }
+/** 'out' is a walk's end where no other place begins: from there it is the island, seen from above. */
+export interface ExitDef { x: number; to: ClearingId | 'out'; appear: number; hidden?: boolean; minY?: number; oneWay?: boolean }
 export interface ClueDef { id: string; label: string; clearing: ClearingId; x: number; y: number; foundMsg?: string }
 /** A pressure plate in the side view. Orders run 1..n; the sequence is the puzzle. */
 export interface PlateDef { id: string; x: number; order: number }
@@ -68,6 +69,8 @@ export interface FoxState {
   gateOpen: boolean;
   found: string[];
   hasLeftHome: boolean;
+  /** It has just walked off an end that leads outside. */
+  out?: boolean;
   ended: boolean;
   ending: 'home' | 'early' | null;
   message: string;
@@ -105,46 +108,46 @@ export const SCENES: Record<ClearingId, Scene> = {
     ground: [{ x: 0, w: 34 }],
     platforms: [{ x: 14, w: 4, top: 2.0 }, { x: 22, w: 3, top: 3.3 }],
     water: [],
-    exits: [{ x: 34, to: 'glade', appear: 1 }],
+    exits: [{ x: 34, to: 'out', appear: 33 }], // the sea; the island is the way across it
     clues: [],
   },
   glade: {
     id: 'glade', name: 'the bright glade', tint: tint('#123a4a', '#7fb0a0', '#1d4a52', '#1c2a24', '#3f6a4a'),
-    width: 36, entryX: 32,
-    ground: [{ x: 0, w: 36 }],
-    platforms: [{ x: 10, w: 3, top: 2.0 }, { x: 16, w: 3, top: 3.4 }, { x: 23, w: 4, top: 2.2 }],
+    width: 34, entryX: 2,
+    ground: [{ x: 0, w: 34 }],
+    platforms: [{ x: 15, w: 3, top: 2.0 }, { x: 21, w: 3, top: 3.4 }, { x: 28, w: 4, top: 2.2 }],
     water: [],
     exits: [
-      { x: 0, to: 'den', appear: 32 },
-      { x: 36, to: 'hollow', appear: 1 },
-      // Hidden path: only reachable from the high ledge (minY gate), told by the hints.
-      { x: 26, to: 'thicket', appear: 33, hidden: true, minY: 2.0 },
+      { x: 0, to: 'stream', appear: 30 },
+      { x: 34, to: 'out', appear: 33 }, // the far east shore
+      // Hidden path, over the ridge to the north: only reachable from the high ledge (minY gate).
+      { x: 31, to: 'thicket', appear: 36, hidden: true, minY: 2.0 },
     ],
-    clues: [{ id: 'feather', label: 'a loose feather', clearing: 'glade', x: 17.5, y: 4.0 }],
+    clues: [{ id: 'feather', label: 'a loose feather', clearing: 'glade', x: 22.5, y: 4.0 }],
   },
   hollow: {
     id: 'hollow', name: 'the hollow', tint: tint('#1a1430', '#5a3a6a', '#241a3a', '#20182a', '#4a3a5a'),
-    width: 38, entryX: 1,
-    ground: [{ x: 0, w: 12 }, { x: 15, w: 5 }, { x: 23, w: 15 }],
+    width: 28, entryX: 1,
+    ground: [{ x: 0, w: 12 }, { x: 15, w: 5 }, { x: 23, w: 5 }],
     platforms: [{ x: 12, w: 3, top: 1.6 }, { x: 19.5, w: 3.5, top: 1.8 }],
     water: [],
     exits: [
-      { x: 0, to: 'glade', appear: 34 },
-      { x: 38, to: 'stream', appear: 1 },
+      { x: 0, to: 'out', appear: 1 },
+      { x: 28, to: 'stream', appear: 1 },
     ],
     clues: [],
   },
   stream: {
     id: 'stream', name: 'the stream', tint: tint('#0a1e33', '#2a5a7a', '#0e2a44', '#16222c', '#2a5a5a'),
-    width: 38, entryX: 1,
-    ground: [{ x: 0, w: 8 }, { x: 12, w: 6 }, { x: 23, w: 15 }],
+    width: 31, entryX: 1,
+    ground: [{ x: 0, w: 8 }, { x: 12, w: 6 }, { x: 23, w: 8 }],
     platforms: [{ x: 8, w: 4, top: 1.4 }, { x: 18, w: 5, top: 1.8 }],
     water: [{ x: 8, w: 4 }, { x: 18, w: 5 }],
     exits: [
-      { x: 0, to: 'hollow', appear: 36 },
-      { x: 38, to: 'thicket', appear: 1 },
+      { x: 0, to: 'hollow', appear: 27 },
+      { x: 31, to: 'glade', appear: 1 },
     ],
-    clues: [{ id: 'footprints', label: 'old footprints', clearing: 'stream', x: 30, y: 0.6 }],
+    clues: [{ id: 'footprints', label: 'old footprints', clearing: 'stream', x: 28, y: 0.6 }],
     // Puzzle: three stones in the wrong places for their order. The first plate
     // met (x=3) is order 1, so walking in onboards gently; order 2 sits behind
     // the first water crossing (x=14) and order 3 is back on the west bank
@@ -163,10 +166,9 @@ export const SCENES: Record<ClearingId, Scene> = {
     platforms: [{ x: 14, w: 3, top: 1.6 }],
     water: [{ x: 14, w: 3 }],
     exits: [
-      { x: 0, to: 'stream', appear: 36 },
-      // The mountain cave: the pterodactyl's roost (MATT, 2026-12-21 story spine).
-      // Far enough east that arriving from the glade (x=33) doesn't trip it.
-      { x: 38, to: 'cave', appear: 1 },
+      // The mountain cave: the pterodactyl's roost (MATT, 2026-12-21 story spine). Its door is at the west end.
+      { x: 0, to: 'cave', appear: 25 },
+      { x: 40, to: 'out', appear: 39 },
     ],
     clues: [{ id: 'scarf', label: 'a torn scarf', clearing: 'thicket', x: 26, y: 0.6 }],
   },
@@ -174,13 +176,13 @@ export const SCENES: Record<ClearingId, Scene> = {
   // hides here. Dark, narrow; the nest sits on a ledge so the reveal is earned.
   cave: {
     id: 'cave', name: 'the mountain cave', tint: tint('#05060e', '#1a1030', '#0a0818', '#120e1c', '#241a3a'),
-    width: 26, entryX: 1,
+    width: 26, entryX: 25, // it comes in from the east, as it does through the door
     ground: [{ x: 0, w: 26 }],
-    platforms: [{ x: 17, w: 4, top: 2.0 }],
+    platforms: [{ x: 5, w: 4, top: 2.0 }],
     water: [],
-    exits: [{ x: 0, to: 'thicket', appear: 33 }],
+    exits: [{ x: 26, to: 'thicket', appear: 1 }],
     clues: [{
-      id: 'nest', label: 'the pterodactyl nest', clearing: 'cave', x: 19, y: 2.2,
+      id: 'nest', label: 'the pterodactyl nest', clearing: 'cave', x: 7, y: 2.2,
       foundMsg: 'Found: the pterodactyl nest. Wings in the dark — the shadow that took your family was never a shadow at all.',
     }],
   },
@@ -235,7 +237,7 @@ function stepIntro(state: FoxState, dt: number): FoxState {
     return { ...state, introT, message: 'A shadow crosses the sun — wings, huge; a screech that shakes the stones.' };
   }
   if (introT < INTRO_FALL_T) {
-    return { ...state, introT, message: 'The creature banks for another pass. The family scent is gone. The ground drops away.' };
+    return { ...state, introT, message: 'The creature banks for another pass. The family scent is gone. The ground drops away, down to the sea.' };
   }
   // Driven off: the fall is scripted gravity until the valley floor catches it.
   const vy = state.vy - GRAVITY * dt;
@@ -252,7 +254,7 @@ function stepIntro(state: FoxState, dt: number): FoxState {
       onGround: true,
       airTime: 0,
       jumpBuffer: 0,
-      message: 'You land, aching but whole. The ridge is behind you. The family is gone.',
+      message: 'The sea takes you, and gives you back by the old den, aching but whole. The family is gone.',
     };
   }
   return { ...state, introT, y, vy, onGround: false, message: 'Falling — the cliff opens under you.' };
@@ -369,6 +371,7 @@ export function stepFox(state: FoxState, dt: number, input: Input): FoxState {
   for (const e of sceneOf(state).exits) {
     const heightOk = e.minY === undefined || y >= e.minY - 0.01;
     if (onGround && heightOk && Math.abs(x - e.x) <= EXIT_ZONE) {
+      if (e.to === 'out') return { ...state, x: e.appear, y: 0, vy: 0, onGround: true, airTime: 0, jumpBuffer: 0, plateProgress, plateHit, gateOpen, out: true };
       const next = SCENES[e.to];
       const leftHome = state.hasLeftHome || e.to !== state.clearing;
       return {
@@ -433,7 +436,7 @@ export function objectives(state: FoxState): Objective[] {
       label: 'The flying creature',
       done: creatureDone,
       hint: creatureDone
-        ? 'The pterodactyl roosts in the mountain cave, east of the thicket. The mystery is answered.'
+        ? 'The pterodactyl roosts in the mountain cave, west of the thicket. The mystery is answered.'
         : has('feather')
           ? 'A feather from above. Something with wings is watching the clearings — look high, look dark.'
           : 'Something with wings took the scent of your family. Look up.',

@@ -62,6 +62,11 @@ describe('the island', () => {
     for (const p of [SHADOW_TIP, ECHO, ...Object.values(PLACES), ...Object.values(BURIED), ...Object.values(PAGES), ...Object.values(STONES)]) expect(canStand(p, true)).toBe(true);
     expect(footing({ x: BRIDGE.x, z: 2.4 }, false)).toBeLessThan(0);
   });
+  it('slips round a small rock when it walks straight at it', () => {
+    let s: IslandState = { ...startIsland(), at: { x: LONE_TREE.x - 1.5, z: LONE_TREE.z + 0.02 } };
+    for (let i = 0; i < 60; i++) s = stepIsland(s, DT, { x: 1, z: 0, sit: false });
+    expect(s.at.x).toBeGreaterThan(LONE_TREE.x + 0.6);
+  });
   it('hides the third page from this view, and only that one', () => {
     // Toward the viewer the line of sight climbs 0.8 for every 1 (island-scene.ts: VIEW_PITCH).
     const hidden = (p: Spot) => Array.from({ length: 60 }, (_, i) => 0.3 + i * 0.1).some((d) => heightAt(p.x, p.z + d) > heightAt(p.x, p.z) + 0.3 + d * 0.8);
@@ -131,7 +136,7 @@ describe('nose, paws and voice', () => {
     let s = crossed();
     for (let i = 0; i < 20 && traces(s).length; i++) {
       s = sniffIsland(s);
-      if (!s.scent) { if (!s.message.startsWith('Salt')) continue; s = go(s, PLACES.stream); continue; }
+      if (!s.scent) { if (!s.message.startsWith('Salt')) continue; s = go(s, PLACES.glade); continue; }
       const to = s.scent.to, under = traces(s).find((t) => t.at === to)!.under;
       s = go(s, to);
       if (under) s = rest(digIsland(s), 1.5);

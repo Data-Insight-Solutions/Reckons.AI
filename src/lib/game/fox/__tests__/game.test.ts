@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BURIED, PLACES } from '../island';
 import { SCENES, allClues } from '../world';
+import { toIsland } from '../walk';
 import { call, dig, placeAt, sniff, startGame, stepSide, switchView, travel, type FoxGame } from '../game';
 
 const IDLE = { move: 0 as const, jump: false };
@@ -12,13 +13,27 @@ describe('one game, two views', () => {
   it('comes out on the island where the place is, and goes back into the place it stands at', () => {
     const out = switchView(play());
     expect(out.view).toBe('bird');
-    expect(out.island.at).toEqual(PLACES.den);
+    expect(out.island.at).toEqual(toIsland('den', SCENES.den.entryX));
     const inside = switchView(at(out, 'hollow'));
     expect([inside.view, inside.side.clearing, inside.visited]).toEqual(['side', 'hollow', ['den', 'hollow']]);
-    expect(switchView(inside).island.at).toEqual(PLACES.hollow);
+    const again = switchView(inside).island.at;
+    expect(Math.hypot(again.x - PLACES.hollow.x, again.z - PLACES.hollow.z)).toBeLessThan(0.4);
+  });
+  it('is at one spot of one map: walking in the side view moves the fox on the island', () => {
+    let g = switchView(at(play(), 'glade')); const from = switchView(g).island.at;
+    for (let i = 0; i < 60; i++) g = stepSide(g, 1 / 60, { move: 1, jump: false });
+    const to = switchView(g).island.at;
+    expect(to.x - from.x).toBeCloseTo(5.5 / 3.6, 0);
+    expect(switchView(switchView(g)).side.x).toBeCloseTo(g.side.x, 0);
+  });
+  it('walks off an end of the side view onto the island', () => {
+    let g: FoxGame = { ...play(), side: { ...play().side, x: 32.5 } };
+    for (let i = 0; i < 60 && g.view === 'side'; i++) g = stepSide(g, 1 / 60, { move: 1, jump: false });
+    expect([g.view, g.side.out, placeAt(g.island.at)]).toEqual(['bird', false, 'den']);
+    expect(g.island.at.z).toBeLessThan(9); // by the water, where the stones come up
   });
   it('stays outside where there is nothing to go into, and through the opening scene', () => {
-    const g = switchView(play()), away = { ...g, island: { ...g.island, at: { x: 1, z: 9 } } };
+    const g = switchView(play()), away = { ...g, island: { ...g.island, at: { x: -1, z: 13.2 } } };
     expect(placeAt(away.island.at)).toBeNull();
     expect(switchView(away).view).toBe('bird');
     const intro = startGame();
@@ -27,7 +42,7 @@ describe('one game, two views', () => {
   it('opens the mountain with three lamps, from either side', () => {
     expect(switchView(at(play(), 'cave')).view).toBe('bird');
     expect(switchView(lit(at(play(), 'cave'))).side.clearing).toBe('cave');
-    const thicket = { ...play(), side: { ...play().side, clearing: 'thicket' as const, x: 37.9, onGround: true } };
+    const thicket = { ...play(), side: { ...play().side, clearing: 'thicket' as const, x: 0.5, onGround: true } };
     const shut = stepSide(thicket, 1 / 60, IDLE);
     expect([shut.side.clearing, shut.message.includes('three lamps')]).toEqual(['thicket', true]);
     expect(stepSide(lit(thicket), 1 / 60, IDLE).side.clearing).toBe('cave');
@@ -47,12 +62,12 @@ describe('one game, two views', () => {
 describe('the nose works in both views', () => {
   const nothingOut = (g: FoxGame): FoxGame => ({ ...g, island: { ...g.island, pages: ['shadow', 'stones', 'round', 'call'], dug: ['call', 'ribbon', 'ball'], noticed: ['scratches', 'tuft', 'print', 'petals', 'shore', 'feather', 'claw', 'bones'] } });
   it('smells from outside what a place still hides, and not once it is found', () => {
-    const g = nothingOut(at(play(), 'thicket'));
+    const g0 = nothingOut(at(play(), 'thicket')), g = { ...g0, island: { ...g0.island, at: toIsland('thicket', 26) } };
     expect(sniff(g).message).toBe('Wool. Your sister. From in there.');
     expect(sniff({ ...g, side: { ...g.side, found: ['scarf'] } }).message).not.toContain('Wool');
   });
   it('finds a clue in the side view on its spot', () => {
-    const g = { ...play(), side: { ...play().side, clearing: 'glade' as const, x: 17.5, y: 3.4 } };
+    const g = { ...play(), side: { ...play().side, clearing: 'glade' as const, x: 22.5, y: 3.4 } };
     expect(sniff(g).side.found).toEqual(['feather']);
   });
   it('digs and calls on the island, and leaves the side view alone', () => {

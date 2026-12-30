@@ -5,17 +5,17 @@
  */
 import * as THREE from 'three';
 import {
-  BOUNDS, BRIDGE, BURIED, CREEK, DOOR, ECHO, LONE_TREE, PAGES, PLACES, SHADOW_TIP, SMALL, STONES, STONE_ORDER, SUN, TALL_STONE, TRAILS,
-  doorOpen, footing, heightAt, lampsLit, noise, roundsMade, sparkles, toLine, type IslandState, type Mark, type PageId, type Spot,
+  BOUNDS, BRIDGE, CREEK, DOOR, EAST_ARM, LONE_TREE, PAGES, PLACES, POOL, STONES, STONE_ORDER, SUN, TALL_STONE,
+  doorOpen, footing, heightAt, lampsLit, roundsMade, sparkles, type IslandState, type Mark, type PageId, type Spot,
 } from './island';
+import { LEDGES, PITS, PLATES, STONE_GATE } from './walk';
+import { caveGate, creek, denMound, hollowLog, landColor, ledge, markStone, plant, seaSurface, stoneGate, tallStone, whiteTree, worked, type Grown } from './landmarks';
 import { buildFoxModel } from './fox-model';
 import { breeze, crumple, dice, disposeAll, ease, fern, flat, flower, flyer, grove, leafy, mushroom, paint, pineTree, rock, roundTree, scatter, sparkle, tuft, twinkle, type Planted } from './kit';
 
 /** Climb of the line of sight for each step away: the rules' hidden page is tested against it. */
 export const VIEW_PITCH = 0.8;
 const VIEW_ACROSS = 16.5;
-
-type Grown = Record<'round' | 'pine' | 'rock' | 'tuft' | 'flower' | 'fern' | 'mushroom' | 'pebble', Planted[]>;
 
 /** The land as loose triangles, one color each: the facets are the point. Shade under trees is painted in. */
 function land(grown: Grown): THREE.Mesh {
@@ -30,28 +30,12 @@ function land(grown: Grown): THREE.Mesh {
   }
   const trees = [...grown.round, ...grown.pine], shade = new Map<string, Planted[]>();
   for (const t of trees) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = `${Math.floor(t.x / 2) + i},${Math.floor(t.z / 2) + j}`; shade.set(k, [...(shade.get(k) ?? []), t]); }
-  const pos: number[] = [], col: number[] = [], c = new THREE.Color(), other = new THREE.Color(), n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  const pos: number[] = [], col: number[] = [], c = new THREE.Color(), n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
   const face = (a: THREE.Vector3, b: THREE.Vector3, d: THREE.Vector3) => {
     const y = (a.y + b.y + d.y) / 3, x = (a.x + b.x + d.x) / 3, z = (a.z + b.z + d.z) / 3;
     if (y < -1.95) return;
     n.crossVectors(e1.subVectors(b, a), e2.subVectors(d, a)).normalize();
-    const drift = noise(x * 0.3 + 90, z * 0.3), fine = noise(x * 1.7 - 40, z * 1.7), way = Math.min(...TRAILS.map((t) => toLine({ x, z }, t))), bed = toLine({ x, z }, CREEK);
-    const steep = n.y < 0.74;
-    if (y < 0.02) c.set('#d9c489');
-    else if (y < 0.2) c.set('#dcbd79');
-    else if (y < 0.44 + drift * 0.12) c.set('#f4d78f');
-    else if (y > 4.8 + drift * 0.9 && n.y > 0.34) c.set('#fbfdff').lerp(other.set('#cfe2f2'), Math.max(0, 0.62 - n.y) * 1.6);
-    else if (steep) {
-      // Rock in layers, lighter and darker, tilted a little.
-      const layer = Math.floor((y + x * 0.07 + fine * 0.22) * 2.1);
-      c.set(['#8d8278', '#a39585', '#7f766f', '#b0a08a'][((layer % 4) + 4) % 4]);
-      if (n.y > 0.6 && y < 3 && fine > 0) c.lerp(other.set('#7ea646'), 0.6);
-    } else {
-      c.set('#6fb83c').lerp(other.set(drift > 0 ? '#b9d34e' : '#3f9638'), Math.min(1, Math.abs(drift) * 1.25));
-      if (fine > 0.45) c.lerp(other.set('#d4dc62'), 0.35);
-      if (way < 0.42 + fine * 0.16) c.lerp(other.set('#e0c07c'), 0.8);
-      if (bed < 0.85) c.lerp(other.set('#8a8f63'), 0.55);
-    }
+    landColor(c, x, y, z, n.y);
     let dim = 1;
     for (const t of shade.get(`${Math.floor(x / 2)},${Math.floor(z / 2)}`) ?? []) dim = Math.min(dim, 0.68 + 0.32 * Math.min(1, Math.hypot(t.x - x, t.z - z) / (0.85 * t.size)));
     c.multiplyScalar(dim).offsetHSL((rnd() - 0.5) * 0.012, 0, (rnd() - 0.5) * 0.035);
@@ -68,89 +52,6 @@ function land(grown: Grown): THREE.Mesh {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
   m.castShadow = m.receiveShadow = true;
   return m;
-}
-
-/** The sea, colored by how deep it is: pale at the shore, then turquoise, then deep blue. */
-function sea(): { mesh: THREE.Mesh; time: { value: number } } {
-  const size = 90, cells = 150, g = new THREE.PlaneGeometry(size, size, cells, cells);
-  g.rotateX(-Math.PI / 2);
-  const p = g.getAttribute('position') as THREE.BufferAttribute, depth = new Float32Array(p.count);
-  for (let i = 0; i < p.count; i++) depth[i] = Math.max(0, -heightAt(p.getX(i), p.getZ(i)));
-  g.setAttribute('depth', new THREE.BufferAttribute(depth, 1));
-  const time = { value: 0 };
-  const material = new THREE.ShaderMaterial({
-    transparent: true, uniforms: { time },
-    vertexShader: `attribute float depth; varying float d; varying vec2 at;
-      void main() { d = depth; at = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform float time; varying float d; varying vec2 at;
-      void main() {
-        float wash = 0.5 + 0.5 * sin(time * 0.9 + at.x * 0.55 + sin(at.y * 0.7) * 1.4);
-        vec3 pale = vec3(0.66, 0.96, 0.86), shallow = vec3(0.07, 0.56, 0.60), deep = vec3(0.012, 0.135, 0.27);
-        vec3 c = mix(pale, shallow, smoothstep(0.1, 0.75, d));
-        c = mix(c, deep, smoothstep(0.7, 1.95, d));
-        float foam = 1.0 - smoothstep(0.0, 0.08 + wash * 0.10, d);
-        // Lines that roll in toward the land and thin out in deep water.
-        float roll = sin(d * 11.0 + time * 1.1 + sin(at.x * 0.9) * 0.8 + sin(at.y * 1.3) * 0.6);
-        foam = max(foam, smoothstep(0.90, 0.985, roll) * (1.0 - smoothstep(0.25, 1.05, d)) * 0.75);
-        float swell = sin(at.x * 0.35 + at.y * 0.6 + time * 0.35) * sin(at.y * 0.23 - time * 0.2);
-        float glint = smoothstep(0.965, 1.0, sin(at.x * 2.1 + time * 0.7 + sin(at.y * 3.3 - time * 0.5) * 1.7) * sin(at.y * 4.3 + time * 0.4));
-        c *= 1.0 + swell * 0.09;
-        c = mix(c, vec3(1.0), max(foam * 0.85, glint * 0.3));
-        gl_FragColor = vec4(c, mix(0.72, 1.0, smoothstep(0.1, 1.2, d)));
-        #include <colorspace_fragment>
-      }`,
-  });
-  return { mesh: new THREE.Mesh(g, material), time };
-}
-
-/** Where things may grow: on level grass, off the ways, and never in front of something to find. */
-function plant(): Grown {
-  const rnd = dice(77), out: Grown = { round: [], pine: [], rock: [], tuft: [], flower: [], fern: [], mushroom: [], pebble: [] };
-  const keep: { at: Spot; r: number }[] = [
-    { at: SHADOW_TIP, r: 1.9 }, { at: TALL_STONE, r: 1.6 }, { at: LONE_TREE, r: 3 }, { at: DOOR, r: 2.2 }, { at: ECHO, r: 1.8 },
-    ...Object.values(PAGES).map((at) => ({ at, r: 1.4 })), ...Object.values(BURIED).map((at) => ({ at, r: 1.3 })), ...Object.values(PLACES).map((at) => ({ at, r: 1.7 })),
-    ...Object.values(SMALL).map((s) => ({ at: s.at, r: 0.8 })), ...Object.values(STONES).map((at) => ({ at, r: 1.5 })), { at: { x: BRIDGE.x, z: 7 }, r: 1.7 }, { at: { x: BRIDGE.x, z: -1.5 }, r: 1.7 },
-  ];
-  // A tree this side of a place would stand in front of it.
-  const free = (p: Spot, tall: number) => keep.every((k) => Math.hypot(k.at.x - p.x, k.at.z - p.z) > k.r && !(Math.abs(k.at.x - p.x) < 0.9 && p.z > k.at.z && p.z - k.at.z < tall));
-  const ways = [...TRAILS, CREEK], off = (p: Spot, by: number) => ways.every((w) => toLine(p, w) > by);
-  const apart = (list: Planted[], p: Spot, r: number) => list.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > r);
-  for (let i = 0; i < 26000; i++) {
-    const at = { x: (rnd() * 2 - 1) * 17, z: (rnd() * 2 - 1) * 17 }, y = heightAt(at.x, at.z), size = 0.78 + rnd() * 0.5, turn = rnd() * 6.28, pick = rnd();
-    if (y < 0.18) continue;
-    const p: Planted = { ...at, y: y - 0.03, size, turn };
-    const steep = Math.max(Math.abs(heightAt(at.x + 0.4, at.z) - y), Math.abs(heightAt(at.x, at.z + 0.4) - y)) / 0.4;
-    const wood = noise(at.x * 0.24 + 5, at.z * 0.24 - 9), high = y > 1.5 || noise(at.x * 0.15, at.z * 0.15 + 60) > 0.15, trees = [...out.round, ...out.pine];
-    // The south shore stays open, so the fox is not lost under leaves in the first minute.
-    if (pick < 0.3) { if (y > 0.62 && y < 4.6 && steep < 1.2 && wood > (at.z > 5 ? 0.3 : -0.12) && trees.length < 230 && free(at, 3) && off(at, 0.95) && apart(trees, at, 0.92)) (high ? out.pine : out.round).push(p); }
-    else if (pick < 0.32) { if (y < 5 && free(at, 0) && off(at, 0.8) && out.rock.length < 60) out.rock.push({ ...p, size: size * (0.5 + rnd() * 0.8) }); }
-    else if (pick < 0.7) { if (y > 0.5 && y < 4.4 && steep < 0.8 && off(at, 0.4) && out.tuft.length < 2600 && noise(at.x * 0.9, at.z * 0.9 + 30) > -0.35) out.tuft.push({ ...p, size: size * 0.8, tint: rnd() < 0.2 ? '#f3efb0' : '#ffffff' }); }
-    else if (pick < 0.76) { if (y > 0.6 && steep < 0.6 && off(at, 0.5) && noise(at.x * 0.6 + 12, at.z * 0.6) > 0.2 && out.flower.length < 260) out.flower.push({ ...p, tint: ['#ffffff', '#ffe36b', '#ff9cc2', '#c3a6ff'][Math.floor((noise(at.x * 0.3, at.z * 0.3 + 8) + 1) * 1.99)] }); }
-    else if (pick < 0.8) { if (y > 0.6 && y < 3 && steep < 0.7 && wood > -0.05 && free(at, 0) && off(at, 0.7) && out.fern.length < 130) out.fern.push({ ...p, size: size * 0.95 }); }
-    else if (pick < 0.805) { if (y > 0.6 && y < 2 && wood > 0 && off(at, 0.5) && out.mushroom.length < 22) out.mushroom.push(p); }
-    else if (pick < 0.84 && y < 0.62 && out.pebble.length < 170) out.pebble.push({ ...p, size: size * 0.16 });
-  }
-  return out;
-}
-
-/** Drawings shared by the pages and the stones: lines in a box from -1 to 1. */
-export const MARK_LINES: Record<Mark, number[][]> = {
-  sun: [...Array.from({ length: 8 }, (_, i) => { const a = (i * Math.PI) / 4, b = a + Math.PI / 4; return [Math.cos(a) * 0.42, Math.sin(a) * 0.42, Math.cos(b) * 0.42, Math.sin(b) * 0.42]; }),
-    ...Array.from({ length: 8 }, (_, i) => { const a = (i * Math.PI) / 4; return [Math.cos(a) * 0.62, Math.sin(a) * 0.62, Math.cos(a) * 0.95, Math.sin(a) * 0.95]; })],
-  wave: [-0.45, 0, 0.45].flatMap((y) => [[-0.9, y, -0.45, y - 0.28], [-0.45, y - 0.28, 0, y], [0, y, 0.45, y - 0.28], [0.45, y - 0.28, 0.9, y]]),
-  leaf: [[0, -0.95, 0.55, -0.2], [0.55, -0.2, 0, 0.55], [0, 0.55, -0.55, -0.2], [-0.55, -0.2, 0, -0.95], [0, -0.5, 0, 0.95]],
-  peak: [[-0.95, 0.7, -0.2, -0.75], [-0.2, -0.75, 0.25, 0.1], [0.25, 0.1, 0.45, -0.2], [0.45, -0.2, 0.95, 0.7], [0.95, 0.7, -0.95, 0.7]],
-};
-function markOn(mark: Mark): THREE.Group {
-  const g = new THREE.Group();
-  for (const [x1, y1, x2, y2] of MARK_LINES[mark]) {
-    const long = Math.hypot(x2 - x1, y2 - y1), bar = new THREE.Mesh(new THREE.BoxGeometry(long + 0.1, 0.05, 0.13), new THREE.MeshBasicMaterial({ color: '#4c4a52' }));
-    bar.position.set((x1 + x2) / 2, 0, (y1 + y2) / 2);
-    bar.rotation.y = -Math.atan2(y2 - y1, x2 - x1);
-    g.add(bar);
-  }
-  g.scale.setScalar(0.56);
-  return g;
 }
 
 export interface IslandView {
@@ -180,7 +81,7 @@ export function buildIslandView(renderer: THREE.WebGLRenderer, calm = false): Is
   // A little cool light from the other side, so shadows are blue and not grey.
   const sky = new THREE.DirectionalLight('#8fc4ff', 0.45);
   sky.position.set(20, 18, -12);
-  const grown = plant(), water = sea();
+  const grown = plant(), water = seaSurface();
   scene.add(sun, sky, land(grown), water.mesh);
 
   const tree = leafy(0.012), low = leafy(0.22), still = leafy(0);
@@ -192,39 +93,19 @@ export function buildIslandView(renderer: THREE.WebGLRenderer, calm = false): Is
   );
 
   const put = (o: THREE.Object3D, p: Spot, lift = 0) => { o.position.set(p.x, heightAt(p.x, p.z) + lift, p.z); o.traverse((m) => { m.castShadow = m.receiveShadow = true; }); scene.add(o); return o; };
-  const stoneMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  /** Worked stone: grey, a little moss on what faces up. */
-  const worked = (g: THREE.BufferGeometry, seed: number, body = '#aaa297') => {
-    const rnd = dice(seed), base = new THREE.Color(body), moss = new THREE.Color('#86a94f');
-    return new THREE.Mesh(paint(crumple(g, 0.07, seed), (_at, up, c) => { c.copy(base).offsetHSL(0, 0, (rnd() - 0.5) * 0.07); if (up > 0.6 && rnd() < 0.45) c.lerp(moss, 0.6); }), stoneMaterial);
-  };
-  put(worked(new THREE.CylinderGeometry(0.26, 0.5, TALL_STONE.height + 0.4, 7, 5), 2), TALL_STONE, TALL_STONE.height / 2 - 0.2).rotation.y = 0.4;
+  put(tallStone(), TALL_STONE);
 
-  // The creek: a ribbon laid on the land, white where it falls.
-  {
-    const pos: number[] = [], col: number[] = [], pts: Spot[] = [], calmWater = new THREE.Color('#5fc6d8'), white = new THREE.Color('#f2fdff');
-    for (let i = 0; i < CREEK.length - 1; i++) for (let k = 0; k < 9; k++) pts.push({ x: THREE.MathUtils.lerp(CREEK[i].x, CREEK[i + 1].x, k / 9), z: THREE.MathUtils.lerp(CREEK[i].z, CREEK[i + 1].z, k / 9) });
-    const edge = pts.map((p, i) => {
-      const q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)], long = Math.hypot(q.x - o.x, q.z - o.z) || 1, w = 0.27 + noise(i * 0.7, 3) * 0.07, nx = -(q.z - o.z) / long, nz = (q.x - o.x) / long;
-      const y = Math.max(heightAt(p.x, p.z), heightAt(p.x + nx * w, p.z + nz * w), heightAt(p.x - nx * w, p.z - nz * w)) + 0.03;
-      return { l: [p.x + nx * w, y, p.z + nz * w], r: [p.x - nx * w, y, p.z - nz * w], y };
-    });
-    for (let i = 0; i < edge.length - 1; i++) {
-      const a = edge[i], b = edge[i + 1], c = calmWater.clone().lerp(white, Math.min(1, Math.abs(a.y - b.y) * 4 + (i % 3 === 0 ? 0.18 : 0)));
-      if (b.y < 0.02) break;
-      pos.push(...a.l, ...b.l, ...a.r, ...a.r, ...b.l, ...b.r); for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b);
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.9, emissive: '#1c5a68' })); m.receiveShadow = true; scene.add(m);
-  }
+  // The creek and its second arm, and the still water in the thicket.
+  for (const line of [CREEK, EAST_ARM]) scene.add(creek(line));
+  { const m = new THREE.Mesh(new THREE.CircleGeometry(POOL.r, 11).rotateX(-Math.PI / 2), flat('#4fb4c8', { transparent: true, opacity: 0.92, emissive: '#1c5a68' })); m.position.set(POOL.x, heightAt(POOL.x + 0.5, POOL.z) + 0.02, POOL.z); m.receiveShadow = true; scene.add(m); }
+  // What the side view stands on: holes to go round, ledges, the three small stones and the stone gate.
+  for (const p of PITS) { const m = new THREE.Mesh(crumple(new THREE.CircleGeometry(0.42, 9).rotateX(-Math.PI / 2), 0.05, p.x), new THREE.MeshBasicMaterial({ color: '#2a2030' })); m.position.set(p.x, heightAt(p.x, p.z) + 0.05, p.z); scene.add(m); }
+  for (const l of LEDGES) put(ledge(l.wide, l.high), l, -0.05);
+  for (const p of PLATES) { const m = worked(new THREE.CylinderGeometry(0.2, 0.24, 0.1, 9), p.x); put(m, p, 0.05); }
+  put(stoneGate(), STONE_GATE);
 
   // The white tree and the three rings of flowers that count its rounds.
-  const white = new THREE.Group(), blossom = leafy(0.01), petal = [new THREE.Color('#e7b9cf'), new THREE.Color('#fff6fa')], shade = dice(9);
-  white.add(worked(new THREE.CylinderGeometry(0.13, 0.27, 1.8, 7, 3).translate(0, 0.85, 0), 6, '#ece5da'));
-  for (const [x, y, z, r] of [[0, 2.5, 0, 0.9], [0.72, 2, 0.25, 0.6], [-0.7, 2.08, -0.1, 0.64], [0.1, 1.95, 0.62, 0.52], [-0.1, 2.1, -0.6, 0.55]]) {
-    white.add(new THREE.Mesh(paint(crumple(new THREE.IcosahedronGeometry(r, 1), 0.13, x * 9 + z), (at, up, c) => c.lerpColors(petal[0], petal[1], Math.min(1, Math.max(0, 0.5 + up * 0.4 + at.y * 0.4 + (shade() - 0.5) * 0.3)))).translate(x, y, z), blossom));
-  }
-  put(white, LONE_TREE);
+  put(whiteTree(), LONE_TREE);
   const ringShape = flower(), rings = [1.25, 1.8, 2.35].map((r, k) => {
     const list = Array.from({ length: 11 + k * 5 }, (_, i) => { const a = (i / (11 + k * 5)) * Math.PI * 2 + k, x = LONE_TREE.x + Math.cos(a) * r, z = LONE_TREE.z + Math.sin(a) * r; return { x, z, y: heightAt(x, z), size: 1.7, turn: a, tint: ['#ff8fb8', '#ffd84d', '#ff7f6b'][k] }; });
     const m = scatter(ringShape, still, list, false); scene.add(m); return m;
@@ -237,30 +118,20 @@ export function buildIslandView(renderer: THREE.WebGLRenderer, calm = false): Is
 
   const stoneTop = new Map<Mark, THREE.MeshLambertMaterial>(), stoneBody = new Map<Mark, THREE.Group>();
   for (const mark of STONE_ORDER) {
-    const g = new THREE.Group(), top = flat('#c9c1b4'), slab = new THREE.Mesh(crumple(new THREE.CylinderGeometry(0.72, 0.84, 0.34, 9), 0.05, mark.length), top), lines = markOn(mark);
-    lines.position.y = 0.21; g.add(slab, lines); put(g, STONES[mark], 0.1); stoneTop.set(mark, top); stoneBody.set(mark, g);
+    const { group: g, top } = markStone(mark); put(g, STONES[mark], 0.1); stoneTop.set(mark, top); stoneBody.set(mark, g);
   }
 
   // The way in at the foot of the mountain: two posts, a lintel, a slab, and a lamp for each secret.
-  const gate = new THREE.Group(), slab = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2, 0.3).translate(0, 1, 0.12), flat('#cfc6b8', { emissive: '#3a3530' }));
-  for (const x of [-1, 1]) gate.add(worked(new THREE.BoxGeometry(0.55, 2.6, 0.7, 2, 5, 2).translate(x, 1.1, 0), x + 5));
-  for (const [w, h, x, y] of [[0.06, 1.9, 0, 1], [0.09, 0.3, -0.16, 1], [0.09, 0.3, 0.16, 1]]) { const cut = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.03), new THREE.MeshBasicMaterial({ color: '#5b544e' })); cut.position.set(x, y, 0.28); slab.add(cut); }
-  gate.add(worked(new THREE.BoxGeometry(3.1, 0.6, 0.9, 6, 2, 2).translate(0, 2.55, 0), 8), slab);
-  const dark = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.2).translate(0, 1.1, -0.18), new THREE.MeshBasicMaterial({ color: '#1b1320' })); gate.add(dark);
+  const { group: gate, slab } = caveGate();
   put(gate, { x: DOOR.x, z: DOOR.z - 0.75 }, -0.1);
-  dark.castShadow = false;
   const lamps = [-0.95, 0, 0.95].map((x) => {
     const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshBasicMaterial({ color: '#4b4650' })), halo = new THREE.Mesh(new THREE.CircleGeometry(0.6, 20), new THREE.MeshBasicMaterial({ color: '#ffcf5a', transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending }));
     m.position.set(x, 3.06, 0.15); halo.position.z = 0.25; halo.rotation.x = -0.67; m.add(halo); gate.add(m); return { m, halo };
   });
 
   // Each place of the side view: a way in, and a low stone with a paw on it.
-  const den = new THREE.Group(), earth = new THREE.Color('#8b6a48'), turf = new THREE.Color('#6fae3c'), grain = dice(4);
-  den.add(new THREE.Mesh(paint(crumple(new THREE.IcosahedronGeometry(1.15, 2).scale(1.25, 0.72, 0.9), 0.12, 2), (_at, up, c) => { c.copy(up > 0.45 ? turf : earth).offsetHSL(0, 0, (grain() - 0.5) * 0.07); }), stoneMaterial));
-  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.42, 12).scale(1, 0.95, 1), new THREE.MeshBasicMaterial({ color: '#23160f' })); hole.position.set(0.1, 0.2, 1.06); hole.rotation.x = -0.3; den.add(hole);
-  put(den, { x: PLACES.den.x - 0.1, z: PLACES.den.z - 1.5 }, 0);
-  const log = new THREE.Group(), bark = worked(new THREE.CylinderGeometry(0.5, 0.56, 2.1, 9, 3, true).rotateZ(Math.PI / 2), 12, '#7c5a3d'), inside = new THREE.Mesh(new THREE.CircleGeometry(0.47, 9).rotateY(Math.PI / 2).translate(1.03, 0, 0), new THREE.MeshBasicMaterial({ color: '#23160f' }));
-  log.add(bark, inside); log.rotation.y = -0.75; put(log, { x: PLACES.hollow.x - 0.7, z: PLACES.hollow.z - 0.9 }, 0.35);
+  put(denMound(), { x: PLACES.den.x - 0.1, z: PLACES.den.z - 1.5 });
+  put(hollowLog(), { x: PLACES.hollow.x - 0.7, z: PLACES.hollow.z - 0.9 }, 0.35);
   const paws = (Object.keys(PLACES) as (keyof typeof PLACES)[]).filter((id) => id !== 'cave').map((id) => {
     const g = new THREE.Group(), glow = new THREE.MeshBasicMaterial({ color: '#5d544a' });
     g.add(worked(new THREE.CylinderGeometry(0.3, 0.36, 0.62, 7).translate(0, 0.25, 0), id.length + 40, '#bdb4a6'));
