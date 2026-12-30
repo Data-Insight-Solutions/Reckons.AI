@@ -1,281 +1,149 @@
 <script lang="ts">
   import '$lib/styles/global.css';
-  import { onMount, onDestroy } from 'svelte';
-  import * as THREE from 'three';
-  import {
-  AIM_MAX, CROSSBAR, GOAL_HALF_WIDTH, LEVELS,
-    continueFinal, levelSpec, nextShot, predictTrajectory, setAim, setPower, shoot, startShootout, step, type ShootoutState,
-  } from '$lib/game/soccer/shootout';
+  import { onMount } from 'svelte';
+  import { heldKeys } from '$lib/game/fox/keys';
+  import { down, idle, lost, move, up, type Hands, type Touch } from '$lib/game/soccer/hands';
+  import { LEVELS, ORANGE, PERFECT, YELLOW, aimAt, charge, continueFinal, levelSpec, meter, next, release, startShootout, step, type ShootoutState } from '$lib/game/soccer/shootout';
+  import { buildStadium, type Stadium } from '$lib/game/soccer/stadium';
+  import { buildClips, type Clips } from '$lib/game/clips';
 
-  let engine = $state<ShootoutState>(startShootout());
-  let host: HTMLDivElement;
-  let renderer: THREE.WebGLRenderer;
-  let scene: THREE.Scene;
-  let camera: THREE.PerspectiveCamera;
-  let ball: THREE.Mesh;
-  let keeper: THREE.Group;
-  let trail: THREE.Line;
-  let raf = 0;
-  let last = 0;
+  const CREDITS = '/assets/licenses/soccer.txt';
+  let canvas: HTMLCanvasElement, main: HTMLElement;
+  let game = $state.raw<ShootoutState>(startShootout()), hands = $state.raw<Hands>(idle());
+  let ready = $state(false), failed = $state(''), sound = $state(true), finger = $state(false), played = $state('');
+  let view: Stadium | null = null, clips: Clips | null = null;
 
-  const phase = $derived(engine.phase);
-  const spec = $derived(levelSpec(engine.level));
-  const aimPct = $derived(Math.round((engine.aim / AIM_MAX) * 100));
-  const powerPct = $derived(Math.round(engine.power * 100));
+  const spec = $derived(levelSpec(game.level)), power = $derived(game.phase === 'charge' ? meter(game.held, spec) : (game.kicked?.power ?? 0));
+  const cleared = $derived(game.goals >= spec.target);
+  /** The colors along the meter, in percent of its length. */
+  const zones = $derived.by(() => {
+    const at = [0, PERFECT - spec.green - YELLOW - ORANGE, PERFECT - spec.green - YELLOW, PERFECT - spec.green, PERFECT + spec.green, PERFECT + spec.green + YELLOW, PERFECT + spec.green + YELLOW + ORANGE, 1];
+    return ['red', 'orange', 'yellow', 'green', 'yellow', 'orange', 'red'].map((band, i) => ({ band, from: at[i] * 100, wide: (at[i + 1] - at[i]) * 100 }));
+  });
+  const hint = $derived(game.phase === 'charge' ? 'Let go in the green' : game.phase !== 'aim' ? '' : finger ? (hands.placed ? 'Now hold, and let go in the green' : 'Touch where the ball should go') : 'Point, hold the button, and let go in the green');
 
-  function aimFromSlider(v: number) { engine = setAim(engine, (v / 100) * AIM_MAX); }
-  function powerFromSlider(v: number) { engine = setPower(engine, v / 100); }
-
-  function kick() {
-    if (engine.phase === 'aim') engine = shoot(engine);
-    else if (engine.phase === 'result') engine = nextShot(engine);
-    else if (engine.phase === 'final') engine = continueFinal(engine);
+  function change(now: ShootoutState) {
+    const was = game; game = now;
+    if (was.phase === 'charge' && now.phase === 'flight') clips?.play('kick', 0.5 + now.kicked!.power * 0.5);
+    if (was.phase === 'flight' && now.phase === 'after') { const r = now.lastResult!; clips?.play(r === 'goal' ? 'goal' : r === 'short' ? 'aww' : 'ooh'); if (r === 'post' || r === 'saved') clips?.play('thud'); }
+    if (now.phase === 'aim' && was.phase !== 'aim' && was.phase !== 'charge') hands = idle();
+    played = clips?.last ?? '';
   }
+  const onward = () => change(game.phase === 'final' ? continueFinal(game) : next(game));
 
-  function onKey(e: KeyboardEvent) {
-    const stepAim = 0.03, stepPower = 0.05;
-    if (e.key === 'ArrowLeft') { e.preventDefault(); engine = setAim(engine, engine.aim - stepAim); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); engine = setAim(engine, engine.aim + stepAim); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); engine = setPower(engine, engine.power + stepPower); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); engine = setPower(engine, engine.power - stepPower); }
-    else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); kick(); }
+  function touch(e: PointerEvent, what: 'down' | 'move' | 'up' | 'lost') {
+    if (!view) return;
+    const kind = e.pointerType === 'mouse' ? 'mouse' : 'finger', r = canvas.getBoundingClientRect();
+    if (what === 'down') { if (e.button) return; clips?.wake(); finger = kind === 'finger'; try { canvas.setPointerCapture(e.pointerId); } catch { /* the pointer is gone */ } if (game.phase === 'after' && game.after > 0.7) return onward(); }
+    const t: Touch = { kind, id: e.pointerId, at: view.point(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2) };
+    const b = what === 'lost' ? lost({ s: game, h: hands }) : { down, move, up }[what]({ s: game, h: hands }, t); hands = b.h; if (b.s !== game) change(b.s);
   }
-
-  function buildScene() {
-    scene = new THREE.Scene();
-    scene.background = new THREE.Color('#0a0f14');
-    scene.fog = new THREE.Fog('#0a0f14', 24, 44);
-
-    camera = new THREE.PerspectiveCamera(46, host.clientWidth / host.clientHeight, 0.1, 100);
-    // Fixed camera: the decided shape is a fixed-camera diorama, never an orbit.
-    camera.position.set(0, 5.6, 17.5);
-    camera.lookAt(0, 1.1, 3);
-
-    scene.add(new THREE.HemisphereLight('#bcd4e6', '#16222c', 1.1));
-    const sun = new THREE.DirectionalLight('#fff4e0', 1.4);
-    sun.position.set(-6, 10, 8);
-    scene.add(sun);
-
-    // Pitch
-    const pitch = new THREE.Mesh(
-      new THREE.PlaneGeometry(30, 40),
-      new THREE.MeshLambertMaterial({ color: '#173a26' }),
-    );
-    pitch.rotation.x = -Math.PI / 2;
-    pitch.position.z = 6;
-    scene.add(pitch);
-    // Penalty spot + goal-line stripe, flat and 2D-readable
-    const spot = new THREE.Mesh(new THREE.CircleGeometry(0.18, 24), new THREE.MeshBasicMaterial({ color: '#e8f0f5' }));
-    spot.rotation.x = -Math.PI / 2;
-    spot.position.set(0, 0.01, 11);
-    scene.add(spot);
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(GOAL_HALF_WIDTH * 2 + 3, 0.12), new THREE.MeshBasicMaterial({ color: '#e8f0f5' }));
-    line.rotation.x = -Math.PI / 2;
-    line.position.set(0, 0.01, 0);
-    scene.add(line);
-
-    // Goal frame: posts, crossbar, net
-    const postMat = new THREE.MeshLambertMaterial({ color: '#e8f0f5' });
-    for (const x of [-GOAL_HALF_WIDTH, GOAL_HALF_WIDTH]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, CROSSBAR, 0.12), postMat);
-      post.position.set(x, CROSSBAR / 2, 0);
-      scene.add(post);
-    }
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(GOAL_HALF_WIDTH * 2 + 0.12, 0.12, 0.12), postMat);
-    bar.position.set(0, CROSSBAR, 0);
-    scene.add(bar);
-    const netMat = new THREE.MeshBasicMaterial({ color: '#7a8a9d', transparent: true, opacity: 0.16, side: THREE.DoubleSide });
-    const backNet = new THREE.Mesh(new THREE.PlaneGeometry(GOAL_HALF_WIDTH * 2, CROSSBAR), netMat);
-    backNet.position.set(0, CROSSBAR / 2, -1.2);
-    scene.add(backNet);
-    for (const x of [-GOAL_HALF_WIDTH, GOAL_HALF_WIDTH]) {
-      const sideNet = new THREE.Mesh(new THREE.PlaneGeometry(1.2, CROSSBAR), netMat);
-      sideNet.rotation.y = Math.PI / 2;
-      sideNet.position.set(x, CROSSBAR / 2, -0.6);
-      scene.add(sideNet);
-    }
-
-    // Keeper: a low-poly box figure that shuffles along the line
-    keeper = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.1, 0.4), new THREE.MeshLambertMaterial({ color: '#d4726d' }));
-    body.position.y = 0.75;
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), new THREE.MeshLambertMaterial({ color: '#e8c8a0' }));
-    head.position.y = 1.55;
-    keeper.add(body, head);
-    keeper.position.set(0, 0, 0.4);
-    scene.add(keeper);
-
-    // Ball
-    ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 16), new THREE.MeshLambertMaterial({ color: '#f5f0e6' }));
-    ball.position.set(0, 0.11, 11);
-    scene.add(ball);
-
-    // Predicted-trajectory trail (aim phase only)
-    const trailGeo = new THREE.BufferGeometry();
-    trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 400), 3));
-    trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: '#1a9b8e', transparent: true, opacity: 0.8 }));
-    trail.frustumCulled = false;
-    scene.add(trail);
+  const held = heldKeys();
+  function press(e: KeyboardEvent) {
+    const k = e.key.toLowerCase(), onButton = e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement; clips?.wake();
+    if (k.startsWith('arrow')) { e.preventDefault(); finger = false; held.down(k); return; }
+    if ((k === ' ' || k === 'enter') && !onButton) { e.preventDefault(); if (e.repeat) return; if (game.phase === 'aim') change(charge(game)); else if (game.phase === 'after' || game.phase === 'final') onward(); }
   }
-
-  function syncScene() {
-    ball.position.set(engine.ball.x, Math.max(0.11, engine.ball.y + 0.001), engine.ball.z);
-    keeper.position.x = engine.keeperX;
-    // Trail: the predicted path while aiming; empty once the ball is live.
-    const pts = phase === 'aim' ? predictTrajectory(engine) : [];
-    const attr = trail.geometry.getAttribute('position') as THREE.BufferAttribute;
-    for (let i = 0; i < 400; i++) {
-      const p = pts[i];
-      attr.setXYZ(i, p ? p.x : 0, p ? p.y + 0.02 : -10, p ? p.z : 0);
-    }
-    attr.needsUpdate = true;
-    trail.geometry.setDrawRange(0, Math.max(0, pts.length));
-  }
-
-  function loop(now: number) {
-    const dtReal = last ? Math.min(0.05, (now - last) / 1000) : 0;
-    last = now;
-    if (engine.phase === 'flight' && dtReal > 0) {
-      const h = 1 / 120;
-      let acc = dtReal;
-      while (acc > 0 && engine.phase === 'flight') {
-        const s = Math.min(h, acc);
-        engine = step(engine, s);
-        acc -= s;
-      }
-    }
-    syncScene();
-    renderer.render(scene, camera);
-    raf = requestAnimationFrame(loop);
-  }
-
-  function onResize() {
-    if (!renderer) return;
-    const w = host.clientWidth, h = host.clientHeight;
-    renderer.setSize(w, h);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-  }
+  function lift(e: KeyboardEvent) { const k = e.key.toLowerCase(); held.up(k); if ((k === ' ' || k === 'enter') && game.phase === 'charge' && hands.doing === null) change(release(game)); }
 
   onMount(() => {
-    renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
-    host.appendChild(renderer.domElement);
-    buildScene();
-    onResize();
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('resize', onResize);
-    last = performance.now();
-    raf = requestAnimationFrame(loop);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('resize', onResize);
-      renderer.dispose();
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; finger = window.matchMedia('(pointer: coarse)').matches;
+    try { view = buildStadium(canvas, calm); } catch (e) { failed = e instanceof Error ? e.message : String(e); return; }
+    clips = buildClips('soccer', ['kick', 'goal', 'ooh', 'aww', 'thud'], { name: 'crowd', seconds: 9.5 }); sound = clips.on;
+    const watch = new ResizeObserver(() => view?.resize(main.clientWidth, main.clientHeight)); watch.observe(main);
+    let raf = 0, last = performance.now(), gone = false;
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      const go = (a: string, b: string) => (held.has(b) ? 1 : 0) - (held.has(a) ? 1 : 0), x = go('arrowleft', 'arrowright'), y = go('arrowdown', 'arrowup'); held.used();
+      let g = game; if ((x || y) && g.phase === 'aim') g = aimAt(g, g.target.x + x * dt * 3.2, g.target.y + y * dt * 2);
+      g = step(g, dt); if (g !== game) change(g);
+      view!.render(game, dt, !finger || hands.placed || hands.doing === 'aim');
     };
+    view.ready.then(() => { if (gone) return; ready = true; last = performance.now(); raf = requestAnimationFrame(loop); }, () => { failed = 'The pictures of the stadium did not load.'; });
+    return () => { gone = true; cancelAnimationFrame(raf); watch.disconnect(); clips?.stop(); view?.dispose(); view = null; };
   });
 </script>
 
-<svelte:head>
-  <title>Soccer diorama · Reckons.AI</title>
-</svelte:head>
+<svelte:window onkeydown={press} onkeyup={lift} onblur={() => { held.clear(); const b = lost({ s: game, h: hands }); hands = b.h; if (b.s !== game) change(b.s); }} ontouchend={() => clips?.wake()} />
+<svelte:head><title>Soccer shootout · Reckons.AI</title></svelte:head>
 
-<main class="soccer-page">
-  <header>
-    <h1>Soccer diorama</h1>
-    <p class="sub">Fixed camera. Five levels: aim, set power, beat the keeper — wind joins at level 3.</p>
-  </header>
+<main bind:this={main} data-ready={ready} data-phase={game.phase} data-level={game.level + 1} data-goals={game.goals} data-shot={game.shot} data-result={game.lastResult ?? ''} data-band={game.kicked?.band ?? ''} data-x={game.target.x.toFixed(2)} data-y={game.target.y.toFixed(2)} data-power={power.toFixed(2)} data-heard={played}>
+  <h1 class="sr">Soccer shootout</h1>
+  <canvas bind:this={canvas} aria-label="A stadium at night, seen from behind the ball, with a keeper in the goal"
+    onpointerdown={(e) => touch(e, 'down')} onpointermove={(e) => touch(e, 'move')} onpointerup={(e) => touch(e, 'up')} onpointercancel={(e) => touch(e, 'lost')} oncontextmenu={(e) => e.preventDefault()}></canvas>
+  <div class="shade"></div>
+  {#if failed}<p class="wait">The game cannot be drawn here. {failed}</p>{:else if !ready}<p class="wait">Filling the stadium…</p>{/if}
 
-  <div class="stage" bind:this={host}></div>
-
-  <nav class="ladder" aria-label="Levels">
-    {#each LEVELS as lvl, i}
-      <span class:ladder-chip={true} class:current={i === engine.level} class:done={i < engine.level}
-        title={`${lvl.shots} shots, ${lvl.target} to clear`}>{i + 1}</span>
-    {/each}
-  </nav>
-
-  <p class="levelname">{spec.name} · {spec.shots} shots, {spec.target} to clear{engine.champion ? ' · champion' : ''}</p>
-
-  <p class="message" role="status">{engine.message}</p>
-
-  <div class="score" aria-label="Score">
-    {#each Array(spec.shots) as _, i}
-      <span class:pip={i < engine.shot}>{i < engine.goals ? '●' : i < engine.shot ? '○' : '·'}</span>
-    {/each}
-    <span class="tally">{engine.goals} / {spec.shots}</span>
+  <div class="top">
+    <div class="left"><div class="board">
+      <b>Level {game.level + 1}</b><span>{spec.name}</span>
+      <span class="need" role="img" aria-label="{game.goals} of {spec.target} goals needed">{#each Array(Math.max(spec.target, game.goals)) as _, i (i)}<i class:on={i < game.goals}></i>{/each}</span>
+    </div>
+    <div class="shots" role="img" aria-label="Shot {Math.min(game.shot + 1, spec.shots)} of {spec.shots}">{#each Array(spec.shots) as _, i (i)}<i class={game.results[i] === 'goal' ? 'in' : game.results[i] ? 'out' : i === game.shot ? 'now' : ''}></i>{/each}</div>
+    {#if game.phase === 'aim' && game.shot === 0}<p class="brief">{game.message}</p>{/if}</div>
+    <div class="right">
+      {#if spec.wind}<span class="chip" role="img" aria-label="Wind to the {spec.wind > 0 ? 'right' : 'left'}">Wind <svg viewBox="0 0 24 24" width={14 + Math.abs(spec.wind) * 6} height="16" preserveAspectRatio="none" style:transform={spec.wind < 0 ? 'scaleX(-1)' : ''}><path d="M2 12h17M13 5l7 7-7 7" /></svg></span>{/if}
+      <button type="button" class="sound" aria-pressed={sound} aria-label="Sound" title={sound ? 'Sound is on' : 'Sound is off'} onclick={() => (sound = clips?.toggle() ?? sound)}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" style="fill:currentColor;stroke:none" />{#if sound}<path d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" />{:else}<path d="M16.5 9.5l5 5M21.5 9.5l-5 5" />{/if}</svg></button>
+    </div>
   </div>
 
-  {#if phase === 'aim'}
-    <div class="controls">
-      <label class="slider">
-        <span>Aim</span>
-        <input type="range" min="-100" max="100" value={aimPct} oninput={e => aimFromSlider(+e.currentTarget.value)} />
-      </label>
-      <label class="slider">
-        <span>Power</span>
-        <input type="range" min="0" max="100" value={powerPct} oninput={e => powerFromSlider(+e.currentTarget.value)} />
-      </label>
-      <button type="button" class="kick" onclick={kick}>Shoot</button>
-    </div>
-  {:else if phase === 'result'}
-    <button type="button" class="kick" onclick={kick}>Next shot</button>
-  {:else if phase === 'final'}
-    <button type="button" class="kick" onclick={kick}>{spec.target > engine.goals ? 'Retry level' : engine.level + 1 >= LEVELS.length ? 'New tournament' : 'Next level'}</button>
-  {/if}
+  {#if game.phase === 'after' && game.lastResult}<p class="call" class:goal={game.lastResult === 'goal'}>{game.message}</p>{/if}
+
+  <div class="bottom">
+    {#if game.phase === 'final'}
+      <div class="end">
+        <p role="status">{game.message}</p>
+        <div class="row"><button type="button" class="go" onclick={onward}>{game.champion ? 'Play again' : !cleared ? 'Try again' : game.level + 1 < LEVELS.length ? `Level ${game.level + 2}` : 'Lift the cup'}</button></div>
+        <p class="credits"><a href={CREDITS} target="_blank" rel="noopener">Who made the pictures and sounds</a></p>
+      </div>
+    {:else}
+      <p class="hint" role="status">{hint || (game.phase === 'flight' ? game.message : '')}</p>
+      <div class="meter" class:live={game.phase === 'charge'} class:done={game.kicked} role="img" aria-label="Power">
+        {#each zones as z, i (i)}<i class={z.band} style:left="{z.from}%" style:width="{z.wide}%"></i>{/each}
+        <b style:left="{power * 100}%"></b><span class="low">Short</span><span class="high">Too high</span>
+      </div>
+    {/if}
+  </div>
 </main>
 
 <style>
-  .soccer-page {
-    min-height: 100dvh;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: var(--font-body);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 1rem;
-  }
-  header { text-align: center; }
-  h1 { font-family: var(--font-display); font-size: 1.4rem; margin: 0; letter-spacing: 0.04em; }
-  .sub { color: var(--muted); font-size: 0.85rem; margin: 0.25rem 0 0; }
-  .stage {
-    width: min(92vw, 720px);
-    height: min(52vh, 420px);
-    border: 1px solid var(--line);
-    border-radius: var(--rad-sm);
-    overflow: hidden;
-  }
-  .stage :global(canvas) { display: block; width: 100%; height: 100%; }
-  .message { color: var(--ink-2); font-size: 0.9rem; min-height: 2.4em; max-width: 640px; text-align: center; margin: 0; }
-  .ladder { display: flex; gap: 0.35rem; }
-  .ladder-chip {
-    width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
-    border: 1px solid var(--line); border-radius: var(--rad-sm);
-    font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted);
-  }
-  .ladder-chip.done { color: var(--accent); border-color: var(--accent); }
-  .ladder-chip.current { color: #061312; background: var(--accent); border-color: var(--accent); font-weight: 700; }
-  .levelname { color: var(--ink-2); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; margin: 0; text-align: center; }
-  .score { display: flex; gap: 0.4rem; align-items: center; font-size: 1rem; }
-  .pip { color: var(--muted-2); }
-  .tally { color: var(--accent); font-family: var(--font-mono); margin-left: 0.5rem; }
-  .controls { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; justify-content: center; }
-  .slider { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-  .slider input { width: 180px; height: 44px; accent-color: var(--accent); }
-  button.kick {
-    min-width: 120px;
-    min-height: 44px;
-    background: var(--accent);
-    color: #061312;
-    border: none;
-    border-radius: var(--rad-sm);
-    font-size: 1rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-  button.kick:active { filter: brightness(1.15); }
+  main { position: fixed; inset: 0; overflow: hidden; background: #05070b; color: #fff; font-family: var(--font-body); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+  .shade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.5)), linear-gradient(transparent 72%, rgba(0, 0, 0, 0.45)); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .wait { position: absolute; inset: 42% 1rem auto; text-align: center; font-size: 1.1rem; }
+  .top { position: absolute; inset: max(0.7rem, env(safe-area-inset-top)) 0.8rem auto; display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; pointer-events: none; }
+  .board, .chip { background: rgba(6, 12, 18, 0.78); border-radius: 8px; min-height: 44px; padding: 0.4rem 0.8rem; display: flex; align-items: center; gap: 0.6rem; font-size: 0.95rem; }
+  .right { display: flex; gap: 0.5rem; }
+  .need { display: flex; gap: 0.3rem; }
+  .need i { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #ffffffa0; }
+  .need i.on { background: #ffd84a; border-color: #ffd84a; }
+  svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  button { font: 700 1rem var(--font-body); color: #fff; border: 0; border-radius: 8px; min-height: 44px; cursor: pointer; pointer-events: auto; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
+  .sound { width: 48px; background: rgba(6, 12, 18, 0.78); display: grid; place-items: center; }
+  .call { position: absolute; inset: 15% 0 auto; margin: 0; text-align: center; font: 800 clamp(1.7rem, 7vw, 3.2rem) var(--font-display); text-shadow: 0 3px 18px #000, 0 0 3px #000; pointer-events: none; animation: pop 0.35s ease-out; }
+  .call.goal { font-size: clamp(3.4rem, 17vw, 8rem); color: #ffd84a; }
+  @keyframes pop { from { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.08); } }
+  .bottom { position: absolute; inset: auto 0 max(1rem, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 0.55rem; padding: 0 1rem; pointer-events: none; }
+  .left { display: grid; gap: 0.5rem; justify-items: start; }
+  .hint { margin: 0; text-align: center; font-weight: 700; font-size: 1.1rem; min-height: 1.5em; text-shadow: 0 1px 6px #000, 0 0 2px #000; }
+  .brief { margin: 0; max-width: 17rem; font-size: 0.95rem; text-shadow: 0 1px 6px #000, 0 0 2px #000; }
+  .meter { position: relative; width: min(94vw, 560px); height: 34px; border-radius: 10px; overflow: hidden; border: 2px solid #ffffffd0; box-shadow: 0 4px 18px #000a; opacity: 0.8; }
+  .meter.live, .meter.done { opacity: 1; }
+  .meter i { position: absolute; inset: 0 auto; }
+  .red { background: #d22d25; } .orange { background: #f07f1b; } .yellow { background: #f6cf35; } .green { background: #1fae4b; }
+  .meter b { position: absolute; top: -2px; bottom: -2px; width: 7px; margin-left: -3.5px; background: #fff; border: 1.5px solid #000; border-radius: 3px; }
+  .meter span { position: absolute; top: 50%; translate: 0 -50%; font-size: 0.8rem; font-weight: 700; text-shadow: 0 1px 3px #0009; }
+  .low { left: 0.7rem; } .high { right: 0.4rem; font-size: 0.7rem !important; display: none; }
+  @media (min-width: 560px) { .high { display: block; } }
+  .shots { display: flex; gap: 0.45rem; padding: 0.1rem 0.8rem; }
+  .shots i { width: 13px; height: 13px; border-radius: 50%; background: #ffffff40; border: 1px solid #000a; }
+  .shots .now { background: #fff; } .shots .in { background: #35d267; } .shots .out { background: #e4483f; }
+  .end { pointer-events: auto; background: rgba(6, 12, 18, 0.88); border-radius: 14px; padding: 1rem 1.6rem; text-align: center; margin-bottom: 12vh; }
+  .end p { margin: 0 0 0.8rem; font-size: 1.25rem; font-weight: 700; }
+  .go { background: #1fae4b; min-width: 170px; min-height: 52px; font-size: 1.15rem; }
+  .end .credits { margin: 0.7rem 0 0; font-size: 0.85rem; font-weight: 400; } .credits a { color: inherit; display: inline-block; padding: 0.5rem; }
+  @media (max-height: 460px) { .brief { display: none; } .hint { position: fixed; top: 1rem; left: 25%; right: 25%; } .meter { height: 26px; } .end { margin-bottom: 2vh; } }
+  @media (prefers-reduced-motion: reduce) { .call { animation: none; } }
 </style>

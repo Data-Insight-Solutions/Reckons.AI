@@ -1,0 +1,12 @@
+Pictures and sounds of the soccer shootout
+
+Sounds: every one is cut from a real recording given to everybody under CC0. Who made each: soccer-sounds.txt, beside this file.
+
+Grass (static/assets/soccer/grass-*.webp): "Grass 004" by ambientCG, https://ambientcg.com/view?id=Grass004
+  Creative Commons Zero (CC0), https://docs.ambientcg.com/license/
+
+The people in the stands (stand.webp, stand2.webp) and the keeper (keeper.webp) are not real. They were drawn by an image
+model, Z-Image Turbo (Apache-2.0, https://huggingface.co/Tongyi-MAI/Z-Image-Turbo). Any likeness to a real person is
+chance. The words and seeds are in scripts/game/soccer-pictures.py, which also cuts the pictures.
+
+Everything else, the goal, net, ball, lines and light, is made by rule, in src/lib/game/soccer/stadium.ts.
