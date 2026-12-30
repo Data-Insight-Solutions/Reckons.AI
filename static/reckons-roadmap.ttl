@@ -14977,6 +14977,9 @@ kb:claw-game rdf:type ktype:Feature ;
     kpred:honest-note "Not tried on a real phone or tablet, and nobody but the tests has played it through. Nobody has listened to the sounds or the tune in the game. The unit test plays all five levels to the end with careful play; the browser test plays the first. Whether the last levels are too hard is for a person to say." ;
     kpred:has-file "src/lib/game/claw/machine.ts", "src/lib/game/claw/arcade.ts", "src/lib/game/claw/sweets.ts", "src/routes/claw/+page.svelte", "scripts/game/claw-pictures.py", "scripts/game/claw-sounds.ts" ;
     kpred:tested-by "src/lib/game/claw/__tests__/machine.test.ts", "tests/e2e/claw.test.ts" .
+kb:claw-game kpred:progress "2026-12-30 (Opus): slow devices get plainer drawing (src/lib/game/engine/scene-detail.ts): fewer pixels, then no shadows, glaze or bumps. Drawn without a graphics card: 25.9 frames a second against 5.6 before. The CI browser test had failed because the coin could not be caught at such a low rate." ;
+    kpred:has-file "src/lib/game/engine/scene-detail.ts" ;
+    kpred:tested-by "src/lib/game/engine/__tests__/scene-detail.test.ts" .
 kb:claw-game kpred:progress "2026-12-21 deputy object-library slice (Matt: 'Claw game should have small dolls, balls, and random toy objects, not basic shapes.'): the six prizes are now assembled low-poly figures built procedurally by src/lib/game/objects/toys.ts (buildToy: gummy bear with ears/muzzle/limbs, candy apple with stem+leaf, clay dino with neck/tail/legs, faceted translucent marble, equatorially-seamed bouncy ball, extruded five-point paper star), replacing the sphere/box/cylinder hint geometry. Prize.shape became Prize.toy (ToyKind); machine.ts stays pure reducers and the rules still never read it. Headless probe screenshots confirm recognizable toys on the bed. NOT verified: real-device/iPad, e2e, grip difficulty by human hands." .
 
 kb:fox-exploration rdf:type ktype:Feature ;
