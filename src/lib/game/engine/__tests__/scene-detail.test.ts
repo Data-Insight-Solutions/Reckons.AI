@@ -18,6 +18,7 @@ describe('how much detail a scene is drawn with', () => {
   it('keeps the color picture and does not turn metal-mapped stone into metal', () => {
     const t = new THREE.Texture(), m = new THREE.MeshStandardMaterial({ map: t, normalMap: t, metalnessMap: t, roughnessMap: t, aoMap: t, metalness: 1 });
     const brass = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.28 }), g = new THREE.Group(); g.add(new THREE.Mesh(undefined, m), new THREE.Mesh(undefined, brass));
-    plainSurfaces(g); expect(m.map).toBe(t); expect([m.normalMap, m.metalnessMap, m.roughnessMap, m.aoMap]).toEqual([null, null, null, null]); expect(m.metalness).toBeLessThan(0.2); expect(brass.metalness).toBe(1);
+    const glaze = new THREE.MeshPhysicalMaterial({ map: t, bumpMap: t, clearcoat: 1 }); g.add(new THREE.Mesh(undefined, glaze));
+    plainSurfaces(g); expect(glaze.map).toBe(t); expect(glaze.bumpMap).toBeNull(); expect(glaze.clearcoat).toBe(0); expect(m.map).toBe(t); expect([m.normalMap, m.metalnessMap, m.roughnessMap, m.aoMap]).toEqual([null, null, null, null]); expect(m.metalness).toBeLessThan(0.2); expect(brass.metalness).toBe(1);
   });
 });

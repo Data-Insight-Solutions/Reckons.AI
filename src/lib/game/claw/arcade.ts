@@ -4,6 +4,7 @@
  * The rules are in machine.ts, and this only draws them.
  */
 import * as THREE from 'three';
+import { drawsInSoftware, plainSurfaces, watchDetail } from '../engine/scene-detail';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CANDY, CART_TOP, CHUTE, FALL, HALF_X, HALF_Z, LEVELS, TOP, TRACKS, cartAt, levelOf, overChute, tip, wouldCatch, type Candy, type ClawState, type Want } from './machine';
 import { COLORS, buildSweets, drawn, molded, rounded, stripes } from './sweets';
@@ -19,7 +20,7 @@ export interface Arcade { render(s: ClawState, dt: number, goal: Want | null): v
 
 export function buildArcade(canvas: HTMLCanvasElement, calm: boolean, look: ArcadeLook | null = null): Arcade {
   const plain = !!look?.ground;
-  const small = Math.min(window.innerWidth, window.innerHeight) < 700, renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  const small = Math.min(window.innerWidth, window.innerHeight) < 700, software = drawsInSoftware(), detail = watchDetail(software ? 'plain' : 'full'), renderer = new THREE.WebGLRenderer({ canvas, antialias: !software, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(small ? 1.75 : 2, window.devicePixelRatio)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80), loads: Promise<unknown>[] = [], loader = new THREE.TextureLoader(), owned: { dispose(): void }[] = [];
   const own = <T extends { dispose(): void }>(x: T): T => { owned.push(x); return x; };
@@ -105,6 +106,12 @@ export function buildArcade(canvas: HTMLCanvasElement, calm: boolean, look: Arca
 
   const v = new THREE.Vector3(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.3), ray = new THREE.Raycaster();
   const sit = (candy: Candy) => (candy === 'coin' ? 0.03 : 0) + CART_TOP - 0.03;
+  /** A slow device draws fewer pixels first, then plain sweets without shadows. */
+  function lessen() {
+    const plain = detail.level === 'plain'; renderer.domElement.dataset.detail = detail.level; if (detail.level === 'full') return;
+    renderer.setPixelRatio(plain ? 0.6 : Math.min(1, window.devicePixelRatio)); if (plain) { lamp.castShadow = false; plainSurfaces(scene); }
+  }
+  lessen();
   return {
     ready: Promise.all(loads).then(() => undefined),
     point(nx, ny) { ray.setFromCamera(new THREE.Vector2(nx, ny), camera); return ray.ray.intersectPlane(plane, v) ? { x: v.x, z: v.z } : { x: 0, z: 0 }; },
@@ -116,7 +123,7 @@ export function buildArcade(canvas: HTMLCanvasElement, calm: boolean, look: Arca
       frame();
     },
     render(s, dt, goal) {
-      clock += dt; if (level !== s.level || carts.length !== s.on.length) lay(s);
+      clock += dt; if (level !== s.level || carts.length !== s.on.length) { lay(s); if (detail.level === 'plain') plainSurfaces(scene); }
       if (s.n !== seenN) { if (s.event === 'won' && s.n > seenN) party = 0; seenN = s.n; } party += dt;
       const l = levelOf(s), at = tip(s), headY = s.y + 0.5;
       carts.forEach((c, i) => {
@@ -138,6 +145,7 @@ export function buildArcade(canvas: HTMLCanvasElement, calm: boolean, look: Arca
       const pulse = calm ? 0.6 : 0.5 + 0.5 * Math.sin(clock * 5); rim.emissiveIntensity = carry ? 1 + pulse * 1.6 : 0.45; sign.visible = carry; sign.position.y = 1.35 + (calm ? 0 : pulse * 0.16);
       for (let i = 0; i < 21; i++) { const lit = calm || party < 4 ? (Math.floor(clock * 6) + i) % 2 === 0 || calm : (Math.floor(clock * 2) + i) % 3 !== 0; bulbs.setColorAt(i, bc.set(lit ? '#fff2b8' : '#d98a4a')); } bulbs.instanceColor!.needsUpdate = true;
       paper.visible = party < 5 && !calm; if (paper.visible) { bits.forEach((b, i) => { const y = 0.4 + b.up * party * 1.5 - 1.6 * party * party + (i % 5) * 0.2; pd.position.set(CHUTE.x + 1.7 + Math.cos(b.a) * b.r * Math.min(1.3, party * 1.6), Math.max(0.03, y), CHUTE.z - 1.2 + Math.sin(b.a) * b.r * 0.8 * Math.min(1.3, party * 1.6)); pd.rotation.set(party * b.spin, b.a + party * 2, 0); if (y <= 0.03) pd.rotation.set(-Math.PI / 2, 0, b.a); pd.updateMatrix(); paper.setMatrixAt(i, pd.matrix); }); paper.instanceMatrix.needsUpdate = true; }
+      if (detail.frame(dt)) lessen();
       renderer.render(scene, camera);
     },
     sweets: () => shown.children.length,
