@@ -9,6 +9,7 @@ import { OBJECTS, OBJECT_MODELS, isFixture, isUnlockTarget, unlockLevelOf, type 
 import { startObjective, stepObjective, type ObjectiveEvent, type ObjectiveKind, type ObjectiveState, type RemovalCause } from '../spells/objectives';
 import { DEFAULT_SETTINGS, type SpellSettings } from '../spells/settings';
 import { SCENES, type SceneSpec } from '../spells/scenes';
+import { balloonString } from './balloon';
 import { buildRoom, lampGlow, LIGHT } from './spell-rooms';
 import { drawsInSoftware, plainSurfaces, watchDetail } from './scene-detail';
 import { THING_DATA } from '../spells/scanned-assets';
@@ -256,8 +257,7 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
       mesh(group, new THREE.SphereGeometry(radius, 40, 28), mat).scale.y = kind === 'balloon' ? 1.18 : 1;
       if (kind === 'balloon') {
         mesh(group, new THREE.ConeGeometry(0.055, 0.11, 8), material(color), vec(0, -0.4, 0));
-        const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -0.43, 0), new THREE.Vector3(0.04, -0.65, 0), new THREE.Vector3(-0.03, -0.85, 0)]), new THREE.LineBasicMaterial({ color: '#b5d7d6' }));
-        group.add(line);
+        group.add(balloonString());
       }
     } else if (kind === 'box') {
       mesh(group, new THREE.BoxGeometry(radius * 2, radius * 2, radius * 2), mat);
