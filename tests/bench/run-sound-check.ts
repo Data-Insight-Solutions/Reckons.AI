@@ -5,6 +5,7 @@
  *
  *   npm run sound:check                        everything
  *   npm run sound:check -- --only=yip,splash   some effects of the fox game
+ *   npm run sound:check -- --made              the effects made by rule, also where a recording has taken their place
  *   npm run sound:check -- --speech            only the voices
  *
  * Speech: sentences are read by the app's voices and written down again by Whisper; the wrong words are counted.
@@ -13,16 +14,19 @@
  *
  * It tells whether a sound is RECOGNIZED. Whether it is pleasant, too loud or too frightening is still for a person.
  */
+import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { env, pipeline } from '@huggingface/transformers';
 import { MODEL_REVISIONS } from '../../src/lib/integrations/llm/model-revisions';
 import { RATE, SOUNDS, make, type SoundId } from '../../src/lib/game/fox/voices';
+import { RECORDED, fileOf } from '../../src/lib/game/fox/recorded';
 import { compose, render } from '../../src/lib/sound/compose';
 import { wer } from './narration-bench-lib';
 import { resample, speakAll } from './spoken';
 
-const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(','), speech = process.argv.includes('--speech');
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(','), speech = process.argv.includes('--speech'), made = process.argv.includes('--made');
+const recording = (name: string) => new Float32Array(new Uint8Array(execFileSync('ffmpeg', ['-loglevel', 'error', '-i', `static${fileOf(name)}`, '-ac', '1', '-ar', String(RATE), '-f', 'f32le', '-'])).buffer);
 env.cacheDir = process.env.SOUND_CHECK_MODELS ?? join(homedir(), '.cache', 'huggingface');
 const EAR = 'Xenova/ast-finetuned-audioset-10-10-0.4593', EAR_AT = '249a1fbf0286b40e7f1ed687a8ae396997bf7dc6', HEARS = 16_000;
 /** At most this share of the words may be written down wrongly, for any one sentence. */
@@ -63,10 +67,10 @@ if (!speech) {
   const known = new Set(Object.values((ear.model.config as unknown as { id2label: Record<number, string> }).id2label));
   const strange = Object.values(MEANT).flatMap((m) => m.as).filter((l) => !known.has(l)); if (strange.length) throw new Error(`The model has no such answers: ${strange.join('; ')}`);
   /** Five seconds of it at one loudness, played again and again as a game does: the model learned from clips of ten. */
-  const listen = async (samples: Float32Array, every: number) => {
-    const once = resample(samples, RATE, HEARS), all = new Float32Array(HEARS * 5), step = Math.round(every * HEARS); let top = 0;
-    for (const v of once) top = Math.max(top, Math.abs(v));
-    for (let at = 0; at < all.length; at += step) for (let i = 0; i < once.length && at + i < all.length; i++) all[at + i] += (once[i] * 0.6) / (top || 1);
+  const listen = async (sounds: Float32Array[], every: number) => {
+    const each = sounds.map((s) => resample(s, RATE, HEARS)), all = new Float32Array(HEARS * 5), step = Math.round(every * HEARS); let top = 0;
+    for (const once of each) for (const v of once) top = Math.max(top, Math.abs(v));
+    for (let at = 0, n = 0; at < all.length; at += step, n++) for (let i = 0, once = each[n % each.length]; i < once.length && at + i < all.length; i++) all[at + i] += (once[i] * 0.6) / (top || 1);
     return (await ear(all, { top_k: 5 })) as { label: string; score: number }[];
   };
   const say = (o: { label: string; score: number }[]) => o.map((x) => `${x.label.split(',')[0]} ${Math.round(x.score * 100)}`).join(', ');
@@ -74,12 +78,12 @@ if (!speech) {
   for (const id of SOUNDS) {
     if (only && !only.includes(id)) continue;
     const { as, every } = MEANT[id];
-    const s = make(id), o = await listen(s, every ?? s.length / RATE + 0.3);
-    row(o.some((x) => as.includes(x.label)), id, say(o));
+    const names = made ? undefined : RECORDED[id], s = names ? names.map(recording) : [make(id)], o = await listen(s, every ?? s[0].length / RATE + 0.3);
+    row(o.some((x) => as.includes(x.label)), id, `${names ? 'recorded' : 'made    '}  ${say(o)}`);
   }
   if (!only) {
     console.log('\nTunes');
-    for (const mood of ['calm', 'playful', 'mystery', 'brave', 'sleepy'] as const) { const o = await listen(render(compose(mood, 7, 15)), 60); row(o.some((x) => /music/i.test(x.label)), mood, say(o)); }
+    for (const mood of ['calm', 'playful', 'mystery', 'brave', 'sleepy'] as const) { const o = await listen([render(compose(mood, 7, 15))], 60); row(o.some((x) => /music/i.test(x.label)), mood, say(o)); }
   }
 }
 console.log(bad ? `\n${bad} not recognized.` : '\nAll recognized.');

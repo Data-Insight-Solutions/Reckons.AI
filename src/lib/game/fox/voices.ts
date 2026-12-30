@@ -1,6 +1,7 @@
 /**
- * Every sound of the fox game, made by rule (F316). MATT, 2026-12-30: "now add the sounds". No recording, no model and
- * nothing to download: each is a few swept tones and some filtered noise. Pure: seconds in, samples out.
+ * Every sound of the fox game, made by rule (F316). MATT, 2026-12-30: "now add the sounds". Each is a few
+ * swept tones and some filtered noise. Pure: seconds in, samples out. Seven of them are stand-ins: the game plays a real
+ * recording in their place once it has loaded (recorded.ts).
  */
 export const RATE = 24_000;
 const TAU = Math.PI * 2;

@@ -1,3 +1,5 @@
+import { readFileSync, statSync } from 'node:fs';
+import { CREDITS, RECORDED, fileOf } from '../recorded';
 import { describe, expect, it } from 'vitest';
 import { around, heard } from '../heard';
 import { BURIED, ECHO, LONE_TREE, PAGES, SHADOW_TIP, STONES, STONE_ORDER } from '../island';
@@ -63,4 +65,14 @@ describe('the sounds themselves', () => {
     expect(x.length / RATE).toBeLessThan(6.5);
   });
   it('is the same every time', () => expect(make('yip')).toEqual(make('yip')));
+});
+
+describe('the recordings', () => {
+  it('each file is there, and the credits name it with an author and a CC0 license', () => {
+    const credits = readFileSync(`static${CREDITS}`, 'utf8');
+    for (const name of Object.values(RECORDED).flat()) {
+      expect(statSync(`static${fileOf(name)}`).size).toBeGreaterThan(1000);
+      expect(credits).toMatch(new RegExp(`${name}\\.mp3 — .*\\n  ".+" by .+, https://freesound\\.org/s/\\d+/\\n  https?://creativecommons\\.org/publicdomain/zero/1\\.0/`));
+    }
+  });
 });
