@@ -29,7 +29,7 @@ export type ConnectView = {
 
 /** The agent watcher serves generation on demand (Matt, 2026-11-12); gen:serve remains for a runner that is always on. */
 export const RUNNER_COMMAND = 'npm run agent:watch';
-export const SERVICE_LABELS: Record<string, string> = { image: 'image generation', video: 'video generation', splat: 'splat generation' };
+export const SERVICE_LABELS: Record<string, string> = { image: 'image generation', video: 'video generation', splat: 'splat generation', music: 'music generation' };
 
 /** One plain line per service for the Check step. */
 export function serviceLines(services: ConnectInputs['services']): { stage: string; label: string; installed: boolean; text: string }[] {

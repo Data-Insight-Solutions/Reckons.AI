@@ -887,6 +887,7 @@ feat:GenerationSetup rdf:type ktype:Concept ;
 | Prompt to image | Story interface | stable-diffusion.cpp with Z-Image-Turbo weights and the local runner |
 | Image to video | Story interface | stable-diffusion.cpp with Wan2.2 TI2V-5B weights and the local runner |
 | Image to Gaussian splat | Story interface | TripoSplat, Python/CUDA dependencies and the local runner |
+| Description to music | Music and voice page | acestep.cpp with the ACE-Step 1.5 model and the local runner |
 | Generate GLB meshes or other derivations | Not implemented in this story | A future adapter; importing/viewing GLB does not generate one |
 | Install tools/plugins through an agent | No installer bundled in the story | An external agent you configure and explicitly authorize |
 
@@ -944,6 +945,10 @@ Leave that terminal open; the runner works only while it runs. It takes one requ
 
 Open Reckons.AI in desktop Chrome or Edge, open the Generated assets example, choose **Create an asset with Shelly**, and connect the same folder. The runner tells the app which kinds of file this computer can make, and the app offers only those: on a Mac, there is no splat choice. Type what picture you want; when it arrives, choose a video and describe its motion, or (on Linux) a Gaussian splat. A splat invents the sides the picture does not show; it is not a measured scan.
 
+#### Music has its own setup
+
+Music does not come with the script above. On Linux, also run `bash scripts/content/gen-setup-music.sh`. It needs `cmake` and a C++ compiler (`sudo apt install cmake g++`), downloads about 5.7 GB, and builds the music program on your computer, which takes a few minutes. Then open [Music and voice](/sound), connect the same folder, and describe the music you want. Nobody has tried it on a Mac or on Windows.
+
 #### If something goes wrong
 
 - *The setup script says something is missing*: install what it names and run it again.
@@ -988,13 +993,16 @@ Measured on 2x RTX 3090 (24 GB each, one card used per run), driver 575.57.08, R
 | Video (49 frames, 512 px, 20 steps) | 17,356 MiB (16.9 GiB) | 1.5 GiB | 58.8 s | 12.9 GB (Wan2.2 weights) |
 | Splat, standard (32,768 Gaussians, 20 steps) | 6,998 MiB (6.8 GiB) | 5.3 GiB | 31.5 s (11.2 s load + 20.3 s generate) | 4.5 GB (TripoSplat weights) |
 | Splat, showcase (262,144 Gaussians, 20 steps) | 7,000 MiB (6.8 GiB) | 5.3 GiB | 33.7 s (11.0 s load + 22.7 s generate) | the same files |
+| Music, 30 seconds long | 4.2 GiB | not measured | 7 to 14 s; 30 s the first time | 5.6 GB (ACE-Step 1.5 weights) |
+| Music, 2 minutes long | 4.2 GiB | not measured | 17 s | the same files |
 
-All three models' weights together are 28.5 GB. Smaller GPUs are untested: nothing here was run on a card below 24 GB, so no minimum is claimed. The splat stage's peak is about 7 GB at both quality levels, because the Gaussian count only changes how many points the decoder writes out, so the video stage (about 17 GB) is the one a smaller card is most likely to fail. The image numbers include 1024 px because the splat model resizes its input to 1024 px anyway. System RAM was read as the largest single process, so a machine that also runs a browser and other tools needs more than this column alone.
+The picture, video and splat weights together are 28.5 GB. Music was measured on the same computer on 2026-12-29 and 2026-12-30. Smaller GPUs are untested: nothing here was run on a card below 24 GB, so no minimum is claimed. The splat stage's peak is about 7 GB at both quality levels, because the Gaussian count only changes how many points the decoder writes out, so the video stage (about 17 GB) is the one a smaller card is most likely to fail. The image numbers include 1024 px because the splat model resizes its input to 1024 px anyway. System RAM was read as the largest single process, so a machine that also runs a browser and other tools needs more than this column alone.
 
 ### Tools and integration guides
 
 - [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) and [Z-Image-Turbo weights](https://huggingface.co/leejet/Z-Image-Turbo-GGUF).
 - [Wan2.2 weights](https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF).
+- [acestep.cpp](https://github.com/ServeurpersoCom/acestep.cpp) and [ACE-Step 1.5 weights](https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF).
 - [TripoSplat](https://github.com/VAST-AI-Research/TripoSplat).
 - [Agent setup and permissions](/docs/features/agent-setup).
 - [Integration settings](/settings/integrations), [MCP setup](/docs/integrations-tech/mcp-server), and [Ollama setup](/docs/integrations-tech/ollama).

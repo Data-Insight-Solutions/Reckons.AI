@@ -13806,6 +13806,21 @@ kb:derived-output-regenerates rdf:type ktype:Phase ;
     kpred:tested-by    "scripts/starter/__tests__/site-card.test.ts" ;
     kpred:done-test    "On a synthetic design with two exported images and a sheet built from them: change one image and the check names it as stale and exits 1; rebuild and it is current with the new hash; the earlier sheet is still listed, linked to its source version." .
 
+kb:game-outcome rdf:type ktype:Phase ;
+    rdfs:label "F294.9 — a game as an outcome: answer what kind of game, show what inspires it, refine it, play it" ;
+    kpred:feature-id   "F294.9" ;
+    kpred:part-of      kb:outcome-reckoning ;
+    kpred:has-status   "planned" ;
+    kpred:priority     "medium" ;
+    kpred:relates-to   kb:reference-targets, kb:soccer-diorama, kb:claw-game, kb:spell-canvas, kb:fox-exploration, kb:music-from-a-model, kb:shelly-generation-jobs, kb:plugin-library ;
+    kpred:decided      "MATT, 2026-12-30 (chat): \"We should consider several game templates where users answer what type of game, it uses a space template and asks them for inspirations, and if they have the hardware, develop the game they define/refine through Reckons.AI.\" Then: \"Reckoning game output option.\"" ;
+    kpred:description  "A game is one of the things a Reckoning can make. SITUATION: the player's answers, as statements: what kind of game, who plays it, on what device, what one turn feels like, what wins. TARGET: what inspires it, as real-world examples (F336): pictures, clips and links, each with what to take from it and what not to copy. PROPOSAL: one of a few templates filled in from those answers, with its levels, its rules and its list of pictures, sounds and music to make. The person plays it, says what is wrong, and the answer changes a statement and the game with it. Pictures, sounds and music are made by the generation runner where the computer can; where it cannot, the template's own art is used, and the page says so before anything starts." ;
+    kpred:principle    "A TEMPLATE IS A GAME THAT ALREADY WORKS. The first ones come from the games here: aim and timing (soccer), catch and drop (claw), draw a shape (spells), explore and find (fox). A template says which of its parts an answer may change; code written by a model for one person's game is a later question, because it would have to be checked before it runs." ;
+    kpred:principle    "AN INSPIRATION IS LOOKED AT, NEVER COPIED. What a reference gives is a quality to reach, such as candy colors or a slow camera. Names, characters and pictures of somebody else's work are not copied, and the target says so for each example." ;
+    kpred:question     "Where a finished game lives: inside the space that made it, as its own page, or both. Matt's decision." ;
+    kpred:done-test    "Someone who has not built a game answers the questions, gives two inspirations, and plays their own version of one template in the same sitting, on a computer without a graphics card; on one with a card the pictures and the music are new. Changing one answer changes the game." ;
+    kpred:remaining    "Plan only, 2026-12-30. Nothing here is built. The four games are separate pages whose art and levels are written in code, not read from a space. The order: finish the claw and spell games, take out what the four have in common, then read one game's levels and art from a space." .
+
 kb:outcome-reckoning kpred:decided "MATT, 2026-11-12 (chat): \"This sort of regeneration of downstream composite or output asset is exactly what I should be doing within a Reckons.AI space. Add the business card design, and process to the DIS space?\" Asked what the PUBLIC space may show, he chose: front as printed, back with the phone number removed (email, website and LinkedIn QR kept)." ;
     kpred:has-part kb:derived-output-regenerates .
 
@@ -15993,7 +16008,7 @@ kb:music-and-voice rdf:type ktype:Feature ;
     kpred:has-phase kb:music-and-voice-page, kb:music-from-a-model ;
     kpred:decided "MATT, 2026-12-29 (chat): \"Lets work on plugins, for music generation, and we already have some TTS.\"" ;
     kpred:description "Two kinds of sound, each its own plugin card. Music: a tune made by rule needs no AI, and a music model can be added where a computer can run one. Speech: the voice Shelly already uses, for any text. A sound is an entity that says how it was made, and it plays on the canvas." ;
-    kpred:honest-note "Only F337.1 is built (2026-12-29). No music in the app comes from a model." .
+    kpred:honest-note "Both parts are built (2026-12-30). A tune made by rule works on any device; music from a model needs a Linux computer with a graphics card." .
 
 kb:music-and-voice-page rdf:type ktype:Phase ;
     rdfs:label "F337.1 — a page for tunes made by rule and texts read aloud" ;
@@ -16012,8 +16027,13 @@ kb:music-and-voice-page rdf:type ktype:Phase ;
 
 kb:music-from-a-model rdf:type ktype:Phase ;
     rdfs:label "F337.2 — music from a model on a person's own computer" ;
-    kpred:feature-id "F337.2" ; kpred:part-of kb:music-and-voice ; kpred:has-status "planned" ; kpred:order 2 ; kpred:depends-on kb:music-and-voice-page ;
+    kpred:feature-id "F337.2" ; kpred:part-of kb:music-and-voice ; kpred:has-status "functional" ; kpred:order 2 ; kpred:depends-on kb:music-and-voice-page ;
     kpred:description "Describe the music in words and choose a length. The generation runner makes it, as it makes pictures and video, and the result is saved like any other sound. The card states the license, the download and the memory measured here, not the maker's numbers." ;
     kpred:done-test "A described 30-second track is made by the runner, is the asked length, is not silent, and plays on the canvas; a runner without the music tool says so instead of failing." ;
     kpred:evidence "2026-12-29, read, not run. ACE-Step 1.5: code and weights MIT (github.com/ACE-Step/ACE-Step-1.5); its paper (arxiv.org/abs/2602.00744) claims under 4 GB of graphics memory and under 10 seconds a song on an RTX 3090, while its README asks for more. acestep.cpp (MIT, github.com/ServeurpersoCom/acestep.cpp) runs it without Python on NVIDIA, AMD, Apple or no graphics card, but has no ready-made Linux build. MusicGen weights and YuE2 do not allow commercial use." ;
-    kpred:honest-note "Nothing here has been run: whether it is good, fast or fits is unknown until it has. The maker says its training music was licensed, royalty-free or synthetic; nobody outside has confirmed that." .
+    kpred:decided "MATT, 2026-12-30 (chat): \"ai- tracks sound good, build the Make music plugin\", after listening to three test tracks." ;
+    kpred:progress "2026-12-30 (Opus): built. The music and voice page takes a description and 30, 60 or 120 seconds, and asks the generation runner. The result is checked for length, silence and clipping, waits in Review like every generated thing, and can be played, downloaded and deleted there. It has its own plugin card and its own setup script (scripts/content/gen-setup-music.sh), which needs no administrator password, fixes the program to one version and compares every model file with a known checksum. A runner from before music existed is still accepted, and says it cannot make music." ;
+    kpred:measured "2026-12-29 and 2026-12-30, one computer with an RTX 3090: a 30-second track takes 7 to 14 seconds, and the first after a restart about 30. Through the runner, while other work used the same card, one minute took 22 seconds and two minutes 24. It uses about 4.2 GB of graphics memory. The download is about 5.7 GB." ;
+    kpred:honest-note "Linux only: nobody has tried it on a Mac or on Windows, nor on a graphics card with less than 24 GB. Matt has judged three tracks by ear and nobody has judged more; the check cannot tell good music from bad. One run on 2026-12-30 gave no result within its time limit and the cause was not found; the next run worked. The browser test uses a stand-in for the runner, and the real runner was run from the command line; nobody has yet pressed the button in a browser with the real one behind it. The setup script was run from nothing once, on this same computer, with the model files already there. The maker says its training music was licensed, royalty-free or synthetic; nobody outside has confirmed that." ;
+    kpred:has-file "scripts/content/gen-music.ts", "scripts/content/gen-setup-music.sh", "scripts/content/asset-checks.ts", "scripts/content/generation-runner.ts", "src/lib/generation/protocol.ts", "src/lib/generation/services.ts", "src/lib/plugins/library.ts", "src/routes/(app)/sound/+page.svelte" ;
+    kpred:tested-by "scripts/content/__tests__/gen-music.test.ts", "src/lib/generation/__tests__/protocol.test.ts", "src/lib/plugins/__tests__/requirements.test.ts", "tests/e2e/sound.test.ts" .

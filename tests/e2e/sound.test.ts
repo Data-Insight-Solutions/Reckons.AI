@@ -1,5 +1,6 @@
 import { test, expect, type Locator } from '@playwright/test';
 import { clearStorage, waitForApp } from './helpers';
+import { advertiseRunner, finishJob, jobRequests, linkRunner } from './synthetic-runner';
 
 /** F337.1: a tune and a spoken text are made, kept and played. The voice is the silent stand-in: only a person can say how the real one sounds. */
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => localStorage.setItem('reckons-test-voice', '1')); await clearStorage(page); await page.evaluate(() => localStorage.setItem('reckons-test-voice', '1')); await waitForApp(page); });
@@ -64,4 +65,31 @@ test('the plugin cards lead to it', async ({ page }) => {
   await page.goto('/settings');
   await page.getByRole('searchbox').first().fill('narration');
   await expect(page.locator('[data-setting="sound"]')).toBeVisible();
+});
+
+test('music from a description is asked of the runner, arrives, and is kept until it is deleted', async ({ page }, info) => {
+  test.skip(info.project.name.startsWith('mobile'), 'a phone cannot run it');
+  await page.goto('/sound');
+  const music = page.getByTestId('music');
+  await expect(music).toContainText('no browser or phone can run it');
+  await expect(music.getByRole('button', { name: 'Make music' })).toHaveCount(0); // nothing to press before there is a runner
+  await advertiseRunner(page, ['music']); await linkRunner(page);
+  await expect(music).toContainText('music: synthetic missing model', { timeout: 15_000 });
+  await page.reload(); await advertiseRunner(page); await linkRunner(page);
+  await music.getByLabel('What it should sound like').fill('Calm piano and strings');
+  await music.getByRole('button', { name: '1 minute' }).click();
+  await music.getByRole('button', { name: 'Make music' }).click();
+  const piece = page.getByTestId('piece');
+  await expect(piece).toContainText('Waiting for its turn');
+  const [job] = await jobRequests(page);
+  expect(job).toMatchObject({ stage: 'music', prompt: 'Calm piano and strings', seconds: 60 });
+  await finishJob(page, job.id);
+  await expect(piece).toContainText('waits in Review', { timeout: 15_000 });
+  await expect.poll(() => piece.locator('audio').evaluate((a: HTMLAudioElement) => a.duration)).toBeGreaterThan(1);
+  const kept = page.getByTestId('kept-sound');
+  await expect(kept).toContainText('Music: Calm piano and strings');
+  await expect.poll(() => kept.locator('audio').evaluate((a: HTMLAudioElement) => a.error?.message ?? a.duration)).toBeGreaterThan(1);
+  await page.screenshot({ path: info.outputPath('music.png'), fullPage: true });
+  await kept.getByRole('button', { name: 'Delete' }).click(); await kept.getByRole('button', { name: 'Yes, delete it' }).click();
+  await expect(kept).toHaveCount(0);
 });

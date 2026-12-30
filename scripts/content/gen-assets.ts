@@ -33,6 +33,8 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
 import { checkImage, checkSplat, checkVideo, type Check } from './asset-checks.js';
+import { musicAvailability, stageMusic } from './gen-music.js';
+import { DEFAULT_MUSIC_SECONDS } from '../../src/lib/generation/protocol.js';
 import { compressSplat, verifyCompressed, type CompressedReceipt } from './splat-compress.js';
 import { validateReceipt, type ScanReceipt } from './scan-room-lib.js';
 import { cadPartId, cadSpecId, cadTtl } from './cad/example-ttl.js';
@@ -73,6 +75,8 @@ export interface Brief {
   slug: string; label: string; imagePrompt: string; videoPrompt: string;
   seed: number; gaussians: number; role: 'node' | 'background';
   imageSize?: number | { width: number; height: number };
+  /** Music only. */
+  seconds?: number;
 }
 
 /** `path` is relative to RECKONS_GEN_HOME/models, or absolute (a bench candidate kept in its own folder). */
@@ -99,8 +103,9 @@ export const MODELS: Record<'image' | 'video' | 'splat', ModelFile[]> = {
 export const OUTPUTS = { image: 'image.webp', video: 'video.webm', splat: 'splat.ply' } as const;
 export type Stage = keyof typeof OUTPUTS;
 
-/** Capability discovery for the optional workspace runner; no model download or GPU work. */
-export function generationAvailability(stage: Stage, platform: NodeJS.Platform = process.platform): { available: boolean; reason?: string } {
+/** Capability discovery for the optional workspace runner; no model download or GPU work. Music has tools of its own (gen-music.ts). */
+export function generationAvailability(stage: Stage | 'music', platform: NodeJS.Platform = process.platform): { available: boolean; reason?: string } {
+  if (stage === 'music') return musicAvailability(platform);
   if (stage === 'splat' && platform === 'darwin') {
     return { available: false, reason: 'splat: TripoSplat needs an NVIDIA GPU with CUDA, which macOS does not have. Pictures and videos still work.' };
   }
@@ -114,13 +119,14 @@ export function generationAvailability(stage: Stage, platform: NodeJS.Platform =
 }
 
 /** The caller supplies a private job directory. The existing demonstration CLI keeps its paths. */
-export async function generateStage(stage: Stage, brief: Brief, directory: string): Promise<StageReceipt> {
+export async function generateStage(stage: Stage | 'music', brief: Brief, directory: string): Promise<StageReceipt> {
+  if (stage === 'music') return stageMusic({ prompt: brief.imagePrompt, seconds: brief.seconds ?? DEFAULT_MUSIC_SECONDS, seed: brief.seed }, directory, sha256File);
   const run = { image: stageImage, video: stageVideo, splat: stageSplat };
   return run[stage](brief, directory);
 }
 
 export interface StageReceipt {
-  stage: Stage;
+  stage: Stage | 'music';
   tool: { name: string; license: string; version: string; repo: string };
   models: { role: string; file: string; sha256: string; bytes: number; license: string; source: string }[];
   input: { prompt?: string; image?: string; imageSha256?: string };

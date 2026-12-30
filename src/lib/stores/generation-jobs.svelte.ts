@@ -20,7 +20,7 @@ import { WorkspaceGenerationClient } from '$lib/generation/workspace-client';
 import { jobSource, jobSourceId, jobStatements, jobStateRowId, producedStatement, type JobOrigin } from '$lib/generation/job-node';
 import type { JobPlanItem } from '$lib/generation/job-plan';
 import {
-  parseRequest, type GenerationCapabilities, type GenerationJob, type GenerationRequest, type GenerationStage,
+  fromPicture, parseRequest, type GenerationCapabilities, type GenerationJob, type GenerationRequest, type GenerationStage,
 } from '$lib/generation/protocol';
 
 type Saved = { requests: GenerationRequest[]; origins: Record<string, JobOrigin>; queuedAt: Record<string, number>; generationWorkspaceId: string | null };
@@ -70,7 +70,7 @@ function load(knowledgeBaseId: string) {
     const saved = JSON.parse(raw ?? legacy ?? 'null') as Partial<Saved> | null;
     if (!saved) return;
     requests = (saved.requests ?? []).map(parseRequest).filter(r => r.spaceId === knowledgeBaseId);
-    origins = Object.fromEntries(requests.map(r => [r.id, saved.origins?.[r.id] === 'shelly' ? 'shelly' : 'story']));
+    origins = Object.fromEntries(requests.map(r => [r.id, saved.origins?.[r.id] ?? 'story']));
     queuedAt = Object.fromEntries(requests.map(r => [r.id, Number(saved.queuedAt?.[r.id]) || Date.now()]));
     generationWorkspaceId = typeof saved.generationWorkspaceId === 'string' ? saved.generationWorkspaceId : null;
   } catch { error = 'Saved generation jobs could not be restored. You can queue new ones.'; }
@@ -216,7 +216,7 @@ export async function submitJobs(items: (JobPlanItem & { parentId?: string; seed
       created.push(parseRequest({
         version: 1, id: crypto.randomUUID(), spaceId, stage: item.stage, prompt: item.prompt,
         seed: item.seed ?? Math.floor(Math.random() * 2147483648),
-        ...(item.stage !== 'image' ? { parentId } : {}), ...(item.forEntity ? { forEntity: item.forEntity } : {}),
+        ...(fromPicture(item.stage) ? { parentId } : {}), ...(item.seconds ? { seconds: item.seconds } : {}), ...(item.forEntity ? { forEntity: item.forEntity } : {}),
       }));
     }
     const now = Date.now();
@@ -235,7 +235,7 @@ export async function submitJobs(items: (JobPlanItem & { parentId?: string; seed
 }
 
 export async function retryJob(request: GenerationRequest, origin: JobOrigin) {
-  return submitJobs([{ stage: request.stage, prompt: request.prompt, seed: request.seed, parentId: request.parentId }], origin);
+  return submitJobs([{ stage: request.stage, prompt: request.prompt, seed: request.seed, parentId: request.parentId, seconds: request.seconds }], origin);
 }
 
 export async function cancelJob(request: GenerationRequest) {
