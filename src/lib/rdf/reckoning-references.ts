@@ -29,8 +29,10 @@ export const REFERENCE_PREDICATES = {
   /** A whole number from 1 to 100. */
   weight: `${P}reference-weight`,
   aspect: `${P}reference-aspect`,
+  /** Web addresses of its own pictures. The pictures stay where they are; a person asks to see them. */
+  picture: `${P}reference-picture`,
   notWanted: `${P}reference-not-wanted`,
-  /** Aspect -> "met", written by a check or a person. Nothing writes it yet (F336.3). */
+  /** Aspect -> "met": proposed by a check, confirmed by a person's verdict on the newest version. */
   result: `${P}aspect-result`,
 } as const;
 export const ASPECT_MET = 'met';
@@ -46,6 +48,7 @@ export type TargetReference = {
   weight: number;
   aspects: string[];
   notWanted: string;
+  pictures?: string[];
 };
 
 const clean = (v: string) => v.replace(/\s+/g, ' ').trim().slice(0, REFERENCE_LIMITS.text);
@@ -108,6 +111,7 @@ export function writeReferences(reckoning: string, entity: string, references: r
     if (r.shownBy) add(`${k}-shown`, ref, REFERENCE_PREDICATES.shownBy, r.shownBy, true);
     if (clean(r.address)) add(`${k}-address`, ref, REFERENCE_PREDICATES.address, clean(r.address));
     if (clean(r.notWanted)) add(`${k}-not`, ref, REFERENCE_PREDICATES.notWanted, clean(r.notWanted));
+    (r.pictures ?? []).filter((p) => p.startsWith('https://')).slice(0, REFERENCE_LIMITS.references).forEach((p, n) => add(`${k}-picture-${n + 1}`, ref, REFERENCE_PREDICATES.picture, p));
     cleanAspects(r.aspects).forEach((a, n) => {
       const aspect = aspectEntity(reckoning, r.key, a), ak = `${k}-${hash(a)}`;
       add(ak, ref, REFERENCE_PREDICATES.aspect, aspect, true);
@@ -124,7 +128,7 @@ export function readReferences(all: readonly Statement[], entity: string): Targe
   const of = (iri: string) => live.filter((s) => s.s.kind === 'iri' && s.s.value === iri);
   const one = (rows: Statement[], p: string) => rows.find((s) => s.p.value === p)?.o.value ?? '';
   const inOrder = (iris: string[]) => iris.map((iri) => ({ iri, rows: of(iri) })).sort((a, b) => Number(one(a.rows, ORDER)) - Number(one(b.rows, ORDER)));
-  return inOrder(of(entity).filter((s) => s.p.value === REFERENCE_PREDICATES.reference).map((s) => s.o.value)).map(({ iri, rows }) => ({
+  return inOrder(of(entity).filter((s) => s.p.value === REFERENCE_PREDICATES.reference).map((s) => s.o.value)).map(({ iri, rows }) => ({ iri, rows, shots: rows.filter((s) => s.p.value === REFERENCE_PREDICATES.picture && s.o.value.startsWith('https://')).map((s) => s.o.value) })).map(({ iri, rows, shots }) => ({
     key: iri.slice(iri.lastIndexOf('-ref-') + 5),
     name: one(rows, LABEL),
     shownBy: one(rows, REFERENCE_PREDICATES.shownBy) || null,
@@ -132,6 +136,7 @@ export function readReferences(all: readonly Statement[], entity: string): Targe
     weight: cleanWeight(one(rows, REFERENCE_PREDICATES.weight)),
     aspects: inOrder(rows.filter((s) => s.p.value === REFERENCE_PREDICATES.aspect).map((s) => s.o.value)).map((a) => one(a.rows, LABEL)),
     notWanted: one(rows, REFERENCE_PREDICATES.notWanted),
+    ...(shots.length ? { pictures: shots } : {}),
   }));
 }
 

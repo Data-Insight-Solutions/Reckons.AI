@@ -27,7 +27,9 @@
   import { cleanAspects, describeReferences, referenceProblem, type TargetReference } from '$lib/rdf/reckoning-references';
   import ReferencePicker from '$lib/components/ReferencePicker.svelte';
   import { labelFromIRI } from '$lib/rdf/semantic-diff';
-  import { saveReckoning, saveProposal } from '$lib/stores/reckoning.svelte';
+  import TrackRecord from '$lib/components/TrackRecord.svelte';
+  import { readVersions } from '$lib/rdf/track-record';
+  import { judgeVersion, saveReckoning, saveProposal } from '$lib/stores/reckoning.svelte';
   import { onMount } from 'svelte';
   import { useGenerationJobs } from '$lib/stores/generation-jobs.svelte';
   import OptionDecision from '$lib/components/OptionDecision.svelte';
@@ -544,6 +546,9 @@ Do NOT include <kb-actions> blocks.`;
 
   const kbSize = $derived(confirmedStatements().length);
   const hasKB = $derived(kbSize > 0);
+  // F336.3: what is being made has versions with pictures, so they are shown beside the examples.
+  const versions = $derived(targetEntity ? readVersions(statements(), targetEntity).filter((v) => v.pictures.length > 0) : []);
+  const compared = $derived(references.filter((r) => !referenceProblem(r)));
 </script>
 
 <header class="head">
@@ -573,6 +578,14 @@ Do NOT include <kb-actions> blocks.`;
       <div class="step-dot" class:active={step === s} class:done={['done'].includes(step) && s !== 'done' || step === 'proposal' && s === 'confirm'}></div>
     {/each}
   </div>
+
+  {#if reckoningId && targetEntity && versions.length > 0 && compared.length > 0}
+    <section class="card">
+      <h3>How close is it?</h3>
+      <p class="stp-desc track-desc">Every version beside the real example it should be like. What the checks read and what you say are kept apart, and only what you say counts.</p>
+      <TrackRecord reckoning={reckoningId} references={compared} {versions} onjudge={(v, aspect, verdict) => judgeVersion(reckoningId!, targetEntity!, v.iri, aspect, verdict)} />
+    </section>
+  {/if}
 
   {#if step === 'situation' && !reckoningId && openDecisions.length > 0}
     <section class="card" data-testid="open-decisions">
@@ -997,6 +1010,7 @@ Do NOT include <kb-actions> blocks.`;
     margin-bottom: 1rem;
   }
 
+  .stp-desc.track-desc { margin-bottom: 0.9rem; }
   .stp-header { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 0.8rem; }
   .stp-num { font-size: 1.6rem; color: var(--muted); line-height: 1; flex-shrink: 0; }
   .stp-num.accent { color: var(--accent); }

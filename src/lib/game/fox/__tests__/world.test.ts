@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CLEARING_IDS, GRAVITY, JUMP_V, SCENES, allClues, connected, objectives, sceneOf,
-  sniffFox, startFox, stepFox, toggleFox, type ClearingId, type FoxState, type Input,
+  CLEARING_IDS, GRAVITY, JUMP_V, SCENES, allClues, objectives, sceneOf,
+  sniffFox, startFox, stepFox, type ClearingId, type FoxState, type Input,
 } from '../world';
 
 const IDLE: Input = { move: 0, jump: false };
@@ -22,7 +22,6 @@ describe('fox world v2 — platforming physics', () => {
     const s0 = startFox();
     expect(s0.phase).toBe('intro');
     expect(s0.clearing).toBe('cliff');
-    expect(s0.mode).toBe('side');
     expect(s0.found).toEqual([]);
     // Input is locked while the cutscene runs.
     const pushed = run(s0, DT, { move: 1, jump: true }, 0.5);
@@ -35,6 +34,20 @@ describe('fox world v2 — platforming physics', () => {
     expect(landed.clearing).toBe('den');
     expect(landed.onGround).toBe(true);
     expect(landed.message).toMatch(/family is gone/i);
+  });
+
+  it('goes off the edge of the cliff, never down through its ground', () => {
+    const [rock] = SCENES.cliff.ground, edge = rock.x + rock.w;
+    let s = startFox(), before = s.x, low = 0;
+    for (let i = 0; i < 400 && s.clearing === 'cliff'; i++) {
+      s = stepFox(s, DT, IDLE);
+      if (s.clearing !== 'cliff') break;
+      expect(s.x).toBeGreaterThanOrEqual(before); expect(s.x - before).toBeLessThan(0.35); before = s.x; low = Math.min(low, s.y);
+      // Its feet leave the ground only at the edge, and by the time it is below the top its tail is clear of the rock.
+      if (s.x < edge) expect(s.y).toBe(0);
+      if (s.y < 0) expect(s.x - 1).toBeGreaterThan(edge);
+    }
+    expect(low).toBeLessThan(-4);
   });
 
   it('a state that jumps off the cliff skips the cutscene into play', () => {
@@ -65,8 +78,8 @@ describe('fox world v2 — platforming physics', () => {
   });
 
   it('one-way platforms pass through from below, catch on the way down', () => {
-    // Standing under the glade ledge {x:10,w:3,top:2.0}: a jump rises through it.
-    let s: FoxState = { ...play(startFox()), clearing: 'glade' as const, x: 11.5, y: 0 };
+    // Standing under the glade ledge {x:15,w:3,top:2.0}: a jump rises through it.
+    let s: FoxState = { ...play(startFox()), clearing: 'glade' as const, x: 16.5, y: 0 };
     s = stepFox(s, DT, { move: 0, jump: true });
     // Rising: must not land while vy > 0 (t=0.375s: y≈2.11, above the 2.0 ledge).
     let rising = s;
@@ -94,90 +107,43 @@ describe('fox world v2 — platforming physics', () => {
     expect(s.message).toMatch(/dark/i);
   });
 
-  it('a grounded walk off the den east edge enters the glade', () => {
+  it('a walk off the den east edge leads outside, and leaves the fox at that end', () => {
     let s = { ...play(startFox()), x: 33.0 };
-    s = run(s, DT, { move: 1, jump: false }, 0.3); // transition fires at x≥33.3, then walks on
+    for (let i = 0; i < 40 && !s.out; i++) s = stepFox(s, DT, { move: 1, jump: false });
+    expect([s.out, s.clearing, s.x]).toEqual([true, 'den', 33]);
+  });
+
+  it('a walk off the stream east edge enters the glade at its west end', () => {
+    let s = { ...play(startFox(), 'stream'), x: 30 };
+    s = run(s, DT, { move: 1, jump: false }, 0.3);
     expect(s.clearing).toBe('glade');
     expect(s.x).toBeGreaterThanOrEqual(1);
+    expect(s.x).toBeLessThan(4);
     expect(s.hasLeftHome).toBe(true);
   });
 
   it('a ground-level walk passes beneath the hidden glade exit; the ledge finds it', () => {
-    // Hidden exit {x:26, minY:2.0}: walking the glade floor at y=0 must NOT trigger it.
-    let walker: FoxState = { ...play(startFox()), clearing: 'glade' as const, x: 20 };
-    walker = run(walker, DT, { move: 1, jump: false }, 1.5); // 20 → 28.25, through the zone
+    // Hidden exit {x:31, minY:2.0}: walking the glade floor at y=0 must NOT trigger it.
+    let walker: FoxState = { ...play(startFox()), clearing: 'glade' as const, x: 24.5 };
+    walker = run(walker, DT, { move: 1, jump: false }, 1.5); // 24.5 → 32.75, through the zone
     expect(walker.clearing).toBe('glade');
-    expect(walker.x).toBeCloseTo(28.25, 1);
+    expect(walker.x).toBeCloseTo(32.75, 1);
 
-    // From the high ledge {x:23,w:4,top:2.2} the same x-zone does trigger it.
-    // The hidden exit arrives at the thicket's east end (appear 33), not its west entry.
-    let ledge: FoxState = { ...play(startFox()), clearing: 'glade' as const, x: 25, y: 2.2, onGround: true, vy: 0 };
+    // From the high ledge {x:28,w:4,top:2.2} the same x-zone does trigger it.
+    // The hidden exit arrives at the thicket's east end (appear 36), not its west entry.
+    let ledge: FoxState = { ...play(startFox()), clearing: 'glade' as const, x: 30, y: 2.2, onGround: true, vy: 0 };
     ledge = stepFox(ledge, DT, { move: 1, jump: false });
-    // Short run: arrive in the thicket (appear x=33) and stop before its new
-    // east exit to the cave at x≥34 (that trip is covered by the story tests).
+    // Short run: arrive in the thicket and stop before its east end.
     ledge = run(ledge, DT, { move: 1, jump: false }, 0.2);
     expect(ledge.clearing).toBe('thicket');
     expect(ledge.x).toBeGreaterThan(30);
   });
 });
 
-describe('fox world v2 — bird mode navigation', () => {
-  it('bird mode freezes the fox and moves only the cursor', () => {
-    let s = toggleFox(play(startFox()));
-    expect(s.mode).toBe('bird');
-    const before = { x: s.x, clearing: s.clearing };
-    s = run(s, DT, { move: 1, jump: false }, 1.0);
-    expect(s.x).toBe(before.x);
-    expect(s.clearing).toBe(before.clearing);
-    expect(s.bird.x).toBeGreaterThan(SCENES.den.node.x);
-  });
-
-  it('the bird cursor clamps to the 0..1 map', () => {
-    let s = toggleFox(play(startFox()));
-    s = run(s, DT, { move: 1, jump: false, lift: 1 }, 5.0);
-    expect(s.bird.x).toBe(1);
-    expect(s.bird.y).toBe(1);
-    s = run(s, DT, { move: -1, jump: false, lift: -1 }, 5.0);
-    expect(s.bird.x).toBe(0);
-    expect(s.bird.y).toBe(0);
-  });
-
-  it('settling on a connected clearing travels; an unconnected one does not', () => {
-    let s = toggleFox(play(startFox())); // in the den
-    s = { ...s, bird: { x: SCENES.glade.node.x, y: SCENES.glade.node.y } };
-    s = stepFox(s, DT, { move: 0, jump: true });
-    expect(s.mode).toBe('side');
-    expect(s.clearing).toBe('glade');
-    expect(s.hasLeftHome).toBe(true);
-
-    // Back in bird mode over the stream (not connected to glade): circling, no travel.
-    s = toggleFox(s);
-    s = { ...s, bird: { x: SCENES.stream.node.x, y: SCENES.stream.node.y } };
-    s = stepFox(s, DT, { move: 0, jump: true });
-    expect(s.mode).toBe('bird');
-    expect(s.clearing).toBe('glade');
-    expect(s.message).toMatch(/circles/i);
-  });
-
-  it('the path graph connects the intended pairs only', () => {
-    expect(connected('den', 'glade')).toBe(true);
-    expect(connected('glade', 'hollow')).toBe(true);
-    expect(connected('hollow', 'stream')).toBe(true);
-    expect(connected('stream', 'thicket')).toBe(true);
-    expect(connected('glade', 'thicket')).toBe(true); // hidden path
-    expect(connected('thicket', 'cave')).toBe(true);  // the pterodactyl's roost
-    expect(connected('den', 'stream')).toBe(false);
-    expect(connected('den', 'thicket')).toBe(false);
-    // The cliff fall is one-way: the bird map never offers a way back up to it.
-    expect(connected('cliff', 'den')).toBe(false);
-    expect(connected('den', 'cliff')).toBe(false);
-  });
-});
-
 describe('fox world v2 — clues and endings', () => {
-  it('sniff finds a clue only at its spot, side mode only', () => {
-    // Feather rides the glade ledge {x:16,w:3,top:3.4}; clue at (17.5, 4.0).
-    let s: FoxState = { ...play(startFox()), clearing: 'glade' as const, x: 17.5, y: 3.4, onGround: true, vy: 0 };
+  it('sniff finds a clue only at its spot', () => {
+    // Feather rides the glade ledge {x:21,w:3,top:3.4}; clue at (22.5, 4.0).
+    let s: FoxState = { ...play(startFox()), clearing: 'glade' as const, x: 22.5, y: 3.4, onGround: true, vy: 0 };
     s = sniffFox(s);
     expect(s.found).toContain('feather');
 
@@ -185,10 +151,6 @@ describe('fox world v2 — clues and endings', () => {
     const wrong = sniffFox({ ...s, x: 5, y: 0 });
     expect(wrong.found).toEqual(['feather']);
     expect(wrong.message).toMatch(/pine needles/i);
-
-    // Bird mode: sniff is a no-op (content clues stay withheld from the top-down view).
-    const bird = sniffFox(toggleFox(s));
-    expect(bird.found).toEqual(['feather']);
   });
 
   it('returning home ends early without all three clues, and fully with them', () => {
@@ -207,7 +169,6 @@ describe('fox world v2 — clues and endings', () => {
     const s = { ...play(startFox()), ended: true, ending: 'early' as const };
     expect(stepFox(s, DT, { move: 1, jump: true })).toBe(s);
     expect(sniffFox(s)).toBe(s);
-    expect(toggleFox(s)).toBe(s);
   });
 
   it('invalid dt is a no-op', () => {
@@ -230,7 +191,7 @@ describe('fox world v2 — pressure plates and the stone gate', () => {
     expect(scene.plates).toHaveLength(3);
     expect(scene.plates!.map((p) => p.order).sort()).toEqual([1, 2, 3]);
     expect(scene.gateX).toBe(23);
-    // The gate stands on the east bank segment {x:23,w:15}.
+    // The gate stands on the east bank segment {x:23,w:8}.
     expect(scene.ground.some((g) => scene.gateX! >= g.x && scene.gateX! <= g.x + g.w)).toBe(true);
   });
 
@@ -257,7 +218,7 @@ describe('fox world v2 — pressure plates and the stone gate', () => {
     expect(s.plateHit).toBe('stone-1');
   });
 
-  it('a closed gate blocks the west→east crossing; an open one lets the fox through to the thicket', () => {
+  it('a closed gate blocks the west→east crossing; an open one lets the fox through to the glade', () => {
     // On the crossing platform {x:18,w:5,top:1.8}, running east with the gate shut.
     let blocked: FoxState = { ...play(startFox()), clearing: 'stream', x: 19, y: 1.8, onGround: true, vy: 0 };
     blocked = run(blocked, DT, { move: 1, jump: false }, 1.0);
@@ -265,10 +226,10 @@ describe('fox world v2 — pressure plates and the stone gate', () => {
     expect(blocked.clearing).toBe('stream');
 
     // Same run with the gate open: across the platform, down to the east bank,
-    // and off the exit edge into the thicket.
+    // and off the exit edge into the glade.
     let open = { ...blocked, gateOpen: true, x: 22.5, y: 1.8 };
-    open = run(open, DT, { move: 1, jump: false }, 3.0);
-    expect(open.clearing).toBe('thicket');
+    open = run(open, DT, { move: 1, jump: false }, 2.0);
+    expect(open.clearing).toBe('glade');
   });
 
   it('the gate never blocks the east→west way back (the hidden-path route cannot strand the fox)', () => {
@@ -296,16 +257,16 @@ describe('fox world v2 — pressure plates and the stone gate', () => {
     expect(s.plateProgress).toBe(0);
     expect(s.gateOpen).toBe(false);
 
-    // Solve it, open the gate, cross to the thicket, and back: still open.
+    // Solve it, open the gate, cross to the glade, and back: still open.
     let solved = atStream(3);
     solved = press(solved, 3);
     solved = press(solved, 14);
     solved = press(solved, 6.5);
     expect(solved.gateOpen).toBe(true);
     solved = { ...solved, x: 22.5, y: 1.8, onGround: true, vy: 0 };
-    solved = run(solved, DT, { move: 1, jump: false }, 3.0);
-    expect(solved.clearing).toBe('thicket');
-    // The thicket's west exit returns to the stream at appear 36 — east of the gate.
+    solved = run(solved, DT, { move: 1, jump: false }, 2.0);
+    expect(solved.clearing).toBe('glade');
+    // The glade's west exit returns to the stream at appear 30 — east of the gate.
     solved = { ...solved, x: 0.5, y: 0, onGround: true, vy: 0 };
     solved = run(solved, DT, { move: -1, jump: false }, 0.2);
     expect(solved.clearing).toBe('stream');
@@ -322,10 +283,8 @@ describe('fox world v2 — scene data', () => {
       expect(scene.id).toBe(id);
       expect(scene.width).toBeGreaterThanOrEqual(20);
       expect(scene.ground.length).toBeGreaterThan(0);
-      expect(scene.node.x).toBeGreaterThanOrEqual(0);
-      expect(scene.node.x).toBeLessThanOrEqual(1);
       for (const clue of scene.clues) expect(clue.clearing).toBe(id);
-      for (const exit of scene.exits) expect(CLEARING_IDS).toContain(exit.to);
+      for (const exit of scene.exits) expect([...CLEARING_IDS, 'out']).toContain(exit.to);
     }
     expect(allClues()).toHaveLength(4); // feather, footprints, scarf, nest
     expect(sceneOf({ ...play(startFox()), clearing: 'glade' }).name).toBe('the bright glade');
@@ -338,17 +297,12 @@ describe('fox world v2 — scene data', () => {
   });
 });
 describe('fox world v2 — story spine (MATT, 2026-12-21)', () => {
-  it('the opening cutscene locks the bird toggle too', () => {
-    expect(toggleFox(startFox()).mode).toBe('side');
-    expect(toggleFox(startFox()).phase).toBe('intro');
-  });
-
   it('the pterodactyl nest sits on the cave ledge: ground-level sniffing finds nothing', () => {
     // Cave floor, y=0: the nest at y=2.2 is out of sniff reach (SNIFF_DY 1.6).
-    const floor: FoxState = { ...play(startFox(), 'cave'), x: 19, y: 0, onGround: true };
+    const floor: FoxState = { ...play(startFox(), 'cave'), x: 7, y: 0, onGround: true };
     expect(sniffFox(floor).found).toEqual([]);
-    // On the ledge {x:17,w:4,top:2.0} it is found, with its story message.
-    const ledge: FoxState = { ...play(startFox(), 'cave'), x: 19, y: 2.0, onGround: true };
+    // On the ledge {x:5,w:4,top:2.0} it is found, with its story message.
+    const ledge: FoxState = { ...play(startFox(), 'cave'), x: 7, y: 2.0, onGround: true };
     const found = sniffFox(ledge);
     expect(found.found).toContain('nest');
     expect(found.message).toMatch(/pterodactyl nest/i);
@@ -371,14 +325,14 @@ describe('fox world v2 — story spine (MATT, 2026-12-21)', () => {
   });
 
   it('the cave is reachable from the thicket and back, and joins the fast-travel network', () => {
-    // Arrival from the glade lands at x=33; walking east to the cave mouth at 38 is the trip.
-    let s: FoxState = { ...play(startFox(), 'thicket'), x: 36.5 };
-    s = run(s, DT, { move: 1, jump: false }, 0.4);
+    // The door is at the thicket's west end, and the cave goes on west from there.
+    let s: FoxState = { ...play(startFox(), 'thicket'), x: 2 };
+    s = run(s, DT, { move: -1, jump: false }, 0.4);
     expect(s.clearing).toBe('cave');
-    expect(s.x).toBeGreaterThanOrEqual(1);
+    expect(s.x).toBeGreaterThan(20);
     expect(s.hasLeftHome).toBe(true);
-    s = { ...s, x: 0.5, y: 0, onGround: true, vy: 0 };
-    s = run(s, DT, { move: -1, jump: false }, 0.2);
+    s = { ...s, x: 25.4, y: 0, onGround: true, vy: 0 };
+    s = run(s, DT, { move: 1, jump: false }, 0.2);
     expect(s.clearing).toBe('thicket');
   });
 });

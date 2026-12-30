@@ -1,0 +1,100 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/** The fox game (F316): the rules are proved in island.test.ts and game.test.ts; this proves a person can reach them. */
+const place = (page: Page) => page.locator('main').evaluate((m) => ({ x: Number((m as HTMLElement).dataset.x), z: Number((m as HTMLElement).dataset.z) }));
+async function open(page: Page) {
+  test.slow(); // a machine without a graphics card draws a few pictures a second, and the walk takes as long as it takes
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/fox/island'); // the island's first address still leads to it
+  await expect(page).toHaveURL(/\/fox\?view=bird/);
+  await expect(page.getByRole('status')).toHaveText('Sand. Salt wind. Nobody else here.');
+  await expect(page.locator('main')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 }); // the words come before the controls do
+  return errors;
+}
+/** Walks with the arrow keys, looking where it is after each short press. */
+async function walkTo(page: Page, x: number, z: number, until = async () => false) {
+  await expect(async () => {
+    if (await until()) return;
+    const at = await place(page), dx = x - at.x, dz = z - at.z, keys = [];
+    if (Math.abs(dx) > 0.3) keys.push(dx > 0 ? 'ArrowRight' : 'ArrowLeft');
+    if (Math.abs(dz) > 0.3) keys.push(dz > 0 ? 'ArrowDown' : 'ArrowUp');
+    for (const k of keys) await page.keyboard.down(k);
+    if (keys.length) await page.waitForTimeout(Math.min(300, Math.max(60, Math.max(Math.abs(dx), Math.abs(dz)) * 120)));
+    for (const k of keys) await page.keyboard.up(k);
+    expect(keys).toEqual([]);
+  }).toPass({ timeout: 25_000, intervals: [20] });
+}
+
+test('a page is found and read with the keyboard, and doing what it shows opens the way', async ({ page }, info) => {
+  test.skip(info.project.name.startsWith('mobile'), 'keyboard');
+  const errors = await open(page);
+  await expect(page.getByRole('button', { name: 'Pages 0/4' })).toBeVisible();
+  const book = page.getByRole('dialog', { name: 'Pages and clues' });
+  // Up to the page and no further: reading stops the walk.
+  await walkTo(page, 3.3, 10.5, () => book.isVisible());
+  await expect(book).toBeVisible();
+  await expect(book.getByRole('img')).toHaveAccessibleName(/a small fox sitting at the end of the shadow/);
+  await page.keyboard.press('Escape');
+  await expect(book).toBeHidden();
+  await walkTo(page, -1.4, 7);
+  await expect(page.locator('main')).toHaveAttribute('data-bridge', 'false');
+  await page.keyboard.press(' ', { delay: 200 });
+  await expect(page.locator('main')).toHaveAttribute('data-bridge', 'true', { timeout: 15_000 });
+  await expect(page.getByRole('status')).toContainText('stones come up through the water');
+  expect(errors).toEqual([]);
+});
+
+test('a finger held on the land walks there, and the buttons fit the screen', async ({ page }, info) => {
+  const errors = await open(page), hint = page.getByText('Hold a finger on the ground');
+  // Told only where there is no keyboard, and only until it has been done.
+  if (info.project.name.startsWith('mobile')) await expect(hint).toBeVisible(); else await expect(hint).toBeHidden();
+  const box = (await page.locator('canvas').boundingBox())!, from = await place(page);
+  await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.45);
+  await page.mouse.down();
+  await expect.poll(async () => (await place(page)).x, { timeout: 15_000 }).toBeGreaterThan(from.x + 0.8);
+  await page.mouse.up();
+  await expect(hint).toHaveCount(0);
+  for (const name of ['Sit', 'Sniff', 'Dig', 'Call', 'Go in', /^Pages/]) {
+    const b = (await page.getByRole('button', { name }).boundingBox())!;
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width).toBeLessThanOrEqual(box.width);
+    expect(b.y + b.height).toBeLessThanOrEqual(box.height);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('the nose says where to dig, and digging finds something', async ({ page }, info) => {
+  test.skip(info.project.name.startsWith('mobile'), 'keyboard');
+  const errors = await open(page), status = page.getByRole('status');
+  await page.keyboard.press('f');
+  await expect(status).toContainText(/to the /);
+  await page.keyboard.press('g');
+  await expect(status).not.toContainText('ribbon');
+  // The page lies on the way, and reading it stops the walk.
+  const book = page.getByRole('dialog', { name: 'Pages and clues' });
+  await walkTo(page, 3.3, 10.5, () => book.isVisible());
+  await page.keyboard.press('Escape');
+  await walkTo(page, 6, 9.5);
+  await page.keyboard.press('g');
+  await expect(status).toContainText('ribbon');
+  expect(errors).toEqual([]);
+});
+
+test('one fox in two views: into a place from the island, and out again where it stood', async ({ page }) => {
+  const errors = await open(page), main = page.locator('main');
+  await walkTo(page, -5.6, 11);
+  const at = await place(page);
+  const into = page.getByRole('button', { name: 'Go in' });
+  await expect(into).toBeEnabled();
+  await into.click();
+  await expect(main).toHaveAttribute('data-view', 'side');
+  await expect(main).toHaveAttribute('data-place', 'den');
+  const buttons = page.locator('.bottom button'), wide = page.viewportSize()!.width;
+  for (const b of await buttons.all()) { const r = (await b.boundingBox())!; expect(r.x).toBeGreaterThanOrEqual(0); expect(r.x + r.width).toBeLessThanOrEqual(wide); }
+  await page.getByRole('button', { name: 'Bird view' }).click();
+  await expect(main).toHaveAttribute('data-view', 'bird');
+  const back = await place(page);
+  expect(Math.hypot(back.x - at.x, back.z - at.z)).toBeLessThan(1.6);
+  expect(errors).toEqual([]);
+});
