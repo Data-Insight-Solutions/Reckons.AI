@@ -43,7 +43,7 @@
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop); const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
       const go = (a: string[], b: string[]) => (b.some((k) => held.has(k)) ? 1 : 0) - (a.some((k) => held.has(k)) ? 1 : 0), x = go(['arrowleft', 'a'], ['arrowright', 'd']), z = go(['arrowup', 'w'], ['arrowdown', 's']); held.used();
-      if (dt) change(step(game, x || z ? { x, z } : goal ? towards(game, goal) : { x: 0, z: 0 }, dt)); view!.render(game, dt, goal);
+      if (dt) change(step(game, x || z ? { x, z } : goal ? towards(game, goal) : { x: 0, z: 0 }, dt)); view!.render(game, dt, goal); main.dataset.sweets = `${view!.sweets()}/${game.on.filter(Boolean).length + (game.loose ? 1 : 0)}`;
     };
     view.ready.then(() => { if (gone) return; icon = view!.icons(); watch.observe(main); view!.resize(main.clientWidth, main.clientHeight); ready = true; last = performance.now(); raf = requestAnimationFrame(loop); }, () => { failed = 'The pictures did not load.'; });
     return () => { gone = true; cancelAnimationFrame(raf); watch.disconnect(); clips?.stop(); view?.dispose(); view = null; };

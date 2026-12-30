@@ -11,7 +11,7 @@ import { COLORS, buildSweets, drawn, molded, rounded, stripes } from './sweets';
 const AT = '/assets/claw/', ROOF = 6.15, W = HALF_X + 0.65, D = HALF_Z + 0.6;
 /** One color for each kind, so that the picture above and the sweet on its cart look the same. Gumdrops come in all of them. */
 const PAINT: Record<Candy, number> = { gumdrop: 5, mint: 0, bear: 4, donut: 0, lolly: 3, coin: 0 };
-export interface Arcade { render(s: ClawState, dt: number, goal: Want | null): void; /** Where on the bed a point of the screen (-1..1) is. */ point(nx: number, ny: number): Want; resize(w: number, h: number): void; dispose(): void; readonly ready: Promise<void>; /** A little picture of each sweet. */ icons(): Record<Candy, string> }
+export interface Arcade { render(s: ClawState, dt: number, goal: Want | null): void; /** Where on the bed a point of the screen (-1..1) is. */ point(nx: number, ny: number): Want; resize(w: number, h: number): void; dispose(): void; readonly ready: Promise<void>; /** A little picture of each sweet. */ icons(): Record<Candy, string>; /** How many sweets are drawn now. */ sweets(): number }
 
 export function buildArcade(canvas: HTMLCanvasElement, calm: boolean): Arcade {
   const small = Math.min(window.innerWidth, window.innerHeight) < 700, renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -84,8 +84,10 @@ export function buildArcade(canvas: HTMLCanvasElement, calm: boolean): Arcade {
   let level = -1, carts: { group: THREE.Group; wheels: THREE.Object3D[]; seat: THREE.Object3D; load: THREE.Object3D | null; candy: Candy | null; was: THREE.Vector3; bob: number }[] = [], open = 0.5, clock = 0, seenN = -1, party = 9, flying: THREE.Object3D | null = null, flyingOf = '';
   const views = LEVELS.map((_, i) => load(`view${i + 1}.webp`)), size = { w: 1, h: 1 };
   const loadFor = (i: number, c: Candy) => { const o = sweets.make(c, c === 'gumdrop' ? i * 2 + 1 : PAINT[c]); if (c === 'coin') o.scale.setScalar(1.08); return o; };
+  /** Every sweet on show is in here, so that a new level can clear the last one's: left in the scene they would stand still beside the new ones. */
+  const shown = new THREE.Group(); scene.add(shown);
   function lay(s: ClawState) {
-    level = s.level; for (const c of carts) scene.remove(c.group);
+    level = s.level; for (const c of carts) scene.remove(c.group); shown.clear(); flying = null; flyingOf = '';
     carts = levelOf(s).carts.map((_, i) => { const { body, wheels, seat } = sweets.cart(i), group = new THREE.Group(); group.add(body); scene.add(group); return { group, wheels, seat, load: null, candy: null, was: new THREE.Vector3(), bob: 0 }; });
     const two = levelOf(s).carts.some((c) => c.track === 1); lanes[1].visible = two; for (const o of hill) o.visible = !two; frame();
   }
@@ -110,13 +112,13 @@ export function buildArcade(canvas: HTMLCanvasElement, calm: boolean): Arcade {
       const l = levelOf(s), at = tip(s), headY = s.y + 0.5;
       carts.forEach((c, i) => {
         const p = cartAt(l, i, s.time), moved = Math.hypot(p.x - c.was.x, p.z - c.was.z); c.group.position.set(p.x, 0.02 + (calm ? 0 : Math.sin(clock * 17 + i * 2) * 0.004), p.z); c.group.rotation.y = p.turn; if (moved < 0.5) for (const w of c.wheels) w.rotation.x += moved / 0.155; c.was.set(p.x, 0, p.z);
-        const want = s.on[i]; if (want !== c.candy) { if (c.load) c.load.parent?.remove(c.load); c.load = want ? loadFor(i, want) : null; c.candy = want; c.bob = 0; if (c.load) scene.add(c.load); } c.bob += dt;
+        const want = s.on[i]; if (want !== c.candy) { if (c.load) shown.remove(c.load); c.load = want ? loadFor(i, want) : null; c.candy = want; c.bob = 0; if (c.load) shown.add(c.load); } c.bob += dt;
         if (!c.load) return;
         if (s.held === i) { const tall = CANDY[want!].tall; c.load.position.set(at.x, headY - 0.28 - tall, at.z); c.load.rotation.set(s.sz + Math.sin(clock * 21) * s.slip * 0.13, c.load.rotation.y, -s.sx + Math.cos(clock * 17) * s.slip * 0.13); c.load.position.y -= s.slip * 0.24; c.load.scale.setScalar(want === 'coin' ? 1.08 : 1); }
         else { const fresh = Math.min(1, c.bob / 0.3); c.load.position.set(p.x - Math.sin(p.turn) * 0.13, sit(want!) + (1 - fresh) * 0.3, p.z - Math.cos(p.turn) * 0.13); c.load.rotation.set(0, want === 'coin' ? clock * 1.8 : p.turn * 0.35 + (i % 3 - 1) * 0.3, 0); c.load.scale.setScalar((want === 'coin' ? 1.08 : 1) * (0.6 + 0.4 * fresh)); }
       });
       // What is falling: straight down the chute, or down and back to its cart in one hop.
-      const key = s.loose ? `${s.loose.cart}${s.loose.candy}` : ''; if (key !== flyingOf) { if (flying) scene.remove(flying); flying = s.loose ? loadFor(s.loose.cart, s.loose.candy) : null; flyingOf = key; if (flying) scene.add(flying); }
+      const key = s.loose ? `${s.loose.cart}${s.loose.candy}` : ''; if (key !== flyingOf) { if (flying) shown.remove(flying); flying = s.loose ? loadFor(s.loose.cart, s.loose.candy) : null; flyingOf = key; if (flying) shown.add(flying); }
       if (flying && s.loose) { const f = s.loose, tall = CANDY[f.candy].tall, from = f.y + 0.72 - tall; if (f.home) flying.position.set(f.x + (CHUTE.x - f.x) * Math.min(1, f.t * 2.4), Math.max(-3, from - 6 * f.t * f.t * (f.t > 0.1 ? 1.4 : 1)), f.z + (CHUTE.z - f.z) * Math.min(1, f.t * 2.4)); else { const k = f.t / FALL, land = 0.42, to = cartAt(l, f.cart, s.time); if (k < land) flying.position.set(f.x, from * (1 - (k / land) ** 2), f.z); else { const m = (k - land) / (1 - land); flying.position.set(f.x + (to.x - f.x) * m, CART_TOP * m + Math.sin(Math.PI * m) * 1.1, f.z + (to.z - f.z) * m); } } flying.rotation.set(f.t * 3, f.t * 2, 0); }
 
       const px = s.x, pz = s.z; beam.position.z = pz; trolley.position.set(px, ROOF - 0.35, pz);
@@ -129,6 +131,7 @@ export function buildArcade(canvas: HTMLCanvasElement, calm: boolean): Arcade {
       paper.visible = party < 5 && !calm; if (paper.visible) { bits.forEach((b, i) => { const y = 0.4 + b.up * party * 1.5 - 1.6 * party * party + (i % 5) * 0.2; pd.position.set(CHUTE.x + 1.7 + Math.cos(b.a) * b.r * Math.min(1.3, party * 1.6), Math.max(0.03, y), CHUTE.z - 1.2 + Math.sin(b.a) * b.r * 0.8 * Math.min(1.3, party * 1.6)); pd.rotation.set(party * b.spin, b.a + party * 2, 0); if (y <= 0.03) pd.rotation.set(-Math.PI / 2, 0, b.a); pd.updateMatrix(); paper.setMatrixAt(i, pd.matrix); }); paper.instanceMatrix.needsUpdate = true; }
       renderer.render(scene, camera);
     },
+    sweets: () => shown.children.length,
     icons() {
       const little = new THREE.Scene(), eye = new THREE.PerspectiveCamera(24, 1, 0.1, 10), out = {} as Record<Candy, string>, keep = renderer.getPixelRatio(); little.environment = env.texture; little.environmentIntensity = 0.4; little.add(new THREE.HemisphereLight('#fff', '#d9a', 0.5)); const l = new THREE.DirectionalLight('#fff', 1.3); l.position.set(-1, 3, 3); little.add(l); renderer.setPixelRatio(1); renderer.setSize(96, 96, false);
       for (const c of Object.keys(CANDY) as Candy[]) { const o = sweets.make(c, PAINT[c]), tall = CANDY[c].tall; o.rotation.y = 0.35; little.add(o); eye.position.set(0, tall * 0.5 + 0.35, tall * 2.9); eye.lookAt(0, tall * 0.5, 0); renderer.render(little, eye); out[c] = canvas.toDataURL('image/webp', 0.9); little.remove(o); }
