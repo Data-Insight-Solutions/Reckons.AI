@@ -235,7 +235,7 @@ export async function submitJobs(items: (JobPlanItem & { parentId?: string; seed
 }
 
 export async function retryJob(request: GenerationRequest, origin: JobOrigin) {
-  return submitJobs([{ stage: request.stage, prompt: request.prompt, seed: request.seed, parentId: request.parentId, seconds: request.seconds }], origin);
+  return submitJobs([{ stage: request.stage, prompt: request.prompt, seed: request.seed, parentId: request.parentId, seconds: request.seconds, forEntity: request.forEntity }], origin);
 }
 
 export async function cancelJob(request: GenerationRequest) {
@@ -265,6 +265,7 @@ export const generationJobs = {
   get error() { return error; },
   get busy() { return busy; },
   get connecting() { return connecting; },
+  queuedAt: (id: string): number | undefined => queuedAt[id],
   originOf: (id: string): JobOrigin => origins[id] ?? 'story',
   jobOf: (id: string) => jobs.find(j => j.request.id === id),
   isFinished: finished,

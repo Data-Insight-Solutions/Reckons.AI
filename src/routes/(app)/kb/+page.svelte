@@ -1194,6 +1194,7 @@
           {#if isMadeGame(kb.stableId)}
             <a class="sm-link" href={kbUrl(kb.id, '/interact')} aria-label={`Play or change · ${kb.name}`}>Play or change</a>
           {/if}
+          <a class="sm-link" href={kbUrl(kb.id, '/studio')} aria-label={`Studio · ${kb.name}`}>Studio</a>
           {#if isGameSpace(kb.stableId)}
             <a class="sm-link" href={kbUrl(kb.id, '/spells')} aria-label={`Enter interactive view · ${kb.name}`}>Enter interactive view</a>
           {/if}

@@ -1444,3 +1444,10 @@ code:game-maker rdf:type ktype:Concept ;
     kpred:has-file "src/lib/game/maker/looks.ts", "src/lib/game/maker/plan.ts", "src/lib/game/maker/kit.ts", "src/lib/game/maker/games.ts", "src/lib/game/maker/questions.ts", "src/lib/game/maker/ThingField.svelte", "src/lib/game/maker/GameQuiz.svelte", "src/lib/game/maker/GameStudio.svelte", "src/lib/game/maker/MadeGame.svelte", "src/lib/game/picture.ts", "src/lib/quiz/quiz.ts", "src/lib/quiz/ShellyAsks.svelte", "src/routes/(app)/interact/+page.svelte", "scripts/game/maker-pictures.py", "static/assets/licenses/maker.txt" ;
     kpred:tested-by "src/lib/game/maker/__tests__/plan.test.ts", "tests/e2e/game-maker.test.ts" .
 code:test-e2e kpred:has-file "tests/e2e/game-maker.test.ts" .
+
+code:studio rdf:type ktype:Concept ;
+    rdfs:label "Studio: one page about the open knowledge base, its pictures, its jobs and the computer (F294.10)" ;
+    kpred:description "/studio. studio.ts counts facts and orders jobs; gallery.ts puts every version of a picture on one row and works out what changes when one is chosen; both are plain functions with unit tests. The three panels draw them. bridge.ts asks the local server about the computer, and only on this computer." ;
+    kpred:has-file "src/routes/(app)/studio/+page.svelte", "src/lib/studio/studio.ts", "src/lib/studio/gallery.ts", "src/lib/studio/HardwarePanel.svelte", "src/lib/studio/JobsPanel.svelte", "src/lib/studio/GalleryPanel.svelte", "src/lib/device/bridge.ts", "src/lib/game/maker/pictures.ts" ;
+    kpred:tested-by "src/lib/studio/__tests__/studio.test.ts", "src/lib/studio/__tests__/gallery.test.ts", "tests/e2e/studio.test.ts" .
+code:test-e2e kpred:has-file "tests/e2e/studio.test.ts" .

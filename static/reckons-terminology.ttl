@@ -544,8 +544,8 @@ kterm:access-link a skos:Concept ; skos:inScheme <urn:kbase:vocabulary/terminolo
 # commit as a cleanup; raise one only with a reason in the commit message.
 <urn:kbase:vocabulary/terminology>
     kpred:term-ratchet "graph/prose/3292" ;
-    kpred:term-ratchet "source/prose/1719" ;
-    kpred:term-ratchet "space/prose/840" ;
+    kpred:term-ratchet "source/prose/1720" ;
+    kpred:term-ratchet "space/prose/843" ;
     kpred:term-ratchet "node/prose/1266" ;
     kpred:term-ratchet "export/prose/255" ;
     kpred:term-ratchet "share/prose/160" ;
@@ -631,3 +631,4 @@ kterm:access-link a skos:Concept ; skos:inScheme <urn:kbase:vocabulary/terminolo
 
 <urn:kbase:vocabulary/terminology> kpred:measured "2026-12-29, F333.1: source 1676 to 1677, set 750 to 751, space 734 to 749. AI is turned off per space, so the prose names the space in the ordinary user meaning throughout." .
 <urn:kbase:vocabulary/terminology> kpred:measured "2026-12-29, F333: source 1655 to 1676, set 736 to 750, space 731 to 734. The new uses of set are the verb in 'set up AI', which names no concept; source is the added document, as before." .
+<urn:kbase:vocabulary/terminology> kpred:measured "2026-12-30 studio (feat/game-studio): space +3 (840 to 843), source +1 (1719 to 1720). First counted +13 on space; ten were reworded. What is left is the heading This space and the line on how much all your spaces use, which are the settled user word, and Matt's own sentence in a comment. The one source is the label Sources over the count of them." .

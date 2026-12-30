@@ -5,16 +5,16 @@
   import { statements, setStatuses } from '$lib/stores/kb.svelte';
   import { generationJobs as gen, submitJobs, useGenerationJobs } from '$lib/stores/generation-jobs.svelte';
   import { kbUrl } from '$lib/storage/kb-registry';
-  import { KINDS, PLACE, WIN, inWords, isEmoji, planRows, thingIri, type GamePlan } from './plan';
+  import { KINDS, inWords, isEmoji, planRows, type GamePlan } from './plan';
   import { LOOKS } from './looks';
+  import { askFor, firstWords, partsOf } from './pictures';
   let { plan, id, onchange }: { plan: GamePlan; id: string; onchange: () => void } = $props();
   onMount(() => useGenerationJobs());
   const P = 'urn:kbase:predicate/photo', view = $derived(plan.view || LOOKS[plan.look].view), can = $derived(gen.available('image'));
-  const parts = $derived([{ iri: PLACE, name: 'The place', picture: view, wide: true }, ...(plan.kind === 'claw' ? plan.things : plan.things.slice(0, 1)).map((t, i) => ({ iri: thingIri(i), name: t.name, picture: t.picture, wide: false })), { iri: WIN, name: plan.win.name, picture: plan.win.picture, wide: false }]);
+  const parts = $derived(partsOf(plan));
   let words = $state<Record<string, string>>({}), open = $state(''), problem = $state(''), copied = $state(false);
-  const first = (iri: string, name: string) => (iri === PLACE ? `A wide place ${LOOKS[plan.look].where}` : `A cute glossy toy: ${name}`);
-  /** The words for the model: what the person typed, what they like, and what every picture here needs. Never the name of what they like. */
-  const prompt = (iri: string, name: string) => [words[iri]?.trim() || first(iri, name), ...plan.likes.flatMap((l) => l.aspects).map((a) => a.trim()).filter(Boolean), iri === PLACE ? 'eye level, wide open ground in front, soft light, rich detail, no people, no text' : 'one single toy in the middle, whole toy visible, plain smooth background, soft studio light, no text'].join(', ').slice(0, 1800);
+  const first = (iri: string, name: string) => firstWords(plan, iri, name);
+  const prompt = (iri: string, name: string) => askFor(plan, iri, name, words[iri]);
   async function draw(iri: string, name: string) { problem = ''; try { await submitJobs([{ stage: 'image', prompt: prompt(iri, name), forEntity: iri }], 'story'); open = ''; } catch (e) { problem = e instanceof Error ? e.message : String(e); } }
   /** New pictures wait for a yes: they are pending statements, as anything a model made. */
   const waiting = (iri: string) => statements().filter((s) => s.s.value === iri && s.p.value === P && s.status === 'pending');
@@ -29,7 +29,7 @@
 
 <header style:background-image="linear-gradient(90deg, #0a0f14f0 10%, #0a0f1440), url('{view}')">
   <div><h1>{plan.name}</h1><p>{inWords(plan)}</p>
-    <div class="do"><a class="play" href={kbUrl(id, KINDS[plan.kind].page)}>Play</a><button type="button" onclick={onchange}>Change my answers</button><a class="plain" href={kbUrl(id, '/?story')}>See it as a space, with Shelly</a></div></div>
+    <div class="do"><a class="play" href={kbUrl(id, KINDS[plan.kind].page)}>Play</a><button type="button" onclick={onchange}>Change my answers</button><a class="plain" href={kbUrl(id, '/?story')}>See it as a space, with Shelly</a><a class="plain" href={kbUrl(id, '/studio')}>Studio: its jobs and this computer</a></div></div>
   {#if isEmoji(plan.win.picture)}<span class="win" aria-hidden="true">{plan.win.picture}</span>{:else}<img class="win" src={plan.win.picture} alt="" />{/if}
 </header>
 

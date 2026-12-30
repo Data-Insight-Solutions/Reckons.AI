@@ -13560,6 +13560,23 @@ kb:collaborative-space-building rdf:type ktype:Feature ;
     kpred:open-question "FOR MATT, when this is architected: who may ask whom (teams as entities with members, or any space that consented); whether an answer may be given by an agent on the expert's behalf or only proposed to the expert first; and which of the worked case's outputs (demo plan, enhancement document) is the first one shown." ;
     kpred:honest-note  "NOTHING IS BUILT FOR THIS FEATURE AND IT IS NOT ARCHITECTED (2026-11-10). The two releases above have no scope beyond this entity." .
 
+kb:suggested-changes rdf:type ktype:Phase ;
+    rdfs:label "F288.1 — suggested changes: someone else proposes edits to your knowledge base, and you review them like a pull request" ;
+    kpred:feature-id "F288.1" ;
+    kpred:part-of kb:collaborative-space-building ;
+    kpred:has-status "planned" ;
+    kpred:priority "high" ;
+    kpred:depends-on kb:reviewable-graph-patches ;
+    kpred:relates-to kb:signed-share-manifest, kb:context-package, kb:registry-in-app, kb:change-provenance, kb:graph-proposals ;
+    kpred:decided "MATT, 2026-12-30 (chat): 'I think there should be github style PR of the suggested space changes by other users.'" ;
+    kpred:description "A reader of a published knowledge base opens their own copy, edits it, and presses Suggest these changes. They give it a title and a reason. The owner sees one request: who sent it, why, and the difference by entity, with added, changed and removed facts and the evidence for each, in the list and on the graph. The owner accepts all of it, or some, or declines with a reason, and either of them can comment on a single fact. What is accepted is recorded with the name of the person who suggested it." ;
+    kpred:proposed "OPUS, 2026-12-30, for Matt to correct. (1) THE REQUEST IS A SIGNED FILE: a graph patch (F136.2) against the content hash of the version it was made from, signed with the key the sender already publishes with (F217.1). It needs no server. (2) IT TRAVELS THREE WAYS, IN THIS ORDER: as a file or in a shared folder; as a real pull request when the knowledge base lives in a GitHub repository; through reckons.space accounts only once that server exists (F217.5). (3) THE REVIEW PAGE SHOWS IT AS ONE GROUP, on /review, not on a new tab. (4) FIRST STEP TO BUILD: suggest, save as a file, open, review by entity, accept some, all with no account." ;
+    kpred:constraint "SOMEBODY ELSE'S TEXT IS UNTRUSTED. Suggested facts arrive as pending and never as confirmed, pass the content filter, load nothing from the web when they are looked at, and are never read by a model as instructions. A request can propose a removal; only the owner makes it." ;
+    kpred:constraint "AN OLD BASE IS SAID, NOT HIDDEN. When the owner's version has moved on, each fact that conflicts is shown with both values and is not applied by Accept all." ;
+    kpred:open-question "FOR MATT: may anyone suggest changes to a published knowledge base, or only people the owner has named? The proposal is that the owner chooses for each one, and the default is anyone, because nothing is applied without a yes." ;
+    kpred:done-test "In two fresh browser profiles: the first publishes a small synthetic knowledge base; the second opens it, adds two facts, changes one and removes one, and saves the request; the first opens it, sees four changes under the sender's name, accepts three, declines one with a reason, and holds exactly those three. A file with one changed byte is refused. A request made from an older version shows its conflict." ;
+    kpred:honest-note "2026-12-30: nothing of this is built. What exists beside it: the review page, the comparison of two knowledge bases, and signing keys for publishing." .
+
 kb:deputy-harness-bench rdf:type ktype:Feature ;
     rdfs:label "Which local model works best inside the Claude Code harness — a benchmark for the deputy" ;
     kpred:feature-id   "F289" ;
@@ -13847,6 +13864,22 @@ kb:game-outcome kpred:decided "MATT, 2026-12-30 (chat): 'The spell game has some
     kpred:remaining "2026-12-30: progress in the games that come with the app does not move to another device. There is one player for each browser; two people who share one also share the level." ;
     kpred:has-file "src/lib/game/progress.ts", "src/lib/game/fox/saved.ts", "src/lib/game/maker/GameStart.svelte" ;
     kpred:tested-by "src/lib/game/__tests__/progress.test.ts", "tests/e2e/game-progress.test.ts" .
+
+kb:studio rdf:type ktype:Phase ;
+    rdfs:label "F294.10 — the studio: one page with a game's facts, the computer it is made on, its jobs, and every version of its pictures" ;
+    kpred:feature-id "F294.10" ;
+    kpred:part-of kb:outcome-reckoning ;
+    kpred:has-status "functional" ;
+    kpred:priority "medium" ;
+    kpred:relates-to kb:game-outcome, kb:shelly-generation-jobs, kb:plugin-library ;
+    kpred:decided "MATT, 2026-12-30 (chat): 'Game Studio, should show attached hardware, and the job queue, and other details about a space in a dashboard type route.' Then: 'A gallery viewer, to select from different asset variations being generated.'" ;
+    kpred:description "/studio is a dashboard for the knowledge base that is open; a made game also has Play and Change the game there. It shows the counts and where the data is kept; the processor, memory and graphics cards, and what is plugged in; the jobs asked for from here, with Stop and Try again, and the line of the whole computer; and a gallery. The gallery has one row for each part of the game with every version of its picture: the one in use, new ones that wait, and earlier ones. A person looks at them large, turns with the arrow keys, uses one, puts the new ones away together, or asks for 1, 2, 4 or 8 more." ;
+    kpred:principle "NO VERSION IS LOST. Choosing one marks the one before it as replaced and never deletes it, so any earlier version can be chosen again, also one that was refused." ;
+    kpred:principle "NOT A TAB. The studio is reached from a made game and from the list on the Spaces page (AGENTS.md rule 2)." ;
+    kpred:measured "2026-12-30, in a desktop Chromium: four versions are asked for, one fails and says why, one of the other three is chosen, survives a reload, and the first picture is taken back. The runner in that test is a stand-in: no variations have yet been drawn by the real model from this page. The layout was looked at in a desktop and a phone-sized window, not on a phone." ;
+    kpred:remaining "As of 2026-12-30: the hardware and the line of the whole computer are shown only when the app runs on that computer; the public site can show only what a browser may tell. The gallery holds pictures, not yet sounds, music, clips or 3D. Every version is kept inside the browser's database, about 50 to 200 KB each, and there is no button yet to delete the ones nobody wants." ;
+    kpred:has-file "src/routes/(app)/studio/+page.svelte", "src/lib/studio/studio.ts", "src/lib/studio/gallery.ts", "src/lib/studio/HardwarePanel.svelte", "src/lib/studio/JobsPanel.svelte", "src/lib/studio/GalleryPanel.svelte", "src/lib/device/bridge.ts", "src/lib/game/maker/pictures.ts" ;
+    kpred:tested-by "src/lib/studio/__tests__/studio.test.ts", "src/lib/studio/__tests__/gallery.test.ts", "tests/e2e/studio.test.ts" .
 
 kb:outcome-reckoning kpred:decided "MATT, 2026-11-12 (chat): \"This sort of regeneration of downstream composite or output asset is exactly what I should be doing within a Reckons.AI space. Add the business card design, and process to the DIS space?\" Asked what the PUBLIC space may show, he chose: front as printed, back with the phone number removed (email, website and LinkedIn QR kept)." ;
     kpred:has-part kb:derived-output-regenerates .

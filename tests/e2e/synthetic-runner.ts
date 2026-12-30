@@ -57,8 +57,8 @@ export async function jobRequests(page: Page): Promise<QueuedRequest[]> {
   });
 }
 
-export async function finishJob(page: Page, id: string, state: 'completed' | 'failed' = 'completed', corrupt = false) {
-  await page.evaluate(async ({ id, state, corrupt }) => {
+export async function finishJob(page: Page, id: string, state: 'completed' | 'failed' = 'completed', corrupt = false, own = false) {
+  await page.evaluate(async ({ id, state, corrupt, own }) => {
     const jobs = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('.reckons-generation')).getDirectoryHandle('jobs');
     const dir = await jobs.getDirectoryHandle(id);
     const request = JSON.parse(await (await (await dir.getFileHandle('request.json')).getFile()).text());
@@ -75,7 +75,9 @@ export async function finishJob(page: Page, id: string, state: 'completed' | 'fa
     const fixture = await (await fetch('/generated/carved-turtle/receipt.json')).json();
     // No committed asset is music, so a sound of the fox game stands in for one.
     const music = request.stage === 'music', receipt = music ? { ...fixture.stages.image, stage: 'music' } : fixture.stages[request.stage];
-    const bytes = await (await fetch(music ? '/sound/fox/breath.mp3' : `/generated/carved-turtle/${filename}`)).arrayBuffer();
+    let bytes = await (await fetch(music ? '/sound/fox/breath.mp3' : `/generated/carved-turtle/${filename}`)).arrayBuffer();
+    // `own`: every result differs, as real ones do. A few bytes after the end of the picture change nothing that is drawn.
+    if (own) bytes = await new Blob([bytes, id.slice(0, 8)]).arrayBuffer();
     if (music) receipt.settings = { ...receipt.settings, seconds: request.seconds };
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
     receipt.settings.seed = request.seed;
@@ -83,5 +85,5 @@ export async function finishJob(page: Page, id: string, state: 'completed' | 'fa
     receipt.output = { file: filename, bytes: bytes.byteLength, sha256: corrupt ? '0'.repeat(64) : hash };
     await write(filename, bytes);
     await write('status.json', JSON.stringify({ request, state, receipt }));
-  }, { id, state, corrupt });
+  }, { id, state, corrupt, own });
 }
