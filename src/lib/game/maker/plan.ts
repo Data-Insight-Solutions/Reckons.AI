@@ -1,6 +1,6 @@
 /**
  * What a person decided about their own game (F294.9), and how it is written down. A game is a template that already
- * works plus these answers. Each answer is a statement in the game's own space, so changing one there changes the game.
+ * works plus these answers. Each answer is a statement of the game's own, so changing one changes the game.
  * MATT, 2026-12-30: "answer what type of game, it uses a space template and asks them for inspirations".
  */
 import type { Statement } from '$lib/rdf/types';
@@ -24,7 +24,7 @@ export const PLAYERS: Record<Players, { name: string; hint: string }> = {
   middle: { name: 'Everyone', hint: 'Starts easy and gets quicker, five levels' },
   hard: { name: 'Experts', hint: 'Fast from the start' },
 };
-export const LIMITS = { name: 40, thing: 24, story: 240, /** Letters in a picture kept in the space: about 300 kB. */ picture: 420_000 } as const;
+export const LIMITS = { name: 40, thing: 24, story: 240, /** Letters in a picture kept with a game: about 300 kB. */ picture: 420_000 } as const;
 
 const P = 'urn:kbase:predicate/', C = 'urn:kbase:concept/', T = 'urn:kbase:type/', ORDER = 'urn:reckons:nav/order';
 const TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type', LABEL = 'http://www.w3.org/2000/01/rdf-schema#label', COMMENT = 'http://www.w3.org/2000/01/rdf-schema#comment';
@@ -32,13 +32,13 @@ export const GAME = `${C}my-game`, PLACE = `${C}my-game-place`, WIN = `${C}my-ga
 export const thingIri = (i: number) => `${C}my-game-thing-${i + 1}`;
 
 const words = (v: string, most: number) => v.replace(/\s+/g, ' ').trim().slice(0, most);
-/** Only pictures that are here already: one of ours, one kept in the space, or an emoji. Never an address on the web. */
+/** Only pictures that are here already: one of ours, one kept with the game, or an emoji. Never an address on the web. */
 export function okPicture(v: string): boolean {
   return /^\/assets\/(maker|claw)\/[a-z0-9-]+\.webp$/.test(v) || (/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length <= LIMITS.picture * 4) || isEmoji(v);
 }
 export const isEmoji = (v: string) => v.length > 0 && v.length <= 16 && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(v) && !/[\p{L}\s/:]/u.test(v);
 
-export function startPlan(kind: Kind = 'claw', look: LookId = 'space'): GamePlan {
+export function startPlan(kind: Kind = 'claw', look: LookId = 'moon'): GamePlan {
   const l = LOOKS[look];
   return { kind, look, name: '', story: '', view: '', things: l.things.map((t) => ({ ...t })), win: { ...l.win }, players: 'middle', likes: [] };
 }
@@ -71,13 +71,13 @@ export function planRows(plan: GamePlan): Row[] {
   return rows;
 }
 
-/** The game a space holds, or null. Anything that cannot be used falls back to the look's own, so a slip never stops the game. */
+/** The game written in these statements, or null. Anything that cannot be used falls back to the look's own, so a slip never stops the game. */
 export function readPlan(all: readonly Statement[]): GamePlan | null {
   const live = all.filter((s) => s.status === 'confirmed' || s.status === 'refined').sort((a, b) => b.updatedAt - a.updatedAt);
   const one = (s: string, p: string) => live.find((x) => x.s.value === s && x.p.value === p)?.o.value ?? '';
   const kind = one(GAME, `${P}game-kind`), look = one(PLACE, `${P}game-look`) as LookId, players = one(GAME, `${P}game-players`) as Players;
   if (!Object.hasOwn(KINDS, kind)) return null;
-  const id: LookId = Object.hasOwn(LOOKS, look) ? look : 'space', l = LOOKS[id], thing = (s: string): Thing => ({ name: one(s, LABEL), picture: one(s, `${P}photo`) }), view = one(PLACE, `${P}photo`);
+  const id: LookId = Object.hasOwn(LOOKS, look) ? look : 'moon', l = LOOKS[id], thing = (s: string): Thing => ({ name: one(s, LABEL), picture: one(s, `${P}photo`) }), view = one(PLACE, `${P}photo`);
   return finished({ kind: kind as Kind, look: id, players: Object.hasOwn(PLAYERS, players) ? players : 'middle', name: one(GAME, LABEL), story: one(GAME, COMMENT), view: view === l.view ? '' : view, things: l.things.map((_, i) => thing(thingIri(i))), win: thing(WIN), likes: readReferences(live, GAME) });
 }
 

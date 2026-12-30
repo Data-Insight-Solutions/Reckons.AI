@@ -15,7 +15,7 @@ const back = async (p: GamePlan): Promise<Statement[]> => (await importTurtleFul
 const mine: GamePlan = { ...startPlan('claw', 'sea'), name: 'Tom "Tide" \\ race', story: 'Line one.\nLine two.', players: 'hard', win: { name: 'magic crab', picture: '🦀' }, things: [{ name: 'boat', picture: '⛵' }, ...startPlan('claw', 'sea').things.slice(1)],
   likes: [{ key: '1', name: 'A quiet diving film', shownBy: null, address: '', weight: 100, aspects: ['slow light', 'soft colors'], notWanted: 'sharks' }] };
 
-describe('a game written down in a space', () => {
+describe('a game written down', () => {
   it('comes back as it was, with what inspired it', async () => {
     const got = readPlan(await back(mine))!; expect(got).toEqual({ ...finished(mine) }); expect(got.likes[0].aspects).toEqual(['slow light', 'soft colors']);
   });
@@ -29,14 +29,14 @@ describe('a game written down in a space', () => {
     const label = 'http://www.w3.org/2000/01/rdf-schema#label', photo = 'urn:kbase:predicate/photo';
     add(thingIri(0), label, 'canoe', 'refined'); add(WIN, label, 'nothing', 'pending'); add(WIN, photo, 'https://example.com/spy.png', 'confirmed'); add(PLACE, 'urn:kbase:predicate/game-look', 'nowhere', 'confirmed'); add(GAME, 'urn:kbase:predicate/game-players', 'constructor', 'confirmed');
     const p = readPlan(rows)!; expect(p.things[0].name).toBe('canoe'); expect(p.win.name).toBe('magic crab'); expect(p.players).toBe('middle');
-    expect(p.win.picture).toBe(LOOKS.space.win.picture); // an address on the web is never loaded
+    expect(p.win.picture).toBe(LOOKS.moon.win.picture); // an address on the web is never loaded
   });
-  it('is not found in a space that holds something else', () => { expect(readPlan([])).toBeNull(); expect(playPath([{ p: { value: 'urn:reckons:leap' }, o: { value: '/settings' } }])).toBeNull(); expect(playPath([{ p: { value: 'urn:reckons:leap' }, o: { value: '/interact' } }])).toBe('/spells'); });
+  it('is not found where something else is kept', () => { expect(readPlan([])).toBeNull(); expect(playPath([{ p: { value: 'urn:reckons:leap' }, o: { value: '/settings' } }])).toBeNull(); expect(playPath([{ p: { value: 'urn:reckons:leap' }, o: { value: '/interact' } }])).toBe('/spells'); });
 });
 
 describe('answers', () => {
   it('left empty are filled in', () => { const p = finished({ ...startPlan('soccer', 'dino'), name: '  ', win: { name: '', picture: '' } }); expect(p.name).toBe('The golden egg cup'); expect(p.win).toEqual(LOOKS.dino.win); expect(p.story).toContain('golden egg'); expect(inWords(p)).toBe('A soccer shootout in the time of the dinosaurs, for everyone. You win the golden egg.'); });
-  it('that the person changed are kept when the place changes', () => { const p = startPlan('claw', 'space'); p.things[1] = { name: 'comet', picture: '☄️' }; const q = withLook(p, 'farm'); expect(q.things[1]).toEqual({ name: 'comet', picture: '☄️' }); expect(q.things[0]).toEqual(LOOKS.farm.things[0]); });
+  it('that the person changed are kept when the place changes', () => { const p = startPlan('claw', 'moon'); p.things[1] = { name: 'comet', picture: '☄️' }; const q = withLook(p, 'farm'); expect(q.things[1]).toEqual({ name: 'comet', picture: '☄️' }); expect(q.things[0]).toEqual(LOOKS.farm.things[0]); });
   it('take a picture that is here, and nothing else', () => {
     for (const ok of ['🚀', '👩‍🚀', '🇧🇪', '/assets/maker/sea-fish.webp', 'data:image/webp;base64,AAAA']) expect(okPicture(ok), ok).toBe(true);
     for (const no of ['', 'x', 'https://example.com/a.webp', '//example.com/a.webp', '/assets/maker/../x.webp', 'data:image/svg+xml;base64,AAAA', 'data:image/webp;base64,AA"onload', '🚀 https://a']) expect(okPicture(no), no).toBe(false);

@@ -1,6 +1,6 @@
 /**
- * Where a person's games are kept (F294.9): each in a space of its own, made here and read back by the page that plays
- * it. The space is found again by its stable id, which begins the same for every game, also after export and import.
+ * Where a person's games are kept (F294.9): each on its own, made here and read back by the page that plays
+ * it. It is found again by its stable id, which begins the same for every game, also on another computer.
  */
 import { KBaseDB } from '$lib/storage/db';
 import { storeSpaceFromTurtle } from '$lib/storage/example-space';
@@ -24,7 +24,7 @@ export async function makeGame(plan: GamePlan): Promise<string> {
   return id;
 }
 
-/** Writes changed answers over the old ones. What was said before stays in the space as superseded. */
+/** Writes changed answers over the old ones. What was said before stays, as superseded. */
 export async function changeGame(id: string, plan: GamePlan): Promise<void> {
   const db = new KBaseDB(id);
   try {

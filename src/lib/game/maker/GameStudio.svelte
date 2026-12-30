@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** One game somebody made, in its own space (F294.9): play it, change an answer, or have this computer draw new pictures for it. */
+  /** One game somebody made (F294.9): play it, change an answer, or have this computer draw new pictures for it. */
   import { onMount } from 'svelte';
   import RunnerConnect from '$lib/components/RunnerConnect.svelte';
   import { statements, setStatuses } from '$lib/stores/kb.svelte';
@@ -53,8 +53,8 @@
   {/each}
 </ul>
 {#if problem || gen.error}<p class="bad" role="alert">{problem || gen.error}</p>{/if}
-<details><summary>Everything this game knows about itself</summary><p>These are statements in its space. Change one there, or here with your answers, and the game follows.</p>
-  <table><tbody>{#each planRows(plan) as r, i (i)}<tr><td>{r.s.split('/').at(-1)}</td><td>{r.p.split(/[/#]/).at(-1)}</td><td>{r.o.startsWith('data:') ? 'a picture kept in this space' : r.o.startsWith('urn:') ? r.o.split('/').at(-1) : r.o}</td></tr>{/each}</tbody></table>
+<details><summary>Everything this game knows about itself</summary><p>These are statements. Change one there, or here with your answers, and the game follows.</p>
+  <table><tbody>{#each planRows(plan) as r, i (i)}<tr><td>{r.s.split('/').at(-1)}</td><td>{r.p.split(/[/#]/).at(-1)}</td><td>{r.o.startsWith('data:') ? 'a picture kept here' : r.o.startsWith('urn:') ? r.o.split('/').at(-1) : r.o}</td></tr>{/each}</tbody></table>
   <button type="button" onclick={copy}>{copied ? 'Copied' : 'Copy'}</button></details>
 
 <style>

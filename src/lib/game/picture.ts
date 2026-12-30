@@ -1,4 +1,4 @@
-/** Pictures a person brings or picks, made small enough to keep in a space, and an emoji drawn as a picture. */
+/** Pictures a person brings or picks, made small enough to keep, and an emoji drawn as a picture. */
 function fit(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): HTMLCanvasElement { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; draw(g); return c; }
 
 const COLORS = ['#ffd9e4', '#d9ecff', '#fff0c2', '#dcf5d8', '#e9dcff'];

@@ -35,7 +35,7 @@
   });
   $effect(() => { if (making === null) return; const now = JSON.stringify({ make: making, plan }); try { sessionStorage.setItem(DRAFT, now); } catch { /* too large to keep: the answers stay while the page is open */ } });
 
-  function fresh(kind: Kind | null) { return startPlan(kind ?? 'claw', kind === 'soccer' ? 'dino' : 'space'); }
+  function fresh(kind: Kind | null) { return startPlan(kind ?? 'claw', kind === 'soccer' ? 'dino' : 'moon'); }
   function begin(kind: Kind | null) { plan = fresh(kind); problem = ''; void goto(`/interact?make=${kind ?? 'new'}`); }
   async function done() {
     if (busy) return; busy = 'Making it…'; problem = '';
@@ -60,7 +60,7 @@
     <section class="hero">
       <div><h1>Make your own game</h1><p>Shelly asks a few questions. You pick what to do, where it happens and what there is to win, and play it a minute later. It works on this device, without an account.</p>
         <button type="button" class="start" onclick={() => begin(null)}>Start</button></div>
-      <img src="/assets/maker/space-alien.webp" alt="" /><img src="/assets/maker/dino-trex.webp" alt="" /><img src="/assets/maker/sea-octopus.webp" alt="" />
+      <img src="/assets/maker/moon-alien.webp" alt="" /><img src="/assets/maker/dino-trex.webp" alt="" /><img src="/assets/maker/sea-octopus.webp" alt="" />
     </section>
     {#if here && !current}<p class="note" role="status">This space does not hold a game.</p>{/if}
     {#if mine.length}

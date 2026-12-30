@@ -1,7 +1,7 @@
 ---
 title: "Passage Grounding"
 slug: "passage-grounding"
-order: 1047
+order: 1048
 section: "Features"
 parent: "what-is-reckons-ai"
 template: doc

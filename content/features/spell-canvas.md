@@ -1,7 +1,7 @@
 ---
 title: "Spell Canvas: play and edit the same spaces"
 slug: "spell-canvas"
-order: 1063
+order: 1064
 section: "Features"
 parent: "story-system"
 template: doc
@@ -15,7 +15,7 @@ generated: "docs-kb"
 
 > **Functional** — built and working, with rough edges still being smoothed.
 
-Spell Canvas is an early example of an application built from editable spaces. Open `/interact` to visit the Moon Study, Ember Workshop or Glass Grove. The spellbook is a fourth space holding spells, lessons, achievement records, treasure powers and shared settings. The game is still a draft; physical iPhone, iPad and headset acceptance is outstanding.
+Spell Canvas is an early example of an application built from editable spaces. Open `/spells` to visit the Moon Study, Ember Workshop or Glass Grove. The spellbook is a fourth space holding spells, lessons, achievement records, treasure powers and shared settings. The game is still a draft; physical iPhone, iPad and headset acceptance is outstanding.
 
 Choose **Spells**, then **Edit space** to open the space graph. Select a room or object and expand **Game attributes** in its node panel to change dimensions, colours, lighting, gravity or placement. Click the entity name to rename it; use its 3D model control to change appearance. **Edit in another tab** keeps the game open while editing. Game scenes, objects, spells, lessons, rewards, achievements and controls have portable entity types with editable fields. Accepted edits to supported attributes update the running game without a page reload. Room changes start a fresh practice attempt, preserving earned achievements. Pending or rejected proposals are not played. An invalid room definition shows an error and retains the last valid room until corrected.
 
