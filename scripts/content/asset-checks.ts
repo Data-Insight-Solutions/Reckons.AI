@@ -105,6 +105,28 @@ export function checkVideo(file: string, expect?: { frames?: number }): Check {
   }
 }
 
+// ── Music (F337.2) ───────────────────────────────────────────────────────────
+export interface MusicStats { seconds: number; channels: number; meanDb: number; peakDb: number; longestQuiet: number }
+/** Is it the asked length, and a sound all the way through? Whether it is good, only a person can say. */
+export function judgeMusic(s: MusicStats, expect?: { seconds?: number }): Check {
+  const problems: string[] = [], notes: string[] = [];
+  if (!(s.seconds > 1)) problems.push('no duration');
+  if (expect?.seconds && Math.abs(s.seconds - expect.seconds) > 0.5) problems.push(`${s.seconds.toFixed(1)} s long, asked for ${expect.seconds} s`);
+  if (!(s.meanDb > -40)) problems.push(`nearly silent: ${s.meanDb} dB on average`);
+  if (s.longestQuiet > 3) problems.push(`silent for ${s.longestQuiet.toFixed(1)} s`);
+  if (s.channels < 2) notes.push('one channel only');
+  if (s.peakDb > -0.1) notes.push('at full level: it may crackle');
+  return { pass: problems.length === 0, problems, notes, measured: { seconds: Number(s.seconds.toFixed(2)), channels: s.channels, meanDb: s.meanDb, peakDb: s.peakDb, longestQuietS: Number(s.longestQuiet.toFixed(2)) } };
+}
+export function checkMusic(file: string, expect?: { seconds?: number }): Check {
+  try {
+    const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=channels:format=duration', '-of', 'json', file], { encoding: 'utf8' }));
+    const said = execFileSync('sh', ['-c', 'ffmpeg -hide_banner -nostats -i "$0" -af silencedetect=n=-50dB:d=0.5,volumedetect -f null - 2>&1', file], { encoding: 'utf8' });
+    const db = (k: string) => Number(new RegExp(`${k}: (\\S+) dB`).exec(said)?.[1] ?? NaN), quiet = [...said.matchAll(/silence_duration: (\S+)/g)].map((m) => Number(m[1]));
+    return judgeMusic({ seconds: Number(probe.format?.duration ?? 0), channels: Number(probe.streams?.[0]?.channels ?? 0), meanDb: db('mean_volume'), peakDb: db('max_volume'), longestQuiet: Math.max(0, ...quiet) }, expect);
+  } catch (e) { return { pass: false, problems: [`not a playable sound: ${(e as Error).message.split('\n')[0]}`], notes: [], measured: {} }; }
+}
+
 // ── Gaussian splat (PLY) ─────────────────────────────────────────────────────
 // The parse lives in src/lib/3d/splat-check.ts so the browser's Import a scan runs the SAME checks.
 import { judgeSplatPly } from '../../src/lib/3d/splat-check';

@@ -45,6 +45,12 @@ describe('whether a plugin works on a device', () => {
     expect(answer('make-pictures', windows)).toBe('no');
   });
 
+  it('offers music where it has been run, and nowhere it has not (F337.2)', () => {
+    expect(answer('make-music', workstation)).toBe('yes');
+    for (const d of [mac, windows, phone]) expect(answer('make-music', d)).toBe('no');
+    expect(why('make-music', mac)).toBeTruthy();
+  });
+
   it('compares graphics memory with what was measured, without claiming a minimum', () => {
     const card = (gpuMemoryGb: number) => answer('make-video', { ...workstation, gpuMemoryGb });
     expect(card(24)).toBe('yes');

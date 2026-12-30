@@ -1,4 +1,4 @@
-import { GENERATION_STAGES, STAGE_LABELS, type GenerationCapabilities, type GenerationStage } from './protocol';
+import { GENERATION_STAGES, MUSIC_SECONDS, STAGE_LABELS, fromPicture, type GenerationCapabilities, type GenerationStage } from './protocol';
 
 /**
  * F166.1.2: the plan Shelly proposes is DATA chosen from a fixed menu, never a command. One step
@@ -10,11 +10,14 @@ export interface JobPlanStep {
   prompt?: string;
   /** Index of an earlier IMAGE step in the same plan that this derivation is made from. */
   from?: number;
+  /** Music only: how long. */
+  seconds?: number;
 }
 export interface JobPlanItem {
   stage: GenerationStage;
   prompt: string;
   parent?: number;
+  seconds?: number;
 }
 
 /** Enough for "a few images, each with a video and a splat"; a GPU queue is not a batch farm. */
@@ -40,11 +43,12 @@ export function validateJobPlan(steps: unknown, capabilities: GenerationCapabili
     const stage = step.stage as GenerationStage;
     const capability = capabilities.stages.find(s => s.stage === stage);
     if (!capability?.available) return { ok: false, error: `Job ${n} (${STAGE_LABELS[stage]}) is unavailable: ${capability?.reason ?? 'the runner does not offer it'}` };
-    if (stage === 'image') {
+    if (!fromPicture(stage)) {
       const prompt = typeof step.prompt === 'string' ? step.prompt.trim() : '';
-      if (!prompt || prompt.length > 2000) return { ok: false, error: `Job ${n} needs an image prompt of 1 to 2000 characters.` };
-      if (step.from !== undefined) return { ok: false, error: `Job ${n} is an image, so it is made from a prompt, not from another job.` };
-      items.push({ stage, prompt });
+      if (!prompt || prompt.length > 2000) return { ok: false, error: `Job ${n} needs ${stage === 'image' ? 'an image' : 'a music'} prompt of 1 to 2000 characters.` };
+      if (step.from !== undefined) return { ok: false, error: `Job ${n} is ${stage === 'image' ? 'an image' : 'music'}, so it is made from a prompt, not from another job.` };
+      if (stage === 'music' && step.seconds !== undefined && !(MUSIC_SECONDS as readonly number[]).includes(step.seconds)) return { ok: false, error: `Job ${n} can last ${MUSIC_SECONDS.join(', ')} seconds.` };
+      items.push({ stage, prompt, ...(stage === 'music' && step.seconds ? { seconds: step.seconds } : {}) });
       continue;
     }
     const from = step.from;

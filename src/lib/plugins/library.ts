@@ -18,7 +18,7 @@ export type PluginLocality = 'this-device' | 'local-network' | 'cloud';
 export type PluginId =
   | 'two-source-compare' | 'browser-ai' | 'read-pdf' | 'read-photos' | 'web-pages' | 'mistral' | 'github'
   | 'google' | 'indico' | 'n8n' | 'cameras' | 'mesh-radio' | 'phone' | 'triple-check' | 'tavily' | 'publishing'
-  | 'voice' | 'simple-tunes' | 'read-texts' | '3d-scans' | 'games' | 'meshy' | 'make-pictures' | 'make-video' | 'make-splats';
+  | 'voice' | 'simple-tunes' | 'read-texts' | '3d-scans' | 'games' | 'meshy' | 'make-pictures' | 'make-video' | 'make-splats' | 'make-music';
 
 /** Something a person must have, download or pay for, which no scan can see. */
 export type PluginNeed = {
@@ -264,6 +264,22 @@ export const PLUGINS: readonly PluginDef[] = [
     ],
     needs: [{ kind: 'download', text: 'A program and a model of about 13 GB. The guide sets up pictures, video and 3D scans together, about 30 GB.' }],
     guide: GENERATION_GUIDE, settingsHref: '/settings/device',
+  },
+  {
+    id: 'make-music', name: 'Make music', kind: 'make', locality: 'this-device', purposes: ['generate', 'song', 'background', 'soundtrack', 'instrumental', 'ace-step', 'ai'],
+    features: ['sound', 'device'], providers: ['builtin'],
+    summary: 'Makes a piece of music from a description, up to two minutes, with a program on this computer that starts only when you ask.',
+    gives: ['music'],
+    requires: [
+      { check: 'os', works: ['linux'], text: 'Runs on Linux. Nobody has tried it on a Mac or on Windows' },
+      { check: 'gpu-memory', uses: 4.2, tried: 24, text: 'A graphics card with enough memory. No browser can run this model, so it always runs as a program beside it' },
+      { check: 'folder', text: 'A browser that can keep files in a folder you choose' },
+    ],
+    needs: [
+      { kind: 'download', text: 'A program and a model of about 5.7 GB. It has a setup script of its own.' },
+      { kind: 'program', text: 'Needs cmake and a C++ compiler, because the program is built on your computer.' },
+    ],
+    guide: GENERATION_GUIDE, settingsHref: '/sound',
   },
   {
     id: 'make-splats', name: '3D from a picture, on this computer', kind: 'make', locality: 'this-device', purposes: ['generate', 'splat', '3d', 'gaussian', 'cuda'],

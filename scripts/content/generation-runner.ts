@@ -82,11 +82,12 @@ export async function worker(directory: string) {
         if (request.parentId) copyFileSync(join(directory, OUTPUT_FILES.image), join(dir, OUTPUT_FILES.image));
         const r = await generateStage(request.stage, {
           slug: request.id, label: 'Generated asset', imagePrompt: request.prompt, videoPrompt: request.prompt,
-          seed, gaussians: 32768, role: 'node',
+          seed, gaussians: 32768, role: 'node', ...(request.seconds ? { seconds: request.seconds } : {}),
         }, dir);
         return { file: join(dir, r.output.file), check: r.check, payload: { r, dir } };
       },
-      review: (file) => reviewAsset(file, request.prompt),
+      // The reviewer looks at pictures; nothing here can judge music, so its check is all there is.
+      ...(request.stage === 'music' ? {} : { review: (file: string) => reviewAsset(file, request.prompt) }),
     });
     if (qa.verdict === 'failed') {
       const why = best.check.problems.slice(0, 3).join('; ') || 'no attempt passed its checks';

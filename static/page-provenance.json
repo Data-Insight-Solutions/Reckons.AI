@@ -644,10 +644,10 @@
       "path": "features/generation-setup",
       "entity": "urn:reckons:feature/GenerationSetup",
       "graph": "docs-features.ttl",
-      "factHash": "84f8311d6cf6c7a5",
+      "factHash": "b19c0bafa4901ca4",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "a423242e641c7076"
+      "pageHash": "ed3f01638d628fa0"
     },
     {
       "path": "features/git-analysis-features",
