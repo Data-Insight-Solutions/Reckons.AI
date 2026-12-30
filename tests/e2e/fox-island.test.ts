@@ -98,3 +98,31 @@ test('one fox in two views: into a place from the island, and out again where it
   expect(Math.hypot(back.x - at.x, back.z - at.z)).toBeLessThan(1.6);
   expect(errors).toEqual([]);
 });
+
+test('the side view follows a finger too, and touching higher is a jump', async ({ page }, info) => {
+  const errors = await open(page), main = page.locator('main'), hint = page.getByText('Hold a finger where the fox should go');
+  await walkTo(page, -5.6, 11);
+  await page.getByRole('button', { name: 'Go in' }).click();
+  await expect(main).toHaveAttribute('data-place', 'den');
+  if (info.project.name.startsWith('mobile')) await expect(hint).toBeVisible(); else await expect(hint).toBeHidden();
+  const box = (await page.locator('canvas').boundingBox())!, x = async () => (await place(page)).x, y = box.y + box.height * 0.6;
+  const from = await x();
+  await page.mouse.move(box.x + 6, y);
+  await page.mouse.down();
+  await expect.poll(x, { timeout: 15_000 }).toBeLessThan(from - 0.6);
+  await expect(hint).toHaveCount(0);
+  // Moving the finger to the other side turns the fox round, without lifting it.
+  await page.mouse.move(box.x + box.width - 6, y);
+  const turned = await x();
+  await expect.poll(x, { timeout: 15_000 }).toBeGreaterThan(turned + 0.4);
+  // The highest it gets, watched in the page: a jump is short.
+  await main.evaluate((m) => { const w = window as unknown as { high: number }; w.high = 0; new MutationObserver(() => (w.high = Math.max(w.high, Number(m.dataset.y)))).observe(m, { attributes: true }); });
+  const top = () => page.evaluate(() => (window as unknown as { high: number }).high), before = await top();
+  await page.mouse.move(box.x + box.width - 6, box.y + box.height * 0.2);
+  await expect.poll(top, { timeout: 15_000 }).toBeGreaterThan(before + 0.5);
+  await page.mouse.up();
+  const stood = await x();
+  await page.waitForTimeout(600);
+  expect(Math.abs((await x()) - stood)).toBeLessThan(1);
+  expect(errors).toEqual([]);
+});

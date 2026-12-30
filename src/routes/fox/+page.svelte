@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import * as THREE from 'three';
   import { heldKeys } from '$lib/game/fox/keys';
+  import { leadingFinger } from '$lib/game/fox/finger';
   import IslandPage from '$lib/game/fox/IslandPage.svelte';
   import { buildIslandView, type IslandView } from '$lib/game/fox/island-scene';
   import { buildSideView, type SideView } from '$lib/game/fox/side-scene';
@@ -35,7 +36,7 @@
   const WAYS: Record<string, [number, number]> = {
     arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1],
   };
-  let finger: { x: number; y: number } | null = null;
+  const finger = leadingFinger();
 
   function change(next: (g: FoxGame) => FoxGame) {
     const was = game, now = next(game);
@@ -60,20 +61,30 @@
   }
   const release = (e: KeyboardEvent) => { held.up(e.key.toLowerCase()); };
   /** Somebody has led the fox with a finger, so the hint about it can go. */
-  let led = $state(false);
-  function letGo() { held.clear(); finger = null; }
+  let led = $state({ bird: false, side: false });
+  function letGo() { held.clear(); finger.clear(); }
   const hold = (key: string) => ({
     onpointerdown: (e: PointerEvent) => { e.preventDefault(); held.down(key); }, onpointerup: () => held.up(key), onpointerleave: () => held.up(key), onpointercancel: () => held.up(key),
     oncontextmenu: (e: Event) => e.preventDefault(),
     onkeydown: (e: KeyboardEvent) => { if (e.key === ' ' || e.key === 'Enter') held.down(key); }, onkeyup: () => held.up(key),
   });
-  const point = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); finger = { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  function touch(e: PointerEvent, how: 'down' | 'move') {
+    const r = canvas.getBoundingClientRect();
+    if (how === 'down') { canvas.setPointerCapture(e.pointerId); led[game.view] = true; }
+    // A jump counts for one picture, like a tap on the button.
+    const line = game.view === 'side' && side ? side.foxOnScreen().above * r.height : -Infinity;
+    if (finger[how](e.pointerId, e.clientX - r.left, e.clientY - r.top, e.timeStamp, line) && game.view === 'side') { held.down(' '); held.up(' '); }
+  }
 
   function push(): { x: number; z: number } {
     let x = 0, z = 0;
     for (const key of held.all()) if (WAYS[key]) { x += WAYS[key][0]; z += WAYS[key][1]; }
-    if (!x && !z && finger && island) {
-      const f = island.foxOnScreen(), dx = finger.x - f.x * canvas.clientWidth, dy = finger.y - f.y * canvas.clientHeight;
+    const to = finger.at();
+    if (!x && !z && to && game.view === 'side') {
+      const dx = to.x - (side?.foxOnScreen().x ?? 0.5) * canvas.clientWidth;
+      if (Math.abs(dx) > 26) x = dx;
+    } else if (!x && !z && to && island) {
+      const f = island.foxOnScreen(), dx = to.x - f.x * canvas.clientWidth, dy = to.y - f.y * canvas.clientHeight;
       // The ground is seen from an angle, so up the screen is further than it looks.
       if (Math.hypot(dx, dy) > 22) { x = dx; z = dy * 1.6; }
     }
@@ -127,12 +138,12 @@
 <svelte:window onkeydown={press} onkeyup={release} onblur={letGo} />
 <svelte:head><title>Fox adventure · Reckons.AI</title></svelte:head>
 
-<main bind:this={stage} data-ready={ready} data-view={game.view} data-place={game.side.clearing} data-x={(bird ? game.island.at.x : game.side.x).toFixed(1)} data-z={game.island.at.z.toFixed(1)}
+<main bind:this={stage} data-ready={ready} data-view={game.view} data-place={game.side.clearing} data-x={(bird ? game.island.at.x : game.side.x).toFixed(1)} data-z={game.island.at.z.toFixed(1)} data-y={(bird ? 0 : game.side.y).toFixed(1)}
   data-bridge={game.island.bridge} data-lamps={lamps.filter(Boolean).length}>
   <h1 class="sr">Fox adventure</h1>
   <canvas bind:this={canvas} aria-label={bird ? 'A small island seen from above, with a fox on it' : `A fox seen from the side, in ${SCENES[game.side.clearing].name}`}
-    onpointerdown={(e) => { if (!bird) return; canvas.setPointerCapture(e.pointerId); point(e); led = true; }} onpointermove={(e) => { if (finger) point(e); }}
-    onpointerup={() => (finger = null)} onpointercancel={() => (finger = null)}></canvas>
+    onpointerdown={(e) => touch(e, 'down')} onpointermove={(e) => touch(e, 'move')}
+    onpointerup={(e) => finger.up(e.pointerId)} onpointercancel={(e) => finger.up(e.pointerId)}></canvas>
   <div class="veil" class:on={veil} aria-hidden="true"></div>
 
   {#if failed}<div class="fail" role="alert"><p><b>This window cannot draw the game.</b> It needs 3D graphics (WebGL), which preview panes inside other programs often switch off.</p><p>Open this page in Chrome, Edge, Firefox or Safari: <b>{location.href}</b></p><p class="why">{failed}</p></div>{/if}
@@ -144,7 +155,7 @@
 
   <div class="bottom">
     <p role="status">{game.message}</p>
-    {#if playing && bird && !led}<p class="touch">Hold a finger on the ground to lead the fox there</p>{/if}
+    {#if playing && !led[game.view]}<p class="touch">{bird ? 'Hold a finger on the ground to lead the fox there' : 'Hold a finger where the fox should go. Touch higher to jump'}</p>{/if}
     <div class="row">
       {#if game.side.ended}
         <button type="button" onclick={again}>Begin again</button>

@@ -277,11 +277,12 @@ function build(id: ClearingId, calm: boolean): Built {
 }
 const TINT = new THREE.Color();
 
-export interface SideView { render(s: FoxState, moving: boolean, dt: number): void; resize(width: number, height: number): void; dispose(): void }
+/** Where the fox is on the screen, 0..1, and the height that is clearly above it: for a finger. */
+export interface SideView { render(s: FoxState, moving: boolean, dt: number): void; foxOnScreen(): { x: number; above: number }; resize(width: number, height: number): void; dispose(): void }
 
 export function buildSideView(renderer: THREE.WebGLRenderer, calm = false): SideView {
   const camera = new THREE.PerspectiveCamera(26, 16 / 9, 1, 460);
-  let now: Built | null = null, sprite: FoxSpriteHandle | null = null, spare: FoxModel | null = null, gone = false, t = 0, walk = 0, camX = 0, back = 21;
+  let now: Built | null = null, sprite: FoxSpriteHandle | null = null, spare: FoxModel | null = null, gone = false, t = 0, walk = 0, camX = 0, back = 21, seen = { x: 0.5, above: 0.3 };
   loadFoxSheet().then((img) => {
     if (gone) return;
     const tex = new THREE.Texture(img); tex.needsUpdate = true; tex.anisotropy = 8;
@@ -292,6 +293,7 @@ export function buildSideView(renderer: THREE.WebGLRenderer, calm = false): Side
   }, () => { if (!gone) { console.warn(`The drawn fox did not load (${FOX_SHEET_URL}); the modelled one stands in.`); spare = buildFoxModel(); now?.scene.add(spare.group); } });
 
   return {
+    foxOnScreen: () => seen,
     resize(w, h) { camera.aspect = w / Math.max(1, h); back = camera.aspect > 1 ? 21 : 27; camera.updateProjectionMatrix(); },
     render(s, moving, dt) {
       t += dt;
@@ -315,6 +317,7 @@ export function buildSideView(renderer: THREE.WebGLRenderer, calm = false): Side
         sprite.setCell(foxSpriteCell(motion, motion === 'leap' ? (s.vy > 0 ? 0 : 1) : walk * 0.95));
         (m.material as THREE.MeshBasicMaterial).color.set(MOOD[s.clearing].fox);
       } else if (spare) { spare.group.position.set(s.x, s.y, 0); spare.group.rotation.y = s.facing === 1 ? 0 : Math.PI; spare.pose(run, false, dt); }
+      camera.updateMatrixWorld(); const over = new THREE.Vector3(s.x, s.y + 2.6, 0).project(camera); seen = { x: (over.x + 1) / 2, above: (1 - over.y) / 2 };
       renderer.render(now!.scene, camera);
     },
     dispose() { gone = true; if (now) disposeAll(now.scene); sprite?.dispose(); spare?.dispose(); },
