@@ -16017,3 +16017,7 @@ kb:music-from-a-model rdf:type ktype:Phase ;
     kpred:done-test "A described 30-second track is made by the runner, is the asked length, is not silent, and plays on the canvas; a runner without the music tool says so instead of failing." ;
     kpred:evidence "2026-12-29, read, not run. ACE-Step 1.5: code and weights MIT (github.com/ACE-Step/ACE-Step-1.5); its paper (arxiv.org/abs/2602.00744) claims under 4 GB of graphics memory and under 10 seconds a song on an RTX 3090, while its README asks for more. acestep.cpp (MIT, github.com/ServeurpersoCom/acestep.cpp) runs it without Python on NVIDIA, AMD, Apple or no graphics card, but has no ready-made Linux build. MusicGen weights and YuE2 do not allow commercial use." ;
     kpred:honest-note "Nothing here has been run: whether it is good, fast or fits is unknown until it has. The maker says its training music was licensed, royalty-free or synthetic; nobody outside has confirmed that." .
+
+kb:claw-game kpred:progress "2026-12-30 (Opus): slow devices get plainer drawing (src/lib/game/engine/scene-detail.ts): fewer pixels, then no shadows, glaze or bumps. Drawn without a graphics card: 25.9 frames a second against 5.6 before. The CI browser test had failed because the coin could not be caught at such a low rate." ;
+    kpred:has-file "src/lib/game/engine/scene-detail.ts" ;
+    kpred:tested-by "src/lib/game/engine/__tests__/scene-detail.test.ts" .
