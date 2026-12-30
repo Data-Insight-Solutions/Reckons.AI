@@ -40,6 +40,16 @@ class Sheet {
     }
     return this;
   }
+  /** Many tiny bursts of noise, as earth, grass and dry leaves make. */
+  grit({ at = 0, long, low, high, loud }: Air, count: number, each = 0.008): this {
+    for (let i = 0; i < count; i++) { const p = (this.rnd() + 1) / 2, k = along(loud, p) * (0.25 + 0.75 * Math.abs(this.rnd())); this.air({ at: at + p * long, long: each * (0.6 + Math.abs(this.rnd())), low: [[0, along(low, p)]], high: [[0, along(high, p)]], loud: STRIKE.map(([t, v]) => [t, v * k]) as Line }); }
+    return this;
+  }
+  /** Drops and bubbles: each a short clear tone that rises as the bubble closes. */
+  drops({ at = 0, long, low, high, loud }: Air, count: number): this {
+    for (let i = 0; i < count; i++) { const p = (this.rnd() + 1) / 2, hz = along(low, p) * (along(high, p) / along(low, p)) ** ((this.rnd() + 1) / 2), k = along(loud, p) * (0.3 + 0.7 * Math.abs(this.rnd())); this.tone({ at: at + p * long, long: Math.min(0.09, 26 / hz), hz: [[0, hz], [1, hz * 1.35]], loud: [[0, 0], [0.05, k], [0.4, k * 0.35], [1, 0]] }); }
+    return this;
+  }
   bell(at: number, hz: number, loud: number, long = 1.4): this {
     const fade: Line = [[0, 0], [0.004, 1], [0.12, 0.5], [0.4, 0.14], [1, 0]], by = (k: number): Line => fade.map(([t, v]) => [t, v * loud * k]);
     return this.tone({ at, long, hz: [[0, hz]], loud: by(1) }).tone({ at, long: long * 0.6, hz: [[0, hz * 2.76]], loud: by(0.3) });
@@ -66,9 +76,9 @@ const MAKE = {
   step: () => new Sheet(0.08, 3).air({ long: 0.08, low: [[0, 120]], high: [[0, 900], [1, 300]], loud: STRIKE }).done(0.16),
   jump: () => new Sheet(0.24, 4).air({ long: 0.24, low: [[0, 300]], high: [[0, 900], [1, 2600]], loud: HUMP }).tone({ long: 0.16, hz: [[0, 260], [1, 520]], loud: [[0, 0], [0.2, 0.25], [1, 0]] }).done(0.3),
   land: () => new Sheet(0.18, 5).tone({ long: 0.16, hz: [[0, 130], [1, 55]], loud: STRIKE }).air({ long: 0.12, low: [[0, 80]], high: [[0, 1200], [1, 300]], loud: STRIKE }).done(0.34),
-  splash: () => new Sheet(0.9, 6).air({ long: 0.85, low: [[0, 300], [1, 700]], high: [[0, 5200], [1, 1500]], loud: [[0, 0], [0.04, 1], [0.3, 0.45], [1, 0]] }).tone({ at: 0.2, long: 0.12, hz: [[0, 300], [1, 760]], loud: [[0, 0], [0.3, 0.12], [1, 0]] }).tone({ at: 0.36, long: 0.1, hz: [[0, 420], [1, 980]], loud: [[0, 0], [0.3, 0.09], [1, 0]] }).done(0.5),
+  splash: () => new Sheet(1.3, 6).air({ long: 0.5, low: [[0, 400], [1, 900]], high: [[0, 6500], [1, 2500]], loud: [[0, 0], [0.05, 1.2], [0.3, 0.4], [1, 0]] }).drops({ at: 0.03, long: 1.1, low: [[0, 350], [1, 600]], high: [[0, 2200], [1, 3200]], loud: [[0, 0.5], [0.3, 0.4], [1, 0.08]] }, 90).done(0.5),
   sniff: () => { const s = new Sheet(0.62, 7); for (const at of [0, 0.17, 0.36]) s.air({ at, long: 0.13, low: [[0, 900]], high: [[0, 2600], [1, 5200]], loud: HUMP }); return s.done(0.3); },
-  dig: () => { const s = new Sheet(0.95, 8); for (const at of [0, 0.2, 0.41, 0.62]) s.air({ at, long: 0.18, low: [[0, 250]], high: [[0, 3200], [1, 900]], loud: [[0, 0], [0.12, 1], [1, 0]] }); return s.done(0.36); },
+  dig: () => { const s = new Sheet(1.1, 8); for (const at of [0, 0.23, 0.47, 0.71]) s.air({ at, long: 0.2, low: [[0, 500]], high: [[0, 2200], [1, 3800]], loud: [[0, 0], [0.4, 0.35], [1, 0]] }).grit({ at, long: 0.2, low: [[0, 700]], high: [[0, 5200]], loud: [[0, 0.3], [0.5, 1], [1, 0.1]] }, 46, 0.006); return s.done(0.36); },
   yip: () => { const s = new Sheet(0.5, 9); yip(s, 0, 1); yip(s, 0.23, 0.8); return s.done(0.5); },
   page: () => new Sheet(1.7, 10).air({ long: 0.3, low: [[0, 1500]], high: [[0, 6000]], loud: [[0, 0], [0.2, 0.8], [0.45, 0.2], [0.6, 0.7], [1, 0]] }).bell(0.22, 659, 0.5).bell(0.4, 988, 0.5).done(0.4),
   found: () => new Sheet(1.7).bell(0, 784, 0.6).bell(0.11, 988, 0.6).bell(0.22, 1319, 0.7).done(0.42),

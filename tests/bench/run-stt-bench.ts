@@ -19,6 +19,7 @@
 
 import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
+import { resample, speakAll } from './spoken';
 
 // ── Test phrases (ground truth for WER computation) ─────────────────────────
 
@@ -137,52 +138,9 @@ async function main() {
 
   // Step 1: Generate reference audio using Kokoro TTS
   console.log('\nStep 1: Generating reference audio with Kokoro TTS...');
-  let tts: any;
-  try {
-    const { KokoroTTS } = await import('kokoro-js');
-    tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
-      dtype: 'q8',
-      device: 'auto' as any,
-    });
-    console.log('  Kokoro TTS loaded.');
-  } catch (e) {
-    console.error(`  Failed to load Kokoro TTS: ${(e as Error).message}`);
-    console.log('\n  Kokoro TTS is needed to generate test audio. Install: npm install kokoro-js');
-    console.log('  Falling back to synthetic audio test...');
-    tts = null;
-  }
-
-  // Generate audio for each phrase
-  const audioSamples: Map<string, { audio: Float32Array; durationSec: number }> = new Map();
-
-  if (tts) {
-    for (const phrase of TEST_PHRASES) {
-      try {
-        const result = await tts.generate(phrase.text, { voice: 'af_heart' });
-        if (result?.audio) {
-          const samples = result.audio;
-          const sampleCount = samples.length ?? 0;
-          const durationSec = sampleCount / 24000; // Kokoro outputs at 24kHz
-          // Resample from 24kHz to 16kHz for Whisper
-          const resampled = resample24kTo16k(samples);
-          audioSamples.set(phrase.id, { audio: resampled, durationSec });
-          console.log(`  Generated: ${phrase.id} (${durationSec.toFixed(2)}s)`);
-        }
-      } catch (e) {
-        console.warn(`  Failed to generate audio for ${phrase.id}: ${(e as Error).message}`);
-      }
-    }
-  }
-
-  if (audioSamples.size === 0) {
-    // Create synthetic 16kHz silence as fallback (Whisper should return empty/noise)
-    console.log('  Using synthetic silence as fallback audio (WER will be ~1.0)');
-    for (const phrase of TEST_PHRASES) {
-      const durationSec = 2.0;
-      const samples = new Float32Array(16000 * durationSec); // silence
-      audioSamples.set(phrase.id, { audio: samples, durationSec });
-    }
-  }
+  // The voice throws when it cannot load. Silence used to stand in for it, and Whisper writes "you" for silence.
+  const audioSamples = new Map(speakAll(TEST_PHRASES.map((p) => ({ ...p, voice: 'af_heart' }))).map((s) =>
+    [s.id, { audio: resample(s.samples, s.rate, 16_000), durationSec: s.samples.length / s.rate }] as const));
 
   // Step 2: Transcribe with each Whisper model
   for (const model of WHISPER_MODELS) {
@@ -284,7 +242,7 @@ async function main() {
     if (saveResults) {
       const report: STTBenchReport = {
         timestamp: new Date().toISOString(),
-        ttsModel: tts ? 'onnx-community/Kokoro-82M-v1.0-ONNX' : 'synthetic-silence',
+        ttsModel: 'onnx-community/Kokoro-82M-v1.0-ONNX',
         results,
         summary: {
           model: model.id,
@@ -312,23 +270,6 @@ async function main() {
       try { await whisperPipeline.dispose(); } catch { /* ignore */ }
     }
   }
-}
-
-/** Resample Float32Array from 24kHz to 16kHz using linear interpolation */
-function resample24kTo16k(samples: Float32Array): Float32Array {
-  const ratio = 24000 / 16000; // 1.5
-  const outLength = Math.floor(samples.length / ratio);
-  const out = new Float32Array(outLength);
-
-  for (let i = 0; i < outLength; i++) {
-    const srcIdx = i * ratio;
-    const lo = Math.floor(srcIdx);
-    const hi = Math.min(lo + 1, samples.length - 1);
-    const frac = srcIdx - lo;
-    out[i] = samples[lo] * (1 - frac) + samples[hi] * frac;
-  }
-
-  return out;
 }
 
 main().catch(e => {
