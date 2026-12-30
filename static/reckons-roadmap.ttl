@@ -1166,6 +1166,19 @@ kb:vendor-referrals rdf:type ktype:Phase ;
     kpred:done-test    "every catalog service has a referral status with the date it was checked; a service marked active has its terms and disclosure text; the F117.1 check passes." ;
     kpred:honest-note  "NOTHING CHECKED (2026-11-05). No vendor's referral program, Hume's included, has been looked up yet, and Reckons.AI has a referral agreement with nobody. Matt holds a paid Hume subscription with commercial-use rights (his statement, 2026-10-29), which is not a referral agreement." .
 
+kb:rented-runner rdf:type ktype:Phase ;
+    rdfs:label "F117.5 — rent a graphics card from a listed provider, and a plugin sets it up" ;
+    kpred:feature-id   "F117.5" ;
+    kpred:part-of      kb:capability-awareness ;
+    kpred:has-status   "planned" ;
+    kpred:depends-on   kb:service-catalog, kb:vendor-referrals ;
+    kpred:decided      "MATT, 2026-12-30 (chat), chose the first of three ways: 'Customer rents from a provider you list, and a plugin sets it up / Keep the setup script working / Referral fees'. Data Insight Solutions runs no servers for this and sells no place in a queue; one person has to be able to look after it." ;
+    kpred:description  "Somebody without a good graphics card opens Discover, sees a short list of providers with price, card memory and whether we earn from it, and rents a server in their own account. The plugin gives them one setup script that installs the generation runner on it and links it to the app. The data and the bill stay between them and the provider." ;
+    kpred:principle    "NOBODY PAYS FOR A FORGOTTEN SERVER. Many providers bill a server that is switched off, so the plugin shows what runs and what it has cost by its own estimate, and says how to delete it, not only how to stop it." ;
+    kpred:principle    "THE OWN COMPUTER COMES FIRST. If the device scan finds a card that can do the job, that is said before any provider is shown." ;
+    kpred:done-test    "On two listed providers, from an empty account: the script sets up the runner without help, a picture asked for in the app comes back, the server is deleted from the instructions given, and the card shows the price, the date it was checked and the referral status." ;
+    kpred:honest-note  "NOTHING BUILT (2026-12-30). No provider chosen, no referral terms checked. The runner works through a folder on the same computer today; a safe link to a rented one, with its keys, has to be designed first." .
+
 # -- F118: Structured data and repeatable calculation --------------------------
 kb:structured-data rdf:type ktype:Feature ;
     rdfs:label "Structured data and repeatable calculation" ;
