@@ -18,7 +18,7 @@ export type PluginLocality = 'this-device' | 'local-network' | 'cloud';
 export type PluginId =
   | 'two-source-compare' | 'browser-ai' | 'read-pdf' | 'read-photos' | 'web-pages' | 'mistral' | 'github'
   | 'google' | 'indico' | 'n8n' | 'cameras' | 'mesh-radio' | 'phone' | 'triple-check' | 'tavily' | 'publishing'
-  | 'voice' | '3d-scans' | 'games' | 'meshy' | 'make-pictures' | 'make-video' | 'make-splats';
+  | 'voice' | 'simple-tunes' | 'read-texts' | '3d-scans' | 'games' | 'meshy' | 'make-pictures' | 'make-video' | 'make-splats';
 
 /** Something a person must have, download or pay for, which no scan can see. */
 export type PluginNeed = {
@@ -193,7 +193,7 @@ export const PLUGINS: readonly PluginDef[] = [
   },
   {
     id: 'voice', name: 'Shelly’s voice', kind: 'make', locality: 'this-device', purposes: ['speech', 'hume', 'kokoro', 'read aloud'],
-    features: ['shelly'], providers: ['builtin', 'hume'],
+    features: ['shelly', 'sound'], providers: ['builtin', 'hume'],
     summary: 'Reads aloud and listens. It can use the Hume service instead, if you give it a key.',
     sends: 'Nothing with the built-in voice. With Hume, the conversation goes to Hume.',
     needs: [
@@ -201,6 +201,21 @@ export const PLUGINS: readonly PluginDef[] = [
       { kind: 'account', text: 'Hume needs an account and a key.' },
     ],
     settingsHref: '/settings?for=shelly', integration: 'hume',
+  },
+  {
+    id: 'simple-tunes', name: 'Simple tunes', kind: 'make', locality: 'this-device', purposes: ['music', 'song', 'background', 'generate', 'loop', 'no ai'],
+    features: ['sound'], providers: ['builtin'],
+    included: true, gives: ['music'],
+    summary: 'Makes a short tune by rule, from a mood and a length. No AI and nothing to download.',
+    settingsHref: '/sound',
+  },
+  {
+    id: 'read-texts', name: 'Texts read aloud', kind: 'make', locality: 'this-device', purposes: ['speech', 'tts', 'text to speech', 'narration', 'kokoro', 'voice', 'generate'],
+    features: ['sound'], providers: ['browser'],
+    included: true, gives: ['speech'],
+    summary: 'Turns a text into a sound file, with the voice Shelly uses. It reads English.',
+    needs: [{ kind: 'download', text: 'The voice is a download of about 88 MB, the first time you use it.' }],
+    settingsHref: '/sound',
   },
   {
     id: '3d-scans', name: '3D scans', kind: 'make', locality: 'this-device', purposes: ['splat', '3d'],

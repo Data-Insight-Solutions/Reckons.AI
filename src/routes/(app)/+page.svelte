@@ -38,6 +38,7 @@
   import BackgroundSettingsControls from '$lib/components/BackgroundSettingsControls.svelte';
   import PlacementBar from '$lib/components/PlacementBar.svelte';
   import { placement as placementMode, stopPlacing } from '$lib/stores/placement-mode.svelte';
+  import { audioMapFrom } from '$lib/sound/sounds';
   import { splatMapFrom, backgroundSplatFrom, splatOrientationFor, SPACE_SUBJECT, BACKGROUND_SPLAT_PREDICATE } from '$lib/3d/splat';
   import { focusOnMount } from '$lib/actions/focus-on-mount';
   import StatementCard from '$lib/components/StatementCard.svelte';
@@ -1678,6 +1679,7 @@
     }
     return m;
   });
+  const audioMap = $derived(audioMapFrom(statements()));
   // Gaussian splats (F58.9.2) and the space's background splat (F58.9.3).
   const splatMap = $derived(splatMapFrom(statements()));
   const backgroundSplat = $derived(backgroundSplatFrom(statements()));
@@ -1710,7 +1712,7 @@
   // still frame and the opened asset plays live. For 'camera' the asset url is the stream NAME.
   const liveStreamMap = $derived(liveStreamMapFrom(statements()));
   const go2rtcBase = $derived(settings().go2rtcBaseUrl || DEFAULT_GO2RTC_BASE);
-  type NodeAsset = { kind: 'image' | 'video' | 'glb' | 'splat' | 'three' | 'camera'; url: string };
+  type NodeAsset = { kind: 'image' | 'video' | 'audio' | 'glb' | 'splat' | 'three' | 'camera'; url: string };
   function nodeAssetFor(iri: string | null): NodeAsset | null {
     if (!iri) return null;
     const stream = liveStreamMap.get(iri); if (stream) return { kind: 'camera', url: stream };
@@ -1718,6 +1720,7 @@
     const glb = glbModelMap.get(iri); if (glb) return { kind: 'glb', url: glb };
     const splat = splatMap.get(iri); if (splat) return { kind: 'splat', url: splat };
     const vid = videoMap.get(iri);   if (vid) return { kind: 'video', url: vid };
+    const sound = audioMap.get(iri); if (sound) return { kind: 'audio', url: sound };
     const img = previewUrlFor(iri);  if (img) return { kind: 'image', url: img };
     return null;
   }
@@ -3168,6 +3171,8 @@
             <CameraStill base={go2rtcBase} name={a.url} />
           {:else if a.kind === 'video'}
             <video src={a.url} muted loop autoplay playsinline></video>
+          {:else if a.kind === 'audio'}
+            ♪ Sound
           {:else if a.kind === 'three'}
             ◈ Three.js
           {:else if a.kind === 'splat'}
@@ -3275,6 +3280,8 @@
            a fake empty captions track would be more misleading than documenting that limitation. -->
       <!-- svelte-ignore a11y_media_has_caption -->
       <video class="asset-media" data-testid="asset-video" src={expandedAsset.url} controls preload="metadata" playsinline></video>
+    {:else if expandedAsset.kind === 'audio'}
+      <audio class="asset-audio" data-testid="asset-audio" src={expandedAsset.url} controls preload="metadata"></audio>
     {:else if expandedAsset.kind === 'camera'}
       <!-- Live only while open: closing the asset unmounts the player and ends the WebRTC session. -->
       <div class="asset-camera" data-testid="asset-camera">
@@ -3343,6 +3350,8 @@
     {:else if expandedAsset.kind === 'video'}
       <!-- svelte-ignore a11y_media_has_caption -->
       <video class="asset-fs-media" src={expandedAsset.url} controls preload="metadata" playsinline></video>
+    {:else if expandedAsset.kind === 'audio'}
+      <audio class="asset-audio" src={expandedAsset.url} controls preload="metadata"></audio>
     {:else if expandedAsset.kind === 'camera'}
       <div class="asset-camera asset-camera-fs" data-testid="asset-camera">
         {#key expandedAsset.url}<CameraPlayer base={go2rtcBase} name={expandedAsset.url} maxHeight="94vh" />{/key}
@@ -3536,6 +3545,11 @@
           <p class="np-preview-text">{selectedContent}</p>
         {/if}
       </div>
+    {/if}
+
+    {#if selected?.startsWith('i:') && audioMap.get(iriFromNodeKey(selected) ?? '')}
+      <!-- F337: on a phone this sheet covers the node, so its sound plays from here. -->
+      <audio class="sound-detail" data-testid="sound-detail" src={audioMap.get(iriFromNodeKey(selected)!)} controls preload="metadata"></audio>
     {/if}
 
     {#if nodeSources.length > 0}
@@ -5080,6 +5094,8 @@
   }
   .asset-expand-control img { display: block; }
   .asset-media { display: block; }
+  .asset-audio { width: min(30rem, 80vw); }
+  .sound-detail { width: 100%; margin: 0.5rem 0; }
   /* GLB canvas needs explicit dimensions (threlte fills its container). */
   .asset-glb {
     /* Needs explicit dimensions (threlte fills its container), but bounded by the same

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Statement } from '$lib/rdf/types';
-  import { isIRI, isLit, termKey } from '$lib/rdf/types';
+  import { displayLiteralLabel, isIRI, isLit, termKey } from '$lib/rdf/types';
   import { sources } from '$lib/stores/kb.svelte';
   import { svgImageSrc } from '$lib/svg/svg-object';
 
@@ -30,7 +30,7 @@
 
   function termLabel(t: Statement['s']): string {
     if (isIRI(t)) return short(t.value);
-    if (isLit(t)) return `"${t.value}"`;
+    if (isLit(t)) return t.value.startsWith('data:') ? displayLiteralLabel(t.value) : `"${t.value}"`;
     return `_:${t.value}`;
   }
 

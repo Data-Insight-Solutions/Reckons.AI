@@ -29,7 +29,7 @@
     selected?: string | null;
     onscene: (scene: ReturnType<typeof projectProvenance>) => void;
     graphTools?: Snippet;
-    assetFor: (iri: string) => { kind: 'image' | 'video' | 'glb' | 'splat' | 'three' | 'camera'; url: string } | null;
+    assetFor: (iri: string) => { kind: 'image' | 'video' | 'audio' | 'glb' | 'splat' | 'three' | 'camera'; url: string } | null;
     onentity: (key: string) => void;
   }>();
   const fullIndex = $derived(buildProvenanceIndex(statements, sources));

@@ -15959,3 +15959,33 @@ kb:reference-target-pursue rdf:type ktype:Phase ;
     kpred:feature-id "F336.4" ; kpred:part-of kb:reference-targets ; kpred:has-status "planned" ; kpred:order 4 ; kpred:depends-on kb:reference-target-compare, kb:reckoning-loop ;
     kpred:description "Accepting an option gives the local queue the gaps it is meant to close, a limit on rounds and time, and the checks as its done-test. Each round is a new version; a round that makes a passing check fail is not kept. It stops when all checks pass, at the limit, or after two rounds with no gap closed, and says which. The result waits for the person." ;
     kpred:done-test "A small page with three failing checks reaches its reference through the queue in at most three rounds with no one touching it; a target that cannot be reached stops at the limit and names the check that failed." .
+
+kb:music-and-voice rdf:type ktype:Feature ;
+    rdfs:label "F337 — music and voice as plugins: made here, kept, and played on the canvas" ;
+    kpred:feature-id "F337" ;
+    kpred:has-status "in-progress" ;
+    kpred:priority "high" ;
+    kpred:relates-to kb:plugin-library, kb:demo-music-bed, kb:fox-exploration ;
+    kpred:has-phase kb:music-and-voice-page, kb:music-from-a-model ;
+    kpred:decided "MATT, 2026-12-29 (chat): \"Lets work on plugins, for music generation, and we already have some TTS.\"" ;
+    kpred:description "Two kinds of sound, each its own plugin card. Music: a tune made by rule needs no AI, and a music model can be added where a computer can run one. Speech: the voice Shelly already uses, for any text. A sound is an entity that says how it was made, and it plays on the canvas." ;
+    kpred:honest-note "Only F337.1 is built (2026-12-29). No music in the app comes from a model." .
+
+kb:music-and-voice-page rdf:type ktype:Phase ;
+    rdfs:label "F337.1 — a page for tunes made by rule and texts read aloud" ;
+    kpred:feature-id "F337.1" ; kpred:part-of kb:music-and-voice ; kpred:has-status "functional" ; kpred:order 1 ;
+    kpred:description "Reached from its plugin cards and from settings search. A tune: one of five moods and 15, 30 or 60 seconds; it goes round without a gap. A text of up to 1500 characters is read by a chosen voice. Either can be played, downloaded, or saved as an entity that says how it was made; saved sounds are listed, played and deleted there, and open with a player on the canvas." ;
+    kpred:done-test "A tune is made with no AI, saved, survives a reload, and plays from the list and from the canvas; a spoken text is saved with the text and the voice that read it; on a computer and a phone." ;
+    kpred:progress "2026-12-29 (Opus): built. FOUND AND FIXED: the security rule of the app stopped the browser from playing any kept sound or video; and search listed an entity by its id and its name as a dead-end value, so it now lists the entity by its name." ;
+    kpred:measured "2026-12-29, one computer: a 30-second tune takes about 0.4 seconds to make. A saved 15-second tune is 0.7 MB." ;
+    kpred:honest-note "Nobody has judged by ear how the tunes sound: the tests see that they are in key, loop, and are not silent or clipped. The browser tests use a silent stand-in for the voice. The voice reads English only and is a download of about 88 MB. Sounds are saved uncompressed, so a minute is about 3 MB. The fox game has no sound yet." ;
+    kpred:has-file "src/lib/sound/compose.ts", "src/lib/sound/wav.ts", "src/lib/sound/speak.ts", "src/lib/sound/sounds.ts", "src/routes/(app)/sound/+page.svelte" ;
+    kpred:tested-by "src/lib/sound/__tests__/sound.test.ts", "tests/e2e/sound.test.ts" .
+
+kb:music-from-a-model rdf:type ktype:Phase ;
+    rdfs:label "F337.2 — music from a model on a person's own computer" ;
+    kpred:feature-id "F337.2" ; kpred:part-of kb:music-and-voice ; kpred:has-status "planned" ; kpred:order 2 ; kpred:depends-on kb:music-and-voice-page ;
+    kpred:description "Describe the music in words and choose a length. The generation runner makes it, as it makes pictures and video, and the result is saved like any other sound. The card states the license, the download and the memory measured here, not the maker's numbers." ;
+    kpred:done-test "A described 30-second track is made by the runner, is the asked length, is not silent, and plays on the canvas; a runner without the music tool says so instead of failing." ;
+    kpred:evidence "2026-12-29, read, not run. ACE-Step 1.5: code and weights MIT (github.com/ACE-Step/ACE-Step-1.5); its paper (arxiv.org/abs/2602.00744) claims under 4 GB of graphics memory and under 10 seconds a song on an RTX 3090, while its README asks for more. acestep.cpp (MIT, github.com/ServeurpersoCom/acestep.cpp) runs it without Python on NVIDIA, AMD, Apple or no graphics card, but has no ready-made Linux build. MusicGen weights and YuE2 do not allow commercial use." ;
+    kpred:honest-note "Nothing here has been run: whether it is good, fast or fits is unknown until it has. The maker says its training music was licensed, royalty-free or synthetic; nobody outside has confirmed that." .
