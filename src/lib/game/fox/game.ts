@@ -6,11 +6,11 @@
  * line on it (walk.ts). So the fox is always at one spot of one map, and changing the view never moves it.
  */
 import {
-  DOOR, PLACES, PLACE_REACH, callIsland, canStand, digIsland, doorOpen, lampsLit, sniffIsland, startIsland, stepIsland, traces,
+  DOOR, LONE_TREE, PLACES, PLACE_REACH, callIsland, canStand, digIsland, doorOpen, lampsLit, sniffIsland, startIsland, stepIsland, traces,
   type IslandInput, type IslandState, type PlaceId, type Spot,
 } from './island';
 import { isWalk, toIsland, walkAt } from './walk';
-import { SCENES, allClues, sniffFox, startFox, stepFox, type ClearingId, type FoxState } from './world';
+import { AIR, FLOWERS, SCENES, allClues, callFox, sniffFox, startFox, stepFox, type ClearingId, type FoxState } from './world';
 
 export interface FoxGame {
   view: 'side' | 'bird';
@@ -52,7 +52,7 @@ function firm(place: ClearingId, x: number): number {
 
 /** Out where it stands, and in where it stands. */
 export function switchView(g: FoxGame): FoxGame {
-  if (g.side.ended || g.side.phase === 'intro') return g;
+  if (g.side.ended || g.side.finale || g.side.phase === 'intro') return g;
   if (g.view === 'side') {
     const message = `Outside ${SCENES[g.side.clearing].name}.`;
     return { ...g, view: 'bird', island: { ...g.island, at: spotOf(g.side), sitting: 0, scent: null, message }, message };
@@ -64,11 +64,9 @@ export function switchView(g: FoxGame): FoxGame {
 }
 const say = (g: FoxGame, message: string): FoxGame => ({ ...g, message, island: { ...g.island, message } });
 function enter(g: FoxGame, place: PlaceId, x: number): FoxGame {
-  const all = allClues().every((c) => g.side.found.includes(c.id));
-  // Home ends the story, but only for a fox that has found everything: from here it is easy to pass by.
   const same = g.side.clearing === place;
   const side: FoxState = {
-    ...g.side, clearing: place, x, y: 0, vy: 0, onGround: true, airTime: 0, jumpBuffer: 0, plateProgress: same ? g.side.plateProgress : 0, plateHit: null, hasLeftHome: all,
+    ...g.side, clearing: place, x, y: 0, vy: 0, onGround: true, airTime: 0, jumpBuffer: 0, plateProgress: same ? g.side.plateProgress : 0, plateHit: null,
   };
   const first = place === 'cave' && !g.visited.includes('cave');
   const message = first ? 'Warm ashes inside, and four lines of small tracks. They were here this morning. So was something larger.' : `${SCENES[place].name}.`;
@@ -85,14 +83,21 @@ const INSIDE: Record<string, string> = { feather: 'Something that flies, and is 
 /** What the side view still hides, smelled from outside. */
 export const insideSmells = (g: FoxGame) => allClues().filter((c) => isPlace(c.clearing) && !g.side.found.includes(c.id)).map((c) => ({ at: isWalk(c.clearing) ? toIsland(c.clearing, c.x) : DOOR, smell: INSIDE[c.id] }));
 
+const nearest = (at: Spot) => (Object.keys(PLACES) as PlaceId[]).sort((a, b) => Math.hypot(PLACES[a].x - at.x, PLACES[a].z - at.z) - Math.hypot(PLACES[b].x - at.x, PLACES[b].z - at.z))[0];
 export function sniff(g: FoxGame): FoxGame {
-  if (g.view === 'side') { const side = sniffFox(g.side); return { ...g, side, message: side.message }; }
+  if (g.view === 'side') { const side = sniffFox(g.side, g.side.clearing === 'glade' && g.island.roundDone ? FLOWERS : undefined); return { ...g, side, message: side.message }; }
   const island = sniffIsland(g.island, insideSmells(g)), near = placeAt(g.island.at);
   // "Right here" is not true of something that is inside.
   const inside = near && island.message.endsWith('Right here.') && !traces(g.island).some((t) => t.at === island.scent?.to);
-  const message = inside ? island.message.replace('Right here.', 'From in there.') : island.message;
+  let message = inside ? island.message.replace('Right here.', 'From in there.') : island.message;
+  if (island.noticed === g.island.noticed) {
+    const flowers = g.island.roundDone && Math.hypot(LONE_TREE.x - g.island.at.x, LONE_TREE.z - g.island.at.z) < 3.4;
+    if (!island.scent) message = flowers ? FLOWERS : AIR[nearest(g.island.at)];
+    else if (flowers && !message.includes('Right')) message = `Flowers, three rings deep. And faintly: ${message}`;
+  }
   return { ...g, island: { ...island, message }, message };
 }
 const onIsland = (act: (s: IslandState) => IslandState) => (g: FoxGame): FoxGame => { if (g.view !== 'bird') return g; const island = act(g.island); return { ...g, island, message: island.message }; };
 export const dig = onIsland(digIsland);
-export const call = onIsland(callIsland);
+const callOnIsland = onIsland(callIsland);
+export const call = (g: FoxGame): FoxGame => { if (g.view === 'bird') return callOnIsland(g); const side = callFox(g.side); return side === g.side ? g : { ...g, side, message: side.message }; };

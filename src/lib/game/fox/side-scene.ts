@@ -11,8 +11,9 @@ import * as THREE from 'three';
 import { FOX_SHEET_URL, buildFoxSpriteMesh, foxSpriteCell, loadFoxSheet, type FoxSpriteHandle } from '$lib/game/objects/fox-sprite';
 import { buildFoxModel, type FoxModel } from './fox-model';
 import { CREEK, DOOR, EAST_ARM, LONE_TREE, PLACES, STONES, STONE_ORDER, TALL_STONE, heightAt, noise, type Spot } from './island';
+import { FAMILY, buildFinale, type FinaleView, type Kin } from './finale-scene';
 import { SIDE_SUN } from './light';
-import { caveGate, creek, denMound, hollowLog, landColor, markStone, plant, seaMaterial, tallStone, whiteTree } from './landmarks';
+import { caveGate, creek, denMound, flowerRings, hollowLog, landColor, markStone, plant, seaMaterial, tallStone, whiteTree } from './landmarks';
 import { isWalk, toIsland, toSide } from './walk';
 import { bareTree, breeze, crumple, dice, disposeAll, ease, fern, flat, flower, flyer, grove, leafy, mushroom, paint, pineTree, rock, roundTree, scatter, sparkle, tuft, twinkle, type Planted } from './kit';
 import { INTRO_FALL_T, INTRO_SHADOW_T, SCENES, type ClearingId, type FoxState, type Scene } from './world';
@@ -139,12 +140,12 @@ function soft(): THREE.Texture {
   g.fillStyle = grad; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
 }
 
-interface Built { id: ClearingId; scene: THREE.Scene; update(s: FoxState, t: number, dt: number, camX: number): void }
+interface Built { id: ClearingId; scene: THREE.Scene; /** How far morning has come, and how the ground shakes: only at the end, in the cave. */ end: FinaleView | null; update(s: FoxState, t: number, dt: number, camX: number, kin: Kin[], rounds: number): void }
 
 function build(id: ClearingId, calm: boolean): Built {
   const place = SCENES[id], mood = MOOD[id], scene = new THREE.Scene(), rnd = dice(id.length * 131 + place.width), W = place.width;
   scene.background = backdrop(mood); scene.fog = new THREE.Fog(mood.haze, mood.near, mood.far);
-  scene.add(new THREE.HemisphereLight(mood.fill, mood.ground, mood.glow));
+  const sky = new THREE.HemisphereLight(mood.fill, mood.ground, mood.glow); scene.add(sky);
   const sun = new THREE.DirectionalLight(mood.sun, mood.power);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.4;
   Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 17, bottom: -17, near: 1, far: 70 });
@@ -155,6 +156,8 @@ function build(id: ClearingId, calm: boolean): Built {
     const m = new THREE.Mesh(paint(crumple(g, by, seed), (_p, up, c) => { c.copy(up > 0.7 ? turf : base).offsetHSL(0, 0, (grain() - 0.5) * 0.07); }), stone); m.castShadow = m.receiveShadow = true; return m;
   };
 
+  /** The flowers round the white tree, as many as the fox has opened. */
+  const rings: THREE.Object3D[] = [];
   // The sun itself, and clouds.
   if (id !== 'cave') {
     // The sun is behind the viewer on the island, so only the evening on the cliff shows it.
@@ -173,6 +176,7 @@ function build(id: ClearingId, calm: boolean): Built {
     const put = (o: THREE.Object3D, p: Spot, up = 0, size = WIDE) => { const at = seenAt(id, p); if (at.z > 6 || at.x < -45 || at.x > W + 45) return null; o.scale.setScalar(size); o.position.set(at.x, at.y + up, at.z); o.traverse((m) => { m.castShadow = m.receiveShadow = true; }); scene.add(o); return at; };
     put(tallStone(), TALL_STONE); put(whiteTree(), LONE_TREE); put(denMound(), { x: PLACES.den.x - 0.1, z: PLACES.den.z - 1.5 }); put(hollowLog(), { x: PLACES.hollow.x - 0.7, z: PLACES.hollow.z - 0.9 }, 0.7);
     put(caveGate().group, { x: DOOR.x, z: DOOR.z - 0.75 }, -0.2);
+    for (const ring of flowerRings()) { const m = scatter(flower(), calmLeaf, far(ring.map((p) => ({ ...p, y: 0, size: 1.7 })), 2.1, -0.5), false); m.visible = false; rings.push(m); scene.add(m); }
     for (const mark of STONE_ORDER) put(markStone(mark).group, STONES[mark], 0.15, 1.7);
     for (const line of [CREEK, EAST_ARM]) scene.add(creek(line, (p) => { const at = seenAt(id, p); return at.z > -3 ? { ...at, y: -30 } : at; }, 1.25));
   }
@@ -180,7 +184,7 @@ function build(id: ClearingId, calm: boolean): Built {
   // Trees of a place that is not on the island; grass everywhere, none of it between the fox and the viewer's eye.
   const list: Planted[] = [], grass: Planted[] = [], ferns: Planted[] = [], blooms: Planted[] = [], rocks: Planted[] = [], caps: Planted[] = [];
   const dry = (x: number) => (x < 0 || x > W || over(x, place.ground)) && !(id === 'cliff' && x > 15);
-  const taken = [...place.exits.filter((e) => !e.hidden).map((e) => e.x), ...place.platforms.map((p) => p.x + p.w / 2), ...(place.homeX === undefined ? [] : [place.homeX])];
+  const taken = [...place.exits.filter((e) => !e.hidden).map((e) => e.x), ...place.platforms.map((p) => p.x + p.w / 2)];
   for (let i = 0; i < 1500 && list.length < mood.count; i++) {
     const x = -13 + rnd() * (W + 26), z = -2.7 - rnd() ** 1.5 * 17, y = groundAt(place, x, z);
     if (!dry(x) || (z > -5 && taken.some((t) => Math.abs(t - x) < 2.6)) || list.some((q) => Math.hypot(q.x - x, q.z - z) < 1.35)) continue;
@@ -236,13 +240,15 @@ function build(id: ClearingId, calm: boolean): Built {
     const light = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: e.to === 'cave' ? '#8fa6ff' : '#ffe9a8', transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })); light.scale.set(3.4, 5, 1); light.position.set(side * 0.7, 1.7, -0.6); g.add(light);
     g.position.set(e.x, 0, 0); scene.add(g);
   }
+  let end: FinaleView | null = null;
   if (id === 'cave') {
-    for (let i = 0; i < 46; i++) { const x = -6 + rnd() * (W + 12), z = -1.6 - rnd() * 7, h = 1 + rnd() * 3.4, down = rnd() < 0.7, m = worked(new THREE.ConeGeometry(0.2 + rnd() * 0.35, h, 6, 3), i, mood.rock, undefined, 0.1); if (down) m.rotation.x = Math.PI; m.position.set(x, down ? 8.4 - h / 2 : groundAt(place, x, z) + h / 2 - 0.2, z); scene.add(m); }
+    for (let i = 0; i < 46; i++) { const x = -6 + rnd() * (W + 12), z = -1.6 - rnd() * 7, h = 1 + rnd() * 3.4, down = rnd() < 0.7, m = worked(new THREE.ConeGeometry(0.2 + rnd() * 0.35, h, 6, 3), i, mood.rock, undefined, 0.1); if (down) m.rotation.x = Math.PI; if (down && z > -7 && Math.abs(x - 5) < 4.5) continue; m.position.set(x, down ? 8.4 - h / 2 : groundAt(place, x, z) + h / 2 - 0.2, z); scene.add(m); }
     const roof = worked(new THREE.BoxGeometry(W + 30, 5, 22, 50, 2, 18), 3, '#2c2a48', undefined, 0.7); roof.position.set(W / 2, 10.6, -4); roof.castShadow = false; scene.add(roof); // or no light would reach the floor
     const wall = worked(new THREE.PlaneGeometry(W + 40, 18, 60, 14), 11, '#4a466e', undefined, 1.1); wall.position.set(W / 2, 4, -11); wall.castShadow = false; scene.add(wall);
     const crystal = new THREE.MeshBasicMaterial({ color: '#6fe0e8' });
     for (let i = 0; i < 15; i++) { const x = 1 + rnd() * (W - 2), z = -1.8 - rnd() * 4, g = new THREE.Group(); for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0).scale(0.6, 1.9 + k * 0.7, 0.6), crystal); m.position.set(k * 0.17 - 0.17, 0.2, 0); m.rotation.z = (k - 1) * -0.4; g.add(m); } const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: '#58d6e6', transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.setScalar(2.6); g.add(s); g.position.set(x, groundAt(place, x, z), z); scene.add(g); }
-    const nest = place.platforms[0]; for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 1.1, 4), flat('#7a5f48')); m.position.set(nest.x + nest.w / 2 + Math.cos(a) * 0.75, nest.top + 0.1 + rnd() * 0.22, -0.95 + Math.sin(a) * 0.4); m.rotation.set(1.4, a, 0.3); m.castShadow = true; scene.add(m); }
+    const nest = { x: place.clues[0].x, top: place.platforms[0].top }; end = buildFinale(scene, nest, glow, calm);
+    for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 1.1, 4), flat('#7a5f48')); m.position.set(nest.x + Math.cos(a) * 0.75, nest.top + 0.1 + rnd() * 0.22, -0.95 + Math.sin(a) * 0.4); m.rotation.set(1.4, a, 0.3); m.castShadow = true; scene.add(m); }
   }
 
   const plates = (place.plates ?? []).map((plate) => { const top = flat('#bdb6aa'), m = new THREE.Mesh(crumple(new THREE.CylinderGeometry(0.56, 0.66, 0.2, 9), 0.04, plate.order), top); m.position.set(plate.x, 0.06, 0); m.receiveShadow = m.castShadow = true; scene.add(m); return { plate, m, top }; });
@@ -258,8 +264,10 @@ function build(id: ClearingId, calm: boolean): Built {
   if (beast) { beast.group.scale.setScalar(5.5); scene.add(beast.group); }
 
   return {
-    id, scene,
-    update(s, t, dt, camX) {
+    id, scene, end,
+    update(s, t, dt, camX, kin, rounds) {
+      rings.forEach((g, i) => { g.visible = i < rounds; });
+      if (end) { end.update(s.finale, s.x, t, dt, kin); sun.color.set(mood.sun).lerp(TINT.set('#ffdcae'), end.dawn); sun.intensity = mood.power * (1 + end.dawn * 0.7); sky.intensity = mood.glow * (1 + end.dawn * 1.5); sky.color.set(mood.fill).lerp(TINT.set('#ffe3c4'), end.dawn); sky.groundColor.set(mood.ground).lerp(TINT.set('#c08a6a'), end.dawn); (scene.fog as THREE.Fog).color.set(mood.haze).lerp(TINT.set('#d9a184'), end.dawn); }
       if (!calm) { breeze.value = t; waterTime.value = t; waves.value = t; }
       sun.position.set(camX + mood.from[0] * 2, mood.from[1] * 2, mood.from[2] * 2); sun.target.position.set(camX, 0, -2);
       for (const { plate, m, top } of plates) { const done = plate.order <= s.plateProgress || s.gateOpen, on = s.plateHit === plate.id; top.color.lerp(TINT.set(on || done ? '#ffc35c' : '#bdb6aa'), 1 - Math.exp(-dt * 9)); m.position.y = ease(m.position.y, on ? -0.02 : 0.06, dt, 12); }
@@ -277,11 +285,13 @@ function build(id: ClearingId, calm: boolean): Built {
 }
 const TINT = new THREE.Color();
 
-export interface SideView { render(s: FoxState, moving: boolean, dt: number): void; resize(width: number, height: number): void; dispose(): void }
+/** Where the fox is on the screen, 0..1, and the height that is clearly above it: for a finger. */
+export interface SideView { /** `rounds` is how many rings of flowers are open round the white tree. */ render(s: FoxState, moving: boolean, dt: number, rounds?: number): void; foxOnScreen(): { x: number; above: number }; resize(width: number, height: number): void; dispose(): void }
 
 export function buildSideView(renderer: THREE.WebGLRenderer, calm = false): SideView {
   const camera = new THREE.PerspectiveCamera(26, 16 / 9, 1, 460);
-  let now: Built | null = null, sprite: FoxSpriteHandle | null = null, spare: FoxModel | null = null, gone = false, t = 0, walk = 0, camX = 0, back = 21;
+  let now: Built | null = null, sprite: FoxSpriteHandle | null = null, spare: FoxModel | null = null, gone = false, t = 0, walk = 0, camX = 0, back = 21, far = 21, seen = { x: 0.5, above: 0.3 };
+  let kin: Kin[] = [];
   loadFoxSheet().then((img) => {
     if (gone) return;
     const tex = new THREE.Texture(img); tex.needsUpdate = true; tex.anisotropy = 8;
@@ -289,23 +299,31 @@ export function buildSideView(renderer: THREE.WebGLRenderer, calm = false): Side
     // Its shadow is the shape of the fox, not of the picture it is on.
     Object.assign(sprite.mesh.material as THREE.MeshBasicMaterial, { alphaTest: 0.4, depthWrite: true, fog: false }); sprite.mesh.castShadow = true;
     now?.scene.add(sprite.mesh);
-  }, () => { if (!gone) { console.warn(`The drawn fox did not load (${FOX_SHEET_URL}); the modelled one stands in.`); spare = buildFoxModel(); now?.scene.add(spare.group); } });
+    kin = FAMILY.map((_, i) => { const one = buildFoxSpriteMesh(tex), o = one.mesh; Object.assign(o.material as THREE.MeshBasicMaterial, { alphaTest: 0.4, depthWrite: true, fog: false }); o.castShadow = true; o.visible = false; now?.scene.add(o); let step = i; return { object: o, pose(run, dt) { step += run ? dt * 14 : 0; one.setCell(foxSpriteCell(run ? 'walk' : 'idle', step * 0.95)); } }; });
+  }, () => { if (!gone) { console.warn(`The drawn fox did not load (${FOX_SHEET_URL}); the modelled one stands in.`); spare = buildFoxModel(); now?.scene.add(spare.group); kin = FAMILY.map(() => { const one = buildFoxModel(); one.group.visible = false; now?.scene.add(one.group); return { object: one.group, pose: (run, dt) => one.pose(run, false, dt) }; }); } });
 
   return {
+    foxOnScreen: () => seen,
     resize(w, h) { camera.aspect = w / Math.max(1, h); back = camera.aspect > 1 ? 21 : 27; camera.updateProjectionMatrix(); },
-    render(s, moving, dt) {
+    render(s, moving, dt, rounds = 0) {
       t += dt;
       const fresh = now?.id !== s.clearing;
       if (fresh) {
         if (sprite) now?.scene.remove(sprite.mesh); if (spare) now?.scene.remove(spare.group);
+        for (const k of kin) now?.scene.remove(k.object);
         if (now) disposeAll(now.scene);
         now = build(s.clearing, calm); if (sprite) now.scene.add(sprite.mesh); if (spare) now.scene.add(spare.group);
+        for (const k of kin) { k.object.visible = false; now.scene.add(k.object); }
       }
-      const place = SCENES[s.clearing], half = Math.tan((camera.fov * Math.PI) / 360) * back * camera.aspect, min = Math.min(half - 1.5, place.width / 2), aim = THREE.MathUtils.clamp(s.x + s.facing * 0.9, min, Math.max(place.width - min, place.width / 2));
+      // All of them have to fit, so the end is seen from further off.
+      far = fresh ? back : ease(far, s.finale ? (camera.aspect > 1 ? Math.max(back, 40 / camera.aspect) : 41) : back, dt, 1.2);
+      const fog = now!.scene.fog as THREE.Fog, mood = MOOD[s.clearing]; fog.near = mood.near + far - back; fog.far = mood.far + (far - back) * 2;
+      const place = SCENES[s.clearing], half = Math.tan((camera.fov * Math.PI) / 360) * back * camera.aspect, min = Math.min(half - 1.5, place.width / 2), aim = s.finale ? 6.9 : THREE.MathUtils.clamp(s.x + s.facing * 0.9, min, Math.max(place.width - min, place.width / 2));
       camX = fresh ? aim : ease(camX, aim, dt, 4.5);
       const rise = Math.max(0, s.y - 1.5) * 0.45 + Math.min(0, s.y) * 0.5;
-      camera.position.set(camX, 4.4 + rise, back); camera.lookAt(camX, 2.35 + rise, 0);
-      now!.update(s, t, dt, camX);
+      const shake = now!.end?.shake ?? 0;
+      camera.position.set(camX + shake, 4.4 + rise, far); camera.lookAt(camX + shake, 2.35 + rise + shake, 0);
+      now!.update(s, t, dt, camX, kin, rounds);
       const flees = s.phase === 'intro' && s.introT > INTRO_SHADOW_T, run = (moving || flees) && s.onGround; walk += run ? dt * 13.2 : 0;
       const stretch = THREE.MathUtils.clamp(s.vy * 0.03, -0.18, 0.18), dive = flees && !s.onGround ? Math.max(-0.7, Math.min(0, s.vy * 0.07)) : 0;
       if (sprite) {
@@ -313,10 +331,12 @@ export function buildSideView(renderer: THREE.WebGLRenderer, calm = false): Side
         m.position.set(s.x, s.y, 0); m.rotation.y = s.facing === 1 ? 0 : Math.PI; m.rotation.z = dive;
         m.scale.set((1 - stretch * 0.5) * 0.92, (1 + stretch + (motion === 'idle' && !calm ? Math.sin(t * 2.4) * 0.006 : 0)) * 0.92, 1);
         sprite.setCell(foxSpriteCell(motion, motion === 'leap' ? (s.vy > 0 ? 0 : 1) : walk * 0.95));
-        (m.material as THREE.MeshBasicMaterial).color.set(MOOD[s.clearing].fox);
+        (m.material as THREE.MeshBasicMaterial).color.set(mood.fox).lerp(TINT.set('#fff4e4'), now!.end?.dawn ?? 0);
+        kin.forEach((k, i) => ((k.object as THREE.Mesh).material as THREE.MeshBasicMaterial).color.copy((m.material as THREE.MeshBasicMaterial).color).multiply(TINT.set(FAMILY[i].tint)));
       } else if (spare) { spare.group.position.set(s.x, s.y, 0); spare.group.rotation.y = s.facing === 1 ? 0 : Math.PI; spare.pose(run, false, dt); }
+      camera.updateMatrixWorld(); const over = new THREE.Vector3(s.x, s.y + 2.6, 0).project(camera); seen = { x: (over.x + 1) / 2, above: (1 - over.y) / 2 };
       renderer.render(now!.scene, camera);
     },
-    dispose() { gone = true; if (now) disposeAll(now.scene); sprite?.dispose(); spare?.dispose(); },
+    dispose() { gone = true; for (const k of kin) now?.scene.add(k.object); if (now) disposeAll(now.scene); sprite?.dispose(); spare?.dispose(); },
   };
 }

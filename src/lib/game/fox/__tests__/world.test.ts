@@ -119,7 +119,6 @@ describe('fox world v2 — platforming physics', () => {
     expect(s.clearing).toBe('glade');
     expect(s.x).toBeGreaterThanOrEqual(1);
     expect(s.x).toBeLessThan(4);
-    expect(s.hasLeftHome).toBe(true);
   });
 
   it('a ground-level walk passes beneath the hidden glade exit; the ledge finds it', () => {
@@ -150,23 +149,11 @@ describe('fox world v2 — clues and endings', () => {
     // Wrong spot: nothing.
     const wrong = sniffFox({ ...s, x: 5, y: 0 });
     expect(wrong.found).toEqual(['feather']);
-    expect(wrong.message).toMatch(/pine needles/i);
-  });
-
-  it('returning home ends early without all three clues, and fully with them', () => {
-    let s = { ...play(startFox()), hasLeftHome: true, x: SCENES.den.homeX!, onGround: true };
-    s = stepFox(s, DT, IDLE);
-    expect(s.ended).toBe(true);
-    expect(s.ending).toBe('early');
-
-    const full = { ...play(startFox()), hasLeftHome: true, x: SCENES.den.homeX!, onGround: true, found: allClues().map((c) => c.id) };
-    const done = stepFox(full, DT, IDLE);
-    expect(done.ended).toBe(true);
-    expect(done.ending).toBe('home');
+    expect(wrong.message).toMatch(/^Warm grass/);
   });
 
   it('an ended state is frozen', () => {
-    const s = { ...play(startFox()), ended: true, ending: 'early' as const };
+    const s = { ...play(startFox()), ended: true };
     expect(stepFox(s, DT, { move: 1, jump: true })).toBe(s);
     expect(sniffFox(s)).toBe(s);
   });
@@ -305,7 +292,7 @@ describe('fox world v2 — story spine (MATT, 2026-12-21)', () => {
     const ledge: FoxState = { ...play(startFox(), 'cave'), x: 7, y: 2.0, onGround: true };
     const found = sniffFox(ledge);
     expect(found.found).toContain('nest');
-    expect(found.message).toMatch(/pterodactyl nest/i);
+    expect(found.finale).not.toBeNull();
   });
 
   it('objectives report the two story threads and complete on their traces', () => {
@@ -330,7 +317,6 @@ describe('fox world v2 — story spine (MATT, 2026-12-21)', () => {
     s = run(s, DT, { move: -1, jump: false }, 0.4);
     expect(s.clearing).toBe('cave');
     expect(s.x).toBeGreaterThan(20);
-    expect(s.hasLeftHome).toBe(true);
     s = { ...s, x: 25.4, y: 0, onGround: true, vy: 0 };
     s = run(s, DT, { move: 1, jump: false }, 0.2);
     expect(s.clearing).toBe('thicket');

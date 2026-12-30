@@ -9,7 +9,7 @@ import {
   doorOpen, footing, heightAt, lampsLit, roundsMade, sparkles, type IslandState, type Mark, type PageId, type Spot,
 } from './island';
 import { LEDGES, PITS, PLATES, STONE_GATE } from './walk';
-import { caveGate, creek, denMound, hollowLog, landColor, ledge, markStone, plant, seaSurface, stoneGate, tallStone, whiteTree, worked, type Grown } from './landmarks';
+import { flowerRings, caveGate, creek, denMound, hollowLog, landColor, ledge, markStone, plant, seaSurface, stoneGate, tallStone, whiteTree, worked, type Grown } from './landmarks';
 import { buildFoxModel } from './fox-model';
 import { breeze, crumple, dice, disposeAll, ease, fern, flat, flower, flyer, grove, leafy, mushroom, paint, pineTree, rock, roundTree, scatter, sparkle, tuft, twinkle, type Planted } from './kit';
 
@@ -106,8 +106,8 @@ export function buildIslandView(renderer: THREE.WebGLRenderer, calm = false): Is
 
   // The white tree and the three rings of flowers that count its rounds.
   put(whiteTree(), LONE_TREE);
-  const ringShape = flower(), rings = [1.25, 1.8, 2.35].map((r, k) => {
-    const list = Array.from({ length: 11 + k * 5 }, (_, i) => { const a = (i / (11 + k * 5)) * Math.PI * 2 + k, x = LONE_TREE.x + Math.cos(a) * r, z = LONE_TREE.z + Math.sin(a) * r; return { x, z, y: heightAt(x, z), size: 1.7, turn: a, tint: ['#ff8fb8', '#ffd84d', '#ff7f6b'][k] }; });
+  const ringShape = flower(), rings = flowerRings().map((ring) => {
+    const list = ring.map((p) => ({ ...p, y: heightAt(p.x, p.z), size: 1.7 }));
     const m = scatter(ringShape, still, list, false); scene.add(m); return m;
   });
 

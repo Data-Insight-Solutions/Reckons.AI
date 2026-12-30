@@ -98,3 +98,70 @@ test('one fox in two views: into a place from the island, and out again where it
   expect(Math.hypot(back.x - at.x, back.z - at.z)).toBeLessThan(1.6);
   expect(errors).toEqual([]);
 });
+
+test('the side view follows a finger too, and touching higher is a jump', async ({ page }, info) => {
+  const errors = await open(page), main = page.locator('main'), hint = page.getByText('Hold a finger where the fox should go');
+  await walkTo(page, -5.6, 11);
+  await page.getByRole('button', { name: 'Go in' }).click();
+  await expect(main).toHaveAttribute('data-place', 'den');
+  if (info.project.name.startsWith('mobile')) await expect(hint).toBeVisible(); else await expect(hint).toBeHidden();
+  const box = (await page.locator('canvas').boundingBox())!, x = async () => (await place(page)).x, y = box.y + box.height * 0.6;
+  const from = await x();
+  await page.mouse.move(box.x + 6, y);
+  await page.mouse.down();
+  await expect.poll(x, { timeout: 15_000 }).toBeLessThan(from - 0.6);
+  await expect(hint).toHaveCount(0);
+  // Moving the finger to the other side turns the fox round, without lifting it.
+  await page.mouse.move(box.x + box.width - 6, y);
+  const turned = await x();
+  await expect.poll(x, { timeout: 15_000 }).toBeGreaterThan(turned + 0.4);
+  // The highest it gets, watched in the page: a jump is short.
+  await main.evaluate((m) => { const w = window as unknown as { high: number }; w.high = 0; new MutationObserver(() => (w.high = Math.max(w.high, Number(m.dataset.y)))).observe(m, { attributes: true }); });
+  const top = () => page.evaluate(() => (window as unknown as { high: number }).high), before = await top();
+  await page.mouse.move(box.x + box.width - 6, box.y + box.height * 0.2);
+  await expect.poll(top, { timeout: 15_000 }).toBeGreaterThan(before + 0.5);
+  await page.mouse.up();
+  const stood = await x();
+  await page.waitForTimeout(600);
+  expect(Math.abs((await x()) - stood)).toBeLessThan(1);
+  expect(errors).toEqual([]);
+});
+
+test('the end in the cave: the nest wakes, and three calls bring the family', async ({ page }) => {
+  test.slow();
+  const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/fox?view=cave');
+  const main = page.locator('main'), status = page.getByRole('status'), call = page.getByRole('button', { name: 'Call' });
+  await expect(main).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Sniff' }).click();
+  await expect(status).toHaveText('Damp stone and old smoke. And faintly, leather wings: high up, to the west.');
+  // Hopping back and forth over the ledge until a hop lands on it: how far one carries depends on the machine.
+  await page.keyboard.down('ArrowUp');
+  await expect(async () => {
+    if (await call.isVisible()) return;
+    const key = (await place(page)).x > 7 ? 'ArrowLeft' : 'ArrowRight';
+    await page.keyboard.down(key); await page.waitForTimeout(250); await page.keyboard.up(key);
+    expect(await call.isVisible()).toBe(true);
+  }).toPass({ timeout: 45_000, intervals: [20] });
+  await page.keyboard.up('ArrowUp');
+  await expect(main).toHaveAttribute('data-heard', 'scream', { timeout: 25_000 });
+  for (const who of ['brother', 'sister', 'mother']) { await expect(call).toBeEnabled({ timeout: 25_000 }); await call.click(); await expect(status).toContainText(who); }
+  await expect(page.getByText('You found 1 of 4 traces and 0 of 4 pages.')).toBeVisible({ timeout: 60_000 });
+  await expect(main).toHaveAttribute('data-heard', 'peep');
+  await page.getByRole('button', { name: 'Begin again' }).click();
+  await expect(main).toHaveAttribute('data-place', 'cliff');
+  expect(errors).toEqual([]);
+});
+
+test('sound can be turned off, and stays off', async ({ page }) => {
+  const errors = await open(page), main = page.locator('main'), sound = page.getByRole('button', { name: 'Sound' });
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  await expect(async () => { await page.getByRole('button', { name: 'Call' }).click(); await expect(main).toHaveAttribute('data-heard', 'yip', { timeout: 500 }); }).toPass({ timeout: 25_000 });
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Sniff' }).click();
+  await expect(main).toHaveAttribute('data-heard', 'yip');
+  await page.reload();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  expect(errors).toEqual([]);
+});
