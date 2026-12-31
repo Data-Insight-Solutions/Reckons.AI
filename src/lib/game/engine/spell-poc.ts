@@ -196,10 +196,10 @@ export async function createSpellGame(host: HTMLElement, options: GameOptions) {
   let built: Awaited<ReturnType<typeof buildRoom>> | undefined;
   try { built = await buildRoom(room, space, libraryModel); renderer.domElement.dataset.materials = 'scanned-pbr'; }
   catch {
-    // Playable all the same: a floor, a back wall and the two boards the objects stand on.
+    // Playable all the same: a floor, a back wall and two plain tables for the objects.
     options.onAssetWarning?.('The detailed materials could not open; using a plain room.'); room.clear();
     mesh(room, new THREE.BoxGeometry(14, 0.3, 16), material(space.floor), vec(0, -0.15, -3)); mesh(room, new THREE.BoxGeometry(14, 6.2, 0.5), material(space.wall), vec(0, 3, -7));
-    for (const x of [-2.3, 2.5]) mesh(room, new THREE.BoxGeometry(1.8, 0.1, 0.6), material('#806344'), vec(x, 2.67, -2.7));
+    for (const x of [-2.4, 2]) mesh(room, new THREE.BoxGeometry(3.6, 0.9, 0.8), material('#806344'), vec(x, 0.45, -3.4));
   }
   // Batch static scenery only. Selectable/animated objects keep their own identities and meshes.
   room.updateMatrixWorld(true);

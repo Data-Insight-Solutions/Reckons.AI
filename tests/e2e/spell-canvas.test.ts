@@ -123,7 +123,7 @@ for (const auto of [false, true]) test(`Alohomora only casts on a compatible sel
     await castButton.click();
   } else {
     await readySpell(page, 'Alohomora');
-    const chest = await point(page, [-2.7, 0.5, 1]);
+    const chest = await point(page, [-6.3, 0.27, -2.5]);
     const touch = await page.context().newCDPSession(page);
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...chest, id: 1 }] });
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
