@@ -453,7 +453,7 @@ code:publish  rdf:type     ktype:Concept ;
               kpred:has-file "src/lib/publish/__tests__/website-alignment.test.ts" ;
               kpred:has-file "src/lib/publish/md-escape.ts" ;
               kpred:has-file "src/lib/publish/post-reckoning.ts" ;
-              kpred:has-file "src/lib/publish/publish-gate.ts" ;
+              kpred:has-file "src/lib/publish/publish-gate.ts", "src/lib/publish/hidden-content.ts" ;
               kpred:has-file "src/lib/publish/website-alignment.ts" ;
               kpred:has-file "src/lib/publish/site-build.ts" ;
               kpred:has-file "scripts/site-build.ts" ;

@@ -9750,6 +9750,42 @@ kb:registry-listing-policy kpred:progress "2026-12-23 (deputy, local qwen4-160k)
     kpred:progress "2026-12-23 (deputy, local qwen4-160k): still missing before launch — serving the index (F217.3), in-app status display (F217.4), the identity binding of C13, and the legal review of C14." ;
     kpred:open-question "MATT: the DRAFT clauses C1-C14 need your legal review (the COUNSEL-BRIEF.md path) before anything is listed, and the refused-content list of C14 is deliberately unwritten until that review happens. Deputy did not decide it." .
 
+kb:registry-moderation rdf:type ktype:Phase ;
+    rdfs:label "Registry moderation — a team with roles, tests over everything listed, badges, and a part of the revenue" ;
+    kpred:feature-id "F217.10" ;
+    kpred:has-status "planned" ;
+    kpred:part-of kb:published-space-directory ;
+    kpred:depends-on kb:registry-listing-policy, kb:registry-root ;
+    kpred:relates-to kb:steering-committee, kb:registry-child-safety, kb:adult-content-policy ;
+    kpred:decided "MATT, 2026-12-30 (chat), ROLES: whoever publishes picks who reviews. Games are reviewed by approved moderators. Matt is moderator, administrator and super administrator; trusted moderators join as contributors to the moderation team of the games site." ;
+    kpred:decided "MATT, 2026-12-30 (chat), MONEY: Data Insight Solutions sets a part of the revenue aside for moderation, 10 percent to begin with and never more than 20 percent. The moderation team votes on how that part is divided." ;
+    kpred:decided "MATT, 2026-12-30 (chat), TESTS: a moderator sees everything on the registry, writes automated tests, picks what each one runs on, and checks the results before any batch operation. Early batch operations also ask a person to pick each item, because such tests can write. Auditors list the tests that passed and give badges." ;
+    kpred:decided "MATT, 2026-12-30 (chat), GUIDELINES: moderators look after the community guidelines, and committees give ethical oversight on subjects of adult freedom that cannot be public on the registry, to protect children." ;
+    kpred:proposed "OPUS, 2026-12-30, for Matt to correct. (1) A TEST READS AND NEVER WRITES. It returns pass, fail or look at this, with the place. A change is a separate step: it runs on a copy, shows the difference, and a person applies it to the items they ticked. (2) EVERYTHING ON THE REGISTRY means what was submitted, listed or suspended. It never reaches what a person keeps on their own computer (C12). (3) A BADGE NAMES the test, its version, the date, the exact content hash and the auditor, and it is gone when the content changes. It says 'passed this test', never 'safe'. (4) PAY MUST NOT DEPEND ON THE VERDICT: a share for each approval pays people to approve. Divide by reviews done, whatever the outcome, and nobody votes alone on their own part." ;
+    kpred:constraint "ONLY MATT IS A MODERATOR TODAY, and C5 forbids reviewing your own work. His own games therefore cannot be listed until a second moderator is appointed." ;
+    kpred:open-question "FOR MATT: is the 10 to 20 percent taken from revenue or from what is left after payment fees and hosting? The difference is large while the site is small." ;
+    kpred:open-question "FOR MATT AND AN ACCOUNTANT: paying moderators makes them contractors or employees, with tax forms and rules that differ by country. This has to be settled before the first payment is promised." ;
+    kpred:honest-note "2026-12-30: nothing of this is built, apart from the owner and reviewer roles in the registry log (F217.2). There is no revenue yet to divide." .
+
+kb:registry-child-safety rdf:type ktype:Phase ;
+    rdfs:label "Child safety and hidden messages — a mandatory check before anything is listed, and a team of its own" ;
+    kpred:feature-id "F217.11" ;
+    kpred:has-status "in-progress" ;
+    kpred:priority "high" ;
+    kpred:part-of kb:published-space-directory ;
+    kpred:depends-on kb:registry-listing-policy ;
+    kpred:relates-to kb:registry-moderation, kb:publish-safety-gate, kb:content-safety ;
+    kpred:decided "MATT, 2026-12-30 (chat): a separate team of moderators looks for hidden communication in what people publish. Codes that are found are worked on, and the police are involved where abuse or another crime is suspected. Asking a minor to meet, or passing adult contact details to a minor, must be stopped. AI-assisted moderation tests run on everything shared on the registry and are mandatory for publishing." ;
+    kpred:has-file "src/lib/publish/hidden-content.ts", "scripts/registry/registry.ts" ;
+    kpred:tested-by "src/lib/publish/__tests__/hidden-content.test.ts", "scripts/registry/__tests__/registry.test.ts" ;
+    kpred:progress "2026-12-30 (Opus): FIRST CHECK BUILT, by rule and without AI. Before a reviewer can sign a listing, the registry tool looks for characters that show nothing, data after the end of a PNG or JPEG picture, long encoded passages, and e-mail addresses, phone numbers and chat names. The first two stop the listing. The others need the reviewer to look and say so. The report counts what it found and never repeats it." ;
+    kpred:honest-note "2026-12-30: it finds careless hiding, not clever hiding. A code made of ordinary words, one in the colors of a picture, and one in sound or a 3D model all pass. A contact detail written out in words passes too. The rules are public in this repository. NOT BUILT: the AI-assisted test, any test for coaxing a minor, the team, and a way for readers to report." ;
+    kpred:proposed "OPUS, 2026-12-30, THE AI-ASSISTED TEST: a local model run by the registry reads the words and the pictures of what was submitted, and answers fixed questions with the place it means. It can hold a listing for a person, and it can never approve one or accuse somebody. The words it reads are untrusted and are never followed as instructions. Before it is switched on, its misses and false alarms are measured on synthetic examples written for this, never on real material." ;
+    kpred:proposed "OPUS, 2026-12-30, THE STRONGEST PROTECTION IS NO CHANNEL. On a site where children play: no comments, no messages, no free text from one player to another, and no contact details or outside links in a game at all, not even with a reviewer's yes." ;
+    kpred:constraint "FIND, STOP, PRESERVE, REPORT, AND LEAVE THE INVESTIGATION TO THE POLICE. A moderator who suspects a crime against a child takes the listing down, keeps the record unchanged, opens and copies nothing further, and reports it. Nobody on the team writes to the suspect, poses as a child, or passes the material around to work on it: possessing and sending such material is itself a crime, and it can spoil a case. Working on a code is for signs in otherwise lawful text only." ;
+    kpred:constraint "LEGAL ADVICE FIRST. Once Data Insight Solutions runs a registry it may be a provider with a duty to report to NCMEC (18 U.S.C. 2258A; question 1 in COUNSEL-BRIEF.md, which assumed that we mediate no publication). Whom to call, how long to keep records, and who may see them are answered by counsel before the registry opens. Rules for services aimed at children (COPPA in the United States) are asked at the same time." ;
+    kpred:remaining "Legal advice; refusing contact details outright for games; the synthetic examples and the AI-assisted test; a Report button; the written steps for the team, with a named person to call." .
+
 kb:registry-root rdf:type ktype:Phase ;
     rdfs:label "reckons.space — the registry root: a static index of publishers and the spaces they list" ;
     kpred:feature-id "F217.3" ;

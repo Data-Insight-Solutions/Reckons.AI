@@ -56,7 +56,7 @@ describe('registry tool', () => {
     expect(await t.run('appoint', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=A. Reviewer')).toBe(0);
     expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed',
       '--reason=synthetic orchard notes', '--attest=yes')).toBe(0);
-    expect(t.lines).toContain('publish gate: allow (0 refused, 0 declined) over 2 text file(s)');
+    expect(t.lines).toContain('publish gate: allow (0 refused, 0 declined) over 2 text file(s); hidden-content check: nothing found');
     expect(await t.run('status', '--package=pkg.zip', `--owner-key=${owner.key.publicKey}`)).toBe(0);
     expect(t.lines).toContain('state: listed');
     expect(await t.run('verify')).toBe(0);
@@ -87,6 +87,26 @@ describe('registry tool', () => {
     expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=refused', '--reason=the gate declines it', '--attest=yes')).toBe(0);
     expect(await t.run('status', '--package=pkg.zip', `--owner-key=${owner.key.publicKey}`)).toBe(1);
     expect(t.lines).toContain('state: refused');
+  });
+
+  it('text nobody can see stops a listing; contact details need the reviewer to say they looked, and are never printed', async () => {
+    const start = async (words: string) => {
+      const t = await setup();
+      t.files.set('pkg.zip', zipSync(await signPackage({ 'kb-snapshot.ttl': enc(`<urn:x:a> <urn:x:p> "${words}" .`) }, publisher.key, { attest: { name: 'P. Sharer', policy: 'd' } })));
+      await t.run('init', '--owner-backup=owner.json');
+      await t.run('appoint', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=A. Reviewer');
+      const review = (verdict: string, ...more: string[]) => t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', `--verdict=${verdict}`, '--reason=r', '--attest=yes', ...more);
+      return { t, review };
+    };
+    const a = await start('a\u200Bb');
+    expect(await a.review('listed', '--looked=yes')).toBe(2);
+    expect(a.t.lines.join('\n')).toContain('that nobody can see');
+    expect(await a.review('refused')).toBe(0);
+    const b = await start('write to someone@example.com');
+    expect(await b.review('listed')).toBe(2);
+    expect(b.t.lines.join('\n')).toContain('kb-snapshot.ttl: 1 × e-mail address');
+    expect(await b.review('listed', '--looked=yes')).toBe(0);
+    expect(b.t.lines.join('\n') + b.t.files.get('reg.ttl')).not.toContain('someone@example.com');
   });
 
   it('refuses to co-sign a package made with the reviewer\'s own key', async () => {
@@ -138,7 +158,7 @@ describe('registry tool', () => {
     await t.run('init', '--owner-backup=owner.json');
     await t.run('appoint', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=A. Reviewer');
     expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--attest=yes')).toBe(2);
-    expect(t.lines.find((l) => l.startsWith('publish gate:'))).toBe('publish gate: decline (0 refused, 1 declined) over 3 text file(s); 1 file(s) not text, not read by the gate: model.bin');
+    expect(t.lines.find((l) => l.startsWith('publish gate:'))).toBe('publish gate: decline (0 refused, 1 declined) over 3 text file(s); 1 file(s) not text, not read by the gate: model.bin; hidden-content check: nothing found');
   });
 
   it('only the registry owner\'s key appoints or revokes (review finding 8)', async () => {

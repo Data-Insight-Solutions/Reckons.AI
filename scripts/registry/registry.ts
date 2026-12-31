@@ -7,7 +7,7 @@
  *   init        --owner-backup=<key backup>                        start a registry owned by that key
  *   appoint     --owner-backup=… --reviewer-key=<public key> --name="…" [--also=<public key> …]
  *   revoke      --owner-backup=… --reviewer-key=… --reason="…"
- *   review      --reviewer-backup=… --package=<zip> --verdict=listed|refused --reason="…" --attest=yes
+ *   review      --reviewer-backup=… --package=<zip> --verdict=listed|refused --reason="…" --attest=yes [--looked=yes]
  *   action      --backup=… --package=<zip> --action=suspend|reinstate|takedown --reason="…"
  *   refuse-key  --backup=… --publisher-key=… --reason="…"
  *   status      --package=<zip> --owner-key=<the TRUSTED owner public key> [--registry-id=…] [--head=<seq>:<hash>]
@@ -36,6 +36,7 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { unzipSync } from 'fflate';
 import { gatePublish } from '../../src/lib/publish/publish-gate';
+import { describeHidden, findHidden, stopsListing } from '../../src/lib/publish/hidden-content';
 import { attestation, keyFingerprint, packageDigest, shortFingerprint, verifyPackage } from '../../src/lib/publish/package-manifest';
 import { openBackup } from '../../src/lib/publish/signing-key';
 import {
@@ -148,11 +149,21 @@ export async function runRegistry(argv: string[], io: Io, now: () => Date = () =
       if (opts.get('attest')?.[0] !== 'yes') { io.log(`not signed. To review is to say this, and to be named for it:\n  ${sentence}\nIf it is true, add --attest=yes`); return 2; }
       const { texts, unread } = textFiles(files);
       const gate = gatePublish([], texts);
+      const hidden = findHidden(files);
       const autoChecks = `publish gate: ${gate.verdict} (${gate.refusals.length} refused, ${gate.declines.length} declined) over ${Object.keys(texts).length} text file(s)` +
-        (unread.length ? `; ${unread.length} file(s) not text, not read by the gate: ${unread.join(', ')}` : '');
+        (unread.length ? `; ${unread.length} file(s) not text, not read by the gate: ${unread.join(', ')}` : '') +
+        `; hidden-content check: ${hidden.length ? hidden.map(describeHidden).join(', ') : 'nothing found'}`;
       io.log(autoChecks);
       if (verdict === 'listed' && gate.verdict !== 'allow') {
         io.log(`not signed: the automatic gate ${gate.verdict === 'refuse' ? 'refuses' : 'declines'} this package. ${gate.message}`);
+        return 2;
+      }
+      if (verdict === 'listed' && hidden.some(stopsListing)) {
+        io.log('not signed: this package carries text or data that nobody can see. Refuse it, or ask the sharer to remove it.');
+        return 2;
+      }
+      if (verdict === 'listed' && hidden.length && opts.get('looked')?.[0] !== 'yes') {
+        io.log('not signed: look at every place named above first. If each has a good reason to be there, add --looked=yes');
         return 2;
       }
       const reviewer = await key('reviewer-backup');
