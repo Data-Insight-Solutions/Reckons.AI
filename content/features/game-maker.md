@@ -1,7 +1,7 @@
 ---
 title: "Make your own game by answering questions"
 slug: "game-maker"
-order: 1040
+order: 1041
 section: "Features"
 parent: "story-system"
 template: doc
