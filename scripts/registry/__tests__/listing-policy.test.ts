@@ -57,7 +57,7 @@ async function setup(snapshot = SNAPSHOT, by: SigningKey = publisher.key) {
   const files = new Map<string, string | Uint8Array>([
     ['owner.json', owner.backup], ['reviewer.json', reviewer.backup], ['second.json', second.backup],
     ['publisher.json', publisher.backup], ['stranger.json', stranger.backup],
-    ['pkg.zip', zipSync(await signPackage({ 'kb-snapshot.ttl': enc(snapshot) }, by))],
+    ['pkg.zip', zipSync(await signPackage({ 'kb-snapshot.ttl': enc(snapshot) }, by, { attest: { name: 'P. Sharer', policy: 'd' } }))],
   ]);
   const lines: string[] = [];
   const asked: string[] = [];
@@ -77,9 +77,9 @@ async function live() {
 describe('C4 — every decision records a reason', () => {
   it('review without --reason is refused, and an empty reason is refused too', async () => {
     const t = await live();
-    await expect(t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--policy-version=d'))
+    await expect(t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--attest=yes'))
       .rejects.toThrow('--reason is needed');
-    await expect(t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=', '--policy-version=d'))
+    await expect(t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=', '--attest=yes'))
       .rejects.toThrow('--reason is needed');
     expect(registryFromTurtle(t.files.get('reg.ttl') as string).entries).toHaveLength(1); // just the appointment
   });
@@ -93,15 +93,15 @@ describe('C4 — every decision records a reason', () => {
 });
 
 describe('C2 — a listing records which policy version it was reviewed against', () => {
-  it('review without --policy-version is refused; with it, status shows it', async () => {
+  it('a review is not signed until the reviewer attests; after it, status shows the policy version', async () => {
     const t = await live();
-    await expect(t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok'))
-      .rejects.toThrow('--policy-version is needed');
+    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok')).toBe(2);
+    expect(t.lines.join('\n')).toContain('I have read this package and the d.');
     expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed',
-      '--reason=ok', '--policy-version=listing-policy draft 2026-12-23')).toBe(0);
+      '--reason=ok', '--attest=yes')).toBe(0);
     t.lines.length = 0;
     expect(await t.run('status', '--package=pkg.zip', `--owner-key=${owner.key.publicKey}`)).toBe(0);
-    expect(t.lines.join('\n')).toContain('policy listing-policy draft 2026-12-23');
+    expect(t.lines.join('\n')).toContain('policy d');
   });
 });
 
@@ -117,7 +117,7 @@ describe('C6 — only the owner revokes a reviewer', () => {
 describe('C10 — a revoked reviewer\'s co-signs stop counting', () => {
   it('after the owner revokes, the revoked reviewer\'s listed review no longer lists', async () => {
     const t = await live();
-    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--policy-version=d')).toBe(0);
+    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--attest=yes')).toBe(0);
     expect(await t.run('revoke', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--reason=no longer trusted')).toBe(0);
     t.lines.length = 0;
     expect(await t.run('status', '--package=pkg.zip', `--owner-key=${owner.key.publicKey}`)).toBe(1);
@@ -129,7 +129,7 @@ describe('C10 — a revoked reviewer\'s co-signs stop counting', () => {
 describe('C9 — refusing a publisher key un-lists every package it made', () => {
   it('the owner\'s refusal takes the status to publisher-refused', async () => {
     const t = await live();
-    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--policy-version=d')).toBe(0);
+    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--attest=yes')).toBe(0);
     expect(await t.run('refuse-key', '--backup=owner.json', `--publisher-key=${publisher.key.publicKey}`, '--reason=repeated policy breaches')).toBe(0);
     t.lines.length = 0;
     expect(await t.run('status', '--package=pkg.zip', `--owner-key=${owner.key.publicKey}`)).toBe(1);
@@ -139,7 +139,7 @@ describe('C9 — refusing a publisher key un-lists every package it made', () =>
 
   it('a refusal by someone without standing is recorded but discounted, and the listing holds', async () => {
     const t = await live();
-    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--policy-version=d')).toBe(0);
+    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--attest=yes')).toBe(0);
     expect(await t.run('refuse-key', '--backup=stranger.json', `--publisher-key=${publisher.key.publicKey}`, '--reason=i object')).toBe(0);
     t.lines.length = 0;
     expect(await t.run('status', '--package=pkg.zip', `--owner-key=${owner.key.publicKey}`)).toBe(0);
@@ -151,9 +151,9 @@ describe('C9 — refusing a publisher key un-lists every package it made', () =>
 describe('C7 — a takedown is final', () => {
   it('a later listed review by another reviewer does not undo the owner\'s takedown', async () => {
     const t = await live();
-    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--policy-version=d')).toBe(0);
+    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--attest=yes')).toBe(0);
     expect(await t.run('action', '--backup=owner.json', '--package=pkg.zip', '--action=takedown', '--reason=a valid report')).toBe(0);
-    expect(await t.run('review', '--reviewer-backup=second.json', '--package=pkg.zip', '--verdict=listed', '--reason=looks fine', '--policy-version=d')).toBe(0);
+    expect(await t.run('review', '--reviewer-backup=second.json', '--package=pkg.zip', '--verdict=listed', '--reason=looks fine', '--attest=yes')).toBe(0);
     t.lines.length = 0;
     expect(await t.run('status', '--package=pkg.zip', `--owner-key=${owner.key.publicKey}`)).toBe(1);
     expect(t.lines.join('\n')).toContain('state: taken-down');

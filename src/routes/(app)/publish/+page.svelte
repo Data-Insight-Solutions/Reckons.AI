@@ -29,6 +29,7 @@
     fetchIndex, parseIndex, checkLocalPackage,
     type RegistryIndex, type LocalPackageCheck,
   } from '$lib/publish/registry-client';
+  import { shortFingerprint } from '$lib/publish/package-manifest';
 
   const SECTION_DEFAULT = 'Blog';
 
@@ -434,6 +435,7 @@
             {#if pub.packageDigest}
               <span class="mono muted" title={pub.packageDigest}>{pub.packageDigest.slice(0, 16)}…</span>
             {/if}
+            {#each pub.people ?? [] as who (who.role + who.fingerprint)}<span class="muted" title="key {who.fingerprint}, attested to the {who.policy}">{who.role === 'sharer' ? 'shared' : who.verdict === 'refused' ? 'refused' : 'reviewed'} by {who.name} (key {shortFingerprint(who.fingerprint)})</span>{/each}
             {#if pub.invalidBecause}<span class="mono muted">{pub.invalidBecause}</span>{/if}
           </li>
         {/each}

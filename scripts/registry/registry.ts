@@ -7,7 +7,7 @@
  *   init        --owner-backup=<key backup>                        start a registry owned by that key
  *   appoint     --owner-backup=… --reviewer-key=<public key> --name="…" [--also=<public key> …]
  *   revoke      --owner-backup=… --reviewer-key=… --reason="…"
- *   review      --reviewer-backup=… --package=<zip> --verdict=listed|refused --reason="…" --policy-version="…"
+ *   review      --reviewer-backup=… --package=<zip> --verdict=listed|refused --reason="…" --attest=yes
  *   action      --backup=… --package=<zip> --action=suspend|reinstate|takedown --reason="…"
  *   refuse-key  --backup=… --publisher-key=… --reason="…"
  *   status      --package=<zip> --owner-key=<the TRUSTED owner public key> [--registry-id=…] [--head=<seq>:<hash>]
@@ -36,7 +36,7 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { unzipSync } from 'fflate';
 import { gatePublish } from '../../src/lib/publish/publish-gate';
-import { keyFingerprint, packageDigest, shortFingerprint, verifyPackage } from '../../src/lib/publish/package-manifest';
+import { attestation, keyFingerprint, packageDigest, shortFingerprint, verifyPackage } from '../../src/lib/publish/package-manifest';
 import { openBackup } from '../../src/lib/publish/signing-key';
 import {
   append, emptyRegistry, headOf, listingStatus, registryFromTurtle, registryToTurtle, signRecord, verifyLog,
@@ -143,6 +143,9 @@ export async function runRegistry(argv: string[], io: Io, now: () => Date = () =
       const files = pkg();
       const v = await verifyPackage(files);
       if (v.state !== 'intact') throw new Error(`the package is ${v.state}; only an intact signed package can be reviewed`);
+      if (!v.attested) throw new Error('the sharer did not attest to the content policy; they have to sign the package again with it');
+      const sentence = attestation('reviewer', v.attested.policy);
+      if (opts.get('attest')?.[0] !== 'yes') { io.log(`not signed. To review is to say this, and to be named for it:\n  ${sentence}\nIf it is true, add --attest=yes`); return 2; }
       const { texts, unread } = textFiles(files);
       const gate = gatePublish([], texts);
       const autoChecks = `publish gate: ${gate.verdict} (${gate.refusals.length} refused, ${gate.declines.length} declined) over ${Object.keys(texts).length} text file(s)` +
@@ -160,7 +163,7 @@ export async function runRegistry(argv: string[], io: Io, now: () => Date = () =
       }
       return appendSigned(await loadWhole(), reviewer, {
         kind: 'review', packageDigest: (await packageDigest(files))!, publisherKey: v.publicKey!, verdict,
-        reason: one('reason'), policyVersion: one('policy-version'), autoChecks,
+        reason: one('reason'), policyVersion: v.attested.policy, autoChecks, attestation: sentence,
       });
     }
     case 'status': {
@@ -170,6 +173,7 @@ export async function runRegistry(argv: string[], io: Io, now: () => Date = () =
       io.log(`state: ${s.state}`);
       if (s.invalidBecause) io.log(`because ${s.invalidBecause}`);
       if (s.review) io.log(`review: ${s.review.verdict} by ${s.review.reviewerName} (key ${shortFingerprint(s.review.reviewerFingerprint)}), policy ${s.review.policyVersion}: ${s.review.reason}`);
+      for (const p of s.people) io.log(`${p.role === 'sharer' ? 'shared' : 'reviewed'} by ${p.name} (key ${shortFingerprint(p.fingerprint)}), attested to the ${p.policy}`);
       if (s.action) io.log(`${s.action.what}: ${s.action.reason}`);
       for (const d of s.discounted) io.log(`discounted entry ${d.seq}: ${d.kind}`);
       return s.state === 'listed' ? 0 : 1;

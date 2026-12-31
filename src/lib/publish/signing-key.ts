@@ -17,7 +17,7 @@
  *     on a device that knew it, and nothing on one that did not. Nothing can recover a lost key.
  */
 import {
-  type Handover, type SigningKey, createHandover, describeProblem, fromBase64Url, generateSigningKey,
+  type Handover, type SignOptions, type SigningKey, createHandover, describeProblem, fromBase64Url, generateSigningKey,
   importSigningKey, keyFingerprint, shortFingerprint, signPackage, toBase64Url, verifyPackage,
 } from './package-manifest';
 import type { ShareSignature } from '../rdf/types';
@@ -83,10 +83,10 @@ export function handoversTo(rows: SigningKeyRow[], publicKey: string): Handover[
 }
 
 /** Sign a package with this device's key, making the key first if needed. */
-export async function signWithMyKey(files: Record<string, Uint8Array>, store?: KeyStore) {
+export async function signWithMyKey(files: Record<string, Uint8Array>, store?: KeyStore, attest?: SignOptions['attest']) {
   const s = store ?? (await defaultStore());
   const { row, key, created } = await ensureSigningKey(s);
-  const signed = await signPackage(files, key, { handovers: handoversTo(await s.toArray(), row.publicKey) });
+  const signed = await signPackage(files, key, { handovers: handoversTo(await s.toArray(), row.publicKey), attest });
   return { files: signed, row, created };
 }
 
