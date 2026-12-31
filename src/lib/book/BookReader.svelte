@@ -29,9 +29,9 @@
 <section class="reader" class:wide bind:this={whole} aria-label={book.title}>
   <div class="spread" class:cover={at < 0} role="group" aria-label={at < 0 ? 'Cover' : `Page ${at + 1} of ${last + 1}`} onpointerdown={(e) => (from = e.clientX)} onpointerup={up}>
     {#if at < 0}
-      <div class="words"><h1>{book.title}</h1>{#if book.by}<p class="by">by {book.by}</p>{/if}</div><PagePicture page={book.pages[0]} hero={book.hero} />
+      <div class="words"><h1>{book.title}</h1>{#if book.by}<p class="by">by {book.by}</p>{/if}</div><PagePicture page={book.pages[0]} hero={book.hero} {book} />
     {:else if page}
-      <PagePicture {page} hero={book.hero} />
+      <PagePicture {page} hero={book.hero} {book} />
       <div class="words"><p class="text" aria-live="off">{#each lines as l, i}<span class:now={now === i}>{l}</span>{' '}{:else}<span class="blank">This page has no words yet.</span>{/each}</p></div>
     {/if}
   </div>

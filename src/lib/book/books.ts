@@ -22,7 +22,7 @@ export async function keepBook(id: string, book: Book): Promise<void> {
   try {
     await db.transaction('rw', db.statements, db.sources, async () => {
       const from = (await db.sources.toArray())[0]; if (!from) throw new Error('This book is missing its import record.');
-      const now = Date.now(), key = (s: string, p: string, o: string) => `${s}\n${p}\n${o}`, rows = bookRows(book), wanted = new Map(rows.map((r) => [key(r.s, r.p, r.o), r])), known = new Set([...rows.map((r) => r.p), 'urn:kbase:predicate/photo', 'urn:kbase:predicate/made-by', 'urn:kbase:predicate/page-text', 'urn:kbase:predicate/page-place', 'urn:kbase:predicate/page-pose', 'urn:kbase:predicate/page-faces']);
+      const now = Date.now(), key = (s: string, p: string, o: string) => `${s}\n${p}\n${o}`, rows = bookRows(book), wanted = new Map(rows.map((r) => [key(r.s, r.p, r.o), r])), known = new Set([...rows.map((r) => r.p), 'urn:kbase:predicate/photo', 'urn:kbase:predicate/made-by', 'urn:kbase:predicate/page-text', 'urn:kbase:predicate/page-place', 'urn:kbase:predicate/page-pose', 'urn:kbase:predicate/page-faces', 'urn:kbase:predicate/character-looks', 'urn:kbase:predicate/character-wears', 'urn:kbase:predicate/character-pose', 'urn:kbase:predicate/book-place', 'urn:kbase:predicate/place-looks', 'urn:kbase:predicate/place-light']);
       for (const s of await db.statements.toArray()) {
         if ((s.status !== 'confirmed' && s.status !== 'refined') || !isOurs(s.s.value)) continue;
         // A statement the person added themselves, with a predicate of their own, stays.

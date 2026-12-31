@@ -4,7 +4,7 @@
  * only when the person has chosen one, and what comes back is checked like anything else that is typed.
  */
 import { PLACES, POSES, type Place, type Pose } from './kit';
-import { LIMITS, emptyPage, finished, type Book, type BookPage } from './plan';
+import { LIMITS, emptyPage, finished, placeOf, type Book, type BookPage, type OwnPlace } from './plan';
 
 export interface Change { book: Book; /** The page to show, or -1 for the cover. */ at: number; say: string }
 const PLACE_WORDS: Record<Place, RegExp> = {
@@ -41,9 +41,9 @@ export function understand(wish: string, book: Book, at: number): Change | null 
   const fresh = (p: BookPage): { p: BookPage; what: string[] } => {
     const what: string[] = []; let q = { ...p };
     const words = quote ?? (m = /\b(?:should say|must say|says?|reads?|text(?: is| to)|words(?: are| to)):? (.+)$/i.exec(said))?.[1], rest = words && !quote ? said.slice(0, m!.index).toLowerCase() : t;
-    const place = which(PLACE_WORDS, rest), pose = which(POSE_WORDS, rest);
+    const own = book.places?.find((p) => rest.includes(p.name.toLowerCase().replace(/^the /, ''))), place = own?.id ?? which(PLACE_WORDS, rest), pose = which(POSE_WORDS, rest);
     if (words) { q.text = bare(words).slice(0, LIMITS.text); what.push('the new words'); }
-    if (place) { q = { ...q, place, own: '' }; what.push(PLACES[place].name.toLowerCase()); }
+    if (place) { q = { ...q, place, own: '' }; what.push(`the picture “${placeOf(book, place).name}”`); }
     if (/\b(nobody|no one|no badger|without (the badger|anybody|him|her|them)|empty place)\b/.test(rest) || rest.includes(`without ${book.hero.toLowerCase()}`)) { q = { ...q, pose: 'nobody', own: '' }; what.push('nobody in it'); }
     else if (pose) { q = { ...q, pose, own: '' }; what.push(`${book.hero} ${POSES[pose].replace(/^./, (c) => c.toLowerCase())}`); }
     if (/\b(turn (\S+ )?(\S+ )?around|other way|flip|mirror)\b/.test(rest)) { q.flip = !q.flip; what.push(`${book.hero} facing the other way`); }
@@ -71,20 +71,20 @@ export const HELP = 'Try: “page 3 at the lake, running”, “page 2 says "Spl
 export const modelRules = (b: Book) => `You change a picture book for a family. Answer with one JSON object and nothing else.
 {"say": one short sentence about what you did, "title": string, "hero": string, "pages": [{"text": string, "place": string, "pose": string, "flip": boolean}]}
 Give back the WHOLE book, with only the changes that were asked for. If a new story is asked for, write 8 pages with a beginning, a problem and a kind ending.
-Each text is one or two short sentences, at most ${LIMITS.text} letters. At most ${LIMITS.pages} pages. The hero is a badger with an orange hat, a teal coat and red boots.
-place is one of: ${Object.entries(PLACES).map(([k, v]) => `${k} (${v.name})`).join(', ')}.
+Each text is one or two short sentences, at most ${LIMITS.text} letters. At most ${LIMITS.pages} pages. The hero is ${b.looks || 'a badger with an orange hat, a teal coat and red boots'}.
+place is one of: ${[...(b.places ?? []).map((p) => [p.id, p] as const), ...Object.entries(PLACES)].map(([k, v]) => `${k} (${v.name})`).join(', ')}.
 pose is one of: ${Object.entries(POSES).map(([k, v]) => `${k} (${v})`).join(', ')}, nobody (an empty place).
 The book now: ${JSON.stringify({ title: b.title, hero: b.hero, pages: b.pages.map((p) => ({ text: p.text, place: p.place, pose: p.pose, flip: p.flip })) })}`;
 /** A model's answer as a change, or null. Its own pictures stay with the pages whose words did not move. */
 export function fromModel(reply: string, book: Book, at: number): Change | null {
   try {
     const o = JSON.parse(reply.slice(reply.indexOf('{'), reply.lastIndexOf('}') + 1)) as { say?: unknown; title?: unknown; hero?: unknown; pages?: unknown }; if (!Array.isArray(o.pages) || !o.pages.length) return null;
-    const next = safeBook({ ...o, by: book.by, pages: o.pages.map((p: Partial<BookPage>, i) => ({ ...p, own: book.pages[i]?.own && book.pages[i].text === p?.text ? book.pages[i].own : '' })) }); if (!next || !next.pages.some((p) => p.text)) return null;
+    const next = safeBook({ ...o, by: book.by, looks: book.looks, wears: book.wears, cast: book.cast, places: book.places, pages: o.pages.map((p: Partial<BookPage>, i) => ({ ...p, own: book.pages[i]?.own && book.pages[i].text === p?.text ? book.pages[i].own : '' })) }); if (!next || !next.pages.some((p) => p.text)) return null;
     const first = next.pages.findIndex((p, i) => JSON.stringify(p) !== JSON.stringify(book.pages[i])); return { book: next, at: first < 0 ? at : first, say: typeof o.say === 'string' && o.say ? o.say.slice(0, 200) : 'Done.' };
   } catch { return null; }
 }
 /** A book from somewhere else: a link, a file or a model. Every part is checked, and what does not fit is left out. */
 export function safeBook(u: unknown): Book | null {
   const o = u as Partial<Record<keyof Book, unknown>> | null, str = (v: unknown) => (typeof v === 'string' ? v.slice(0, 700_000) : ''); if (!o || typeof o !== 'object' || !Array.isArray(o.pages)) return null;
-  return finished({ title: str(o.title), by: str(o.by), hero: str(o.hero), pages: o.pages.slice(0, LIMITS.pages).map((p: Record<string, unknown> | null) => ({ text: str(p?.text), place: str(p?.place) as Place, pose: str(p?.pose) as Pose, flip: p?.flip === true, own: str(p?.own) })) });
+  return finished({ title: str(o.title), by: str(o.by), hero: str(o.hero), looks: str(o.looks), wears: str(o.wears), cast: Object.fromEntries((Object.keys(POSES) as Pose[]).map((k) => [k, str((o.cast as Record<string, unknown> | undefined)?.[k])])), places: (Array.isArray(o.places) ? o.places.slice(0, 4) : []).map((p: Record<string, unknown> | null) => ({ id: str(p?.id), name: str(p?.name), looks: str(p?.looks), like: str(p?.like), picture: str(p?.picture) }) as OwnPlace), pages: o.pages.slice(0, LIMITS.pages).map((p: Record<string, unknown> | null) => ({ text: str(p?.text), place: str(p?.place) as Place, pose: str(p?.pose) as Pose, flip: p?.flip === true, own: str(p?.own) })) });
 }

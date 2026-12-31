@@ -1,9 +1,10 @@
 <script lang="ts">
   /** Changes one page: its words, where it is, and what the character does there. Or a drawing of their own. */
   import { smallPicture } from '$lib/game/picture';
-  import { NUDGES, PLACES, POSES, placeFile, poseFile, type Place, type Pose } from './kit';
-  import { LIMITS, okPicture, type BookPage } from './plan';
-  let { page = $bindable(), number, of, hero, onmove, onadd, onremove }: { page: BookPage; number: number; of: number; hero: string; onmove: (by: 1 | -1) => void; onadd: () => void; onremove: () => void } = $props();
+  import { NUDGES, PLACES, POSES, type Place, type Pose } from './kit';
+  import { LIMITS, okPicture, placeOf, poseOf, type Book, type BookPage } from './plan';
+  let { page = $bindable(), number, of, book, onmove, onadd, onremove }: { page: BookPage; number: number; of: number; book: Book; onmove: (by: 1 | -1) => void; onadd: () => void; onremove: () => void } = $props();
+  const hero = $derived(book.hero), places = $derived<BookPage['place'][]>([...(book.places ?? []).map((p) => p.id), ...(Object.keys(PLACES) as Place[])]);
   let problem = $state(''); const id = $props.id();
   async function mine(e: Event & { currentTarget: HTMLInputElement }) {
     const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (!f) return; problem = '';
@@ -17,8 +18,8 @@
   {#if page.own}
     <p>This page shows a picture of your own. <button type="button" class="plain" onclick={() => (page = { ...page, own: '' })}>Use {hero} and a place instead</button></p>
   {:else}
-    <fieldset><legend>Where is it?</legend><div class="row">{#each Object.keys(PLACES) as Place[] as p (p)}<button type="button" class="pick" aria-pressed={page.place === p} onclick={() => (page = { ...page, place: p })}><img src={placeFile(p)} alt="" loading="lazy" />{PLACES[p].name}</button>{/each}</div></fieldset>
-    <fieldset><legend>What does {hero} do?</legend><div class="row">{#each Object.keys(POSES) as Pose[] as p (p)}<button type="button" class="pick pose" aria-pressed={page.pose === p} onclick={() => (page = { ...page, pose: p })}><img src={poseFile(p)} alt="" loading="lazy" />{POSES[p]}</button>{/each}<button type="button" class="pick pose" aria-pressed={page.pose === 'nobody'} onclick={() => (page = { ...page, pose: 'nobody' })}><span class="none"></span>Is not there</button></div></fieldset>
+    <fieldset><legend>Where is it?</legend><div class="row">{#each places as p (p)}<button type="button" class="pick" aria-pressed={page.place === p} onclick={() => (page = { ...page, place: p })}><img src={placeOf(book, p).picture} alt="" loading="lazy" />{placeOf(book, p).name}</button>{/each}</div></fieldset>
+    <fieldset><legend>What does {hero} do?</legend><div class="row">{#each Object.keys(POSES) as Pose[] as p (p)}<button type="button" class="pick pose" aria-pressed={page.pose === p} onclick={() => (page = { ...page, pose: p })}><img src={poseOf(book, p)} alt="" loading="lazy" />{POSES[p]}</button>{/each}<button type="button" class="pick pose" aria-pressed={page.pose === 'nobody'} onclick={() => (page = { ...page, pose: 'nobody' })}><span class="none"></span>Is not there</button></div></fieldset>
   {/if}
   <div class="tools">
     {#if !page.own && page.pose !== 'nobody'}<button type="button" onclick={() => (page = { ...page, flip: !page.flip })}>Turn {hero} around</button>{/if}

@@ -1,0 +1,30 @@
+name: Runner
+
+# F294.15: the runner must at least install and start on each system. It draws nothing here: these machines have no
+# graphics card, and the models are 7 GB. Only when it changes, because it downloads about 50 MB on each.
+on:
+  pull_request:
+    branches: [dev, staging, main]
+    paths: ['static/runner.mjs', 'scripts/runner-smoke.mjs', '.github/workflows/runner.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    name: Runner starts (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: The part of the graphics driver that Linux machines lack
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libvulkan1
+      - run: node scripts/runner-smoke.mjs

@@ -13952,7 +13952,7 @@ kb:picture-maker-everywhere rdf:type ktype:Phase ;
     rdfs:label "F294.15 — a book from a prompt, with pictures made on Windows, a Mac or Linux" ;
     kpred:feature-id "F294.15" ;
     kpred:part-of kb:outcome-reckoning ;
-    kpred:has-status "planned" ;
+    kpred:has-status "scaffolded" ;
     kpred:priority "high" ;
     kpred:depends-on kb:storybook-outcome ;
     kpred:relates-to kb:plugin-library, kb:integration-plugin-sdk ;
@@ -13961,7 +13961,28 @@ kb:picture-maker-everywhere rdf:type ktype:Phase ;
     kpred:evidence "2026-12-30: the picture service needs Linux, and the browser reaches it through a folder on the same computer. The engine it uses, stable-diffusion.cpp, publishes ready builds with checksums for Windows (24 MB for any graphics card, larger ones for NVIDIA and AMD), for a Mac with Apple silicon and for Linux. The models used here are the same files on every system, about 7 to 11 GB." ;
     kpred:proposed "OPUS, 2026-12-30, for Matt to correct. (1) ONE COMMAND, npm run pictures, written once in Node: it finds the system and the graphics card, says how much it will download and asks, checks every file against its checksum, draws one test picture, and then answers only this computer and only pages that were given its code. (2) A BOOK FROM A PROMPT: one sentence becomes the character, the places and eight pages; the character is drawn in all poses in one picture, the page cuts it out, and the places are painted empty, as was done by hand for the badger. (3) A computer without a graphics card can use one at home that has one, over a private network, when its owner turns that on." ;
     kpred:proposed "OPUS, 2026-12-30, for Matt to correct, PLUGINS AND SYSTEMS. One plugin stays one entry in the library, and says what it does and what it is asked. Below that it has a part for each system, and each part names who publishes it, its language, its files with checksums, and who tried it on a real computer and when. So three people can publish the Linux, Mac and Windows parts of one plugin in three languages, and a person sees only the one that fits. A part nobody has tried is offered as untried, never as working. The library already keeps works and untried for each system (src/lib/plugins/requirements.ts); the publisher and the parts are missing." ;
+    kpred:decided "MATT, 2026-12-30 (chat): 'yes, build npm run pictures for windows next'. And: 'Or is it the general job queue and then a pictures plugin?' It is: one runner with a queue, and plugins that do the jobs." ;
+    kpred:progress "2026-12-30, OPUS: BUILT AS ONE FILE, static/runner.mjs, plain JavaScript without other packages, which is also npm run pictures. Two plugins, pictures and stories, each with a part for Windows, a Mac and Linux that names its publisher, language, license, address and checksum, and the day somebody tried it. It asks before it downloads 7 GB, goes on after a broken download, does one job at a time, and says in plain words what is missing when a program does not start. Only this computer, only pages of Reckons.AI and only a page with its code can ask it, and it takes no command. At /book one sentence becomes a story, the character is drawn on two sheets of six, the second following the first, and is cut out in the browser, and each place is painted empty. What the writer decided about looks, clothes and light is kept as statements of the book." ;
+    kpred:measured "2026-12-30, on Linux with one 24 GB card and its use limited to 7 GB: one sentence to a finished book of eight pages in 108 seconds. The story took about 30, a sheet 18 to 19, a place about 10. The same character on all twelve drawings, judged by OPUS by eye. A pose is sometimes in another cell than the one asked for, so a page can show the wrong one. The writer is a small model: its stories hold together, but are plain, and must be read by a grown-up first." ;
+    kpred:has-file "static/runner.mjs", "scripts/runner-smoke.mjs", ".github/workflows/runner.yml", "src/lib/runner/client.ts", "src/lib/book/wish.ts", "src/lib/book/cut.ts", "src/lib/book/WishMaker.svelte" ;
+    kpred:tested-by "src/lib/runner/__tests__/runner.test.ts", "tests/e2e/book.test.ts" ;
+    kpred:remaining "2026-12-30: NOBODY HAS MADE A PICTURE ON WINDOWS OR A MAC. A check in the pull request starts the programs on both, without a graphics card and without the models. Then: drawing one pose or one place again, a computer at home that draws for a weaker one, the older queue of the agent watcher using the same plugins, and these parts shown in the plugin library." ;
     kpred:done-test "On a Windows computer with a graphics card, a technical person follows one page, runs one command, types one sentence, and reads a book with a new character that is the same on every page. The time it took is written down." .
+
+kb:moderation-desk rdf:type ktype:Feature ;
+    rdfs:label "F339 — one moderation desk for everything people hand in: spaces, games, books and community events" ;
+    kpred:feature-id "F339" ;
+    kpred:has-status "planned" ;
+    kpred:priority "high" ;
+    kpred:relates-to kb:outcome-reckoning, kb:int-n8n, kb:private-sending ;
+    kpred:decided "MATT, 2026-12-30 (chat): 'I would actual say moderation may be something we need custom in app, because the number of moderators we will need, and the in app currency payment methods and such.' It followed his question whether Sveltia or a story for each kind of task would do." ;
+    kpred:decided "MATT, 2026-12-30 (chat): 'PayloadCMS accounts would be sellers or service freelancers like renderers'. 'Github OAuth for moderators'." ;
+    kpred:decided "MATT, 2026-12-30 (chat), A COMMUNITY CALENDAR: 'each community event is free and open sourced so anyone can submit an event. However a moderator or multiple need to approve the event is appropriatefor the main site. I have a near term project for this.' He wants n8n for the messages to moderators, and Indico is a candidate for keeping the events." ;
+    kpred:proposed "OPUS, 2026-12-30, for Matt to correct. ONE DESK, SEVERAL KINDS OF TASK, each a story with ordered steps: look, run the tests, answer the questions of the policy, decide. An event needs few steps and a game many. A task is handed in, waits, is taken by a moderator, is approved by as many people as its kind asks for, and is then public. n8n sends the messages and decides nothing." ;
+    kpred:proposed "OPUS, 2026-12-30, for Matt to correct, ON 'moderators should be annonymous or something?' ANONYMOUS TO THE PUBLIC, KNOWN TO THE OPERATOR. The public and the one who handed it in see how many approved, when, and the reasons. The operator sees who, because a wrong decision, a conflict of interest and a payment need a person. So GitHub is used to sign in only, and decisions are not written there, where the name would show." ;
+    kpred:open-question "May a moderator decide about the work of somebody they know? The proposal is no, and that the desk asks before it hands out a task." ;
+    kpred:open-question "Credits that can be spent only in our own store are simpler than money. As soon as they can be paid out or passed on, other rules can apply. A lawyer has to look before that." ;
+    kpred:done-test "Somebody without an account hands in an event. Two moderators get a message, sign in, and approve it in the app. It shows on the calendar, and nobody outside can tell who approved it." .
 
 kb:creative-media-order rdf:type ktype:Phase ;
     rdfs:label "F294.12 — what can be made after games and storybooks, and in which order" ;

@@ -13,6 +13,7 @@
   import PagePicture from '$lib/book/PagePicture.svelte';
   import { STORIES } from '$lib/book/kit';
   import BookChat from '$lib/book/BookChat.svelte';
+  import WishMaker from '$lib/book/WishMaker.svelte';
   import SendIt from '$lib/send/SendIt.svelte';
   import { inHash, openFile, tag, unpack } from '$lib/send/pack';
   import { safeBook } from '$lib/book/ask';
@@ -52,7 +53,7 @@
   function move(by: 1 | -1) { if (!book) return; const p = [...book.pages], [x] = p.splice(at, 1); p.splice(at + by, 0, x); book.pages = p; at += by; }
   function add() { if (!book) return; book.pages = [...book.pages.slice(0, at + 1), emptyPage(book.pages[at]), ...book.pages.slice(at + 1)]; at++; }
   function remove() { if (!book || (book.pages[at].text && !confirm('Take this page out of the book?'))) return; book.pages = book.pages.filter((_, i) => i !== at); at = Math.min(at, book.pages.length - 1); }
-  async function whole(): Promise<string[]> { const b = $state.snapshot(book) as Book, pictures: string[] = []; for (const [i, p] of b.pages.entries()) { busy = `Drawing page ${i + 1} of ${b.pages.length}…`; pictures.push((await drawPage(p, 1024)).toDataURL('image/jpeg', 0.86)); await new Promise((r) => setTimeout(r, 0)); } return pictures; }
+  async function whole(): Promise<string[]> { const b = $state.snapshot(book) as Book, pictures: string[] = []; for (const [i, p] of b.pages.entries()) { busy = `Drawing page ${i + 1} of ${b.pages.length}…`; pictures.push((await drawPage(p, 1024, b)).toDataURL('image/jpeg', 0.86)); await new Promise((r) => setTimeout(r, 0)); } return pictures; }
   async function packed(letters: string): Promise<File> { try { return new File([bookFile($state.snapshot(book) as Book, await whole(), tag('book', letters))], fileName(book!.title), { type: 'text/html' }); } finally { busy = ''; } }
   async function print() {
     if (busy || !book) return; problem = '';
@@ -87,7 +88,7 @@
       {#if talking}<BookChat {book} {at} onchange={(c) => { past = [...past.slice(-29), { book: $state.snapshot(book) as Book, at }]; book = c.book; at = c.at; }} onundo={past.length ? () => { const was = past.at(-1)!; past = past.slice(0, -1); book = was.book; at = was.at; } : undefined} />{/if}
       {#if changing}
         {#if at < 0}<section class="two edit" aria-label="Change the cover"><label class="ask">Title<input type="text" maxlength={LIMITS.title} bind:value={book.title} /></label><label class="ask">Who made it?<input type="text" maxlength={LIMITS.by} bind:value={book.by} /></label></section><p>To change a page, turn to it.</p>
-        {:else if book.pages[at]}<PageEditor bind:page={book.pages[at]} number={at + 1} of={book.pages.length} hero={book.hero} onmove={move} onadd={add} onremove={remove} />{/if}
+        {:else if book.pages[at]}<PageEditor bind:page={book.pages[at]} number={at + 1} of={book.pages.length} {book} onmove={move} onadd={add} onremove={remove} />{/if}
       {/if}
     {:else if sent}<div class="tools"><button type="button" onclick={keep} disabled={!!busy}>Keep it here, to read again or change</button><a class="up" href="/book?make">Make your own</a></div>
     {:else}<div class="tools"><a class="start" href="/book?make">Make your own</a></div>{/if}
@@ -98,7 +99,8 @@
         <div class="tools"><a class="start" href="/book?make">Start</a><a class="up" href="/book?read=puddles">Read an example first</a></div><p class="small">It works without an account and without AI. Your words and drawings stay in this browser.</p></div>
       <PagePicture page={startBook('lantern').pages[4]} hero="Bramble" size={768} />
     </section>
-    {#if mine.length}<h2>Your books</h2><ul>{#each mine as b (b.entry.id)}<li><a href={kbUrl(b.entry.id, '/book')}><PagePicture page={b.book.pages[0]} hero={b.book.hero} size={384} /><b>{b.book.title}</b>{#if b.book.by}<span>by {b.book.by}</span>{/if}</a></li>{/each}</ul>{/if}
+    <WishMaker hash={here.url.hash} onbook={async (b) => { await goto(kbUrl(await makeBook(b), '/book')); }} />
+    {#if mine.length}<h2>Your books</h2><ul>{#each mine as b (b.entry.id)}<li><a href={kbUrl(b.entry.id, '/book')}><PagePicture page={b.book.pages[0]} hero={b.book.hero} book={b.book} size={384} /><b>{b.book.title}</b>{#if b.book.by}<span>by {b.book.by}</span>{/if}</a></li>{/each}</ul>{/if}
     <div class="tools"><label class="file">Open a book somebody sent you<input type="file" accept=".html,.htm,text/html" onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void open(() => openFile('book', f)); }} /></label><a class="up" href="/interact">You can make a game too</a></div>{#if problem}<p class="bad" role="alert">{problem}</p>{/if}
   {/if}
 </div>

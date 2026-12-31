@@ -10,7 +10,7 @@ const b = startBook('puddles', 'Mo'), ask = (w: string, at = 0) => understand(w,
 describe('changing a book by saying so', () => {
   it('sets the place and the pose of the page that was named, and of no other', () => {
     const c = ask('Put page 3 at the lake and have Mo running')!; expect(c.at).toBe(2); expect(c.book.pages[2]).toMatchObject({ place: 'lake', pose: 'run', text: b.pages[2].text });
-    expect(c.book.pages.filter((p, i) => JSON.stringify(p) !== JSON.stringify(b.pages[i]))).toHaveLength(1); expect(c.say).toBe('Page 3 has moonlit lake and Mo runs.');
+    expect(c.book.pages.filter((p, i) => JSON.stringify(p) !== JSON.stringify(b.pages[i]))).toHaveLength(1); expect(c.say).toBe('Page 3 has the picture “Moonlit lake” and Mo runs.');
   });
   it('means the page that is open when none is named, and tells the two forests apart', () => { expect(ask('make him sleep by the fire', 4)!.book.pages[4]).toMatchObject({ place: 'hearth', pose: 'asleep' }); expect(ask('in the dark forest', 1)!.book.pages[1].place).toBe('dark-forest'); expect(ask('in the forest', 1)!.book.pages[1].place).toBe('forest-floor'); });
   it('takes the words, with and without quotes, and does not read a place in them', () => {
