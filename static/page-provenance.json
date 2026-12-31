@@ -716,10 +716,10 @@
       "path": "features/interactive-mode",
       "entity": "urn:reckons:feature/InteractiveMode",
       "graph": "docs-features.ttl",
-      "factHash": "615c6befee94bc1e",
-      "factCount": 3,
+      "factHash": "94bf065cc276c4ea",
+      "factCount": 4,
       "floor": "evidence",
-      "pageHash": "f7e76bbe6612de6a"
+      "pageHash": "7b01d6976aab8a4c"
     },
     {
       "path": "features/kb-leap",

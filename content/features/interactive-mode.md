@@ -19,6 +19,8 @@ A space's free layout can become a place you move in. Drag a marker to where it 
 
 <p class="derived">This is built and working.</p>
 
+PHYSICS. With interactive on, a second switch, physics, turns the previews into solid cards. They fall and pile up; pick one up and throw it, press Shake to stir them all, or Start again to drop them afresh. Touch a card and the bar at the bottom says how it moves: falls, bounces, floats, swings or stays put. Your choice is kept as a fact about that thing. A click still opens it. Turn physics off and everything is back where it was.
+
 ## Why it is this way
 
 **Honest Note**

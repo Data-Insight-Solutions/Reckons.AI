@@ -83,6 +83,7 @@ export const VIEW_PARAMS: readonly ViewParamSpec[] = [
     note: "These ten are LAYOUTS' values in order (+page.svelte:696-719). The page's old hand-maintained whitelist (+page.svelte:467) was missing the tenth, 'map' (offered since it was added to LAYOUTS; enabled when GPS coordinates exist), so a shared link to the map layout opened the force layout on load; the council ruled this a bug, not a product decision, and this registry accepts all ten.",
   },
   { name: 'interactive', control: 'Interactive', kind: 'flag', written: true },
+  { name: 'physics', control: 'Physics', kind: 'flag', written: true, note: 'F285.4. Only in interactive mode; ignored from a link when the device asks for reduced motion.' },
   {
     name: 'a', control: 'Compare', kind: 'string', written: true,
     note: 'First compared provenance; read and written only while layout=compare (F306.2).',

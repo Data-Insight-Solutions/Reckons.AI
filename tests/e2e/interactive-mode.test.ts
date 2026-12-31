@@ -132,3 +132,61 @@ test('outside interactive mode a click still only selects', async ({ page }) => 
   await expect(page.locator(`[data-node-key="i:${NS}door"] .selected-node`)).toHaveCount(1);
   await expect(page).not.toHaveURL(/\/about\b/);
 });
+
+const middle = async (page: Page, name: string) => { const b = (await page.getByTestId(`physics-${name}`).boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+const still = (page: Page) => expect(page.getByTestId('physics-field')).toHaveAttribute('data-moving', 'false', { timeout: 15_000 });
+
+test('physics: the previews fall, can be thrown, still open on a click, and go back where they were (F285.4)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await seed(page, true);
+  await expect(page.getByTestId('physics-toggle')).toHaveCount(0);
+  await page.getByTestId('interactive-toggle').click();
+  await expect.poll(() => labelKeys(page)).toEqual(['lamp', 'rug']);
+  const before = await screenAt(page, 'lamp');
+  await page.getByTestId('physics-toggle').click();
+  await expect(page).toHaveURL(/[?&]physics=1\b/);
+  await expect(page.getByTestId('physics-lamp')).toBeVisible();
+  await still(page);
+  const rested = await middle(page, 'lamp');
+  expect(rested.y).toBeGreaterThan(before.y + 50);
+
+  // Picked up, it follows the pointer, and a drag is not a click.
+  await page.mouse.move(rested.x, rested.y); await page.mouse.down();
+  await page.mouse.move(rested.x + 30, rested.y - 300, { steps: 12 });
+  await expect.poll(async () => (await middle(page, 'lamp')).y).toBeLessThan(rested.y - 150);
+  await page.mouse.up(); await still(page);
+  await expect(page.locator('.asset-large')).toHaveCount(0);
+
+  // How it moves is a fact about it, picked here and kept.
+  await page.getByTestId('physics-behavior').selectOption('still');
+  const facts = () => page.evaluate(async () => {
+    const { db } = await import(/* @vite-ignore */ '/src/lib/storage/db.ts' as string);
+    return (await db.statements.toArray()).filter((s: any) => s.p.value === 'urn:kbase:predicate/physics').map((s: any) => [s.s.value.split('/').pop(), s.o.value]);
+  });
+  await expect.poll(facts).toEqual([['lamp', 'still']]);
+  await page.getByTestId('physics-behavior').selectOption('bounce');
+  await expect.poll(facts).toEqual([['lamp', 'bounce']]);
+  await still(page);
+
+  const at = await middle(page, 'lamp');
+  await page.mouse.click(at.x, at.y);
+  await expect(page.locator('.asset-large')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.getByTestId('physics-toggle').click();
+  await expect.poll(() => labelKeys(page)).toEqual(['lamp', 'rug']);
+  const after = await screenAt(page, 'lamp');
+  expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(3);
+  await expect(page).not.toHaveURL(/[?&]physics=/);
+});
+
+test('physics from a link starts, but not for someone who asked for less motion', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await seed(page, true);
+  await page.goto('/?interactive=1&physics=1');
+  await expect(page.getByTestId('physics-lamp')).toBeVisible({ timeout: 20_000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?interactive=1&physics=1');
+  await expect.poll(() => labelKeys(page), { timeout: 20_000 }).toEqual(['lamp', 'rug']);
+  await expect(page.getByTestId('physics-toggle')).toHaveAttribute('aria-pressed', 'false');
+});

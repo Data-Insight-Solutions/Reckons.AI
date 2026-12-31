@@ -58,6 +58,12 @@ describe('view parameters (one test per registered parameter)', () => {
     expect(writeViewParams({ layout: 'map' }).get('layout')).toBe('map'); // a real value, so it writes
   });
 
+  it('physics', () => {
+    expect(parseViewParams(q('interactive=1&physics=1')).physics).toBe(true);
+    expect(parseViewParams(q('')).physics).toBe(false); // absent collapses to false
+    expect(writeViewParams({ physics: true }).get('physics')).toBe('1');
+    expect(writeViewParams({ physics: false }, q('physics=1')).get('physics')).toBeNull();
+  });
   it('interactive', () => {
     expect(parseViewParams(q('interactive=1')).interactive).toBe(true);
     expect(parseViewParams(q('interactive=0')).interactive).toBe(false);

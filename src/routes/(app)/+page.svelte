@@ -17,6 +17,8 @@
   import type KnowledgeGraph from '$lib/3d/KnowledgeGraph.svelte';
   import type KnowledgeGraph2D from '$lib/3d/KnowledgeGraph2D.svelte';
   import GraphLabels from '$lib/components/GraphLabels.svelte';
+  import PhysicsField from '$lib/components/PhysicsField.svelte';
+  import { declaredBehaviors, PHYSICS_PRED, type Behavior } from '$lib/rdf/physics-behavior';
   import OptionDecision from '$lib/components/OptionDecision.svelte';
   import ReviewVerdict from '$lib/components/ReviewVerdict.svelte';
   import { copyText } from '$lib/utils/clipboard';
@@ -426,6 +428,8 @@
   let layout = $state<GraphLayout>('force');
   /** F285.1: interactive mode, a single on/off switch over the free layout (Matt, 2026-11-07). */
   let interactive = $state(false);
+  /** F285.4: in interactive mode, the previews are solid things that fall, float, swing and can be thrown. */
+  let physics = $state(false);
   /** F306.2: the two provenances the compare layout draws, from ?layout=compare&a=<id>&b=<id> or the pickers. */
   let compareA = $state<string | null>(null);
   let compareB = $state<string | null>(null);
@@ -484,6 +488,8 @@
     // toggle as it is. parseViewParams collapses an absent flag to false, so the presence check
     // stays on the raw params.
     if (params.has('interactive')) interactive = v.interactive === true;
+    // Someone who asked their device for less motion is not surprised by it from a link; the switch still works.
+    if (params.has('physics')) physics = v.physics === true && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (v.layout === 'compare') { compareA = (v.a as string | undefined) ?? null; compareB = (v.b as string | undefined) ?? null; }
     // shelly=learn|chat|explore opens Shelly on that tab (Matt, 2026-11-25: "auto open Shelly"); an open panel is left
     // where the reader has it.
@@ -622,6 +628,7 @@
       perspective,
       layout,
       interactive: interactiveOn,
+      physics: physicsOn,
       // The compare layout's two provenances travel in the URL (F306.2), and only while it is
       // on — and only together: the old writer deleted both unless BOTH were present.
       a: layout === 'compare' && compareA && compareB ? compareA : undefined,
@@ -786,17 +793,18 @@
   /** A link or a story can ask for the map where nothing has a place; an empty map would be a blank screen, so the free layout is drawn. */
   const onMap = $derived(layout === 'map' && statedCoordinates(statements()).size > 0);
   /** A map is flat: the 3D view has no map, so choosing one always draws it in 2D (the person's own 2D/3D choice is kept). */
-  const flat = $derived(use2D || !webglAvailable || onMap);
+  const flat = $derived(use2D || !webglAvailable || onMap || (interactive && layout === 'force' && perspective === 'statements'));
   /** There is no 3D map, so asking for 3D leaves it. */
-  function leaveFlat() { use2D = false; if (layout === 'map') layout = 'force'; void updateSettings({ prefer2D: false }); }
+  function leaveFlat() { use2D = false; interactive = false; if (layout === 'map') layout = 'force'; void updateSettings({ prefer2D: false }); }
   const drawnLayout = $derived((layout === 'compare' && !compareView) || (layout === 'map' && !onMap) ? 'force' : layout);
   /**
    * F285.1: interactive mode is a view of the free layout, in the 2D view, over the facts (not the
    * provenance view). It enters from the free layout and stays in it: toggling it changes what is
-   * shown, never where anything is.
+   * shown, never where anything is. From the 3D view, turning it on draws in 2D; turning it off goes back.
    */
-  const interactiveAvailable = $derived(drawnLayout === 'force' && perspective === 'statements' && (use2D || !webglAvailable));
+  const interactiveAvailable = $derived(drawnLayout === 'force' && perspective === 'statements');
   const interactiveOn = $derived(interactive && interactiveAvailable);
+  const physicsOn = $derived(physics && interactiveOn);
   const compareLegendRows = $derived(compareView ? compareLegend(compareView.model, { a: compareView.titleA, b: compareView.titleB }, compareView.colors) : []);
   // Chip + popover, matching the previews control. Matt, 2026-08-28: "I like the previews dropdown
   // styling much better than the new ones on graph view." A bare <select> inherits the browser's
@@ -1627,6 +1635,27 @@
     for (const m of [previewUrlMap, gifOverrides(), glbModelMap, videoMap, liveStreamMap, declaredActions]) for (const iri of m.keys()) keys.add('i:' + iri);
     return keys;
   });
+  const behaviors = $derived(declaredBehaviors(statements()));
+  /** F285.4: where the graph drew each preview at the moment physics was turned on. The graph itself never moves. */
+  let physicsStart = $state.raw<{ key: string; label: string; x: number; y: number }[] | null>(null);
+  $effect(() => {
+    if (!physicsOn) { physicsStart = null; return; }
+    if (untrack(() => physicsStart) || !graphSettled || !interactableKeys) return;
+    const shown = nodeLabels.filter((n) => interactableKeys.has(n.key));
+    // The label stands above its marker, and the picture above the label.
+    if (shown.length) physicsStart = shown.map((n) => ({ key: n.key, label: n.label, x: n.x, y: n.y - nodePreviewSize / 2 - 12 }));
+  });
+  const physicsItems = $derived(physicsStart?.map((n) => { const b = behaviors.get(iriFromNodeKey(n.key) ?? ''); return { ...n, behavior: b?.behavior ?? ('fall' as Behavior), from: b?.from ? 'i:' + b.from : null }; }) ?? null);
+  const NOTHING_DRAWN = new Set<string>();
+  /** How a thing moves is a fact about it, written when the person picks it, as a place is when they drop a marker. */
+  async function setBehavior(key: string, behavior: Behavior) {
+    const iri = iriFromNodeKey(key);
+    if (!iri) return;
+    const held = statements().filter((st) => st.s.value === iri && st.p.value === PHYSICS_PRED && st.status !== 'rejected' && st.status !== 'superseded').sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))[0];
+    if (held) { await updateStatement(held.id, { o: { kind: 'literal', value: behavior } }); return; }
+    const { v4: uuid } = await import('uuid'), now = Date.now();
+    await addStatements([{ id: uuid(), s: { kind: 'iri', value: iri }, p: { kind: 'iri', value: PHYSICS_PRED }, o: { kind: 'literal', value: behavior }, g: { kind: 'iri', value: 'urn:kbase:source/manual' }, sourceId: 'manual', confidence: 1, status: 'confirmed', createdAt: now, updatedAt: now }]);
+  }
   /**
    * F285.2: a click in interactive mode runs the entity's action. Leap goes where the entity links
    * (another knowledge base, a page, a website); open shows the preview large, or the entity's panel when
@@ -2540,7 +2569,7 @@
     get nodeOrder() { return nodeOrder; },
     onreorder: (order) => { nodeOrder = order; },
     get pinnedPositions() { return pinnedPositions; },
-    get interactiveKeys() { return interactableKeys; },
+    get interactiveKeys() { return physicsStart ? NOTHING_DRAWN : interactableKeys; },
     onnodepin: (key, x, y) => { void pinNode(key, x, y); },
     get highlighted() { return graphHighlighted; },
     get dimMode() { return perspective === 'statements' && dimMode; },
@@ -2645,6 +2674,13 @@
           onclick={() => (interactive = !interactive)}>
           <span class="lbl mono">interactive</span>
         </button>
+        {#if interactiveOn && interactableKeys?.size}
+          <button class="chip" class:active={physicsOn} aria-pressed={physicsOn} data-testid="physics-toggle" data-view-param="physics"
+            title={physicsOn ? 'Stop, and put everything back where it was' : 'Physics: the previews fall, float and swing, and can be picked up and thrown'}
+            onclick={() => (physics = !physics)}>
+            <span class="lbl mono">physics</span>
+          </button>
+        {/if}
         {#if interactiveOn && interactableKeys?.size === 0}
           <span class="muted mono interactive-empty" data-testid="interactive-empty">nothing here has a preview yet</span>
         {/if}
@@ -3153,7 +3189,32 @@
 <!-- transition:fade handles distance-culling enter/exit; dim-hidden handles dimMode + selected -->
 <!-- Always-visible node labels — shared GraphLabels overlay (F92). The asset thumbnail and leap
      badge are page-specific, passed as snippets so this page keeps them and their styling. -->
-{#if canvasMode}
+{#snippet assetFace(a: NodeAsset)}
+  {#if a.kind === 'image'}
+    <img src={a.url} alt="" loading="lazy" />
+  {:else if a.kind === 'camera'}
+    <CameraStill base={go2rtcBase} name={a.url} />
+  {:else if a.kind === 'video'}
+    <video src={a.url} muted loop autoplay playsinline></video>
+  {:else if a.kind === 'audio'}
+    ♪ Sound
+  {:else if a.kind === 'three'}
+    ◈ Three.js
+  {:else if a.kind === 'splat'}
+    ✦ Splat
+  {:else}
+    ◈ 3D
+  {/if}
+{/snippet}
+{#if physicsItems && canvasMode}
+  <PhysicsField items={physicsItems} gutters={assetGutters} action={(n) => interactionLabel(n.key, n.label)} onopen={(k) => void runInteraction(k)} onbehavior={(k, b) => void setBehavior(k, b)}>
+    {#snippet face(n)}
+      {@const a = nodeAssetFor(iriFromNodeKey(n.key))}
+      {#if a}<span class="physics-face" class:words={a.kind === 'glb' || a.kind === 'splat' || a.kind === 'three' || a.kind === 'audio'} style="--side: {nodePreviewSize}px">{@render assetFace(a)}</span>{/if}
+    {/snippet}
+  </PhysicsField>
+{/if}
+{#if canvasMode && !physicsItems}
 <GraphLabels labels={nodeLabels} {selected} {hoverTarget} dimMode={perspective === 'statements' && dimMode} {highlightedSet} {labelFontSize}>
   {#snippet preview(n)}
     {@const sourceNode = perspective === 'sources' ? sourceScene?.nodes.get(n.key) : undefined}
@@ -3182,21 +3243,7 @@
           data-testid={`asset-open-${(iriFromNodeKey(n.key) ?? n.key).split(/[/#:]/).pop()}`}
           onclick={(e) => { e.stopPropagation(); if (interactiveOn) void runInteraction(n.key); else openNodeFromThumb(n.key); }}
         >
-          {#if a.kind === 'image'}
-            <img src={a.url} alt="" loading="lazy" />
-          {:else if a.kind === 'camera'}
-            <CameraStill base={go2rtcBase} name={a.url} />
-          {:else if a.kind === 'video'}
-            <video src={a.url} muted loop autoplay playsinline></video>
-          {:else if a.kind === 'audio'}
-            ♪ Sound
-          {:else if a.kind === 'three'}
-            ◈ Three.js
-          {:else if a.kind === 'splat'}
-            ✦ Splat
-          {:else}
-            ◈ 3D
-          {/if}
+          {@render assetFace(a)}
         </button>
       {/if}
     {/if}
@@ -5046,6 +5093,9 @@
     cursor: zoom-in;
     transition: transform 0.12s ease, box-shadow 0.12s ease;
   }
+  .physics-face { display: block; width: var(--side); height: var(--side); border-radius: 7px; overflow: hidden; pointer-events: none; }
+  .physics-face.words { width: auto; height: auto; padding: 0.4rem 0.6rem; font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); }
+  .physics-face > :global(img), .physics-face > :global(video) { display: block; width: 100%; height: 100%; object-fit: cover; }
   .node-preview-thumb > img,
   .node-preview-thumb > video {
     display: block;
