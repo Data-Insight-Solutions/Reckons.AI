@@ -2,7 +2,7 @@ import { expect as baseExpect, test, type Page } from '@playwright/test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { installSpellXR } from './fixtures/spell-xr';
 
-test.setTimeout(120_000);
+test.setTimeout(240_000); // what takes 30 s on a desk took over 2 minutes on two CI runs (2026-12-31)
 const expect = baseExpect.configure({ timeout: 15_000 });
 // CI renders PBR with a software GPU. Keep the real assets, physics, CSS viewport
 // and pointer coordinates, while reducing framebuffer work for interaction checks.
@@ -68,7 +68,7 @@ async function liftAll(page: Page) { for (let i = 0; i < 5; i++) await targetCas
 async function expectTimedFinish(page: Page) {
   // Physics limits catch-up per frame: software rendering can need more than
   // 35 wall-clock seconds to finish the unchanged 20-second simulation.
-  await expect(page.getByLabel('Seconds aloft')).toHaveText('20.0s', { timeout: 60_000 });
+  await expect(page.getByLabel('Seconds aloft')).toHaveText('20.0s', { timeout: 150_000 });
 }
 async function point(page: Page, at: [number, number, number]) {
   const bounds = (await page.locator('canvas[data-runtime]').boundingBox())!, aspect = bounds.width / bounds.height;
@@ -285,7 +285,7 @@ test('a conventional remote can choose spells and targets without casting on foc
 });
 
 test('manual mastery is distinct and changing casting mode mid-round makes practice', async ({ page }) => {
-  test.setTimeout(180_000); // Two real timed rounds, including setup and the manual target/Cast inputs.
+  test.setTimeout(420_000); // Two real timed rounds, including setup and the manual target/Cast inputs.
   await page.goto('/spells'); await menu(page); await page.getByRole('button', { name: /^Auto-cast on/ }).click();
   await expect(page.getByRole('button', { name: /^Auto-cast off/ })).toHaveAttribute('aria-pressed', 'false'); await close(page);
   await enter(page); await liftAll(page); await expectTimedFinish(page);
