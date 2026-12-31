@@ -71,7 +71,9 @@ test('for a public registry the sharer gives a name and attests to the content p
   await page.getByText('For a public registry: say who you are').click();
   const tick = page.getByRole('checkbox', { name: /I have read the content policy/ });
   await expect(tick).toBeDisabled();
-  await page.getByLabel('Your name').fill('P. Sharer');
+  await page.getByLabel('Your first and last name').fill('Sharer');
+  await expect(tick).toBeDisabled();
+  await page.getByLabel('Your first and last name').fill('P. Sharer');
   await tick.check();
   const files = unzipSync(new Uint8Array(await makeSignedPackage(page)));
   await expect(page.getByTestId('signed-package-note')).toContainText('by P. Sharer, ready for a registry to review');
@@ -79,7 +81,7 @@ test('for a public registry the sharer gives a name and attests to the content p
   expect(manifest).toContain('P. Sharer');
   expect(manifest).toContain('I have the right to publish it.');
   // Taking the name away takes the promise away with it.
-  await page.getByLabel('Your name').fill('');
+  await page.getByLabel('Your first and last name').fill('');
   await expect(tick).not.toBeChecked();
 });
 

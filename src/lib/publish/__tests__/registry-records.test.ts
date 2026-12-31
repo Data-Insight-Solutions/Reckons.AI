@@ -70,10 +70,10 @@ describe('both sides attest, and everyone is named (Matt, 2026-12-30)', () => {
     const bare = await signPackage(PACKAGE, publisher, {}), d = (await packageDigest(bare))!, s = await status(await log(appoint(reviewer, 'A. Reviewer'), review(reviewer, 'listed', d)), bare);
     expect(s.state).toBe('pending'); expect(s.discounted).toEqual([{ kind: 'sharer-not-attested', seq: 2 }]); expect(s.people).toEqual([]);
   });
-  it('a name changed after signing breaks the package, and an empty one is never signed', async () => {
+  it('a name changed after signing breaks the package, and one without a first and last name is never signed', async () => {
     const text = new TextDecoder().decode(pkg['manifest.ttl']); expect(text).toContain('P. Sharer');
     expect(await status(await log(appoint(reviewer, 'A. Reviewer'), review(reviewer)), { ...pkg, 'manifest.ttl': enc(text.replace('P. Sharer', 'Q. Other')) })).toMatchObject({ state: 'invalid', people: [] });
-    await expect(signPackage(PACKAGE, publisher, { attest: { name: '  ', policy: POLICY } })).rejects.toThrow('needs the name');
+    for (const name of ['  ', 'Sharer', 'Sharer 99']) await expect(signPackage(PACKAGE, publisher, { attest: { name, policy: POLICY } })).rejects.toThrow('first and last name');
   });
   it('an attested review survives being written to Turtle and read back', async () => { const reg = await log(appoint(reviewer, 'A. Reviewer'), review(reviewer)); expect(await status(registryFromTurtle(await registryToTurtle(reg)))).toMatchObject({ state: 'listed' }); });
 });

@@ -37,7 +37,7 @@ import { randomBytes } from 'node:crypto';
 import { unzipSync } from 'fflate';
 import { gatePublish } from '../../src/lib/publish/publish-gate';
 import { describeHidden, findHidden, stopsListing } from '../../src/lib/publish/hidden-content';
-import { attestation, keyFingerprint, packageDigest, shortFingerprint, verifyPackage } from '../../src/lib/publish/package-manifest';
+import { attestation, isFullName, keyFingerprint, packageDigest, shortFingerprint, verifyPackage } from '../../src/lib/publish/package-manifest';
 import { openBackup } from '../../src/lib/publish/signing-key';
 import {
   append, emptyRegistry, headOf, listingStatus, registryFromTurtle, registryToTurtle, signRecord, verifyLog,
@@ -126,6 +126,7 @@ export async function runRegistry(argv: string[], io: Io, now: () => Date = () =
       return 0;
     }
     case 'appoint':
+      if (!isFullName(one('name'))) throw new Error('--name is the first and last name of the reviewer; it is shown with everything they review');
       return sign('owner-backup', { kind: 'appointment', reviewerKey: one('reviewer-key'), reviewerName: one('name'), alsoPublishesWith: opts.get('also') ?? [] }, true);
     case 'revoke':
       return sign('owner-backup', { kind: 'revocation', reviewerKey: one('reviewer-key'), reason: one('reason') }, true);

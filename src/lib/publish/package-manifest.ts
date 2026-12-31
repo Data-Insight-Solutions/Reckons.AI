@@ -71,6 +71,8 @@ export const CONTENT_POLICY = 'content policy draft 2026-12-30';
  * What a person puts their name to, word for word, so the signed record holds the sentence itself.
  * MATT, 2026-12-30: "at minimum one other person needs to review and both sharer, and reviewers need to attest to content policy."
  */
+/** First and last name at least, so a sharer can be traced (Matt, 2026-12-30). It cannot tell a true name from an invented one. */
+export const isFullName = (name: string): boolean => name.trim().length <= 120 && name.trim().split(/\s+/).filter((w) => /\p{L}/u.test(w)).length >= 2;
 export const attestation = (role: 'sharer' | 'reviewer', policy: string): string => role === 'sharer'
   ? `I have read the ${policy}. What I publish here keeps to it, and I have the right to publish it.`
   : `I have read this package and the ${policy}. My verdict follows that policy, and I did not make or publish this package.`;
@@ -269,7 +271,7 @@ export async function signPackage(
   ];
   if (opts.attest) {
     const name = opts.attest.name.trim();
-    if (!name || name.length > 120) throw new Error('an attestation needs the name of the person who gives it');
+    if (!isFullName(name)) throw new Error('an attestation needs the first and last name of the person who gives it');
     quads.push(quad(m, nn(P.sharerName), lit(name)), quad(m, nn(P.attestedPolicy), lit(opts.attest.policy)), quad(m, nn(P.attestation), lit(attestation('sharer', opts.attest.policy))));
   }
   for (const [path, bytes] of dataFiles(files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {

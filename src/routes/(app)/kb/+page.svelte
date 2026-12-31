@@ -57,7 +57,7 @@
   import { sweepArchiveByAge } from '$lib/storage/archive-store';
   import { planAgeSweep, describeAgeSweep } from '$lib/rdf/archive-sweep';
   import { buildPackageFiles, zipPackage } from '$lib/storage/gif-package';
-  import { CONTENT_POLICY, attestation, ed25519Supported, shortFingerprint } from '$lib/publish/package-manifest';
+  import { CONTENT_POLICY, attestation, isFullName, ed25519Supported, shortFingerprint } from '$lib/publish/package-manifest';
   import { gifOverrides } from '$lib/stores/gif-overrides.svelte';
   import { db } from '$lib/storage/db';
   import { readCurrentsSettings, type CurrentsSettings, type CurrentDef } from '$lib/rdf/currents';
@@ -1831,9 +1831,9 @@
   </div>
   <details class="attest">
     <summary>For a public registry: say who you are</summary>
-    <p class="section-hint">A registry lists a package only after at least one other person has reviewed it. Your name and theirs are shown with it. If you send the file straight to somebody, you can skip this.</p>
-    <label>Your name <input type="text" maxlength="120" autocomplete="name" bind:value={sharerName} oninput={() => { if (!sharerName.trim()) attests = false; }} /></label>
-    <label class="tick"><input type="checkbox" bind:checked={attests} disabled={!sharerName.trim()} /> {attestation('sharer', CONTENT_POLICY)}</label>
+    <p class="section-hint">A registry lists a package only after at least one other person has reviewed it. Your first and last name are shown with it, and so are theirs, so that people can trace who shared it. Leave a middle name out. If you send the file straight to somebody, you can skip this.</p>
+    <label>Your first and last name <input type="text" maxlength="120" autocomplete="name" bind:value={sharerName} oninput={() => { if (!isFullName(sharerName)) attests = false; }} /></label>
+    <label class="tick"><input type="checkbox" bind:checked={attests} disabled={!isFullName(sharerName)} /> {attestation('sharer', CONTENT_POLICY)}</label>
   </details>
   {#if packageNote}<p class="section-hint" role="status" data-testid="signed-package-note">{packageNote}</p>{/if}
   <div class="row" style="margin-top: 0.5rem;">
