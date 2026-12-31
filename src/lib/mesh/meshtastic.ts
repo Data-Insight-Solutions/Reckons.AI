@@ -38,6 +38,19 @@ export type Signal = { snr: number | null; rssi: number | null; hops: number | n
 const signalOf = (p: Message): Signal => ({ snr: p.has(8) ? p.float(8) : null, rssi: p.has(12) ? p.num(12) : null, hops: p.has(15) ? p.num(15) - p.num(9) : null });
 
 /**
+ * How many bits a rounded position kept, read from the numbers themselves, or 0 if it was not rounded.
+ * The radio's own list of nodes leaves precision_bits out (seen on real firmware 2.7.26), so without
+ * this a point rounded to a 5.8 km square would be drawn as exact. Rounding clears the low bits and
+ * then turns the middle one on, so both numbers end in the same long run of zeros; two exact numbers
+ * both ending in the same eight or more is less than a 1 in 100,000 chance.
+ */
+function bitsKept(lat: number, lon: number): number {
+  const zeros = (v: number) => (v === 0 ? 32 : 31 - Math.clz32(v & -v));
+  const z = zeros(lat);
+  return z >= 8 && z < 31 && z === zeros(lon) ? 31 - z : 0;
+}
+
+/**
  * A position, or null when the radio has none: it sends zeros for "no fix yet", which is a real
  * point in the Gulf of Guinea and must not be drawn as one.
  *
@@ -47,7 +60,7 @@ const signalOf = (p: Message): Signal => ({ snr: p.has(8) ? p.float(8) : null, r
 export function readPlace(m: Message | null): MeshPlace | null {
   const lat = m?.signed(1) ?? null, lon = m?.signed(2) ?? null;
   if (!m || lat === null || lon === null || (lat === 0 && lon === 0) || Math.abs(lat) > 9e8 || Math.abs(lon) > 18e8) return null;
-  const bits = m.num(23), rounded = bits > 0 && bits < 32 ? 2 ** (31 - bits) * 1e-7 * 111_320 : 0;
+  const bits = m.num(23) || bitsKept(lat, lon), rounded = bits > 0 && bits < 32 ? 2 ** (31 - bits) * 1e-7 * 111_320 : 0;
   // gps_accuracy is in millimeters for a perfect sky; the dilution of precision (hundredths) scales it to the real one.
   const receiver = m.num(14) ? (m.num(14) / 1000) * Math.max(1, m.num(11) / 100) : 0;
   return {
