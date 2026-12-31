@@ -1,0 +1,9 @@
+Things, surfaces and views of the spell game
+
+Things and surfaces: scans and models from Poly Haven (https://polyhaven.com), given to everybody under CC0. Who made each
+one, where it came from and its checksum are written beside it in static/starter-spellbook.ttl. They were made smaller with
+Blender by scripts/game/spell-props.py. The round bottle is our own, made by the same script.
+
+The views behind the rooms (static/assets/spells/*-view.webp) were drawn by an image model, Z-Image Turbo (Apache-2.0,
+https://huggingface.co/Tongyi-MAI/Z-Image-Turbo). The words and seeds are in scripts/game/spell-pictures.py. They are our
+own: no film, game or brand is shown or named.

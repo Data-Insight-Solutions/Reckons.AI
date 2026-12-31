@@ -48,7 +48,7 @@ export function buildMoonEncounter() {
     part(head, new THREE.ConeGeometry(0.11, 0.36, 5), fur, [side * 0.16, 0.3, -0.03]);
     part(head, new THREE.SphereGeometry(0.027, 8, 6), new THREE.MeshBasicMaterial({ color: '#d7c5a1' }), [side * 0.135, 0.08, 0.21]);
   }
-  const moon = part(root, new THREE.SphereGeometry(1.25, 40, 24), new THREE.MeshBasicMaterial({ color: '#e6dcbd' }), [3.6, 9, -32]);
+  const moon = part(root, new THREE.SphereGeometry(1.25, 40, 24), new THREE.MeshBasicMaterial({ color: '#e6dcbd' }), [3.9, 13.2, -32]);
   for (let i = 0; i < 9; i++) {
     const x = Math.sin(i * 2.4) * 0.7, y = Math.cos(i * 1.7) * 0.75;
     part(moon, new THREE.CircleGeometry(0.09 + i % 3 * 0.04, 14), new THREE.MeshBasicMaterial({ color: '#b4b4a6', transparent: true, opacity: 0.35 }), [x, y, Math.sqrt(1.25 ** 2 - x ** 2 - y ** 2) + 0.01]);

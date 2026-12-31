@@ -15,6 +15,8 @@ export interface Keeper { x: number; y: number; dive: number; to: { x: number; y
 export interface Shot { band: Band; over: boolean; power: number }
 
 export interface ShootoutState {
+  /** A game somebody made brings its own (F294.9). */
+  levels: readonly LevelSpec[];
   phase: Phase;
   level: number;
   /** Shots taken, and how each ended. */
@@ -56,8 +58,10 @@ export const LEVELS: readonly LevelSpec[] = [
   { name: 'The Wall', shots: 6, target: 4, reaction: 0.24, speed: 8, reach: 0.72, wind: 1.8, startZ: 12, rise: 0.9, green: 0.04, blurb: 'A very fast keeper.' },
   { name: 'Golden Goal', shots: 6, target: 5, reaction: 0.28, speed: 9.5, reach: 0.62, wind: -2.2, startZ: 13, rise: 0.8, green: 0.035, blurb: 'Strong wind, the fastest keeper, a thin green line.' },
 ];
-const rung = (level: number) => (Number.isFinite(level) ? Math.max(0, Math.min(LEVELS.length - 1, Math.trunc(level))) : 0);
-export const levelSpec = (level: number): LevelSpec => LEVELS[rung(level)];
+const rung = (level: number, of: readonly LevelSpec[] = LEVELS) => (Number.isFinite(level) ? Math.max(0, Math.min(of.length - 1, Math.trunc(level))) : 0);
+export const levelSpec = (level: number, of: readonly LevelSpec[] = LEVELS): LevelSpec => of[rung(level, of)];
+/** The level being played, of the levels this game was started with. */
+export const specOf = (s: ShootoutState): LevelSpec => levelSpec(s.level, s.levels);
 
 export const GOAL_HALF_WIDTH = 3.66, CROSSBAR = 2.44, NET_DEEP = 2, BALL_R = 0.11, GRAVITY = 9.8;
 /** The middle of the green, on a meter from 0 to 1. */
@@ -81,9 +85,9 @@ export const clampTarget = (x: number, y: number) => ({ x: Math.max(-GOAL_HALF_W
 
 const spot = (spec: LevelSpec): Ball => ({ x: 0, y: BALL_R, z: spec.startZ, vx: 0, vy: 0, vz: 0 });
 const standing = (): Keeper => ({ x: 0, y: 1.1, dive: -1, to: { x: 0, y: 1.1 } });
-export function startShootout(level = 0): ShootoutState {
-  const i = rung(level), spec = LEVELS[i];
-  return { phase: 'aim', level: i, shot: 0, results: [], goals: 0, target: { x: 0, y: 1.2 }, held: 0, kicked: null, ball: spot(spec), keeper: standing(), t: 0, after: 0, owed: 0, lastResult: null, champion: false, message: `${spec.name}: ${spec.target === 1 ? 'one goal' : `${spec.target} goals`} in ${spec.shots} shots. ${spec.blurb}` };
+export function startShootout(level = 0, levels: readonly LevelSpec[] = LEVELS): ShootoutState {
+  const i = rung(level, levels), spec = levels[i];
+  return { levels, phase: 'aim', level: i, shot: 0, results: [], goals: 0, target: { x: 0, y: 1.2 }, held: 0, kicked: null, ball: spot(spec), keeper: standing(), t: 0, after: 0, owed: 0, lastResult: null, champion: false, message: `${spec.name}: ${spec.target === 1 ? 'one goal' : `${spec.target} goals`} in ${spec.shots} shots. ${spec.blurb}` };
 }
 export function aimAt(s: ShootoutState, x: number, y: number): ShootoutState {
   return s.phase === 'aim' && Number.isFinite(x) && Number.isFinite(y) ? { ...s, target: clampTarget(x, y) } : s;
@@ -103,7 +107,7 @@ export function plan(target: { x: number; y: number }, k: Shot, spec: LevelSpec)
 }
 export function release(s: ShootoutState): ShootoutState {
   if (s.phase !== 'charge') return s;
-  const spec = levelSpec(s.level), k = bandOf(meter(s.held, spec), spec), to = plan(s.target, k, spec), b = spot(spec);
+  const spec = specOf(s), k = bandOf(meter(s.held, spec), spec), to = plan(s.target, k, spec), b = spot(spec);
   if ('rolls' in to) { const v = Math.sqrt(2 * ROLL * to.rolls), far = Math.hypot(s.target.x, spec.startZ); b.vx = (v * s.target.x) / far; b.vz = (-v * spec.startZ) / far; }
   else { b.vx = to.x / to.time; b.vy = (to.y - BALL_R) / to.time + (GRAVITY * to.time) / 2; b.vz = -spec.startZ / to.time; }
   const said = { green: 'Perfect!', yellow: k.over ? 'A bit hard.' : 'A bit soft.', orange: k.over ? 'Too hard!' : 'Too soft!', red: k.over ? 'Way too hard!' : 'Way too soft!' }[k.band];
@@ -117,7 +121,7 @@ function conclude(s: ShootoutState, result: ShotResult): ShootoutState {
 }
 /** What happens where the ball meets the goal line, and how it goes on from there. */
 function crossing(s: ShootoutState): ShootoutState {
-  const b = { ...s.ball }, spec = levelSpec(s.level), back = b.z / b.vz, x = b.x - b.vx * back, y = Math.max(BALL_R, b.y - b.vy * back);
+  const b = { ...s.ball }, spec = specOf(s), back = b.z / b.vz, x = b.x - b.vx * back, y = Math.max(BALL_R, b.y - b.vy * back);
   b.x = x; b.y = y; b.z = 0;
   const near = Math.hypot(x - s.keeper.x, (y - s.keeper.y) * 0.8);
   if (Math.abs(x) < GOAL_HALF_WIDTH + BALL_R && y < CROSSBAR + BALL_R && near <= spec.reach) {
@@ -130,7 +134,7 @@ function crossing(s: ShootoutState): ShootoutState {
   return conclude({ ...s, ball: b }, 'goal');
 }
 function moveKeeper(s: ShootoutState, dt: number): Keeper {
-  const k = { ...s.keeper }, spec = levelSpec(s.level), b = s.ball; if (s.t < spec.reaction) return k;
+  const k = { ...s.keeper }, spec = specOf(s), b = s.ball; if (s.t < spec.reaction) return k;
   if (k.dive < 0) k.dive = 0; else k.dive += dt;
   if (s.phase === 'flight') { // the gloves go to where the ball will be; one that is rolling short is only watched
     const left = b.vz < -0.1 ? b.z / -b.vz : 9, rolls = b.vy === 0 && b.y <= BALL_R;
@@ -150,7 +154,7 @@ export function step(s: ShootoutState, dt: number): ShootoutState {
   return { ...s, owed: s.phase === 'flight' || s.phase === 'after' ? owed : 0 };
 }
 function tick(s: ShootoutState, dt: number): ShootoutState {
-  const spec = levelSpec(s.level), b = { ...s.ball }, flying = s.phase === 'flight';
+  const spec = specOf(s), b = { ...s.ball }, flying = s.phase === 'flight';
   if (b.y > BALL_R + 1e-6 || b.vy > 0) {
     if (flying) b.vx += spec.wind * dt;
     b.vy -= GRAVITY * dt; b.y += b.vy * dt;
@@ -175,7 +179,7 @@ function tick(s: ShootoutState, dt: number): ShootoutState {
 /** On to the next shot. The level ends as soon as it is won, or can no longer be. */
 export function next(s: ShootoutState): ShootoutState {
   if (s.phase !== 'after') return s;
-  const spec = levelSpec(s.level);
+  const spec = specOf(s);
   if (s.goals >= spec.target) return { ...s, phase: 'final', message: `Level ${s.level + 1} cleared!` };
   if (s.goals + spec.shots - s.shot < spec.target) return { ...s, phase: 'final', message: `${s.goals} of ${spec.target} ${spec.target === 1 ? 'goal' : 'goals'}. Try again!` };
   return { ...s, phase: 'aim', ball: spot(spec), keeper: standing(), t: 0, after: 0, held: 0, kicked: null, lastResult: null, message: `Shot ${s.shot + 1} of ${spec.shots}.` };
@@ -183,13 +187,13 @@ export function next(s: ShootoutState): ShootoutState {
 /** After the last shot: up a level, the same one again, or champion. */
 export function continueFinal(s: ShootoutState): ShootoutState {
   if (s.phase !== 'final') return s;
-  if (s.champion) return startShootout(0);
-  if (s.goals < levelSpec(s.level).target) return startShootout(s.level);
-  if (s.level + 1 >= LEVELS.length) return { ...s, champion: true, message: 'Champion! Every level cleared.' };
-  return startShootout(s.level + 1);
+  if (s.champion) return startShootout(0, s.levels);
+  if (s.goals < specOf(s).target) return startShootout(s.level, s.levels);
+  if (s.level + 1 >= s.levels.length) return { ...s, champion: true, message: 'Champion! Every level cleared.' };
+  return startShootout(s.level + 1, s.levels);
 }
 /** The way a perfect shot goes when there is no wind, to draw while aiming. */
 export function path(s: ShootoutState, points = 24): { x: number; y: number; z: number }[] {
-  const spec = levelSpec(s.level), T = (FLIGHT * spec.startZ) / 11, vy = (s.target.y - BALL_R) / T + (GRAVITY * T) / 2;
+  const spec = specOf(s), T = (FLIGHT * spec.startZ) / 11, vy = (s.target.y - BALL_R) / T + (GRAVITY * T) / 2;
   return Array.from({ length: points + 1 }, (_, i) => { const t = (T * i) / points; return { x: (s.target.x * i) / points, y: BALL_R + vy * t - (GRAVITY * t * t) / 2, z: spec.startZ * (1 - i / points) }; });
 }

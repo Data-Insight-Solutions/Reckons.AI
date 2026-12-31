@@ -1361,7 +1361,7 @@ feat:SpellCanvas rdf:type ktype:Concept ;
     kpred:relates-to    kb:spell-canvas ;
     kpred:relates-to    kb:spell-space-binding ;
     kpred:relates-to    kb:spell-canvas-example ;
-    skos:definition """Spell Canvas is an early example of an application built from editable spaces. Open `/interact` to visit the Moon Study, Ember Workshop or Glass Grove. The spellbook is a fourth space holding spells, lessons, achievement records, treasure powers and shared settings. The game is still a draft; physical iPhone, iPad and headset acceptance is outstanding.
+    skos:definition """Spell Canvas is an early example of an application built from editable spaces. Open `/spells` to visit the Moon Study, Ember Workshop or Glass Grove. The spellbook is a fourth space holding spells, lessons, achievement records, treasure powers and shared settings. The game is still a draft; physical iPhone, iPad and headset acceptance is outstanding.
 
 Choose **Spells**, then **Edit space** to open the space graph. Select a room or object and expand **Game attributes** in its node panel to change dimensions, colours, lighting, gravity or placement. Click the entity name to rename it; use its 3D model control to change appearance. **Edit in another tab** keeps the game open while editing. Game scenes, objects, spells, lessons, rewards, achievements and controls have portable entity types with editable fields. Accepted edits to supported attributes update the running game without a page reload. Room changes start a fresh practice attempt, preserving earned achievements. Pending or rejected proposals are not played. An invalid room definition shows an error and retains the last valid room until corrected.
 
@@ -1372,6 +1372,20 @@ Custom mode lets you choose object types and counts plus a room's treasure pool.
 The optional microphone responds to local sound energy, not recognized incantations. Moon Study includes WebXR entry and controller/gaze controls; synthetic browser checks do not certify headset tracking or comfort. Cold offline startup remains an app-wide gap. This example does not complete the general interactive mode planned for all free-layout spaces.""" .
 
 feat:SpellCanvas kpred:description "Level editing happens in the space graph. Choose Edit space in the game, open the graph in the same tab or another tab, select an entity and expand Game attributes. Game scene, Game object, Game spell, Game lesson, Game reward, Game achievement and the settings types are portable EntityType definitions with schema-predicate fields. Position is x y z; object-scale and rotation-y control size and orientation. The regular entity model upload changes the game representation too. These types describe the current Spell Canvas adapter, not a general game-engine schema." .
+
+feat:GameMaker rdf:type ktype:Concept ;
+    rdfs:label "Make your own game by answering questions" ;
+    kpred:page-slug "game-maker" ; skos:broader feat:StorySystem ;
+    skos:exactMatch kb:game-outcome ;
+    kpred:relates-to kb:game-outcome, kb:claw-game, kb:soccer-diorama ;
+    skos:definition """Open `/interact` and press **Start**. Shelly asks one question at a time: what kind of game, where it happens, which things are in it, what the winner gets, and who will play it. Every question already has an answer picked, so you can go straight to the end and still have a game.
+
+Two kinds can be made so far: a **claw machine**, where you lift things off moving carts, and a **penalty shootout**. Younger players get slower, wider and more forgiving levels. For the things and the prize you can keep the pictures that come with the look, choose an emoji, or use a photo of your own. Photos stay in your browser.
+
+Your game is saved as a space. Its answers are facts you can read and edit like any others, and the game is built from them each time it opens: change the prize there and the prize in the game changes. Shelly tells the story of how it was made in four steps. **Change it** on the game maker page brings the questions back.
+
+None of this needs AI. If you have set up picture drawing on your own computer, you can also ask for a new picture. It waits for your yes before the game uses it.""" ;
+    kpred:honest-note "AS OF 2026-12-30. A made game stays in the browser it was made in; to give it to somebody, export its space and have them open it. What you say inspires the game is kept with it and guides pictures drawn later, and changes nothing else. Every made game uses the sounds and music of its kind. Drawing a picture from this page was tested with a stand-in for the drawing program, and the games have not been tried on a real phone." .
 
 feat:InteractiveMode
     rdf:type            ktype:Concept ;

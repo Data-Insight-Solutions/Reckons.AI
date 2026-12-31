@@ -78,10 +78,10 @@ describe('example entries (F292.3)', () => {
     }
   });
 
-  it('F314.2: the game is listed, opens /interact, and counts its four files together', () => {
+  it('F314.2: the game is listed, opens /spells, and counts its four files together', () => {
     const kb = findExampleKb('spell-canvas')!;
     expect(listedExampleKbs().some((k) => k.id === 'spell-canvas')).toBe(true);
-    expect(kb.href).toBe('/interact');
+    expect(kb.href).toBe('/spells');
     let triples = 0;
     const subjects = new Set<string>();
     for (const file of SPELL_CANVAS_FILES) {

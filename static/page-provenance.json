@@ -1,5 +1,5 @@
 {
-  "built": 225,
+  "built": 226,
   "pages": [
     {
       "path": "architecture/claude-md-minimal",
@@ -503,7 +503,7 @@
       "factHash": "2a8dcfe8d064ec7c",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "00237de45c2e7d04"
+      "pageHash": "5764970c2dd7ed6e"
     },
     {
       "path": "features/agent-setup",
@@ -521,7 +521,7 @@
       "factHash": "6f6558b79e598689",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "c23e625172a589cc"
+      "pageHash": "d66fc94097b93d75"
     },
     {
       "path": "features/cameras-in-a-space",
@@ -630,6 +630,15 @@
       "factCount": 5,
       "floor": "evidence",
       "pageHash": "f76bee1ad15b4bbd"
+    },
+    {
+      "path": "features/game-maker",
+      "entity": "urn:reckons:feature/GameMaker",
+      "graph": "docs-features.ttl",
+      "factHash": "f9e0e040f3190b6c",
+      "factCount": 4,
+      "floor": "evidence",
+      "pageHash": "63e82b6b00ddd90b"
     },
     {
       "path": "features/generation-quality",
@@ -746,7 +755,7 @@
       "factHash": "1984a9267a48c5f2",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "ccda8d0807bf428c"
+      "pageHash": "e81873c7be0f7214"
     },
     {
       "path": "features/mcp-workspace",
@@ -755,7 +764,7 @@
       "factHash": "b0d43d673c1331e6",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "b838312a7e8c8809"
+      "pageHash": "6ba82743cd4c0aac"
     },
     {
       "path": "features/mesh-radio",
@@ -773,7 +782,7 @@
       "factHash": "c9cf93810fcba2ca",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "157787dd32dcf6a4"
+      "pageHash": "7411823da4131ec3"
     },
     {
       "path": "features/node-sources",
@@ -782,7 +791,7 @@
       "factHash": "1b7e729ec7434ee5",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "97c182ee11a9613e"
+      "pageHash": "38fa81b005b91cd8"
     },
     {
       "path": "features/open-from-github",
@@ -791,7 +800,7 @@
       "factHash": "047f9a5c8b5e3535",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "245ce6f72a38d934"
+      "pageHash": "6c98074d2c3fdd23"
     },
     {
       "path": "features/open-in-source",
@@ -800,7 +809,7 @@
       "factHash": "52683461601a8e0f",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "6cd1abde262d0d6e"
+      "pageHash": "ae0e2591b07b5af2"
     },
     {
       "path": "features/passage-grounding",
@@ -809,7 +818,7 @@
       "factHash": "d505068e4efd1090",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "9a2629ac2fb0d943"
+      "pageHash": "d53c1442719f1b29"
     },
     {
       "path": "features/physical-scene-simulator",
@@ -818,7 +827,7 @@
       "factHash": "81cf4041f76dca8e",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "9bcdb87245711c27"
+      "pageHash": "90ead8a10e3e756f"
     },
     {
       "path": "features/plugins",
@@ -836,7 +845,7 @@
       "factHash": "44fa9a8f91722fe6",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "0820476d52575ace"
+      "pageHash": "36c494de97ca6116"
     },
     {
       "path": "features/prefer-local",
@@ -845,7 +854,7 @@
       "factHash": "cd3c8fce000a8bae",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "e6ca552ead195b91"
+      "pageHash": "7a1080b39ddc7107"
     },
     {
       "path": "features/proposals",
@@ -854,7 +863,7 @@
       "factHash": "f5d268d7ae20bcb4",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "8c5f7955d586209e"
+      "pageHash": "9b8221248cbb83ce"
     },
     {
       "path": "features/published-docs",
@@ -863,7 +872,7 @@
       "factHash": "59ce634b4e121abf",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "f1e62942480994fb"
+      "pageHash": "f9b1eddb19489577"
     },
     {
       "path": "features/question-presettle",
@@ -872,7 +881,7 @@
       "factHash": "4d516eeec2b131ac",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "3a092091b67cff41"
+      "pageHash": "d8e7410a2f94cf94"
     },
     {
       "path": "features/reckoning-simulator",
@@ -881,7 +890,7 @@
       "factHash": "590d782e12de88d8",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "839963cb6d8cee51"
+      "pageHash": "108e2c9399ba9b3b"
     },
     {
       "path": "features/review-row-lanes",
@@ -890,7 +899,7 @@
       "factHash": "af285a97577ad8fb",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "8510b48079c12c38"
+      "pageHash": "9acd71975523ecc8"
     },
     {
       "path": "features/review-system",
@@ -899,7 +908,7 @@
       "factHash": "97e2d75b4c9ee768",
       "factCount": 8,
       "floor": "evidence",
-      "pageHash": "8e0db1afa69cb536"
+      "pageHash": "2c2ef8ac05132c57"
     },
     {
       "path": "features/review-workbench",
@@ -908,7 +917,7 @@
       "factHash": "56028d3c8e0a96e8",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "e7e8fcdc98e554b0"
+      "pageHash": "0635d52dd92da24e"
     },
     {
       "path": "features/room-scan",
@@ -917,7 +926,7 @@
       "factHash": "33d530c7b9161261",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "dc871bab45a08015"
+      "pageHash": "e76667a14bfaf939"
     },
     {
       "path": "features/scan-real-objects",
@@ -926,7 +935,7 @@
       "factHash": "c6016081367c8c54",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "24494d0734345558"
+      "pageHash": "40eebe4467642fac"
     },
     {
       "path": "features/shelly",
@@ -935,7 +944,7 @@
       "factHash": "9ce7701798b1640b",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "2d3d8009b3bf4ce8"
+      "pageHash": "2ad01581f670002d"
     },
     {
       "path": "features/showcase-example",
@@ -971,7 +980,7 @@
       "factHash": "7c2f9667eaeaf25a",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "33117f9bfc880050"
+      "pageHash": "79880ab496624da8"
     },
     {
       "path": "features/space-background",
@@ -995,10 +1004,10 @@
       "path": "features/spell-canvas",
       "entity": "urn:reckons:feature/SpellCanvas",
       "graph": "docs-features.ttl",
-      "factHash": "9728462aec9a2edd",
+      "factHash": "10dc686ed0ca39fa",
       "factCount": 4,
       "floor": "evidence",
-      "pageHash": "81d727292ac5ff1d"
+      "pageHash": "7e9899a577cf9cd4"
     },
     {
       "path": "features/splats",
@@ -1034,7 +1043,7 @@
       "factHash": "5979162acdaddff2",
       "factCount": 4,
       "floor": "evidence",
-      "pageHash": "970f9889aafbe527"
+      "pageHash": "54f9242bf73f0e7a"
     },
     {
       "path": "features/story-variety",
@@ -1052,7 +1061,7 @@
       "factHash": "cbb1c67122d6a9f6",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "98e522fded49396d"
+      "pageHash": "57d0275b14a218b8"
     },
     {
       "path": "features/threejs-examples",
@@ -1061,7 +1070,7 @@
       "factHash": "4f7c66244d33d12f",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "a5f854ba230ba7d0"
+      "pageHash": "bfcd43404d8e91e6"
     },
     {
       "path": "features/triple-check",
@@ -1070,7 +1079,7 @@
       "factHash": "2a8d3800c1718b95",
       "factCount": 6,
       "floor": "evidence",
-      "pageHash": "a39ced7dab72a9fc"
+      "pageHash": "61132f6cd1df589c"
     },
     {
       "path": "features/triple-check-local-search",
@@ -1079,7 +1088,7 @@
       "factHash": "05a704b1b2b1dbb9",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "3a4f0db4d855cc81"
+      "pageHash": "8a65b1cee3e26df9"
     },
     {
       "path": "features/ttl-export",
@@ -1088,7 +1097,7 @@
       "factHash": "6c90aecf25a1fd5a",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "51daff48fc6f0153"
+      "pageHash": "5bc758b4fc9c2e2c"
     },
     {
       "path": "features/your-room",
@@ -1097,7 +1106,7 @@
       "factHash": "6c58358b0db864a8",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "803dd2473905eede"
+      "pageHash": "bc6d2d25c81f8d3a"
     },
     {
       "path": "guide/getting-started",
@@ -1349,7 +1358,7 @@
       "factHash": "009c37c94770182f",
       "factCount": 5,
       "floor": "evidence",
-      "pageHash": "9e0a80b6ca4affd0"
+      "pageHash": "ec93590320f48ee9"
     },
     {
       "path": "project/where-it-is-going",

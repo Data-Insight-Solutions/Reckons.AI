@@ -25,7 +25,7 @@ if (!process.argv.includes('--capture')) {
   try {
     const base = `http://127.0.0.1:${port}`;
     for (let tries = 0; ; tries++) {
-      try { if ((await fetch(base + '/interact')).ok) break; } catch { /* starting */ }
+      try { if ((await fetch(base + '/spells')).ok) break; } catch { /* starting */ }
       if (tries > 90 || server.exitCode !== null) throw new Error(`Local demo server failed: ${serverErrors}`);
       await new Promise(done => setTimeout(done, 500));
     }
@@ -36,7 +36,7 @@ if (!process.argv.includes('--capture')) {
       const context = await browser.newContext({ viewport: { width: 1000, height: 760 }, recordVideo: { dir: root, size: { width: 1000, height: 760 } } });
       const page = await context.newPage(); const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.goto(base + '/interact');
+      await page.goto(base + '/spells');
       await page.getByRole('button', { name: 'Enter space', exact: true }).click({ timeout: 60000 });
       // A disposable demo profile exposes the entire spellbook; it is not evidence of earned play.
       await page.evaluate(async () => {
@@ -66,7 +66,7 @@ if (!process.argv.includes('--capture')) {
       if (!video) throw new Error('Browser did not record a video.');
       const file = `${spell.object.value}.webm`; await video.saveAs(join(root, file));
       results.push({ spell: spell.object.value, file, status: 'captured-needs-human-review' });
-      writeFileSync(join(root, 'receipt.json'), JSON.stringify({ source: 'actual /interact route', profile: 'Isolated demonstration profile; lesson achievements preloaded to expose all spells. These recordings are not evidence of earned progression.', videos: results }, null, 2));
+      writeFileSync(join(root, 'receipt.json'), JSON.stringify({ source: 'actual /spells route', profile: 'Isolated demonstration profile; lesson achievements preloaded to expose all spells. These recordings are not evidence of earned progression.', videos: results }, null, 2));
     }
     console.log(`Captured ${results.length} spell videos for local review in ${root}. No videos published or lifecycle statuses promoted.`);
   } finally { await browser.close(); server.kill('SIGTERM'); }

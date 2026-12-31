@@ -52,6 +52,7 @@
   } from '$lib/storage/kb-registry';
   import { createNamedKb, renameKb } from '$lib/storage/kb-naming';
   import { isGameSpace } from '$lib/game/spells/navigation';
+  import { isMadeGame } from '$lib/game/maker/games';
   import { groupGraphsWithArchives, groupRows } from '$lib/storage/archive-gallery';
   import { bucketIntoSets, findDuplicateGraphs } from '$lib/storage/graph-sets';
   import { sweepArchiveByAge } from '$lib/storage/archive-store';
@@ -1190,8 +1191,12 @@
           </div>
         </div>
         <div class="kb-entry-actions">
+          {#if isMadeGame(kb.stableId)}
+            <a class="sm-link" href={kbUrl(kb.id, '/interact')} aria-label={`Play or change · ${kb.name}`}>Play or change</a>
+          {/if}
+          <a class="sm-link" href={kbUrl(kb.id, '/studio')} aria-label={`Studio · ${kb.name}`}>Studio</a>
           {#if isGameSpace(kb.stableId)}
-            <a class="sm-link" href={kbUrl(kb.id, '/interact')} aria-label={`Enter interactive view · ${kb.name}`}>Enter interactive view</a>
+            <a class="sm-link" href={kbUrl(kb.id, '/spells')} aria-label={`Enter interactive view · ${kb.name}`}>Enter interactive view</a>
           {/if}
           {#if isCurrent}
             <span class="current-badge mono">current</span>

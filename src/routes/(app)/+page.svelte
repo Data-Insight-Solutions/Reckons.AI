@@ -63,6 +63,7 @@
   } from '$lib/stores/kb.svelte';
   import { termKey, iriFromNodeKey, looksLikeTermKey, type Statement, type Source } from '$lib/rdf/types';
   import { positionsFrom, positionWrites } from '$lib/rdf/node-positions';
+  import { playPath } from '$lib/game/spells/navigation';
   import { declaredInteractions, interactionFor } from '$lib/rdf/interactions';
   import { SKOS_ALT_LABEL, buildAliasStatements, entityAnswersTo } from '$lib/rdf/merge-aliases';
   import MergeReview from '$lib/components/MergeReview.svelte';
@@ -2581,8 +2582,9 @@
 {/if}
 
 {#snippet graphTools()}
-  {#if confirmedStatements().some(s => s.p.value === 'urn:reckons:leap' && s.o.value === '/interact')}
-    <div class="overlay-group"><a class="chip" href={kbUrl(getCurrentKbId(), '/interact')}>Enter interactive view</a></div>
+  {@const game = playPath(confirmedStatements())}
+  {#if game}
+    <div class="overlay-group"><a class="chip" href={kbUrl(getCurrentKbId(), game)}>{game === '/spells' ? 'Enter interactive view' : 'Play'}</a></div>
   {/if}
   <!-- FORCE -->
   <div class="overlay-group">

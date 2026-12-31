@@ -1,5 +1,5 @@
-# generated 2026-12-30T03:01:46.236Z
-# 429 statements — full annotated export
+# generated 2026-12-31T00:37:17.541Z
+# 431 statements — full annotated export
 
 @prefix kb: <urn:kbase:concept/> .
 @prefix src: <urn:kbase:source/> .
@@ -16,6 +16,8 @@
 kb:fox-adventure
     rdf:type <urn:kbase:type/Project> ;
     rdfs:label "Fox adventure" ;
+    dc:creator "Aspen Roe" ;
+    dc:creator "Matthew Roe" ;
     pred:story "A flying shadow drives a young fox off a cliff, and it looks for its family." ;
     pred:second-view "from the side, running and jumping inside each place" ;
     pred:goal "find out what the flying creature is" ;
@@ -574,6 +576,28 @@ src:reckoning-fox
     rdf:subject kb:fox-adventure ;
     rdf:predicate rdfs:label ;
     rdf:object "Fox adventure" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-made-by-0>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate dc:creator ;
+    rdf:object "Aspen Roe" ;
+    meta:status "confirmed" ;
+    meta:confidence "1"^^xsd:decimal ;
+    meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
+    prov:wasDerivedFrom src:fox-adventure-game ;
+    dc:created "2026-12-29T00:00:00.000Z"^^xsd:dateTime .
+
+<urn:kbase:stmt/fox-made-by-1>
+    rdf:type rdf:Statement ;
+    rdf:subject kb:fox-adventure ;
+    rdf:predicate dc:creator ;
+    rdf:object "Matthew Roe" ;
     meta:status "confirmed" ;
     meta:confidence "1"^^xsd:decimal ;
     meta:reviewMetadata "{\"version\":1,\"fields\":{\"sourceId\":\"fox-adventure-game\",\"updatedAt\":1798502400000}}" ;
