@@ -13900,6 +13900,56 @@ kb:studio rdf:type ktype:Phase ;
     kpred:has-file "src/routes/(app)/studio/+page.svelte", "src/lib/studio/studio.ts", "src/lib/studio/gallery.ts", "src/lib/studio/HardwarePanel.svelte", "src/lib/studio/JobsPanel.svelte", "src/lib/studio/GalleryPanel.svelte", "src/lib/device/bridge.ts", "src/lib/game/maker/pictures.ts" ;
     kpred:tested-by "src/lib/studio/__tests__/studio.test.ts", "src/lib/studio/__tests__/gallery.test.ts", "tests/e2e/studio.test.ts" .
 
+kb:storybook-outcome rdf:type ktype:Phase ;
+    rdfs:label "F294.11 — a storybook as an outcome: answer a few questions, get a picture book that reads itself aloud" ;
+    kpred:feature-id "F294.11" ;
+    kpred:part-of kb:outcome-reckoning ;
+    kpred:has-status "planned" ;
+    kpred:priority "medium" ;
+    kpred:depends-on kb:game-outcome ;
+    kpred:relates-to kb:studio, kb:music-and-voice, kb:story-narration-voice, kb:story-walk-player, kb:reference-targets ;
+    kpred:decided "MATT, 2026-12-30 (chat): 'plan for a future storybook creator, similar to the game creation process. I think the naratted story books can be next and other mediums that are creative and dynamic follow.'" ;
+    kpred:description "It is made the way a game is made. Shelly asks who it is for, who is in it, where it happens, what goes wrong and how it ends. The answers become statements: the characters, the places, and 8 to 12 pages in order. Each page has one or two sentences, a picture and a voice. The person reads it, changes a sentence or asks for another picture, and only that page changes. It opens full screen, turns by touch or by itself, and reads aloud while the sentence being read lights up." ;
+    kpred:principle "IT WORKS WITHOUT AI. A person can write every sentence, use their own drawings and record their own voice. A model is offered at each of those steps and needed at none." ;
+    kpred:principle "THE WORDS ARE NEVER PART OF THE PICTURE. Text stays text, so it can be corrected, read by a screen reader, made larger and translated, and a picture model cannot misspell it." ;
+    kpred:principle "A CHILD IN THE STORY IS DRAWN, NEVER GENERATED FROM A PHOTO. A name and a description are enough. No photo of a real child goes to a picture model, on this computer or anywhere else." ;
+    kpred:constraint "THE HARD PART IS THE SAME CHARACTER ON EVERY PAGE. The picture tool used here takes only words, and words alone draw a slightly different fox each time. So this is measured first, before any screen is built. Three ways to try: a picture model that also takes a reference picture; characters cut out once and placed on painted backgrounds; characters as 3D models, posed and photographed, as the games already do." ;
+    kpred:proposed "OPUS, 2026-12-30, for Matt to correct, THE ORDER. (1) A test: one invented character in 10 scenes, made in each of the three ways, picked by eye by a person who does not know which is which. (2) The reader, with one finished example book, made here. (3) The questions and the pages, with own words and own pictures. (4) Pictures and voice from the runner, and the gallery of versions from the studio. (5) A book leaves the app as a file: a web page that works offline, a PDF to print, and a video." ;
+    kpred:proposed "OPUS, 2026-12-30: it starts from the same page as the games, with a second choice beside a game. No new tab. In the code it is called picture book, because Storybook is already the name of a developer tool in this repository." ;
+    kpred:evidence "2026-12-30, read in the code: the question screen (src/lib/quiz) was written for other quizzes to use. The voice already gives its sound one sentence at a time (src/lib/sound/speak.ts), so lighting up the sentence needs no new model. A single word cannot light up yet." ;
+    kpred:open-question "Which languages come first after English? The voice and the reading speed depend on it." ;
+    kpred:done-test "Somebody who has not made one answers the questions and reads an 8-page book aloud to another person in the same sitting, on a computer without a graphics card, with their own drawings or the pictures that come with it. On a computer with one, a second person recognizes the main character on every page. Changing one sentence changes its page and its sound, and nothing else." ;
+    kpred:remaining "Plan only, 2026-12-30. Nothing is built." .
+
+kb:creative-media-order rdf:type ktype:Phase ;
+    rdfs:label "F294.12 — what can be made after games and storybooks, and in which order" ;
+    kpred:feature-id "F294.12" ;
+    kpred:part-of kb:outcome-reckoning ;
+    kpred:has-status "speculative" ;
+    kpred:priority "low" ;
+    kpred:depends-on kb:storybook-outcome ;
+    kpred:relates-to kb:demo-videos, kb:music-from-a-model, kb:game-outcome ;
+    kpred:decided "MATT, 2026-12-30 (chat): other creative and dynamic media follow the storybooks. 'Short form video likely on the list.'" ;
+    kpred:principle "ONE STORY, SEVERAL FORMS. The characters, places and steps are statements, so a book can become a short video or a game without being written again. That is what a tool that only makes videos does not have." ;
+    kpred:proposed "OPUS, 2026-12-30, for Matt to correct, IN THIS ORDER, each using what the one before it built: a short video (a book's pages with movement, voice, music and captions, standing upright, under a minute); an audio story (the same without pictures); a comic (several pictures on a page, with speech balloons as real text); a song with its words; an interactive story where the reader chooses the next page, which is half a book and half a game." ;
+    kpred:evidence "2026-12-30, already here: the demo recorder writes a video with captions and a voice, the runner makes short clips and music, and the games make choices and keep progress. Not here: upright video, and any test of whether people like to watch it." ;
+    kpred:done-test "An 8-page book becomes an upright video of under a minute with voice and captions, with no new writing, and somebody who has not read the book can say what happened in it." .
+
+kb:media-sharing rdf:type ktype:Phase ;
+    rdfs:label "F294.13 — each kind of work goes where people already look for it" ;
+    kpred:feature-id "F294.13" ;
+    kpred:part-of kb:outcome-reckoning ;
+    kpred:has-status "speculative" ;
+    kpred:priority "low" ;
+    kpred:depends-on kb:storybook-outcome ;
+    kpred:relates-to kb:content-operations, kb:space-store, kb:plugin-library ;
+    kpred:decided "MATT, 2026-12-30 (chat): 'I'm unsure about any sort of marketplace or platform for the video sharing, its a competitive market already. More likely each media type will have different platform sharing integrations.'" ;
+    kpred:non-goal "A video platform of our own. Hosting and moderating video costs far more than text and pictures, and people already have places to watch it." ;
+    kpred:proposed "OPUS, 2026-12-30, for Matt to correct, IN TWO STEPS. FIRST, A READY FILE, with no account and no connection: the right shape, length and size for one named place, with a title, a description, captions and the credits, and the person uploads it. THEN, A CONNECTION for the places people really use, each one an optional plugin with the person's own account, and a yes before anything is posted. Games and books can be listed in our own registry, because a review of them is possible. Video goes to video platforms, audio to podcast apps, printed books to print shops." ;
+    kpred:principle "WHAT LEAVES SAYS HOW IT WAS MADE. The file carries who made it, and which parts a model made. Several platforms ask for that, and the answer is already in the statements." ;
+    kpred:constraint "THE RULES OF OTHER PLATFORMS CHANGE WITHOUT NOTICE. Sizes, lengths, limits on posting by a program and rules on made-with-AI are read from each platform with a date before a file or a connection is built. None was read for this plan." ;
+    kpred:done-test "A finished book gives a file that one named platform accepts as it is, uploaded by a person, with the credits still in it." .
+
 kb:outcome-reckoning kpred:decided "MATT, 2026-11-12 (chat): \"This sort of regeneration of downstream composite or output asset is exactly what I should be doing within a Reckons.AI space. Add the business card design, and process to the DIS space?\" Asked what the PUBLIC space may show, he chose: front as printed, back with the phone number removed (email, website and LinkedIn QR kept)." ;
     kpred:has-part kb:derived-output-regenerates .
 
