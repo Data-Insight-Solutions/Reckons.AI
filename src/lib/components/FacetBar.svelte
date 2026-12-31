@@ -1,16 +1,17 @@
 <script lang="ts" module>
-  import { FEATURES, PROVIDERS, filterFacets, isFeature, isProvider, type FacetFilter, type Faceted, type FeatureKey, type ProviderKey } from '$lib/plugins/facets';
+  import { FEATURES, MAKES, PROVIDERS, filterFacets, isFeature, isMake, isProvider, type FacetFilter, type Faceted, type FeatureKey, type MakeKey, type ProviderKey } from '$lib/plugins/facets';
 
-  /** The filter an address asks for: ?q=, ?for= a feature, ?from= a provider, ?set=1. */
+  /** The filter an address asks for: ?q=, ?for= a feature, ?from= a provider, ?makes= a type of output, ?set=1. */
   export function filterFrom(q: Pick<URLSearchParams, 'get' | 'has'>): FacetFilter {
-    const f = q.get('for'), p = q.get('from');
-    return { text: q.get('q') ?? '', feature: isFeature(f) ? f : undefined, provider: isProvider(p) ? p : undefined, setUp: q.has('set') || undefined };
+    const f = q.get('for'), p = q.get('from'), m = q.get('makes');
+    return { text: q.get('q') ?? '', feature: isFeature(f) ? f : undefined, provider: isProvider(p) ? p : undefined, make: isMake(m) ? m : undefined, setUp: q.has('set') || undefined };
   }
   export function filterTo(f: FacetFilter): URLSearchParams {
     const q = new URLSearchParams();
     if (f.text?.trim()) q.set('q', f.text.trim());
     if (f.feature) q.set('for', f.feature);
     if (f.provider) q.set('from', f.provider);
+    if (f.make) q.set('makes', f.make);
     if (f.setUp) q.set('set', '1');
     return q;
   }
@@ -18,7 +19,7 @@
 
 <script lang="ts">
   /**
-   * Search plus the two filters, for the settings page and the plugin gallery (F334.4). Each choice
+   * Search plus the filters, for the settings page and the plugin gallery (F334.4). Each choice
    * says how many it would leave, so no choice is a dead end. Plain selects, so a phone shows its own
    * picker however long the lists get.
    */
@@ -27,9 +28,10 @@
     items: readonly Faceted[]; filter: FacetFilter; onchange: (f: FacetFilter) => void; placeholder: string; label: string; setLabel?: string; children?: Snippet;
   } = $props();
 
-  const active = $derived(!!(filter.text?.trim() || filter.feature || filter.provider || filter.setUp));
+  const active = $derived(!!(filter.text?.trim() || filter.feature || filter.provider || filter.make || filter.setUp));
   const features = $derived((Object.keys(FEATURES) as FeatureKey[]).map((k) => ({ k, n: filterFacets(items, { ...filter, feature: k }).length })).filter((x) => x.n || x.k === filter.feature));
   const providers = $derived((Object.keys(PROVIDERS) as ProviderKey[]).map((k) => ({ k, n: filterFacets(items, { ...filter, provider: k }).length })).filter((x) => x.n || x.k === filter.provider));
+  const makes = $derived((Object.keys(MAKES) as MakeKey[]).map((k) => ({ k, n: filterFacets(items, { ...filter, make: k }).length })).filter((x) => x.n || x.k === filter.make));
 </script>
 
 <div class="bar" role="search" aria-label={label}>
@@ -43,6 +45,10 @@
       <option value="">anyone</option>
       {#each providers as { k, n } (k)}<option value={k}>{PROVIDERS[k]} ({n})</option>{/each}
     </select></label>
+    {#if makes.length}<label>To make <select data-testid="facet-makes" value={filter.make ?? ''} onchange={(e) => onchange({ ...filter, make: (e.currentTarget.value || undefined) as MakeKey | undefined })}>
+      <option value="">anything</option>
+      {#each makes as { k, n } (k)}<option value={k}>{MAKES[k]} ({n})</option>{/each}
+    </select></label>{/if}
     {@render children?.()}
     <label class="check"><input type="checkbox" data-testid="facet-set" checked={!!filter.setUp} onchange={(e) => onchange({ ...filter, setUp: e.currentTarget.checked || undefined })} /> {setLabel}</label>
     {#if active}<button type="button" onclick={() => onchange({})}>Clear</button>{/if}

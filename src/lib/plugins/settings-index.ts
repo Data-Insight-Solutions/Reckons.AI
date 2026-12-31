@@ -48,7 +48,7 @@ export function settingsIndex(s: SettingsRecord): SettingEntry[] {
   const service = (id: string, plugin: PluginId, section: string, set: boolean, name?: string, words: string[] = []): SettingEntry => {
     const p = PLUGINS.find((x) => x.id === plugin)!;
     return {
-      id, owner: p.id, name: name ?? p.name, summary: p.summary, features: p.features, providers: p.providers, setUp: set, state: set ? 'set up' : undefined,
+      id, owner: p.id, name: name ?? p.name, summary: p.summary, features: p.features, providers: p.providers, makes: p.makes, setUp: set, state: set ? 'set up' : undefined,
       words: [...p.purposes, 'connection', 'integration', ...(p.needs?.some((n) => n.kind === 'account') ? ['key', 'token', 'account'] : []), ...words],
       panel: { in: 'connection', section },
     };
@@ -130,8 +130,8 @@ export function settingsIndex(s: SettingsRecord): SettingEntry[] {
 
     service('s-mobile', 'phone', 'mobile', false, undefined, ['lan', 'firewall']),
     { id: 'mesh', owner: 'mesh-radio', name: 'Mesh radio', summary: 'Short texts over a Meshtastic radio, with no internet.', features: ['device', 'arrivals'], providers: ['meshtastic'], words: ['lora', 'off-grid', 'usb'], href: '/mesh' },
-    { id: 'sound', name: 'Music and voice', summary: 'Make a tune by rule, or have a text read aloud, and keep it in this space.', features: ['sound'], providers: ['builtin', 'browser'], words: ['music', 'tune', 'speech', 'tts', 'narration', 'audio'], href: '/sound' },
-    { id: 'device', name: 'What runs on this device', summary: 'Local services, agents, hardware and what is installed.', features: ['device'], providers: ['builtin'], words: ['specs', 'gpu', 'agents', 'services', 'installed'], href: '/settings/device' },
+    { id: 'sound', name: 'Music and voice', summary: 'Make a tune by rule, or have a text read aloud, and keep it in this space.', features: ['sound'], providers: ['builtin', 'browser'], makes: ['music', 'voice'], words: ['music', 'tune', 'speech', 'tts', 'narration', 'audio'], href: '/sound' },
+    { id: 'device', name: 'What runs on this device', summary: 'Local services, agents, hardware and what is installed.', features: ['device'], providers: ['builtin'], makes: ['picture', 'model', 'video', 'music'], words: ['specs', 'gpu', 'agents', 'services', 'installed'], href: '/settings/device' },
     space('s-env', 'env', 'For people who host it themselves', 'The build variables that set the first defaults.', ['device'], ['developer', '.env', 'environment', 'self-host']),
     space('s-reset', 'reset', 'Reset settings', 'Back to how it came. Your statements and sources stay.', ['device', 'backup'], ['factory', 'clear', 'defaults']),
   ];

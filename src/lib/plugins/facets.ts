@@ -23,6 +23,23 @@ export const FEATURES = {
 } as const;
 export type FeatureKey = keyof typeof FEATURES;
 
+/**
+ * What a part can help make (F58.14). MATT, 2026-12-30: "plugin gallery and settings plugins should have filters for asset
+ * type". The keys are those of the makers in outputs/kinds.ts, so a type in the pick list and the filter are the same thing.
+ */
+export const MAKES = {
+  picture: 'Pictures',
+  model: '3D models',
+  video: 'Videos',
+  music: 'Music',
+  voice: 'Spoken text',
+  book: 'Picture books',
+  game: 'Games',
+  meme: 'Memes',
+  pdf: 'PDFs',
+} as const;
+export type MakeKey = keyof typeof MAKES;
+
 export const PROVIDERS = {
   builtin: 'Built in',
   ollama: 'Ollama',
@@ -63,12 +80,13 @@ export type Faceted = {
   summary: string;
   features: FeatureKey[];
   providers: ProviderKey[];
+  makes?: MakeKey[];
   /** Other words a person might type, including the names of the controls inside. */
   words?: string[];
   /** It has what it needs and is in use here. */
   setUp?: boolean;
 };
-export type FacetFilter = { text?: string; feature?: FeatureKey; provider?: ProviderKey; setUp?: boolean };
+export type FacetFilter = { text?: string; feature?: FeatureKey; provider?: ProviderKey; make?: MakeKey; setUp?: boolean };
 
 const has = (part: string, word: string) => part.toLowerCase().includes(word);
 
@@ -82,8 +100,9 @@ export function filterFacets<T extends Faceted>(list: readonly T[], f: FacetFilt
   const kept = list.filter((e) => {
     if (f.feature && !e.features.includes(f.feature)) return false;
     if (f.provider && !e.providers.includes(f.provider)) return false;
+    if (f.make && !e.makes?.includes(f.make)) return false;
     if (f.setUp && !e.setUp) return false;
-    const parts = [e.name, e.summary, ...(e.words ?? []), ...e.features.map((k) => FEATURES[k]), ...e.providers.map((k) => PROVIDERS[k])];
+    const parts = [e.name, e.summary, ...(e.words ?? []), ...e.features.map((k) => FEATURES[k]), ...e.providers.map((k) => PROVIDERS[k]), ...(e.makes ?? []).map((k) => MAKES[k])];
     return words.every((w) => parts.some((p) => has(p, w)));
   });
   if (!words.length) return kept;
@@ -106,4 +125,5 @@ export function groupFacets<T extends Faceted>(list: readonly T[], by: FacetKind
 }
 
 export const isFeature = (v: string | null | undefined): v is FeatureKey => !!v && Object.hasOwn(FEATURES, v);
+export const isMake = (v: string | null | undefined): v is MakeKey => !!v && Object.hasOwn(MAKES, v);
 export const isProvider = (v: string | null | undefined): v is ProviderKey => !!v && Object.hasOwn(PROVIDERS, v);
