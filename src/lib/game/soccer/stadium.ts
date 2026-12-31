@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { isEmoji } from '$lib/game/maker/plan';
 import { emojiPicture } from '$lib/game/picture';
+import { at } from '../alone/files';
 import { BALL_R, CROSSBAR, GOAL_HALF_WIDTH, NET_DEEP, path, specOf, type ShootoutState } from './shootout';
 import { KEEPER, frameOf } from './keeper';
 
@@ -84,7 +85,7 @@ export function buildStadium(canvas: HTMLCanvasElement, calm: boolean, look: Sta
   const loads: Promise<unknown>[] = [], loader = new THREE.TextureLoader(), owned: { dispose(): void }[] = [];
   const load = (file: string, space: THREE.ColorSpace = THREE.SRGBColorSpace) => {
     let done = () => {}, lost = (_: unknown) => {}; loads.push(new Promise<void>((ok, no) => { done = ok; lost = no; }));
-    const t = loader.load(/^(\/|data:|blob:)/.test(file) ? file : AT + file, () => done(), undefined, (e) => lost(e)); t.colorSpace = space; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); owned.push(t); return t;
+    const t = loader.load(at(/^(\/|data:|blob:)/.test(file) ? file : AT + file), () => done(), undefined, (e) => lost(e)); t.colorSpace = space; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); owned.push(t); return t;
   };
 
   // Light: four floodlight towers, of which the nearest two throw shadows, and what comes back from the stands.

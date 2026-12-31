@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fromModel, modelRules, rename, safeBook, understand } from '../ask';
 import { LIMITS, startBook } from '../plan';
 import { bookFile } from '../file';
-import { gameFile } from '$lib/game/maker/file';
+import { gameFile, picturesOf } from '$lib/game/maker/file';
 import { finished as finishedPlan, safePlan, startPlan } from '$lib/game/maker/plan';
 import { LINK, inFile, inHash, linkFor, openFile, pack, tag, unpack } from '$lib/send/pack';
 
@@ -51,7 +51,9 @@ describe('sending', () => {
   });
   it('sends a game, without the notes about what it should feel like, and checks one that arrives', async () => {
     const p = finishedPlan({ ...startPlan('claw', 'sea'), name: 'Pearl <b>', likes: [{ kind: 'game', title: 'secret' } as never] }), l = await pack({ ...p, likes: [] }); expect(linkFor('game', l, 'https://example.org')!.length).toBeLessThan(1500);
-    const f = gameFile(p, tag('game', l), 'https://example.org/interact'); expect(f).not.toMatch(/<script|<b>|secret/); expect(safePlan(await openFile('game', new File([f], 'g.html')))).toEqual({ ...p, likes: [] });
+    const page = '<title>x</title><meta name="reckons-plays" content="claw"><!--game-head--><!--game-more-->', f = gameFile(page, p, tag('game', l), 'https://example.org/interact', { '/assets/a.webp': 'data:</script><b>' }); expect(f).not.toMatch(/<b>|secret|a.webp":"data:</); expect(f.match(/<\/script>/g)).toHaveLength(1);
+    expect(() => gameFile('<html>Not found', p, '', '', {})).toThrow('did not load'); expect(picturesOf(p)).toHaveLength(8); expect(picturesOf({ ...p, view: 'data:image/png;base64,AA', win: { name: 'x', picture: '🐚' } })).toHaveLength(6);
+    expect(safePlan(await openFile('game', new File([f], 'g.html')))).toEqual({ ...p, likes: [] });
     for (const x of [null, {}, { kind: 'toString', look: 'sea' }, { kind: 'claw', look: '__proto__' }]) expect(safePlan(x)).toBeNull(); expect(safePlan({ kind: 'claw', look: 'sea', things: [null, { picture: 'https://a.b/c' }], view: 'https://a.b/c', win: 3 })).toMatchObject({ view: '', things: { length: 5 } });
   });
 });

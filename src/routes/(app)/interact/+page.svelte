@@ -83,7 +83,7 @@
     {/if}
     <p class="also-book"><label class="file">Open a game somebody sent you<input type="file" accept=".html,.htm,text/html" onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void open(() => openFile('game', f)); }} /></label></p>{#if problem}<p class="note" role="alert">{problem}</p>{/if}
     <h2>Games to play</h2>
-    <ul class="games">{#each GAMES as g (g.href)}<li><a class="game" href={g.href}><span class="shot"><img src={g.picture} alt="" /></span><b>{g.name}</b><span>{g.say}</span><small class="by">Made by {g.by}</small>{#if been[g.href]}<em>{been[g.href]}</em>{/if}</a>{#if g.make}<button type="button" class="also" onclick={() => begin(g.make!)}>Make one like this</button>{/if}</li>{/each}</ul>
+    <ul class="games">{#each GAMES as g (g.href)}<li><a class="game" href={g.href}><span class="shot"><img src={g.picture} alt="" /></span><b>{g.name}</b><span>{g.say}</span><small class="by">Made by {g.by}</small>{#if been[g.href]}<em>{been[g.href]}</em>{/if}</a>{#if g.make}<button type="button" class="also" onclick={() => begin(g.make!)}>Make one like this</button> <a class="also" href="/play/{g.make}.html" download="{g.name}.html">Save it to play offline</a>{/if}</li>{/each}</ul>
   {/if}
 </div>
 

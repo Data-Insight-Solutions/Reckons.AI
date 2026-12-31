@@ -217,3 +217,6 @@ static/bench-generation
 /demo-out/
 __pycache__/
 *.pyc
+
+# F294.16: the games as single files, made by every build (scripts/game/standalone.ts)
+/static/play/

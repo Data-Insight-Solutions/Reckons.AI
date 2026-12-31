@@ -3,6 +3,8 @@
   import { onMount } from 'svelte';
   import { heldKeys } from '$lib/game/fox/keys';
   import { LOOKS } from '$lib/game/maker/looks';
+  import Credits from '$lib/game/maker/Credits.svelte';
+  import { alone, at as here } from '$lib/game/alone/files';
   import { LEVELS, levelOf, missing, onward, press, startClaw, step, towards, wouldCatch, type Candy, type ClawState, type Want } from '$lib/game/claw/machine';
   import { buildArcade, type Arcade, type ArcadeLook } from '$lib/game/claw/arcade';
   import { buildClips, type Clips } from '$lib/game/clips';
@@ -55,7 +57,7 @@
     let gone = false, end = () => {};
     void (async () => {
       let look = null;
-      if (new URLSearchParams(location.search).has('kb')) {
+      if (alone() || new URLSearchParams(location.search).has('kb')) {
         const [{ gameToPlay }, { clawKit }] = await Promise.all([import('$lib/game/maker/games'), import('$lib/game/maker/kit')]), found = await gameToPlay('claw');
         if (found.plan) { const k = clawKit(found.plan); look = k.look; kept = fit(found.progress, k.kit.levels.length); game = startClaw(kept.level, kept.level, k.kit); made = { plan: found.plan, id: found.id! }; told = false; } missingGame = found.missing;
       }
@@ -109,16 +111,16 @@
   {#if !made && !told}<GameStart title="Candy claw" say={soFar(kept)} go="Go on at level {kept.level + 1}" {ready} oncontinue={() => { clips?.wake(); told = true; }} onagain={again} />{/if}
   {#if unsaved}<p class="unsaved" role="status">This browser could not keep your level. It lasts until the page is closed.</p>{/if}
   {#if game.phase === 'final'}
-    <div class="race" class:own={made} style:background-image={made ? `linear-gradient(transparent 45%, #0b1020e0), url('${made.plan.view || LOOKS[made.plan.look].view}')` : null}>
+    <div class="race" class:own={made} style:background-image={made ? `linear-gradient(transparent 45%, #0b1020e0), url('${here(made.plan.view || LOOKS[made.plan.look].view)}')` : null}>
       {#if made && icon}<img class="prize" src={icon.coin} alt="" width="96" height="96" />{/if}
-      <div class="end"><h2>{game.message}</h2><button type="button" class="go" onclick={act}>Play again</button><p class="credits"><a href={CREDITS} target="_blank" rel="noopener">Who made the pictures and sounds</a></p></div>
+      <div class="end"><h2>{game.message}</h2><button type="button" class="go" onclick={act}>Play again</button><div class="credits"><Credits href={CREDITS} /></div></div>
     </div>
   {:else if game.phase === 'won' || game.phase === 'out'}
     <div class="end card" class:won={game.phase === 'won'}>
       <h2 role="status">{game.message}</h2>
       <p>{game.phase === 'won' ? (game.level + 1 < game.kit.levels.length ? `${game.coins} of ${game.kit.levels.length} won. Next: ${game.kit.levels[game.level + 1].name}.` : 'That was the last one.') : 'The carts are the same as before.'}</p>
       <button type="button" class="go" onclick={act}>{game.phase === 'out' ? 'Try again' : game.level + 1 < game.kit.levels.length ? `Level ${game.level + 2}` : made ? 'The end' : 'To the race'}</button>
-      <p class="credits"><a href={CREDITS} target="_blank" rel="noopener">Who made the pictures and sounds</a></p>
+      <div class="credits"><Credits href={CREDITS} /></div>
     </div>
   {:else}
     <div class="bottom">
@@ -152,7 +154,7 @@
   .go { min-width: 170px; min-height: 58px; border-radius: 29px; font-size: 1.3rem; background: #c4124f; box-shadow: inset 0 2px 0 #ff7ba6, inset 0 -5px 0 #8b0a37, 0 6px 18px #4a0e2e80; }
   .go:active { transform: translateY(2px); } .go:disabled { filter: saturate(0.4) brightness(0.8); cursor: default; }
   .grip { position: relative; width: 190px; height: 22px; border-radius: 11px; background: rgba(74, 14, 46, 0.86); overflow: hidden; } .grip i { position: absolute; inset: 3px auto 3px 3px; max-width: calc(100% - 6px); border-radius: 8px; background: #1f9d4d; } .grip i.low { background: #d8481f; } .grip span { position: absolute; z-index: 1; inset: 0; text-align: center; font-size: 0.8rem; font-weight: 700; line-height: 22px; }
-  .end { text-align: center; } .end h2 { margin: 0; font: 800 clamp(1.8rem, 7vw, 3rem) var(--font-display); } .end p { margin: 0.5rem 0 1rem; } .end .credits { margin: 0.6rem 0 0; font-size: 0.85rem; } .credits a { color: inherit; display: inline-block; padding: 0.5rem; }
+  .end { text-align: center; } .end h2 { margin: 0; font: 800 clamp(1.8rem, 7vw, 3rem) var(--font-display); } .end p { margin: 0.5rem 0 1rem; } .end .credits { margin: 0.6rem 0 0; font-size: 0.85rem; }
   .card { position: absolute; left: 50%; bottom: 12vh; translate: -50% 0; width: min(92vw, 420px); background: rgba(74, 14, 46, 0.93); border-radius: 22px; padding: 1.2rem 1.4rem 0.6rem; animation: rise 0.45s ease-out; } .card.won { animation-delay: 0.7s; animation-fill-mode: backwards; }
   @keyframes rise { from { transform: translateY(30px); opacity: 0; } }
   .race { position: absolute; inset: 0; background: linear-gradient(transparent 45%, #2a0716e0), url('/assets/claw/race.webp') 57% 30% / cover; display: flex; align-items: flex-end; justify-content: center; padding: 1rem 1rem 6vh; }

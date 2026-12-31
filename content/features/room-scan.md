@@ -1,7 +1,7 @@
 ---
 title: "Turn a phone scan of a room into a splat, on your own machine"
 slug: "room-scan"
-order: 1075
+order: 1076
 section: "Features"
 parent: "generation-setup"
 template: doc

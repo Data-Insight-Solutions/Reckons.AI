@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
 import { advertiseRunner, finishJob, jobRequests, linkRunner } from './synthetic-runner';
 
@@ -8,7 +9,7 @@ async function start(page: Page) {
   await page.goto('/interact'); await page.getByRole('button', { name: 'Start', exact: true }).click({ timeout: 40_000 }); return errors;
 }
 
-test('questions to game: made, played, changed, and found again', async ({ page }) => {
+test('questions to game: made, played, sent as a file that plays by itself, changed, and found again', async ({ page, browser }, info) => {
   test.setTimeout(240_000);
   const errors = await start(page), asks = page.locator('.asks');
   await page.getByRole('button', { name: /^Catch and carry/ }).click(); await expect(asks).toHaveAttribute('data-question', 'place');
@@ -28,6 +29,13 @@ test('questions to game: made, played, changed, and found again', async ({ page 
   await page.getByRole('link', { name: 'Play', exact: true }).click(); await expect(page).toHaveURL(/\/claw\?kb=/);
   const dialog = page.getByRole('dialog', { name: 'Bell hunt' }); await dialog.getByRole('button', { name: 'Play', exact: true }).click({ timeout: 60_000 }); await expect(dialog).toBeHidden();
   await expect(page.locator('main')).toHaveAttribute('data-phase', 'aim'); await expect(page.locator('.hint')).toBeVisible(); await expect(page.getByRole('img', { name: /^sunken bell/ }).first()).toBeAttached(); await expect(page.locator('.board')).toContainText('Warming up');
+
+  // Sent as a file, it plays from disk with the network off, and can be opened here again to change it.
+  await page.goBack(); await page.getByRole('button', { name: 'Send it' }).click({ timeout: 40_000 }); const saving = page.waitForEvent('download'); await page.getByRole('button', { name: 'Save the file' }).click({ timeout: 60_000 }); const file = info.outputPath('bell-hunt.html'); await (await saving).saveAs(file);
+  const away = await browser.newContext({ offline: true }), alone = await away.newPage(), asked: string[] = []; alone.on('pageerror', (e) => errors.push(e.message)); alone.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) asked.push(r.url()); });
+  await alone.goto(pathToFileURL(file).href); const told = alone.getByRole('dialog', { name: 'Bell hunt' }); await expect(told.getByRole('link', { name: 'Change this game in Reckons.AI' })).toHaveAttribute('href', /\/interact$/, { timeout: 60_000 });
+  await told.getByRole('button', { name: 'Play', exact: true }).click({ timeout: 60_000 }); await expect(alone.locator('main')).toHaveAttribute('data-phase', 'aim'); await expect(alone.getByRole('img', { name: /^sunken bell/ }).first()).toBeAttached(); expect(asked).toEqual([]); await away.close();
+  await page.goto('/interact'); await page.getByLabel('Open a game somebody sent you').setInputFiles(file); await expect(page.getByText('Bell hunt').first()).toBeVisible({ timeout: 40_000 });
 
   // One changed answer changes the game.
   await page.goto('/interact'); await page.getByRole('link', { name: 'Change it' }).click({ timeout: 40_000 }); await page.getByRole('button', { name: 'Change my answers' }).click({ timeout: 40_000 });

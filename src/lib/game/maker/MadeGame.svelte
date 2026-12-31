@@ -1,6 +1,7 @@
 <script lang="ts">
   /** What stands before and beside a game that somebody made (F294.9): its story and a start button, then a way back to change it. */
   import { kbUrl } from '$lib/storage/kb-registry';
+  import { alone, at } from '../alone/files';
   import { isEmoji, type GamePlan } from './plan';
   let { plan, id, missing, ready, told, saved = '', go = 'Play', onstart, onagain }: { plan: GamePlan | null; id: string | null; missing: boolean; ready: boolean; told: boolean; /** How far the player was, in words; empty on the first visit. */ saved?: string; go?: string; onstart: () => void; onagain?: () => void } = $props();
   let hidden = $state(false);
@@ -8,13 +9,13 @@
 
 {#if plan && id && !told}
   <div class="tell" role="dialog" aria-labelledby="made-name">
-    {#if isEmoji(plan.win.picture)}<span class="big" aria-hidden="true">{plan.win.picture}</span>{:else}<img src={plan.win.picture} alt="" width="112" height="112" />{/if}
+    {#if isEmoji(plan.win.picture)}<span class="big" aria-hidden="true">{plan.win.picture}</span>{:else}<img src={at(plan.win.picture)} alt="" width="112" height="112" />{/if}
     <h2 id="made-name">{plan.name}</h2>
     <p>{plan.story}</p>
     {#if saved}<p class="saved">{saved}.</p>{/if}
     <button type="button" onclick={onstart} disabled={!ready}>{ready ? go : 'Getting it ready…'}</button>
     {#if saved && onagain}<button type="button" class="again" onclick={onagain} disabled={!ready}>Start again</button>{/if}
-    <a href={kbUrl(id, '/interact')}>Change this game</a>
+    {#if alone()}<a href={alone()!.edit} target="_blank" rel="noopener">Change this game in Reckons.AI</a>{:else}<a href={kbUrl(id, '/interact')}>Change this game</a>{/if}
   </div>
 {:else if missing && !hidden}
   <div class="note" role="status"><p>That game is not in this browser, so here is the first one. A game somebody made stays where it was made until its space is exported and opened here.</p><a href="/interact">All games</a><button type="button" onclick={() => (hidden = true)}>OK</button></div>

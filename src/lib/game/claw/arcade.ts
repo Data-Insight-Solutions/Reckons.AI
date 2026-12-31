@@ -10,6 +10,7 @@ import { CANDY, CART_TOP, CHUTE, FALL, HALF_X, HALF_Z, LEVELS, TOP, TRACKS, cart
 import { COLORS, buildSweets, drawn, molded, rounded, stripes } from './sweets';
 import { isEmoji } from '$lib/game/maker/plan';
 import { emojiPicture } from '$lib/game/picture';
+import { at } from '../alone/files';
 
 const AT = '/assets/claw/', ROOF = 6.15, W = HALF_X + 0.65, D = HALF_Z + 0.6;
 /** One color for each kind, so that the picture above and the sweet on its cart look the same. Gumdrops come in all of them. */
@@ -24,7 +25,7 @@ export function buildArcade(canvas: HTMLCanvasElement, calm: boolean, look: Arca
   renderer.setPixelRatio(Math.min(small ? 1.75 : 2, window.devicePixelRatio)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80), loads: Promise<unknown>[] = [], loader = new THREE.TextureLoader(), owned: { dispose(): void }[] = [];
   const own = <T extends { dispose(): void }>(x: T): T => { owned.push(x); return x; };
-  const load = (file: string) => { let done = () => {}, lost = (_: unknown) => {}; loads.push(new Promise<void>((ok, no) => { done = ok; lost = no; })); const t = loader.load(/^(\/|data:|blob:)/.test(file) ? file : AT + file, () => done(), undefined, (e) => lost(e)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return own(t); };
+  const load = (file: string) => { let done = () => {}, lost = (_: unknown) => {}; loads.push(new Promise<void>((ok, no) => { done = ok; lost = no; })); const t = loader.load(at(/^(\/|data:|blob:)/.test(file) ? file : AT + file), () => done(), undefined, (e) => lost(e)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return own(t); };
   const tiled = (file: string, x: number, y = x) => { const t = load(file); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(x, y); return t; };
   const pm = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment(), env = own(pm.fromScene(room, 0.03)); scene.environment = env.texture; scene.environmentIntensity = 0.5; pm.dispose(); room.dispose();
 

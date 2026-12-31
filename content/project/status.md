@@ -79,7 +79,7 @@ Every capability these docs describe, grouped by whether it works today. Nothing
 - [Where a node's facts came from](../features/node-sources) · functional
 - [Whisper STT](../features/shelly) · production — on the Shelly (AI Assistant) page
 
-## Partly built (20)
+## Partly built (21)
 
 <p class="derived">Started, with parts missing. Expect gaps.</p>
 
@@ -95,6 +95,7 @@ Every capability these docs describe, grouped by whether it works today. Nothing
 - [Make your own game by answering questions](../features/game-maker) · in-progress
 - [Making assets: a part you can cut, a tool you can start, a check with a known answer](../features/making-assets) · scaffolded
 - [Physical scene simulator (early, command line only)](../features/physical-scene-simulator) · in-progress
+- [Play a game you downloaded](../features/play-a-downloaded-game) · scaffolded
 - [Pod View](../features/pod-view) · scaffolded
 - [Published Graph Site](../features/published-docs) · in-progress
 - [Scanning real objects and places, more carefully](../features/scan-real-objects) · scaffolded
