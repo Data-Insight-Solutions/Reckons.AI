@@ -8,12 +8,14 @@
   import { mesh, type RadioPort } from '$lib/mesh/session.svelte';
   import { EVERYONE, MAX_TEXT_BYTES, textBytes } from '$lib/mesh/meshtastic';
   import { keepSource } from '$lib/ingest/keep-source';
+  import { chooseBluetoothRadio, type BluetoothChooser } from '$lib/mesh/bluetooth';
   import { keepPlaces, PLACE_FROM } from '$lib/mesh/places';
   import { officialKbActive } from '$lib/stores/official-kb.svelte';
 
   type Serial = { requestPort(): Promise<RadioPort> };
   let serial = $state<Serial | null | undefined>(undefined);
-  onMount(() => { serial = (navigator as Navigator & { serial?: Serial }).serial ?? null; });
+  let air = $state<BluetoothChooser | null>(null);
+  onMount(() => { const has = navigator as Navigator & { serial?: Serial; bluetooth?: BluetoothChooser }; air = has.bluetooth ?? null; serial = has.serial ?? null; });
 
   let text = $state('');
   let target = $state('c0');
@@ -28,10 +30,10 @@
 
   $effect(() => { void mesh.texts.length; void tick().then(() => list?.scrollTo({ top: list.scrollHeight })); });
 
-  async function connect() {
+  async function connect(by: 'cable' | 'bluetooth') {
     error = '';
     let port: RadioPort;
-    try { port = await serial!.requestPort(); } catch { return; } // the person closed the browser's list
+    try { port = by === 'cable' ? await serial!.requestPort() : await chooseBluetoothRadio(air!); } catch { return; } // the person closed the browser's list
     await mesh.connect(port);
   }
   async function send() {
@@ -70,19 +72,22 @@
 <main class="mesh">
   <header>
     <h1>Mesh radio</h1>
-    <p>Send and receive short texts with a Meshtastic radio, with no internet and no phone network. <a href="/settings/plugins">All plugins</a></p>
+    <p>Send and receive short texts with a Meshtastic radio and see where the radios are, with no internet and no phone network. <a href="/settings/plugins">All plugins</a></p>
   </header>
 
-  {#if serial === null}
-    <p class="box" role="status">This browser cannot use a USB radio. Open this page in Chrome or Edge on a computer. Phones, Firefox and Safari cannot do it.</p>
+  {#if serial === null && !air}
+    <p class="box" role="status">This browser cannot reach a radio. Use Chrome or Edge on a computer, or Chrome on an Android phone. iPhones, Firefox and Safari cannot do it.</p>
   {:else if on}
     <div class="row"><p><span class="dot" aria-hidden="true"></span> Connected as <strong>{mesh.me === null ? '' : mesh.nameOf(mesh.me)}</strong></p>
       <button onclick={() => mesh.disconnect()}>Disconnect</button></div>
     {#if mesh.region === 0}<p class="box warn">⚠ This radio does not know which country it is in, so it will not transmit. Set its region in the Meshtastic app first.</p>{/if}
   {:else}
     <div class="box">
-      <p>Plug the radio in with a USB cable that carries data; some only charge. Close other apps that use it.</p>
-      <button class="primary" onclick={connect} disabled={!serial || mesh.status === 'connecting'}>{mesh.status === 'connecting' ? 'Connecting…' : 'Connect a radio'}</button>
+      <p>By cable: use one that carries data; some only charge. By Bluetooth: the radio asks for its PIN, shown on its screen or in the Meshtastic app. A radio talks to one device at a time, so disconnect it from your phone first.</p>
+      <div class="row">
+        {#if serial !== null}<button class="primary" onclick={() => connect('cable')} disabled={!serial || mesh.status === 'connecting'}>{mesh.status === 'connecting' ? 'Connecting…' : 'Connect a radio'}</button>{/if}
+        {#if air}<button onclick={() => connect('bluetooth')} disabled={mesh.status === 'connecting'}>Connect by Bluetooth</button>{/if}
+      </div>
     </div>
   {/if}
   {#if mesh.error}<p role="alert">{mesh.error}</p>{/if}

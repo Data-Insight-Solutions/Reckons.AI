@@ -16240,10 +16240,11 @@ kb:mesh-radio-places rdf:type ktype:Phase ;
     kpred:evidence "A CHANNEL CAN ROUND POSITIONS OFF. Meshtastic does this for privacy; at 13 bits a radio is somewhere in a square 5.8 km across. The page works that out from the message and the map draws the circle, so a rounded position does not read as an exact one." ;
     kpred:constraint "A radio with no satellite fix sends zeros, which is a real point in the Gulf of Guinea. Zeros are read as no position." ;
     kpred:principle "WHERE A RADIO IS, IS USUALLY WHERE A PERSON IS. Nothing is saved until the person presses the button, and it stays on the device." ;
-    kpred:remaining "Reading a real radio with a fix, over Bluetooth as well as USB. An estimate from signal strength or time of flight for radios with no receiver: needs three or more radios at known places, and time of flight needs a radio chip with ranging." ;
+    kpred:remaining "Reading a real radio with a fix, by cable and by Bluetooth. An estimate from signal strength or time of flight for radios with no receiver: needs three or more radios at known places, and time of flight needs a radio chip with ranging." ;
     kpred:honest-note "Tested with made-up messages in the published format, not yet with a real radio that has a fix." ;
-    kpred:has-file "src/lib/mesh/places.ts" ;
-    kpred:tested-by "src/lib/mesh/__tests__/places.test.ts" .
+    kpred:progress "2026-12-31 (Opus): a radio can also be connected by Bluetooth, in Chrome or Edge on a computer and Chrome on Android. The PIN is typed in the system window, never in this page. Tested with a made-up radio; two real ones were heard by Bluetooth and asked for their PIN, which is as far as a test without the owner goes." ;
+    kpred:has-file "src/lib/mesh/places.ts", "src/lib/mesh/bluetooth.ts" ;
+    kpred:tested-by "src/lib/mesh/__tests__/places.test.ts", "src/lib/mesh/__tests__/bluetooth.test.ts" .
 
 kb:3d-engine-comparison rdf:type ktype:Decision ;
     rdfs:label "What the 3D view does and lacks, against React Three Fiber" ;
