@@ -1,7 +1,7 @@
 ---
 title: "Open a .ttl file from a GitHub link"
 slug: "open-from-github"
-order: 1045
+order: 1046
 section: "Features"
 parent: "multi-kb"
 template: doc
