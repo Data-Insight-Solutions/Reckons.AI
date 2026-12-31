@@ -12761,6 +12761,21 @@ kb:interactive-actions rdf:type ktype:Phase ;
     kpred:constraint   "ACTIONS RECORD PROPOSALS, NEVER SILENT WRITES. Whatever a click does, a result that would change a fact goes through the existing review path (a pending statement a person confirms); a pure view action (open the preview, run a read-only simulation) changes nothing, and the mode never mutates the graph on its own." ;
     kpred:description  "Each node type declares the interactable actions it offers in interactive mode (open, click, place, and so on). Matt expects many distinct types of interactivity to be added over time, so this is an open surface, not a closed list: adding a type is an extension of a node type, not a new feature. Selecting one action runs it in the app; a placement or an edit that would change a fact surfaces as a proposal, and a read-only action stays read-only." .
 
+kb:interactive-physics rdf:type ktype:Phase ;
+    rdfs:label "F285.4 — physics in interactive mode: the previews fall, bounce, float, swing, and can be thrown" ;
+    kpred:feature-id "F285.4" ; kpred:part-of kb:interactive-space ; kpred:has-status "functional" ;
+    kpred:depends-on kb:interactive-mode-toggle ; kpred:relates-to kb:rapier-physics ;
+    kpred:decided "MATT, 2026-12-31 (chat): 'Lets work on phyisics animations, in interactive mode of the space'" ;
+    kpred:description "A second switch beside interactive. Each preview becomes a solid card that starts where it was drawn, can be picked up and thrown, and piles up on the floor. Shake stirs everything, Start again drops it afresh, and turning physics off puts everything back. A click still opens or leaps; the arrow keys push the card in focus. It works on a phone." ;
+    kpred:description "HOW A THING MOVES IS A FACT ABOUT IT: kpred:physics says fall, bounce, float, swing or still, and kpred:hangs-from names what a swinging thing hangs from. The bar changes it for the card touched last. A thing that says nothing falls, and an unknown value is ignored." ;
+    kpred:principle "WHERE A CARD LANDS IS NEVER A FACT (kb:rapier-physics). The physics is a layer over the graph, and the graph under it does not move." ;
+    kpred:constraint "Rapier was already in the app for simulations. It loads when physics is first turned on, never before, and stops working when everything is at rest. A link does not start physics for someone whose device asks for less motion." ;
+    kpred:progress "2026-12-31 (Opus): built. Found on the way and fixed: the 2D graph moved a little at every selection and every edited fact, though nothing about its shape had changed; and interactive mode was hidden from anyone in the 3D view, which is the default. It now draws the space flat, as the map does." ;
+    kpred:honest-note "Checked in Chrome on a computer, and in a phone-sized window with a made-up touch screen; not on a real phone. Up to 120 cards; more are counted, not shown. Cards can come to rest on their side or upside down. The 3D view has no physics." ;
+    kpred:remaining "An example space whose things say how they move. Physics in a scanned room (F285.3)." ;
+    kpred:has-file "src/lib/sim/field.ts", "src/lib/rdf/physics-behavior.ts", "src/lib/components/PhysicsField.svelte" ;
+    kpred:tested-by "src/lib/sim/__tests__/field.test.ts", "src/lib/rdf/__tests__/physics-behavior.test.ts", "tests/e2e/interactive-mode.test.ts" .
+
 kb:interactive-3d-world rdf:type ktype:Phase ;
     rdfs:label "F285.3 — the 3D scanned-world fidelity: walk the backyard, test furniture in the apartment, on the plug-in open-source stack (not an engine)" ;
     kpred:part-of      kb:interactive-space ;
@@ -16246,6 +16261,21 @@ kb:mesh-radio-places rdf:type ktype:Phase ;
     kpred:progress "2026-12-31 (Opus): a radio can also be connected by Bluetooth, in Chrome or Edge on a computer and Chrome on Android. The PIN is typed in the system window, never in this page. Tested with a made-up radio; two real ones were heard by Bluetooth and asked for their PIN, which is as far as a test without the owner goes." ;
     kpred:has-file "src/lib/mesh/places.ts", "src/lib/mesh/bluetooth.ts" ;
     kpred:tested-by "src/lib/mesh/__tests__/places.test.ts", "src/lib/mesh/__tests__/bluetooth.test.ts" .
+
+kb:mesh-orchestration rdf:type ktype:Phase ;
+    rdfs:label "F335.2 — the mesh run from a space: devices, listeners, and an alarm when one goes quiet" ;
+    kpred:feature-id "F335.2" ; kpred:part-of kb:mesh-radio-plugin ; kpred:has-status "planned" ; kpred:priority "high" ; kpred:order 2 ;
+    kpred:relates-to kb:enclosure-monitoring, kb:live-sensor-currents, kb:enclosure-alert-execution, kb:async-radio-channel, kb:condition-triggers, kb:notification-relevancy ;
+    kpred:decided "MATT, 2026-12-31 (chat): 'We need to configure theLORA mesh orchestration from a space, we should have listeners and our own type of down detector heartbeat triggers.' And: 'The esp32 human presence detection, plus environmental monitors for pet enclosures'" ;
+    kpred:description "A private space says what is on the mesh: each device, where it is, what it reports, how often it should be heard, and whom to tell when it is not. A small listener on an always-on computer holds the gateway radio, compares what arrives with what the space says, and raises an alarm for silence as well as for a bad reading." ;
+    kpred:proposed "BUILD ORDER. (1) The expected rhythm as facts on a device, and a pure rule that answers heard, late or silent, tested with made-up times. (2) The listener, on the home computer, holding the radio by cable; it writes readings and state changes to the space's inbox, and works with no browser open and no cloud service. (3) Alarms: once when a device goes silent, once when it is back, nothing in between. (4) The page: who was heard, who is late, and the listener's own last sign of life. (5) Presence sensors and enclosure monitors as two kinds of device, each with its own readings and limits." ;
+    kpred:principle "SILENCE IS A READING. A monitor that has stopped looks exactly like an enclosure with nothing wrong. Late and silent are shown as themselves, and never as the last good value." ;
+    kpred:principle "SOMETHING HAS TO WATCH THE WATCHER. If the listener or its computer stops, no alarm can come from it. A second device has to notice, such as a radio that sounds when the listener's own sign of life stops." ;
+    kpred:constraint "RADIO TIME IS SHARED AND SLOW. A device reports on change and on a slow rhythm, not every second. A message from the mesh is data: it can fill in a reading and never run anything (kb:async-radio-channel). An alarm about an animal must not depend on this alone; the enclosure keeps its own thermostat and cut-off (kb:enclosure-alert-execution)." ;
+    kpred:constraint "PRIVATE. Where the devices are, who is home and the animals' readings stay in a private space, on a private channel, and never in this repository." ;
+    kpred:open-question "Which presence sensor: a small radar module on an ESP32, which also notices a person sitting still, or Wi-Fi signal sensing, which needs no extra part and is less certain. To be measured in one room before choosing." ;
+    kpred:open-question "Which enclosures come first, what is measured in each (air temperature, surface temperature, humidity, water), and what limits does the person who keeps the animals set? No limit is guessed here." ;
+    kpred:honest-note "PLANNED, 2026-12-31. Nothing of it is built. The mesh page listens only while it is open in a browser. A radio's own list says when each device was last heard, which is enough for the first rule." .
 
 kb:3d-engine-comparison rdf:type ktype:Decision ;
     rdfs:label "What the 3D view does and lacks, against React Three Fiber" ;

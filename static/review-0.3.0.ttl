@@ -27,7 +27,7 @@ rev:gap rdf:type ktype:Concept ;
 
 rev:gap-f285 rdf:type ktype:Concept ;
     rdfs:label "F285 Interactive space — a mode where the graph's edges go away, node previews show, and only previewable or interactable nodes remain; the graph becomes a place you move in and act on" ;
-    rdfs:comment "Status in the roadmap: functional. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists tests/e2e/interactive-mode.test.ts, src/lib/rdf/__tests__/interactions.test.ts, src/lib/rdf/__tests__/node-positions.test.ts, tests/e2e/free-layout.test.ts)." .
+    rdfs:comment "Status in the roadmap: functional. No visual test yet: no TestWorkflow runs a test this part lists under kpred:tested-by (it lists tests/e2e/interactive-mode.test.ts, src/lib/rdf/__tests__/interactions.test.ts, src/lib/sim/__tests__/field.test.ts, src/lib/rdf/__tests__/physics-behavior.test.ts, src/lib/rdf/__tests__/node-positions.test.ts, tests/e2e/free-layout.test.ts)." .
 
 rev:gap-f217-1 rdf:type ktype:Concept ;
     rdfs:label "F217.1 Signed share manifest — who shared this space, when, and exactly which bytes" ;

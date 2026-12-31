@@ -403,13 +403,20 @@
 
     nodes = [...nodeMap.values()];
     edges = e;
-    reheat(); // new topology is a new layout problem
+    // New topology is a new layout problem. An edited value, or a fact that is not drawn, is not:
+    // in the free layout the markers then stay exactly where they are.
+    const drawn = shapeOf(nodes, edges);
+    if (layout !== 'force' || drawn !== lastShape) reheat();
+    lastShape = drawn;
     rebuildLayout();
   });
+  let lastShape = '';
+  const shapeOf = (ns: Node[], es: Edge[]) => ns.map((n) => n.key).join('\n') + '\n\n' + es.map((x) => `${x.a.key} ${x.b.key}`).join('\n');
 
   // Separate effect for layout/selection changes (nodes don't change, just anchors)
   $effect(() => {
-    layout; selected; timelineZoom; timelineCenter; timelineTimeSource; compare; // reactive deps
+    if (layout === 'focus') void selected; // the only layout arranged around the selection
+    layout; timelineZoom; timelineCenter; timelineTimeSource; compare; // reactive deps
     reheat(); // anchors moved, so the nodes have somewhere new to go
     rebuildLayout();
   });

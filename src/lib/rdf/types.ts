@@ -628,6 +628,8 @@ export function isMetaPredicate(predicateIri: string): boolean {
   // Entity-type presentation config (geometry name, hex colour, …) is not a fact about anything.
   if (TYPE_PRESENTATION_PREDICATES.has(predicateIri)) return true;
   if (STORY_OFFER_PREDICATES.has(predicateIri)) return true;
+  // How a preview moves when physics is on (F285.4, rdf/physics-behavior.ts): how it looks, not what it is.
+  if (predicateIri === 'urn:kbase:predicate/physics') return true;
   // nav:order and nav:layer are node metadata, not graph edges
   if (predicateIri === `${NAV_PREFIX}order` || predicateIri === `${NAV_PREFIX}layer`) return true;
   // nav:x and nav:y are where a person placed an entity in the free layout (rdf/node-positions.ts)
