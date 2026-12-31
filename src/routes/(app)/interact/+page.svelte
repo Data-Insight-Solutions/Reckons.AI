@@ -73,7 +73,7 @@
   {:else}
     <section class="hero">
       <div><h1>Make your own game</h1><p>Shelly asks a few questions. You pick what to do, where it happens and what there is to win, and play it a minute later. It works on this device, without an account.</p>
-        <button type="button" class="start" onclick={() => begin(null)}>Start</button><p class="also-book"><a href="/book">Or make a picture book</a></p></div>
+        <button type="button" class="start" onclick={() => begin(null)}>Start</button><p class="also-book"><a href="/book">Or make a picture book</a> · <a href="/meme">Or a meme</a></p></div>
       <img src="/assets/maker/moon-alien.webp" alt="" /><img src="/assets/maker/dino-trex.webp" alt="" /><img src="/assets/maker/sea-octopus.webp" alt="" />
     </section>
     {#if here && !current}<p class="note" role="status">This space does not hold a game.</p>{/if}

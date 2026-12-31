@@ -1,5 +1,5 @@
 import type { Source, Statement } from './types';
-import { STMT_PREFIX, stmtIdFromIriPart, stmtIdToIriPart } from './types';
+import { PRESENTATION_IMAGE_PREDICATES, STMT_PREFIX, stmtIdFromIriPart, stmtIdToIriPart } from './types';
 import { standingOf, type Standing } from './statement-standing';
 import type { TargetShape } from './proposal';
 import { readReferences, referenceRequirements, writeReferences, type TargetReference } from './reckoning-references';
@@ -139,6 +139,7 @@ export function isChoosable(st: Statement): boolean {
   // so they are never a situation to reckon with. Quick-Start carries the Compare and Reckoning stories since F300.5,
   // and the picker was offering "quickstart reckoning 3 title ..." and JSON step actions as facts (2026-11-24).
   if (st.p.value.startsWith(STORY_NS)) return false;
+  if (PRESENTATION_IMAGE_PREDICATES.has(st.p.value)) return false; // the bytes of a picture are not a circumstance either
   return st.p.value !== RDF_TYPE && st.p.value !== LABEL; // a name is not a circumstance
 }
 

@@ -322,6 +322,11 @@ graph:starter-triple-check-reference a void:Dataset ;
     dcterms:type role:starter ;
     dcterms:source "static/starter-triple-check-reference.ttl" .
 
+graph:starter-make-a-meme a void:Dataset ;
+    dcterms:title "Starter: Make a meme, a guided story in an invented office (F161, F58.14)" ;
+    dcterms:type role:starter ;
+    dcterms:source "static/starter-make-a-meme.ttl" .
+
 graph:starter-generated-assets a void:Dataset ;
     dcterms:title "Starter: generated assets" ;
     dcterms:type role:starter ;

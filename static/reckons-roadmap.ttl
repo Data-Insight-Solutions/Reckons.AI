@@ -4413,6 +4413,21 @@ kb:mvg-output-types rdf:type ktype:Feature ;
                kpred:progress     "2026-12-17: that first slice is now BUILT. A pending SVG asset renders inline in the review-queue row (StatementCard) through an isolated <img>, so a reviewer can SEE the proposed icon before judging it - the exact affordance this scope-decision said was missing, delivered for the SVG case. It carries no binary channel: the SVG is a base64 data:image/svg+xml OBJECT value, so the existing text-triple queue transports it unchanged. PNG/GLB/PDF still need their own viewers (thumbnail, model viewer, page-1 render); this establishes the review-queue-preview pattern they will follow." ;
                kpred:relates-to   kb:mvg-svg-gen .
 
+kb:output-editors rdf:type ktype:Feature ;
+               rdfs:label    "An editor panel for every kind of output" ;
+               kpred:feature-id   "F58.14" ;
+               kpred:has-status   "scaffolded" ;
+               kpred:part-of      kb:meta-visual-generation ;
+               kpred:description  "What a space can turn into (a meme, a picture book, a game, a picture or 3D model) is one row in src/lib/outputs/kinds.ts, and each row brings its own editor. The editor opens in one panel beside the space, apart from the node details. A story step, a link and Reckoning open the same one through the view parameter make=, and the selected entity is what it is about." ;
+               kpred:decided      "MATT, 2026-12-30 (chat): 'I'm thinking the editor for books and maybe new meme editor might be nice within story mode on the space view? like a different panel than node details panel.' Then: 'game creation too, like asset creation currently is within Shelly, but should bump out to a custom panel. Reckoning output types, should have custom editor panels.' Then: 'So, story can guide, or someone could open reckoning and select that same asset type as the story does, from whatever space.'" ;
+               kpred:progress     "2026-12-30: built for all four. Reckoning asks 'What should come out?' and a proposal in words is the first answer. While a maker is open the node details wait and notices are quiet. The guided example 'Make a meme' (static/starter-make-a-meme.ttl) opens the maker from its steps." ;
+               kpred:remaining    "Books and games are still kept as spaces of their own and do not use the selected entity. The meme and asset editors do. Not tried with a screen reader. PDF and proposal documents have no editor here yet." ;
+               kpred:has-file     "src/lib/outputs/kinds.ts", "src/lib/outputs/OutputPanel.svelte", "src/lib/outputs/MemePanel.svelte", "src/lib/outputs/BookPanel.svelte", "src/lib/outputs/GamePanel.svelte", "src/lib/outputs/AssetPanel.svelte", "static/starter-make-a-meme.ttl" ;
+               kpred:tested-by    "tests/e2e/make-panel.test.ts" ;
+               kpred:relates-to   kb:mvg-output-types ;
+               kpred:relates-to   kb:meme-with-context ;
+               kpred:relates-to   kb:storybook-outcome .
+
 kb:mvg-asset-assembly rdf:type ktype:Feature ;
                rdfs:label    "Asset + fact assembly for generation" ;
                kpred:feature-id   "F58.5" ;
@@ -8115,7 +8130,7 @@ kb:task-bridge rdf:type      ktype:Feature ;
 kb:meme-with-context rdf:type ktype:Feature ;
                rdfs:label   "Custom meme, generated from a graph and published with its context" ;
                kpred:feature-id   "F161" ;
-               kpred:has-status   "speculative" ;
+               kpred:has-status   "scaffolded" ;
                kpred:description  "A whole-product user story that crosses nearly every surface: new graph, image asset, personal note, a defined REACTION, a generated GIF composing all three, and publication to the user's own site with the graph context attached to the link." ;
                kpred:principle    "THIS IS F156 MADE CONCRETE, AND THAT IS WHY IT MATTERS MORE THAN IT LOOKS. kb:contextual-communication argues abstractly that terse formats need their sender's definitions attached. A meme IS the terse format, and a meme published with the context that produced it is the smallest complete demonstration of the thesis — including the hard half, since the receiver may read the same image entirely differently." ;
                kpred:principle    "THE REACTION IS THE INTERESTING NODE, not the image. An image and a note are assets the product already holds; a REACTION is an interpretation — the sender's reading of what this picture means to them right now. That is precisely the interpretive entity F158 says must never be normalised away, and a graph that held many people's reactions to one image would be the natural-dichotomy case rather than a merge candidate." ;
@@ -8139,7 +8154,15 @@ kb:meme-with-context rdf:type ktype:Feature ;
                kpred:measured     "THE HARDWARE IS NOT THE BLOCKER HERE. The perf work in this repo ran on an RTX 3090, so a local diffusion sidecar is genuinely reachable for this user — which is why the tier-3 question is licensing and integration boundaries rather than feasibility." ;
                kpred:progress     "2026-12-30, MATT asked about this again, with a web address of its own in mind. Nothing is built. Tier 1 is closer than it was: the picture book maker (kb:storybook-outcome) now composes a picture in canvas, keeps the words as text beside it and saves one file to send." ;
                kpred:relates-to   kb:storybook-outcome ;
-               kpred:remaining    "TIER 1 FIRST, and it needs no model: image plus note overlaid, composed in canvas, published as a page whose graph context is one click away. Then GIF encoding. Only then the sidecar — and if LivePortrait is ever relicensed, revisit it, because its capability is the exact shape of the hard part." .
+               kpred:decided      "MATT, 2026-12-30 (chat): 'lets do something similar for memes, but make it more of a combination, select from popular image or provide one, and then add current news or other context about the intended communication with that meme, the text on it is an edit after initial creation.'" ;
+               kpred:decided      "MATT, 2026-12-30 (chat), on rights: 'memes are often the most extreme case of copyright risk, since there is often a specific person's face and nobody elses that would make the meme recognizable.' And: 'moderation would need to have a score of some sort. Maybe we don't even have a registry for memes at all...' Built accordingly: there is NO public list of memes. A meme goes from person to person as a picture, a link or a file." ;
+               kpred:principle    "A FAMOUS CLIP IS QUOTED IN WORDS, NOT COPIED. Matt's example is the well-known test of video models with one actor eating spaghetti: it only works as a reference because of that one face, so no drawing replaces it. We ship no such picture. A meme can name it and link to it under what it is about, and our own drawing carries it." ;
+               kpred:progress     "2026-12-30: tier 1 is built (/meme, and beside any space with ?make=meme). Nine drawings of our own for situations that everybody knows, all animals, no people; or the person's own picture, one from the space, or one drawn by the runner on their computer. Then what happened, a link, and what they mean. The first words come from that by rule, without AI; the small model of the runner suggests four more in about 5 seconds (measured 2026-12-30 on Linux, three memes: usable, often flat). Words are dragged, resized and rewritten on the picture until it is saved. It is kept in the space with its meaning and what it is about, and sent as a picture, or as a link or a file in which the meaning is one tap away." ;
+               kpred:honest-note  "2026-12-30: the open question above is answered for the link and the file only. A saved or copied picture carries no context. Two first drawings came too close to well-known originals (two buttons; a figure in a yellow coat) and were replaced by two doors and a frog with a chef hat. Nobody with legal training has looked at the drawings." ;
+               kpred:has-file     "src/lib/meme/kit.ts", "src/lib/meme/plan.ts", "src/lib/meme/words.ts", "src/lib/meme/draw.ts", "src/lib/meme/keep.ts", "src/lib/meme/file.ts", "src/lib/meme/MemeMaker.svelte", "src/routes/(app)/meme/+page.svelte", "scripts/meme/situations.mjs" ;
+               kpred:tested-by    "src/lib/meme/__tests__/meme.test.ts" ;
+               kpred:relates-to   kb:private-sending ;
+               kpred:remaining    "Moving memes: GIF encoding. Only then the sidecar — and if LivePortrait is ever relicensed, revisit it, because its capability is the exact shape of the hard part." .
 
 ## =============================================================================
 ## F162: n8n as the OUTPUT side — send me the document, let me approve by phone

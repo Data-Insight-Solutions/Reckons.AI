@@ -11,6 +11,7 @@
    *   voice — minimal input, conversational refinement (mobile/voice-first)
    */
 
+  import { OUTPUTS, OUTPUT_IDS } from '$lib/outputs/kinds';
   import AiOffNote from '$lib/components/AiOffNote.svelte';
   import AiPermission from '$lib/components/AiPermission.svelte';
   import { aiOn, settings } from '$lib/stores/settings.svelte';
@@ -556,6 +557,9 @@ Do NOT include <kb-actions> blocks.`;
   <h1>A Reckoning</h1>
   <p class="sub">Describe your situation and target. Reckons.AI consults your knowledge graph and proposes a traceable path forward.</p>
 
+  <!-- F58.14: an answer in words is one kind of output. The others open their own editor beside the canvas, as a story step does. -->
+  <nav class="outputs" aria-label="What should come out?"><span>What should come out?</span><span class="mode-btn active" aria-current="true">A proposal</span>{#each OUTPUT_IDS as o (o)}<a class="mode-btn" title={OUTPUTS[o].says} href={`/?make=${o}${targetEntity ? `&sel=${encodeURIComponent(`i:${targetEntity}`)}` : ''}`}>{OUTPUTS[o].name}</a>{/each}</nav>
+
   <div class="mode-toggle">
     <button class="mode-btn" class:active={mode === 'form'}  onclick={() => { mode = 'form';  reset(); }}>form</button>
     {#if aiOn('reckon')}<button class="mode-btn" class:active={mode === 'voice'} onclick={() => { mode = 'voice'; reset(); }}>voice / chat</button>{/if}
@@ -935,6 +939,7 @@ Do NOT include <kb-actions> blocks.`;
 {/if}
 
 <style>
+  .outputs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0 1rem; } .outputs > span:first-child { flex-basis: 100%; color: var(--ink-2); } .outputs .mode-btn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 20px; text-decoration: none; }
   .pick { max-height: 18rem; overflow: auto; border: 1px solid var(--line); border-radius: var(--rad-sm); padding: 0.6rem; margin-bottom: 0.6rem; background: var(--surface-2); }
   .pick-search { width: 100%; box-sizing: border-box; padding: 0.4rem 0.6rem; margin-bottom: 0.4rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad-sm); color: var(--ink); }
   .kind-row { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-bottom: 0.6rem; font-size: 0.85rem; color: var(--ink); }
