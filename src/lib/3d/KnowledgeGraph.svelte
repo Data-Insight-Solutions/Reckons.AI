@@ -1251,15 +1251,18 @@
       nodeColorMap = nodeColors;
       hubNodeKeys = [];
     } else if (layout === 'compare' && compare) {
-      // F306.2: venn diagram on the z=0 plane. Same anchors as the 2D renderer (rdf/compare-venn.ts).
+      // F306.2: venn diagram on the z=0 plane. Same anchors as the 2D renderer (rdf/compare-venn.ts),
+      // which are in SCREEN coordinates (y grows downward: lobe titles above, the outside row below).
+      // three.js y grows upward, so y is negated here; copied as-is, the 3D venn drew upside down, the
+      // outside row on top of the diagram and the titles under it (seen on real data, 2026-12-02).
       const pts = compareAnchorsFor(compare.model, nodes.map((n) => n.key));
       const anchors = new Map<string, THREE.Vector3>();
-      for (const [k, p] of pts) anchors.set(k, new THREE.Vector3(p.x, p.y, 0));
+      for (const [k, p] of pts) anchors.set(k, new THREE.Vector3(p.x, -p.y, 0));
       activeAnchors = anchors;
       fitStructuredCamera3D(anchors);
       layoutMarkers = [
-        { key: 'cmp-a', pos: new THREE.Vector3(-VENN.OFFSET - 3, -VENN.RADIUS - 1.2, 0), label: compare.titleA, color: compare.colors.a },
-        { key: 'cmp-b', pos: new THREE.Vector3(VENN.OFFSET + 3, -VENN.RADIUS - 1.2, 0), label: compare.titleB, color: compare.colors.b },
+        { key: 'cmp-a', pos: new THREE.Vector3(-VENN.OFFSET - 3, VENN.RADIUS + 1.2, 0), label: compare.titleA, color: compare.colors.a },
+        { key: 'cmp-b', pos: new THREE.Vector3(VENN.OFFSET + 3, VENN.RADIUS + 1.2, 0), label: compare.titleB, color: compare.colors.b },
       ];
       layoutRingRadii = [];
       anchorStrength = 1.2;
@@ -1339,6 +1342,11 @@
   let lineSegQ: THREE.LineSegments | undefined = $state();
   // F306.2: in the compare layout each category's edges are drawn in its own colour from its own buffer.
   const CMP_CATS = ['a', 'b', 'shared'] as const;
+  const compareOn = $derived(layout === 'compare' && !!compare);
+  /** An entity in neither side of the comparison: kept in place, drawn quietly (as KnowledgeGraph2D does). */
+  function outsideCompare(key: string): boolean {
+    return layout === 'compare' && !!compare && !key.startsWith('src:') && !compare.model.entityCategory.has(key);
+  }
   const cmpLinePositions: Record<CompareCategory, Float32Array> = {
     a: new Float32Array(MAX_EDGES * 6), b: new Float32Array(MAX_EDGES * 6), shared: new Float32Array(MAX_EDGES * 6),
   };
@@ -1828,7 +1836,10 @@
           // The thumbnail is the content the user asked to see, not an incidental annotation.
           const hasPreview = (k: string) => previewKeys != null && previewKeys.has(k);
           const hasPriorityLabel = (k: string) => labelPriorityKeys?.has(k) ?? false;
+          // F306.2: an entity from neither side of a comparison is scenery; its label would compete
+          // with the diagram (the 2D renderer ghosts it the same way). Selecting it still names it.
           const candidates = allProjected
+            .filter(e => !outsideCompare(e.key) || e.key === selected || e.key === targetKey)
             .filter(e => e.adjDist <= cutoff || e.key === selected || e.key === targetKey || hasPreview(e.key) || hasPriorityLabel(e.key))
             .sort((a, b) => a.adjDist - b.adjDist);
 
@@ -2068,7 +2079,9 @@
      instance, crashing the renderer (undefined .array → black graph). -->
 <T.LineSegments>
   <T.BufferGeometry bind:ref={lineGeom} />
-  <T.LineBasicMaterial color="#ff6b35" transparent opacity={selected ? 0.12 : 0.35} />
+  <!-- In the compare layout this buffer holds only statements from neither side (each side's edges
+       go to a coloured buffer below), so it is drawn as quietly as the 2D renderer draws them. -->
+  <T.LineBasicMaterial color="#ff6b35" transparent opacity={compareOn ? 0.06 : selected ? 0.12 : 0.35} />
 </T.LineSegments>
 
 <!-- F306.2: compare layout edges, one coloured buffer per category (empty and invisible otherwise) -->
@@ -2104,7 +2117,7 @@
     icon3dOverride={entityIcon3dMap.get(n.key) ?? null}
     selected={n.key === selected}
     highlighted={highlighted.includes(n.key)}
-    dimMode={dimMode || isHistoryMode}
+    dimMode={dimMode || isHistoryMode || outsideCompare(n.key)}
     focusHop={focusDistances.size > 0 ? (focusDistances.get(n.key) ?? null) : null}
     colorOverride={nodeColorMap.get(n.key) ?? null}
     tripleRank={nodeTypeRankMap.get(n.key) ?? 0.5}

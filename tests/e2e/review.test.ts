@@ -85,6 +85,7 @@ test('confirm button marks statement confirmed', async ({ page }) => {
 test('review-at-scale: pending facts group into entity cards with a plan headline and a toggle', async ({ page }) => {
   await seedPendingStatement(page);
   await page.goto('/review');
+  await page.getByTestId('follow-show-all').click();
 
   // F83 — pending facts are grouped into per-entity cards, not a flat list of rows.
   await expect(page.getByTestId('entity-cards')).toBeVisible({ timeout: 8_000 });
@@ -160,6 +161,7 @@ test('altitude headline renders and the cascade lane settles many facts with one
   test.setTimeout(120_000);
   await importDemoGraph(page);
   await page.goto('/review');
+  await page.getByTestId('follow-show-all').click();
 
   // The set read by altitude: what is a decision, and what is bookkeeping.
   await expect(page.getByTestId('altitude-headline')).toBeVisible({ timeout: 15_000 });
@@ -189,6 +191,7 @@ test('unplanned work is asked for its PURPOSE, not a yes/no', async ({ page }) =
   test.setTimeout(120_000);
   await importDemoGraph(page);
   await page.goto('/review');
+  await page.getByTestId('follow-show-all').click();
 
   const lane = page.getByTestId('cascade-lane');
   await expect(lane).toBeVisible({ timeout: 15_000 });
@@ -229,6 +232,7 @@ test('decision tree renders options with computed costs and escalates a conflict
   await importDemoGraph(page);
 
   await page.goto('/review');
+  await page.getByTestId('follow-show-all').click();
   const tree = page.getByTestId('decision-tree');
   await expect(tree).toBeVisible({ timeout: 15_000 });
 
@@ -256,6 +260,7 @@ test('a freeform re-analysis prompt sits directly after the summary (F139 step 3
   test.setTimeout(120_000);
   await importDemoGraph(page);
   await page.goto('/review');
+  await page.getByTestId('follow-show-all').click();
 
   // It must sit AFTER the summary, because that is where a person has just read what the shape IS
   // and can say what it should be instead. Placement is the feature, not decoration.
@@ -290,6 +295,7 @@ test('the review preview offers every layout, and selecting tree actually engage
   test.setTimeout(120_000);
   await importDemoGraph(page);
   await page.goto('/review');
+  await page.getByTestId('follow-show-all').click();
   await expect(page.getByTestId('altitude-headline')).toBeVisible({ timeout: 15_000 });
 
   /*
@@ -331,6 +337,7 @@ test('a contested decision is settled by ONE pick, not two', async ({ page }) =>
   test.setTimeout(120_000);
   await importDemoGraph(page);
   await page.goto('/review');
+  await page.getByTestId('follow-show-all').click();
   await expect(page.getByTestId('altitude-headline')).toBeVisible({ timeout: 15_000 });
 
   /*
@@ -359,6 +366,7 @@ test('selecting a graph node brings its pending facts into view', async ({ page 
   test.setTimeout(120_000);
   await importDemoGraph(page);
   await page.goto('/review');
+  await page.getByTestId('follow-show-all').click();
   await expect(page.getByTestId('altitude-headline')).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(3_000); // let the preview lay out and emit labels
 

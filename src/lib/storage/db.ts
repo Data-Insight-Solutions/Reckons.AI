@@ -1,3 +1,4 @@
+import { currentGeminiModel } from '../integrations/llm/cloud-models';
 import Dexie, { type Table } from 'dexie';
 import { resolveKbParam } from './kb-registry';
 import type { ExtractionRun, Statement, Source, TurtleSettings } from '../rdf/types';
@@ -26,6 +27,8 @@ export type SettingsRecord = {
   tripleCheckSearch?: 'searxng';
   /** Self-hosted SearXNG (F100.7), e.g. http://localhost:8888. No key; the instance must allow JSON output and this origin (CORS). */
   searxngBaseUrl?: string;
+  /** Optional local go2rtc restreamer for the camera wall, e.g. http://localhost:1984. Camera URLs/credentials live in go2rtc's private config, never in settings or the repo. */
+  go2rtcBaseUrl?: string;
   tripleCheckScrape?: 'snippets';
   /** Private-network hosts (literal RFC 1918 / fd00:: addresses, *.local) the user names as allowed for SearXNG and Ollama. Empty by default; loopback needs no entry. */
   tripleCheckLanHosts?: string[];
@@ -315,7 +318,7 @@ export const DEFAULT_SETTINGS: SettingsRecord = {
   openaiApiKey: import.meta.env.VITE_OPENAI_API_KEY || undefined,
   openaiModel: import.meta.env.VITE_OPENAI_MODEL ?? 'gpt-4o-mini',
   geminiApiKey: import.meta.env.VITE_GEMINI_API_KEY || undefined,
-  geminiModel: import.meta.env.VITE_GEMINI_MODEL ?? 'gemini-2.0-flash',
+  geminiModel: currentGeminiModel(import.meta.env.VITE_GEMINI_MODEL),
   wasmModel: import.meta.env.VITE_WASM_MODEL ?? 'onnx-community/Qwen2.5-0.5B-Instruct',
   preferredBackend: (import.meta.env.VITE_PREFERRED_BACKEND as SettingsRecord['preferredBackend']) ?? 'claude',
   ingestBackend: (import.meta.env.VITE_INGEST_BACKEND as SettingsRecord['ingestBackend']) || undefined,
@@ -564,6 +567,12 @@ export async function getSettings(): Promise<SettingsRecord> {
     }
   }
 
+  // Google shut gemini-2.0-flash down on 2026-06-01; a saved setting naming it can only fail.
+  if (base.geminiModel !== currentGeminiModel(base.geminiModel)) {
+    base.geminiModel = currentGeminiModel(base.geminiModel);
+    db.settings.update('main', { geminiModel: base.geminiModel }).catch(() => {});
+  }
+
   // Test-only override: Playwright sets localStorage['__reckons_test_backend__']
   // before page load to force a specific backend without touching IndexedDB.
   // This key is never set in production.
@@ -627,6 +636,7 @@ export async function saveSettings(patch: Partial<SettingsRecord>): Promise<void
       tripleCheckDailyLimit: m.tripleCheckDailyLimit,
       tripleCheckSearch: m.tripleCheckSearch,
       searxngBaseUrl: m.searxngBaseUrl,
+      go2rtcBaseUrl: m.go2rtcBaseUrl,
       tripleCheckScrape: m.tripleCheckScrape,
       tripleCheckLanHosts: m.tripleCheckLanHosts,
       tripleCheckBackend: m.tripleCheckBackend,

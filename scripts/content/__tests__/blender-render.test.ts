@@ -9,11 +9,12 @@
  * frame in a test is exactly the thing this project keeps getting burned by.
  */
 import { describe, it, expect } from 'vitest';
+import { execFileSync } from 'child_process';
 import { deflateSync, crc32 } from 'zlib';
-import { writeFileSync, mkdtempSync } from 'fs';
+import { existsSync, writeFileSync, mkdtempSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
-import { checkImage, checkGlb, sceneToPython } from '../blender-render';
+import { checkImage, checkGlb, exportGlb, render, sceneToPython } from '../blender-render';
 
 /** Minimal 8-bit RGB PNG encoder — enough to exercise the decoder in checkImage. */
 function makePng(width: number, height: number, pixel: (x: number, y: number) => [number, number, number]): Buffer {
@@ -122,6 +123,56 @@ describe('sceneToPython — deterministic and grounded', () => {
 
   it('clamps ico subdivisions — a node model is drawn hundreds of times', () => {
     expect(sceneToPython({ objects: [{ shape: 'ico', subdivisions: 99 }] }, '/tmp/a.glb', 'glb')).toContain('subdivisions=3');
+  });
+
+  it('imports a glb with its own materials — no repaint, no BSDF finish (the file is the asset)', () => {
+    const py = sceneToPython({ objects: [{ shape: 'glb', glb: '/x/model.glb', location: [1, 2, 3], metallic: 0.9 }] }, '/x/o.png');
+    expect(py).toContain('import_scene.gltf');
+    expect(py).toContain('"/x/model.glb"');
+    expect(py).toContain('obj0.location = (1, 2, 3)');
+    expect(py).not.toContain('materials.append');
+    expect(py).not.toContain('Metallic');
+  });
+
+  it('autoFrame aims the camera from angles measured off the model, replacing the fixed camera', () => {
+    const py = sceneToPython(
+      { objects: [{ shape: 'glb', glb: '/x/model.glb' }], autoFrame: { azimuth_deg: 30, elevation_deg: 10, distance_factor: 3.5 } },
+      '/x/o.png',
+    );
+    expect(py).toContain('autoFrame: measure');
+    expect(py).toContain('math.radians(30)');
+    expect(py).toContain('math.radians(10)');
+    expect(py).toContain('_size * 3.5');
+    expect(py).not.toContain('cam.location = (4, -4, 3)');
+
+    const plain = sceneToPython({ objects: [{ shape: 'cube' }] }, '/x/o.png');
+    expect(plain).toContain('cam.location = (4, -4, 3)');
+    expect(plain).not.toContain('autoFrame: measure');
+  });
+});
+
+/** Headless Blender, if it is on this machine — the import + autoFrame integration test is
+ *  skipped without it, exactly like the CAD integration tests. Never run a second Blender
+ *  consumer while a suite is running; inside the suite the tests are the only ones. */
+const blenderIsHere = (() => {
+  if (existsSync('/snap/bin/blender') || existsSync('/usr/bin/blender')) return true;
+  try { execFileSync('command', ['-v', 'blender'], { stdio: 'ignore' }); return true; } catch { return false; }
+})();
+
+describe.skipIf(!blenderIsHere)('glb import + autoFrame through real Blender (needs headless Blender)', () => {
+  it('imports a GLB and frames it from the requested angles, passing the black-frame guard', { timeout: 300_000 }, () => {
+    const d = mkdtempSync(path.join(tmpdir(), 'blender-glb-'));
+    const glb = path.join(d, 'cube.glb');
+    const glbR = exportGlb({ objects: [{ shape: 'cube', color: [0.8, 0.3, 0.2] }] }, glb);
+    expect(glbR.ok, glbR.check.reason).toBe(true);
+
+    const png = path.join(d, 'framed.png');
+    const r = render(
+      { objects: [{ shape: 'glb', glb }], resolution: [240, 240], samples: 16, autoFrame: { azimuth_deg: 45, elevation_deg: 25 } },
+      png,
+    );
+    expect(r.ok, r.check.reason).toBe(true);
+    expect(r.check.variation).toBeGreaterThan(0.02);
   });
 });
 

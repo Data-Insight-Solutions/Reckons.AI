@@ -289,6 +289,8 @@ test('review entries expose a standalone graph-focus control without nested inte
   await page.goto('/review');
   await expect(page.getByTestId('review-pending-count')).toContainText('3', { timeout: 15_000 });
 
+  // Whole-list accessibility stays covered alongside the default focused-group regression.
+  await page.getByTestId('follow-show-all').click();
   const entries = page.locator('.entry-focus-wrap');
   await expect(entries).toHaveCount(3);
   await expect(entries.first()).not.toHaveAttribute('role');

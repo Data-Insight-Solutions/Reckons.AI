@@ -39,7 +39,7 @@
  * The default WIP cap is one and the default authority is read-only. `--all` and every effect
  * beyond read-only must be explicit; `--once` remains a readable alias for the default cap.
  */
-import { execFileSync, execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import { readFileSync, existsSync, appendFileSync } from 'fs';
 import { createHash, randomUUID } from 'crypto';
 import path from 'path';
@@ -48,6 +48,7 @@ import { orderForModelBatching } from '../../src/lib/rdf/agent-task.js';
 import { collectMcpContext } from './mcp-context.js';
 import { captureStateFingerprint, runSucceeded } from './run-contract.js';
 import { atomicWriteFile, withFileLock } from './state-file.js';
+import { execCommandSync } from './lib/platform-process.js';
 
 const { namedNode, literal, quad } = DataFactory;
 
@@ -689,7 +690,7 @@ for (const t of selectedRunnable) {
       ...process.env, OLLAMA_BASE_URL: OLLAMA, TASK_RUN_EPOCH: String(taskEpoch),
       TASK_MCP_CONTEXT: context?.path ?? '',
     };
-    execOut = execSync(t.command!, { encoding: 'utf8', stdio: 'pipe', shell: '/bin/bash', timeout: 15 * 60 * 1000, env: childEnv });
+    execOut = String(execCommandSync(t.command!, { encoding: 'utf8', stdio: 'pipe', timeout: 15 * 60 * 1000, env: childEnv })); // F318.1
     } catch (e: any) {
       execOk = false;
       execCode = typeof e?.status === 'number' ? e.status : 1;
@@ -768,10 +769,10 @@ for (const t of selectedRunnable) {
   let verifyCode = 1;
   let verifyOut = '';
   try {
-    verifyOut = execSync(t.doneWhen!, {
-      encoding: 'utf8', stdio: 'pipe', shell: '/bin/bash', timeout: 15 * 60 * 1000,
+    verifyOut = String(execCommandSync(t.doneWhen!, {
+      encoding: 'utf8', stdio: 'pipe', timeout: 15 * 60 * 1000,
       env: { ...process.env, OLLAMA_BASE_URL: OLLAMA, TASK_RUN_EPOCH: String(taskEpoch), TASK_MCP_CONTEXT: context?.path ?? '' },
-    });
+    }));
     verified = true;
     verifyCode = 0;
   } catch (e: any) {

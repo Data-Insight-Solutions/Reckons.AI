@@ -53,6 +53,7 @@
    * (?sel=i:<iri>); it rides the same way. Absent, everything lands exactly where it did before.
    */
   async function importStarterKB(kb: ExampleKb, story: { story?: string; autoplay?: boolean; sel?: string; step?: string } = {}) {
+    if (kb.href) { goto(kb.href); return; } // F314.2: the game creates its own databases
     loadingKb = kb.id;
     loadError = '';
     try {
@@ -957,7 +958,7 @@
           {#if loadingKb === kb.id}
             <span class="starter-loading mono">importing...</span>
           {:else}
-            <span class="starter-action mono">{kb.space ? 'open as a space →' : 'import →'}</span>
+            <span class="starter-action mono">{kb.href ? 'play →' : kb.space ? 'open as a space →' : 'import →'}</span>
           {/if}
         </button>
       {/each}

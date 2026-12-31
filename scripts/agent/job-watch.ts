@@ -35,6 +35,7 @@ import {
   failureStreak, jobIri, runsTtlPath, setCircuitCache, slug, stateDir, updateCurrent, type HistRun,
 } from './job-state.js';
 import { DEFAULT_REASONING_MODEL, OllamaHttpError, assertOk, localOptions, retryTransient } from '../offline/lib/local-model.js';
+import { resolveCommand } from './lib/platform-process.js';
 
 export { stateDir, runsTtlPath };
 
@@ -290,7 +291,9 @@ function run(argv: string[], logPath: string, env: NodeJS.ProcessEnv = process.e
   return new Promise((resolve) => {
     const out = createWriteStream(logPath);
     const t0 = Date.now();
-    const child = spawn(argv[0], argv.slice(1), { stdio: ['ignore', 'pipe', 'pipe'], env });
+    // F318.1: on Windows npm/npx/tsx are .cmd shims Node cannot spawn directly; resolveCommand maps them to node.
+    const { file, args } = resolveCommand(argv, { cwd: process.cwd() });
+    const child = spawn(file, args, { stdio: ['ignore', 'pipe', 'pipe'], env, windowsHide: true });
     activeChild = child;
     child.stdout.pipe(out, { end: false });
     child.stderr.pipe(out, { end: false });
@@ -313,7 +316,7 @@ async function main(): Promise<void> {
   const flag = (k: string) => flags.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
   const name = flag('name');
   const reset = flags.includes('--reset');
-  if (!name || (!cmd.length && !reset)) { console.error('Usage: npx tsx scripts/agent/job-watch.ts --name=<job> [--model=qwen3.8:latest] [--max-attempts=3] [--max-per-hour=6] [--tier=script|agent] [--reset] -- <command…>'); process.exit(2); }
+  if (!name || (!cmd.length && !reset)) { console.error('Usage: npx tsx scripts/agent/job-watch.ts --name=<job> [--model=qwen4:latest] [--max-attempts=3] [--max-per-hour=6] [--tier=script|agent] [--reset] -- <command…>'); process.exit(2); }
   const num = (k: string, d: number) => { const v = Number(flag(k)); return Number.isFinite(v) && v > 0 ? Math.trunc(v) : d; };
   const maxAttempts = num('max-attempts', DEFAULT_MAX_ATTEMPTS);
   const maxPerHour = num('max-per-hour', DEFAULT_MAX_PER_HOUR);

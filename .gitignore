@@ -71,6 +71,12 @@ temp/
 tests/bench/results/*
 !tests/bench/results/overseer-2026-10-28.jsonl
 !tests/bench/results/overseer-2026-10-29.jsonl
+# kb:deputy-overseer-rates's 2026-12-08 row cites these five (qwen3.8, mistral-small3.2, qwen4 and Opus rates).
+!tests/bench/results/overseer-2026-11-16.jsonl
+!tests/bench/results/overseer-2026-11-17.jsonl
+!tests/bench/results/overseer-2026-12-05.jsonl
+!tests/bench/results/overseer-2026-12-06.jsonl
+!tests/bench/results/overseer-2026-12-08.jsonl
 
 # MCP workspace (legacy symlinks)
 mcp-workspace/

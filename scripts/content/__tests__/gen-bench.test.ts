@@ -8,7 +8,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { HFRawModel } from '../../../tests/visual/hf-model-query';
-import { MODELS, OUTPUTS } from '../gen-assets';
+import { MODELS, OUTPUTS, imageDimensions } from '../gen-assets';
 import { REQUIRED_SPLAT_PROPS } from '../asset-checks';
 import {
   DEFAULT_BUDGET, LICENSE_ALLOWLIST, STAGE_SPECS, attributionFor, licensePolicy, checklistScore, compareRevision, decide, dedupeByFile, foregroundMask, generationLock,
@@ -419,6 +419,12 @@ describe('bench tasks', () => {
 });
 
 describe('gen-assets.ts refactor: the default model sets and outputs are unchanged', () => {
+  it('keeps the square default while allowing bounded landscape image briefs', () => {
+    expect(imageDimensions()).toEqual({ width: 768, height: 768 });
+    expect(imageDimensions(1024)).toEqual({ width: 1024, height: 1024 });
+    expect(imageDimensions({ width: 1536, height: 1024 })).toEqual({ width: 1536, height: 1024 });
+    for (const bad of [NaN, Infinity, 0, 769, 4096, { width: 1536, height: -1 }]) expect(() => imageDimensions(bad)).toThrow('Image dimensions');
+  });
   it('names the incumbent per stage as before', () => {
     expect(MODELS.image.map((m) => m.path)).toEqual(['zimage/z_image_turbo-Q8_0.gguf', 'zimage/Qwen3-4B-Instruct-2507-Q8_0.gguf', 'zimage/ae.safetensors']);
     expect(MODELS.image.map((m) => m.role)).toEqual(['diffusion', 'text encoder', 'vae']);

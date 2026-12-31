@@ -70,6 +70,12 @@ describe('runner arguments (any model, repeated, dated)', () => {
     expect(args.slice(1)).toEqual(['--model=qwen3.8', '--ctx=163840', '-p', 'x']);
     expect(launchCommand('qwen3.8', undefined, [])[1]).toEqual([args[0], '--model=qwen3.8']);
   });
+  it('every Claude alias goes through the cloud login, never to Ollama as a tag', () => {
+    for (const m of ['opus', 'haiku']) {
+      expect(launchCommand(m, 163840, ['-p', 'x'])).toEqual(['claude', ['--model', m, '-p', 'x']]);
+      expect(modelLabel(m, 163840)).toBe(m);
+    }
+  });
   it('rows go to a file named by the run date, and the row names model and context', () => {
     expect(resultsFile(new Date('2026-10-29T03:00:00Z'))).toMatch(/tests\/bench\/results\/overseer-2026-10-29\.jsonl$/);
     expect(modelLabel('sonnet', undefined)).toBe('sonnet');

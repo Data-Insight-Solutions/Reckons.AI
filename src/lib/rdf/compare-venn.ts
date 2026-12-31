@@ -98,6 +98,26 @@ function termText(t: Term): string {
 
 const spoKey = (st: Statement) => `${termKey(st.s)}\u0001${st.p.value}\u0001${termKey(st.o)}`;
 
+/**
+ * The identity step of findSharedPairs, extracted so twoByTwoRead reuses the SAME rule instead of
+ * re-deriving it: statements whose subject, predicate and object keys are identical on both sides
+ * become shared pairs. Returns the pairs and the A statements with no identical B partner (the
+ * embedder path in findSharedPairs starts from exactly those).
+ */
+function findIdentical(inA: readonly Statement[], inB: readonly Statement[]): { pairs: SharedPair[]; aOpen: Statement[] } {
+  const pairs: SharedPair[] = [];
+  const seen = new Set<string>();
+  const add = (x: string, y: string) => { const k = `${x}\u0002${y}`; if (!seen.has(k)) { seen.add(k); pairs.push([x, y]); } };
+  const bByKey = new Map<string, Statement[]>();
+  for (const st of inB) { const k = spoKey(st); (bByKey.get(k) ?? bByKey.set(k, []).get(k)!).push(st); }
+  const aOpen: Statement[] = [];
+  for (const st of inA) {
+    const hit = bByKey.get(spoKey(st));
+    if (hit) for (const m of hit) add(st.id, m.id); else aOpen.push(st);
+  }
+  return { pairs, aOpen };
+}
+
 export interface MatchOptions {
   /** Embeds texts to unit vectors. Omit to match identical statements only. */
   embedMany?: (texts: string[]) => Promise<Float32Array[]>;
@@ -115,13 +135,9 @@ export async function findSharedPairs(
   const seen = new Set<string>();
   const add = (x: string, y: string) => { const k = `${x}\u0002${y}`; if (!seen.has(k)) { seen.add(k); pairs.push([x, y]); } };
 
-  const bByKey = new Map<string, Statement[]>();
-  for (const st of inB) { const k = spoKey(st); (bByKey.get(k) ?? bByKey.set(k, []).get(k)!).push(st); }
-  const aOpen: Statement[] = [];
-  for (const st of inA) {
-    const hit = bByKey.get(spoKey(st));
-    if (hit) for (const m of hit) add(st.id, m.id); else aOpen.push(st);
-  }
+  const identical = findIdentical(inA, inB);
+  for (const [x, y] of identical.pairs) add(x, y);
+  const aOpen: Statement[] = identical.aOpen;
   const matchedB = new Set(pairs.map((p) => p[1]));
   const bOpen = inB.filter((st) => !matchedB.has(st.id));
 
@@ -213,6 +229,47 @@ export async function computeCompare(
   return buildCompareModel(statements, a, b, pairs, matchedBy);
 }
 
+/**
+ * THE TWO-BY-TWO READ (F306.3) — four numbers that summarise a named comparison before the
+ * person walks the venn: how many live statements only document A holds, only document B holds,
+ * both hold, and where the two DISAGREE.
+ *
+ * `onlyA`, `onlyB` and `both` come from buildCompareModel's own counts with the identity
+ * matching rule (the same rule findSharedPairs applies when no embedder is given), so the
+ * numbers here are the numbers the venn legend would show for identical text. `disagree` counts
+ * the distinct (subject, predicate) pairs that BOTH documents speak about with no object in
+ * common: a pair whose objects partly overlap is not a disagreement, and two differing objects
+ * on one side still count as one disagreement. Rejected and superseded statements are not live
+ * (compareStatements) and never appear in any of the four.
+ */
+export function twoByTwoRead(
+  statements: readonly Statement[], a: string, b: string,
+): { onlyA: number; onlyB: number; both: number; disagree: number } {
+  const { inA, inB } = compareStatements(statements, a, b);
+  const model = buildCompareModel(statements, a, b, findIdentical(inA, inB).pairs, 'identical');
+
+  // Object term keys per (subject, predicate), per side.
+  const objectsBySP = (list: readonly Statement[]) => {
+    const bySP = new Map<string, Set<string>>();
+    for (const st of list) {
+      const k = `${termKey(st.s)}\u0001${st.p.value}`;
+      (bySP.get(k) ?? bySP.set(k, new Set()).get(k)!).add(termKey(st.o));
+    }
+    return bySP;
+  };
+  const aBySP = objectsBySP(inA);
+  const bBySP = objectsBySP(inB);
+  let disagree = 0;
+  for (const [k, aObjs] of aBySP) {
+    const bObjs = bBySP.get(k);
+    if (!bObjs) continue; // a pair only one document speaks about is not a disagreement
+    let sharesAnyObject = false;
+    for (const o of aObjs) if (bObjs.has(o)) { sharesAnyObject = true; break; }
+    if (!sharesAnyObject) disagree++;
+  }
+  return { onlyA: model.counts.a, onlyB: model.counts.b, both: model.counts.shared, disagree };
+}
+
 // ── Geometry ────────────────────────────────────────────────────────────────
 
 /**
@@ -265,10 +322,28 @@ export function compareLegend(model: CompareModel, titles: { a: string; b: strin
 /** What a renderer needs: the model plus the colours and lobe titles to draw it with. */
 export interface CompareView { model: CompareModel; colors: CompareColors; titleA: string; titleB: string }
 
-/** Row below the diagram for entities that belong to neither side (drawn quietly, not in a lobe). */
+/**
+ * Rows below the diagram for entities that belong to neither side (drawn quietly, not in a lobe).
+ * One row was capped at 34 units wide, so real data (about a hundred such entities beside a
+ * two-document comparison, seen 2026-12-02) put them a third of a unit apart and the simulation
+ * piled them into a blob. They now wrap: 1.6 apart in rows of at least 20, and never more than
+ * OUTSIDE.MAX_ROWS rows, so very many of them widen the rows rather than dwarfing the diagram.
+ */
+export const OUTSIDE = { GAP: 1.6, ROW: 1.8, MIN_PER_ROW: 20, MAX_ROWS: 6, TOP: VENN.RADIUS + 7, WIDTH: 40 } as const;
+
+function outsideGrid(count: number) {
+  const perRow = Math.max(OUTSIDE.MIN_PER_ROW, Math.ceil(count / OUTSIDE.MAX_ROWS));
+  const gap = Math.min(OUTSIDE.GAP, OUTSIDE.WIDTH / Math.max(1, perRow - 1));
+  return { perRow, gap, rows: Math.max(1, Math.ceil(count / perRow)) };
+}
+
 export function outsideAnchor(index: number, count: number): VennPoint {
-  const width = Math.min(34, Math.max(4, count * 1.6));
-  return { x: count <= 1 ? 0 : -width / 2 + (width * index) / (count - 1), y: VENN.RADIUS + 7 };
+  const { perRow, gap } = outsideGrid(count);
+  const row = Math.floor(index / perRow);
+  const inRow = Math.min(perRow, count - row * perRow);
+  const col = index - row * perRow;
+  const x = inRow <= 1 ? 0 : -((inRow - 1) * gap) / 2 + col * gap;
+  return { x, y: OUTSIDE.TOP + row * OUTSIDE.ROW };
 }
 
 /**
@@ -283,6 +358,7 @@ export function compareAnchorsFor(model: CompareModel, allKeys: readonly string[
   const w = VENN.OFFSET + VENN.RADIUS, h = VENN.RADIUS;
   out.set('cmp:frame-l', { x: -w, y: 0 }); out.set('cmp:frame-r', { x: w, y: 0 });
   out.set('cmp:frame-t', { x: 0, y: -h - 3 }); // room for the lobe titles above
-  out.set('cmp:frame-b', { x: 0, y: outside.length ? VENN.RADIUS + 9 : h });
+  const lastRow = OUTSIDE.TOP + (outsideGrid(outside.length).rows - 1) * OUTSIDE.ROW;
+  out.set('cmp:frame-b', { x: 0, y: outside.length ? lastRow + 2 : h });
   return out;
 }

@@ -7,6 +7,7 @@
   import { activateOfficialKb, preloadOfficialKb, officialKbError } from '$lib/stores/official-kb.svelte';
   import { importTurtleFull } from '$lib/rdf/import-ttl';
   import { openExampleSpace } from '$lib/storage/example-space';
+  import { findExampleKb } from '$lib/storage/example-kbs';
   import type { Source } from '$lib/rdf/types';
   import { retainSourceCorpus } from '$lib/stores/source-corpus';
   import { startStory, startExplore } from '$lib/stores/shelly-bridge.svelte';
@@ -33,6 +34,8 @@
   const EXAMPLE_KBS = [
     { id: 'quickstart', icon: '🚀', title: 'Quick-Start Example', body: 'People, projects, decisions, metrics', file: '/starter-quickstart.ttl' },
   ];
+  // F314.2: the same entry the About page lists, so its words live in one place.
+  const GAME_EXAMPLE = findExampleKb('spell-canvas')!;
 
   const GUIDE_STORY_ID = 'urn:reckons:story/ReckonsPhilosophy';
 
@@ -574,6 +577,18 @@
           {/if}
         </button>
       {/each}
+
+      <button
+        class="template-card"
+        data-testid="landing-example-{GAME_EXAMPLE.id}"
+        onclick={() => goto(GAME_EXAMPLE.href!)}
+      >
+        <span class="tmpl-icon">{GAME_EXAMPLE.icon}</span>
+        <strong class="tmpl-label">{GAME_EXAMPLE.title}</strong>
+        <p class="tmpl-desc">{GAME_EXAMPLE.body}</p>
+        <span class="tmpl-scenario mono">example game · rooms you can edit</span>
+        <span class="tmpl-cta">Play →</span>
+      </button>
 
       <button
         class="template-card"

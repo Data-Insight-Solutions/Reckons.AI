@@ -4,7 +4,8 @@
  * without it, so CI never depends on a CAD kernel.
  */
 import { describe, it, expect } from 'vitest';
-import { mkdtempSync, readFileSync, writeFileSync } from 'fs';
+import { execFileSync } from 'child_process';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 import { specToBuild123d } from '../generate';
@@ -124,6 +125,73 @@ describe('STL scene object for Blender', () => {
     expect(py).toContain('Metallic');
     expect(sceneToPython({ objects: [{ shape: 'cube' }] }, '/x/o.png')).not.toContain('Metallic');
   });
+});
+
+// The root vitest runs under jsdom, where import.meta.url is not a file: URL (same trap the
+// root vitest.config.ts alias works around). The suite runs from the repository root, so the
+// chain entry point resolves from the working directory.
+const RUN_TS = path.resolve(process.cwd(), 'scripts', 'content', 'cad', 'run.ts');
+
+/** Run the chain with --json and keep its result line even on a non-zero exit (an error IS the
+ *  expected output here — the contract is "one JSON line that names the failing stage"). */
+function runJson(args: string[]): { code: number; stdout: string } {
+  try {
+    return { code: 0, stdout: execFileSync('npx', ['tsx', RUN_TS, ...args], { encoding: 'utf8', timeout: 10 * 60 * 1000, stdio: ['ignore', 'pipe', 'pipe'] }) };
+  } catch (e) {
+    // execFileSync puts a non-zero EXIT CODE in `status`; `code` is a spawn error string
+    // (ENOENT ...) or undefined. Reading `code` made every failure look like exit 1, so the
+    // stage-"spec" test passed by coincidence and the stage-"environment" test (exit 2) failed
+    // the first time it ran on a machine without build123d (CI, 2026-12-01).
+    const err = e as { status?: number | null; stdout?: string | Buffer };
+    return { code: typeof err.status === 'number' ? err.status : 1, stdout: String(err.stdout ?? '') };
+  }
+}
+const resultLine = (stdout: string) => JSON.parse(stdout.trim().split('\n').pop() ?? 'null') as Record<string, unknown>;
+const blenderIsHere = (() => {
+  if (existsSync('/snap/bin/blender') || existsSync('/usr/bin/blender')) return true;
+  try { execFileSync('command', ['-v', 'blender'], { stdio: 'ignore' }); return true; } catch { return false; }
+})();
+
+describe('the --json machine contract (for the cad_generate tool)', () => {
+  it('a spec the chain would reject fails at stage "spec" without needing the CAD tools', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'cad-json-'));
+    const specFile = path.join(dir, 'spec.json');
+    writeFileSync(specFile, JSON.stringify({ kind: 'bracket', name: 'incomplete', params: { width_mm: 60 } }));
+    const r = runJson(['--spec', specFile, '--json']);
+    expect(r.code).toBe(1);
+    const line = resultLine(r.stdout);
+    expect(line.ok).toBe(false);
+    expect(line.stage).toBe('spec');
+    expect(String(line.error)).toContain('missing parameter');
+  });
+
+  it('a valid spec with no CAD tools fails at stage "environment", not "build"', { skip: cadAvailable() }, () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'cad-json-'));
+    const specFile = path.join(dir, 'spec.json');
+    writeFileSync(specFile, JSON.stringify(bracket()));
+    const r = runJson(['--spec', specFile, '--json']);
+    expect(r.code).toBe(2);
+    const line = resultLine(r.stdout);
+    expect(line.ok).toBe(false);
+    expect(line.stage).toBe('environment');
+  });
+
+  it('a full build prints exactly one result line carrying the receipt', { skip: !(cadAvailable() && blenderIsHere), timeout: 600_000 }, () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'cad-json-'));
+    const specFile = path.join(dir, 'spec.json');
+    const out = path.join(dir, 'built');
+    writeFileSync(specFile, JSON.stringify(bracket()));
+    const r = runJson(['--spec', specFile, '--out', out, '--blender', '--json']);
+    expect(r.code).toBe(0);
+    const lines = r.stdout.trim().split('\n').filter((l) => l.startsWith('{'));
+    expect(lines).toHaveLength(1);
+    const line = resultLine(r.stdout);
+    expect(line.ok).toBe(true);
+    expect(line.outDir).toBe(out);
+    const receipt = line.receipt as { files: Record<string, { name: string }>; blender: { frames: unknown[] } };
+    expect(receipt.files.glb.name).toBe('part.glb');
+    expect(receipt.blender.frames).toHaveLength(4);
+  }, 600_000);
 });
 
 describe.skipIf(!cadAvailable())('build123d integration (needs the optional venv)', () => {

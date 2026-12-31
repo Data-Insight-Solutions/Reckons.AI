@@ -53,6 +53,7 @@ for (const width of [1280, 390]) {
 
     // Review: the three facts the sample review left open are the person's first decision.
     await page.goto('/review');
+    await page.getByTestId('follow-show-all').click();
     await expect(page.getByTestId('review-pending-count')).toHaveText(/\b3\b/, { timeout: 20_000 });
     // They are the person's to decide. A reviewing agent does not exist on a first visit.
     await expect(page.getByText(/3 to review — all of them yours to decide/)).toBeVisible();

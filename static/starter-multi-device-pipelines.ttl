@@ -1,0 +1,380 @@
+# GENERATED FILE — do not hand-edit.
+# static/starter-multi-device-pipelines.ttl is written by scripts/starter/build-multi-device-space.ts
+# (npm run starter:multi-device) from the synthetic device profiles and pipelines in
+# scripts/agent/fixtures/multi-device-pipelines.ts. Every verdict is routePipeline's, the pure
+# matcher the cross-device runner uses. Edit the fixtures and regenerate; hand edits are lost.
+
+@prefix kb:    <urn:kbase:concept/> .
+@prefix kpred: <urn:kbase:predicate/> .
+@prefix ktype: <urn:kbase:type/> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix hnav:  <urn:reckons:nav/> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:reckons:kb> <urn:reckons:meta/kbStableId> "4de7aa67-a8a3-4053-bcc3-eadc1bc90af4" .
+
+kb:md-example rdf:type ktype:Concept ;
+    rdfs:label "F303.7 — worked pipelines that need more than one kind of machine: a routing demonstration on synthetic device profiles" ;
+    kpred:description "Five synthetic device profiles, four worked pipelines, and every refusal in the matcher's own words. No device here is real: the profiles are generic on purpose (a phone, a Linux desktop with an NVIDIA GPU, a Windows PC with an AMD GPU and a CAD program, a current Apple Silicon Mac, an old Intel iMac), because the point of the example is which NEEDS pin a step to a machine, not which machine someone owns." ;
+    kpred:has kb:md-pipeline-house-scan-to-twin, kb:md-pipeline-camera-event-to-assistant, kb:md-pipeline-collaborator-cad-part, kb:md-pipeline-old-mac .
+
+kb:md-device-phone rdf:type ktype:Concept ;
+    rdfs:label "A phone" ;
+    kpred:description "A phone in a pocket. It requests jobs and runs none: iOS gives web apps no background compute, so every step it sees is refused with the one reason that applies to all of them." .
+
+kb:md-device-linux-nvidia rdf:type ktype:Concept ;
+    rdfs:label "A Linux desktop with an NVIDIA GPU" ;
+    kpred:description "An always-on Linux desktop with NVIDIA GPUs: CUDA is available, and the scan and render tools jobs ask for are installed." .
+
+kb:md-device-windows-amd rdf:type ktype:Concept ;
+    rdfs:label "A Windows PC with an AMD GPU and a CAD program" ;
+    kpred:description "A collaborator's Windows PC: an AMD GPU (so no CUDA) and the CAD program whose licence pins CAD jobs to this machine. AMD is not the reason — the CAD program is." .
+
+kb:md-device-apple-silicon rdf:type ktype:Concept ;
+    rdfs:label "A current Apple Silicon Mac" ;
+    kpred:description "A current Apple Silicon Mac on a recent macOS: Metal is the compute interface, and the macOS version is new enough for Apple's Object Capture." .
+
+kb:md-device-old-imac rdf:type ktype:Concept ;
+    rdfs:label "An old Intel iMac on an old macOS" ;
+    kpred:description "An old Intel iMac on an old macOS. Its GPU could not be identified by any probe, so every gpu:<maker> term is measured absent; it is offered display and speech work, and refused every GPU job with the matcher's own words." .
+
+kb:md-pipeline-house-scan-to-twin rdf:type ktype:Concept ;
+    rdfs:label "House scan to twin" ;
+    kpred:description "A walk-through recorded on the phone becomes frames and poses on the Linux desktop, a splat, an independent Object Capture model on the Apple Silicon Mac, and a CAD model from the collaborator's Windows PC; any device with a browser views the result." ;
+    kpred:part-of kb:multi-device-pipelines ;
+    kpred:has kb:md-step-capture-walkthrough, kb:md-step-frames-poses-splat, kb:md-step-triposplat, kb:md-step-object-capture, kb:md-step-cad-model-export, kb:md-step-view-result .
+
+kb:md-step-capture-walkthrough rdf:type ktype:Concept ;
+    rdfs:label "Record the walk-through" ;
+    kpred:description "The phone records; it requests the job and runs none, which is the point of the profile." ;
+    kpred:part-of kb:md-pipeline-house-scan-to-twin ;
+    hnav:order "1"^^xsd:integer ;
+    kpred:runs-on kb:md-device-linux-nvidia ;
+    .
+
+kb:md-refusal-capture-walkthrough-phone rdf:type ktype:Concept ;
+    rdfs:label "Record the walk-through on A phone: cannot run" ;
+    kpred:part-of kb:md-step-capture-walkthrough ;
+    kpred:refused-by-reason "this device requests jobs and runs none" .
+
+kb:md-step-frames-poses-splat rdf:type ktype:Concept ;
+    rdfs:label "Extract frames, recover poses, train the splat" ;
+    kpred:description "Pose recovery and splat training run beside the scans, where the CUDA GPU and the scan tool are." ;
+    kpred:part-of kb:md-pipeline-house-scan-to-twin ;
+    hnav:order "2"^^xsd:integer ;
+    kpred:runs-on kb:md-device-linux-nvidia ;
+    kpred:needs "os:linux", "api:cuda", "tool:colmap" ;
+    .
+
+kb:md-refusal-frames-poses-splat-phone rdf:type ktype:Concept ;
+    rdfs:label "Extract frames, recover poses, train the splat on A phone: cannot run" ;
+    kpred:part-of kb:md-step-frames-poses-splat ;
+    kpred:refused-by-reason "this device requests jobs and runs none" .
+
+kb:md-refusal-frames-poses-splat-windows-amd rdf:type ktype:Concept ;
+    rdfs:label "Extract frames, recover poses, train the splat on A Windows PC with an AMD GPU and a CAD program: cannot run" ;
+    kpred:part-of kb:md-step-frames-poses-splat ;
+    kpred:refused-by-reason "os:linux: measured absent; api:cuda: measured absent; tool:colmap: not measured on this device" .
+
+kb:md-refusal-frames-poses-splat-apple-silicon rdf:type ktype:Concept ;
+    rdfs:label "Extract frames, recover poses, train the splat on A current Apple Silicon Mac: cannot run" ;
+    kpred:part-of kb:md-step-frames-poses-splat ;
+    kpred:refused-by-reason "os:linux: measured absent; api:cuda: measured absent; tool:colmap: not measured on this device" .
+
+kb:md-refusal-frames-poses-splat-old-imac rdf:type ktype:Concept ;
+    rdfs:label "Extract frames, recover poses, train the splat on An old Intel iMac on an old macOS: cannot run" ;
+    kpred:part-of kb:md-step-frames-poses-splat ;
+    kpred:refused-by-reason "os:linux: measured absent; api:cuda: measured absent; tool:colmap: not measured on this device" .
+
+kb:md-step-triposplat rdf:type ktype:Concept ;
+    rdfs:label "TripoSplat for the objects the video missed" ;
+    kpred:description "A CUDA-only job: it lands on the Linux desktop, and every other refusal names api:cuda." ;
+    kpred:part-of kb:md-pipeline-house-scan-to-twin ;
+    hnav:order "3"^^xsd:integer ;
+    kpred:runs-on kb:md-device-linux-nvidia ;
+    kpred:needs "gpu:nvidia", "api:cuda" ;
+    .
+
+kb:md-refusal-triposplat-phone rdf:type ktype:Concept ;
+    rdfs:label "TripoSplat for the objects the video missed on A phone: cannot run" ;
+    kpred:part-of kb:md-step-triposplat ;
+    kpred:refused-by-reason "this device requests jobs and runs none" .
+
+kb:md-refusal-triposplat-windows-amd rdf:type ktype:Concept ;
+    rdfs:label "TripoSplat for the objects the video missed on A Windows PC with an AMD GPU and a CAD program: cannot run" ;
+    kpred:part-of kb:md-step-triposplat ;
+    kpred:refused-by-reason "gpu:nvidia: measured absent; api:cuda: measured absent" .
+
+kb:md-refusal-triposplat-apple-silicon rdf:type ktype:Concept ;
+    rdfs:label "TripoSplat for the objects the video missed on A current Apple Silicon Mac: cannot run" ;
+    kpred:part-of kb:md-step-triposplat ;
+    kpred:refused-by-reason "gpu:nvidia: measured absent; api:cuda: measured absent" .
+
+kb:md-refusal-triposplat-old-imac rdf:type ktype:Concept ;
+    rdfs:label "TripoSplat for the objects the video missed on An old Intel iMac on an old macOS: cannot run" ;
+    kpred:part-of kb:md-step-triposplat ;
+    kpred:refused-by-reason "gpu:nvidia: measured absent; api:cuda: measured absent" .
+
+kb:md-step-object-capture rdf:type ktype:Concept ;
+    rdfs:label "Apple Object Capture for a second, independent model" ;
+    kpred:description "Needs a Mac, and a macOS new enough for Object Capture; the old iMac is refused on its macOS version." ;
+    kpred:part-of kb:md-pipeline-house-scan-to-twin ;
+    hnav:order "4"^^xsd:integer ;
+    kpred:runs-on kb:md-device-apple-silicon ;
+    kpred:needs "os:macos", "macos-version >= 12" ;
+    .
+
+kb:md-refusal-object-capture-phone rdf:type ktype:Concept ;
+    rdfs:label "Apple Object Capture for a second, independent model on A phone: cannot run" ;
+    kpred:part-of kb:md-step-object-capture ;
+    kpred:refused-by-reason "this device requests jobs and runs none" .
+
+kb:md-refusal-object-capture-linux-nvidia rdf:type ktype:Concept ;
+    rdfs:label "Apple Object Capture for a second, independent model on A Linux desktop with an NVIDIA GPU: cannot run" ;
+    kpred:part-of kb:md-step-object-capture ;
+    kpred:refused-by-reason "os:macos: measured absent; macos-version: not measured on this device" .
+
+kb:md-refusal-object-capture-windows-amd rdf:type ktype:Concept ;
+    rdfs:label "Apple Object Capture for a second, independent model on A Windows PC with an AMD GPU and a CAD program: cannot run" ;
+    kpred:part-of kb:md-step-object-capture ;
+    kpred:refused-by-reason "os:macos: measured absent; macos-version: not measured on this device" .
+
+kb:md-refusal-object-capture-old-imac rdf:type ktype:Concept ;
+    rdfs:label "Apple Object Capture for a second, independent model on An old Intel iMac on an old macOS: cannot run" ;
+    kpred:part-of kb:md-step-object-capture ;
+    kpred:refused-by-reason "macos-version: needs at least 12, measured 10" .
+
+kb:md-step-cad-model-export rdf:type ktype:Concept ;
+    rdfs:label "Turn measured dimensions into a CAD model and export STEP" ;
+    kpred:description "Pinned to the Windows PC by the CAD program and its licence, not by the GPU." ;
+    kpred:part-of kb:md-pipeline-house-scan-to-twin ;
+    hnav:order "5"^^xsd:integer ;
+    kpred:runs-on kb:md-device-windows-amd ;
+    kpred:needs "tool:cad", "os:windows" ;
+    .
+
+kb:md-refusal-cad-model-export-phone rdf:type ktype:Concept ;
+    rdfs:label "Turn measured dimensions into a CAD model and export STEP on A phone: cannot run" ;
+    kpred:part-of kb:md-step-cad-model-export ;
+    kpred:refused-by-reason "this device requests jobs and runs none" .
+
+kb:md-refusal-cad-model-export-linux-nvidia rdf:type ktype:Concept ;
+    rdfs:label "Turn measured dimensions into a CAD model and export STEP on A Linux desktop with an NVIDIA GPU: cannot run" ;
+    kpred:part-of kb:md-step-cad-model-export ;
+    kpred:refused-by-reason "tool:cad: not measured on this device; os:windows: measured absent" .
+
+kb:md-refusal-cad-model-export-apple-silicon rdf:type ktype:Concept ;
+    rdfs:label "Turn measured dimensions into a CAD model and export STEP on A current Apple Silicon Mac: cannot run" ;
+    kpred:part-of kb:md-step-cad-model-export ;
+    kpred:refused-by-reason "tool:cad: not measured on this device; os:windows: measured absent" .
+
+kb:md-refusal-cad-model-export-old-imac rdf:type ktype:Concept ;
+    rdfs:label "Turn measured dimensions into a CAD model and export STEP on An old Intel iMac on an old macOS: cannot run" ;
+    kpred:part-of kb:md-step-cad-model-export ;
+    kpred:refused-by-reason "tool:cad: not measured on this device; os:windows: measured absent" .
+
+kb:md-step-view-result rdf:type ktype:Concept ;
+    rdfs:label "View the result in a browser" ;
+    kpred:description "No capability beyond running a job: any runner may serve it." ;
+    kpred:part-of kb:md-pipeline-house-scan-to-twin ;
+    hnav:order "6"^^xsd:integer ;
+    kpred:runs-on kb:md-device-linux-nvidia ;
+    .
+
+kb:md-refusal-view-result-phone rdf:type ktype:Concept ;
+    rdfs:label "View the result in a browser on A phone: cannot run" ;
+    kpred:part-of kb:md-step-view-result ;
+    kpred:refused-by-reason "this device requests jobs and runs none" .
+
+kb:md-pipeline-camera-event-to-assistant rdf:type ktype:Concept ;
+    rdfs:label "Camera event to assistant" ;
+    kpred:description "Detection runs beside the cameras on Linux, correlation and the decision to stay silent run in the app, and the phone receives at most one notice per event." ;
+    kpred:part-of kb:multi-device-pipelines ;
+    kpred:has kb:md-step-detect, kb:md-step-correlate-decide, kb:md-step-phone-notice .
+
+kb:md-step-detect rdf:type ktype:Concept ;
+    rdfs:label "Run detection beside the cameras" ;
+    kpred:description "Detection stays where the cameras are." ;
+    kpred:part-of kb:md-pipeline-camera-event-to-assistant ;
+    hnav:order "1"^^xsd:integer ;
+    kpred:runs-on kb:md-device-linux-nvidia ;
+    kpred:needs "os:linux" ;
+    .
+
+kb:md-refusal-detect-phone rdf:type ktype:Concept ;
+    rdfs:label "Run detection beside the cameras on A phone: cannot run" ;
+    kpred:part-of kb:md-step-detect ;
+    kpred:refused-by-reason "this device requests jobs and runs none" .
+
+kb:md-refusal-detect-windows-amd rdf:type ktype:Concept ;
+    rdfs:label "Run detection beside the cameras on A Windows PC with an AMD GPU and a CAD program: cannot run" ;
+    kpred:part-of kb:md-step-detect ;
+    kpred:refused-by-reason "os:linux: measured absent" .
+
+kb:md-refusal-detect-apple-silicon rdf:type ktype:Concept ;
+    rdfs:label "Run detection beside the cameras on A current Apple Silicon Mac: cannot run" ;
+    kpred:part-of kb:md-step-detect ;
+    kpred:refused-by-reason "os:linux: measured absent" .
+
+kb:md-refusal-detect-old-imac rdf:type ktype:Concept ;
+    rdfs:label "Run detection beside the cameras on An old Intel iMac on an old macOS: cannot run" ;
+    kpred:part-of kb:md-step-detect ;
+    kpred:refused-by-reason "os:linux: measured absent" .
+
+kb:md-step-correlate-decide rdf:type ktype:Concept ;
+    rdfs:label "Correlate and decide whether to stay silent" ;
+    kpred:description "Runs in the app on any device that runs jobs." ;
+    kpred:part-of kb:md-pipeline-camera-event-to-assistant ;
+    hnav:order "2"^^xsd:integer ;
+    kpred:runs-on kb:md-device-linux-nvidia ;
+    .
+
+kb:md-refusal-correlate-decide-phone rdf:type ktype:Concept ;
+    rdfs:label "Correlate and decide whether to stay silent on A phone: cannot run" ;
+    kpred:part-of kb:md-step-correlate-decide ;
+    kpred:refused-by-reason "this device requests jobs and runs none" .
+
+kb:md-step-phone-notice rdf:type ktype:Concept ;
+    rdfs:label "Deliver at most one notice per event to the phone" ;
+    kpred:description "The phone is the audience, not the runner: it refuses every step with the one reason." ;
+    kpred:part-of kb:md-pipeline-camera-event-to-assistant ;
+    hnav:order "3"^^xsd:integer ;
+    kpred:runs-on kb:md-device-linux-nvidia ;
+    .
+
+kb:md-refusal-phone-notice-phone rdf:type ktype:Concept ;
+    rdfs:label "Deliver at most one notice per event to the phone on A phone: cannot run" ;
+    kpred:part-of kb:md-step-phone-notice ;
+    kpred:refused-by-reason "this device requests jobs and runs none" .
+
+kb:md-pipeline-collaborator-cad-part rdf:type ktype:Concept ;
+    rdfs:label "A collaborator's CAD part" ;
+    kpred:description "The Windows CAD machine exports STEP and asks for a render and a splat preview; the Linux NVIDIA machine renders and returns both with receipts; the collaborator reviews them as proposals." ;
+    kpred:part-of kb:multi-device-pipelines ;
+    kpred:has kb:md-step-export-step, kb:md-step-render-preview, kb:md-step-review-proposals .
+
+kb:md-step-export-step rdf:type ktype:Concept ;
+    rdfs:label "Export the part as STEP" ;
+    kpred:description "Only the machine with the CAD program can export." ;
+    kpred:part-of kb:md-pipeline-collaborator-cad-part ;
+    hnav:order "1"^^xsd:integer ;
+    kpred:runs-on kb:md-device-windows-amd ;
+    kpred:needs "tool:cad", "os:windows" ;
+    .
+
+kb:md-refusal-export-step-phone rdf:type ktype:Concept ;
+    rdfs:label "Export the part as STEP on A phone: cannot run" ;
+    kpred:part-of kb:md-step-export-step ;
+    kpred:refused-by-reason "this device requests jobs and runs none" .
+
+kb:md-refusal-export-step-linux-nvidia rdf:type ktype:Concept ;
+    rdfs:label "Export the part as STEP on A Linux desktop with an NVIDIA GPU: cannot run" ;
+    kpred:part-of kb:md-step-export-step ;
+    kpred:refused-by-reason "tool:cad: not measured on this device; os:windows: measured absent" .
+
+kb:md-refusal-export-step-apple-silicon rdf:type ktype:Concept ;
+    rdfs:label "Export the part as STEP on A current Apple Silicon Mac: cannot run" ;
+    kpred:part-of kb:md-step-export-step ;
+    kpred:refused-by-reason "tool:cad: not measured on this device; os:windows: measured absent" .
+
+kb:md-refusal-export-step-old-imac rdf:type ktype:Concept ;
+    rdfs:label "Export the part as STEP on An old Intel iMac on an old macOS: cannot run" ;
+    kpred:part-of kb:md-step-export-step ;
+    kpred:refused-by-reason "tool:cad: not measured on this device; os:windows: measured absent" .
+
+kb:md-step-render-preview rdf:type ktype:Concept ;
+    rdfs:label "Render the part and make a splat preview" ;
+    kpred:description "The render comes back from the Linux desktop with the CUDA API." ;
+    kpred:part-of kb:md-pipeline-collaborator-cad-part ;
+    hnav:order "2"^^xsd:integer ;
+    kpred:runs-on kb:md-device-linux-nvidia ;
+    kpred:needs "tool:blender", "api:cuda" ;
+    .
+
+kb:md-refusal-render-preview-phone rdf:type ktype:Concept ;
+    rdfs:label "Render the part and make a splat preview on A phone: cannot run" ;
+    kpred:part-of kb:md-step-render-preview ;
+    kpred:refused-by-reason "this device requests jobs and runs none" .
+
+kb:md-refusal-render-preview-windows-amd rdf:type ktype:Concept ;
+    rdfs:label "Render the part and make a splat preview on A Windows PC with an AMD GPU and a CAD program: cannot run" ;
+    kpred:part-of kb:md-step-render-preview ;
+    kpred:refused-by-reason "tool:blender: not measured on this device; api:cuda: measured absent" .
+
+kb:md-refusal-render-preview-apple-silicon rdf:type ktype:Concept ;
+    rdfs:label "Render the part and make a splat preview on A current Apple Silicon Mac: cannot run" ;
+    kpred:part-of kb:md-step-render-preview ;
+    kpred:refused-by-reason "tool:blender: not measured on this device; api:cuda: measured absent" .
+
+kb:md-refusal-render-preview-old-imac rdf:type ktype:Concept ;
+    rdfs:label "Render the part and make a splat preview on An old Intel iMac on an old macOS: cannot run" ;
+    kpred:part-of kb:md-step-render-preview ;
+    kpred:refused-by-reason "tool:blender: not measured on this device; api:cuda: measured absent" .
+
+kb:md-step-review-proposals rdf:type ktype:Concept ;
+    rdfs:label "Review the returned assets as proposals" ;
+    kpred:description "Review is a human act on any runner; no capability beyond running a job." ;
+    kpred:part-of kb:md-pipeline-collaborator-cad-part ;
+    hnav:order "3"^^xsd:integer ;
+    kpred:runs-on kb:md-device-linux-nvidia ;
+    .
+
+kb:md-refusal-review-proposals-phone rdf:type ktype:Concept ;
+    rdfs:label "Review the returned assets as proposals on A phone: cannot run" ;
+    kpred:part-of kb:md-step-review-proposals ;
+    kpred:refused-by-reason "this device requests jobs and runs none" .
+
+kb:md-pipeline-old-mac rdf:type ktype:Concept ;
+    rdfs:label "The old Mac" ;
+    kpred:description "The old Intel iMac is offered display work and macOS's built-in speech voice for narration, and no GPU work at all; the example says why in the matcher's own words." ;
+    kpred:part-of kb:multi-device-pipelines ;
+    kpred:has kb:md-step-speech-narration, kb:md-step-display-wall .
+
+kb:md-step-speech-narration rdf:type ktype:Concept ;
+    rdfs:label "Narrate with the built-in speech voice" ;
+    kpred:description "macOS speech needs no GPU; both Macs can run it." ;
+    kpred:part-of kb:md-pipeline-old-mac ;
+    hnav:order "1"^^xsd:integer ;
+    kpred:runs-on kb:md-device-apple-silicon ;
+    kpred:needs "os:macos" ;
+    .
+
+kb:md-refusal-speech-narration-phone rdf:type ktype:Concept ;
+    rdfs:label "Narrate with the built-in speech voice on A phone: cannot run" ;
+    kpred:part-of kb:md-step-speech-narration ;
+    kpred:refused-by-reason "this device requests jobs and runs none" .
+
+kb:md-refusal-speech-narration-linux-nvidia rdf:type ktype:Concept ;
+    rdfs:label "Narrate with the built-in speech voice on A Linux desktop with an NVIDIA GPU: cannot run" ;
+    kpred:part-of kb:md-step-speech-narration ;
+    kpred:refused-by-reason "os:macos: measured absent" .
+
+kb:md-refusal-speech-narration-windows-amd rdf:type ktype:Concept ;
+    rdfs:label "Narrate with the built-in speech voice on A Windows PC with an AMD GPU and a CAD program: cannot run" ;
+    kpred:part-of kb:md-step-speech-narration ;
+    kpred:refused-by-reason "os:macos: measured absent" .
+
+kb:md-step-display-wall rdf:type ktype:Concept ;
+    rdfs:label "Show the camera wall or the twin viewer" ;
+    kpred:description "A display job only: the old Mac is offered this and nothing GPU-shaped." ;
+    kpred:part-of kb:md-pipeline-old-mac ;
+    hnav:order "2"^^xsd:integer ;
+    kpred:runs-on kb:md-device-apple-silicon ;
+    kpred:needs "os:macos" ;
+    .
+
+kb:md-refusal-display-wall-phone rdf:type ktype:Concept ;
+    rdfs:label "Show the camera wall or the twin viewer on A phone: cannot run" ;
+    kpred:part-of kb:md-step-display-wall ;
+    kpred:refused-by-reason "this device requests jobs and runs none" .
+
+kb:md-refusal-display-wall-linux-nvidia rdf:type ktype:Concept ;
+    rdfs:label "Show the camera wall or the twin viewer on A Linux desktop with an NVIDIA GPU: cannot run" ;
+    kpred:part-of kb:md-step-display-wall ;
+    kpred:refused-by-reason "os:macos: measured absent" .
+
+kb:md-refusal-display-wall-windows-amd rdf:type ktype:Concept ;
+    rdfs:label "Show the camera wall or the twin viewer on A Windows PC with an AMD GPU and a CAD program: cannot run" ;
+    kpred:part-of kb:md-step-display-wall ;
+    kpred:refused-by-reason "os:macos: measured absent" .

@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { DEFAULT_GEMINI_MODEL } from '$lib/integrations/llm/cloud-models';
   import SettingsHeader from '$lib/components/SettingsHeader.svelte';
+  import SigningKeyCard from '$lib/components/SigningKeyCard.svelte';
   import { settings, updateSettings } from '$lib/stores/settings.svelte';
   import { resolveCompareColors, DEFAULT_COMPARE_COLORS } from '$lib/rdf/compare-venn';
   import { copyText } from '$lib/utils/clipboard';
@@ -104,7 +106,7 @@
   let mistralApiKey = $state(settings().mistralApiKey ?? '');
   let meshyApiKey = $state(settings().meshyApiKey ?? '');
   let uiScale = $state<'sm' | 'md' | 'lg'>(settings().uiScale ?? 'md');
-  let nodeLabelFontSize = $state(settings().nodeLabelFontSize ?? 11);
+  let nodeLabelFontSize = $state(settings().nodeLabelFontSize ?? 14);
   let prefer2D = $state(settings().prefer2D ?? false);
 
   async function saveDisplaySettings() {
@@ -577,7 +579,7 @@
     autoRefreshOnOpen          = ud.autoRefreshOnOpen          ?? false;
     autoRefreshIntervalMinutes = ud.autoRefreshIntervalMinutes ?? 0;
     uiScale                    = ud.uiScale                   ?? 'md';
-    nodeLabelFontSize          = ud.nodeLabelFontSize          ?? 11;
+    nodeLabelFontSize          = ud.nodeLabelFontSize          ?? 14;
     prefer2D                   = ud.prefer2D                   ?? false;
     if (ud.extensionHighlight) {
       const hl = { ...DEFAULT_HIGHLIGHT_SETTINGS, ...ud.extensionHighlight };
@@ -771,6 +773,7 @@
     <a href="#s-identity">identity</a>
     <a href="#s-extension">extension</a>
     <a href="#s-backup">backup</a>
+    <a href="#s-signing">signing key</a>
     <a href="#s-workspace">workspace</a>
   </nav>
   {/snippet}
@@ -1604,6 +1607,8 @@
   </div>
 </section>
 
+<SigningKeyCard />
+
 <!-- ── Workspace ──────────────────────────────────────────────────────────── -->
 <section id="s-workspace" class="card">
   <h3>local workspace</h3>
@@ -1733,7 +1738,7 @@
           <tr><td><code>VITE_OPENAI_API_KEY</code></td><td>OpenAI API key</td><td>—</td></tr>
           <tr><td><code>VITE_OPENAI_MODEL</code></td><td>OpenAI model</td><td>gpt-4o-mini</td></tr>
           <tr><td><code>VITE_GEMINI_API_KEY</code></td><td>Gemini API key</td><td>—</td></tr>
-          <tr><td><code>VITE_GEMINI_MODEL</code></td><td>Gemini model</td><td>gemini-2.0-flash</td></tr>
+          <tr><td><code>VITE_GEMINI_MODEL</code></td><td>Gemini model</td><td>{DEFAULT_GEMINI_MODEL}</td></tr>
           <tr><td><code>VITE_PREFERRED_BACKEND</code></td><td>Default backend</td><td>claude</td></tr>
           <tr><td><code>VITE_OLLAMA_BASE_URL</code></td><td>Ollama URL</td><td>http://localhost:11434</td></tr>
           <tr><td><code>VITE_OLLAMA_MODEL</code></td><td>Ollama model</td><td>automatic</td></tr>

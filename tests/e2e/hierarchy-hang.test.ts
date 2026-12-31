@@ -29,6 +29,7 @@ test('tree layout does not hang on a graph that has a hierarchy', async ({ page 
   await b.click();
   await page.waitForURL((u) => !u.pathname.startsWith('/ingest'), { timeout: 45_000 });
   await page.goto('/review');
+    await page.getByTestId('follow-show-all').click();
   await expect(page.getByTestId('altitude-headline')).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(3000);
   const layout = page.locator('.browse-controls .chip').first();
