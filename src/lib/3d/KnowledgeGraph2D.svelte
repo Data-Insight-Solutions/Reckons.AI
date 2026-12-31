@@ -6,10 +6,12 @@
    */
   import { onMount, onDestroy, untrack } from 'svelte';
   import type { Source, Statement } from '$lib/rdf/types';
-  import { termKey, isIRI, isLit, isMetaPredicate, displayLiteralLabel } from '$lib/rdf/types';
+  import { termKey, iriFromNodeKey, isIRI, isLit, isMetaPredicate, displayLiteralLabel } from '$lib/rdf/types';
   import { parseGraphDate } from '$lib/rdf/parse-date';
   import { buildNodeTimes, fineTickInterval, fineTickLabel, timelineRange, undatedCount } from '$lib/rdf/timeline-layout';
-  import { buildMapLayout, mapCoverageSummary } from '$lib/rdf/map-layout';
+  import { buildMapLayout, statedAccuracy, type MapFrame } from '$lib/rdf/map-layout';
+  import { drawLines, drawTiles, pixelsPerMeter, scaleBar, TileStore, type MapPicture } from '$lib/geo/basemap';
+  import MapPanel from '$lib/components/MapPanel.svelte';
   import { typeMap } from '$lib/stores/entity-types.svelte';
   import { RDF_TYPE, RDFS_LABEL, type EntityTypeDef, type GeometryName } from '$lib/rdf/entity-types';
   import { leapNodeKeys } from '$lib/rdf/kb-leap';
@@ -505,8 +507,7 @@
       nodeColorMap   = new Map();
       hubNodeKeys    = [];
     } else if (layout === 'map') {
-      const r = buildMapAnchors2D();
-      activeAnchors = r.anchors; markerData = r.markers;
+      activeAnchors = buildMapAnchors2D(); markerData = [];
       // Coordinates are a STATED position, not a suggestion for a cooling force — same reasoning
       // as the hierarchy branch. Seeding each node at its anchor stops the simulation settling
       // halfway between the real place and wherever the previous layout left it.
@@ -569,49 +570,90 @@
    * the same implementation rather than a second copy (the pattern rdf/timeline-layout.ts set after
    * the two renderers drifted apart on undated nodes).
    *
-   * THE UNPLACED LANE IS THE WHOLE POINT. A node with no coordinates is not on the map, and
-   * defaulting it to (0,0) would drop it at Null Island in the Gulf of Guinea — a real place, drawn
-   * as though the graph asserted it. Unplaced nodes go to a labelled band below the map instead,
-   * spread across the width and across several rows: on a typical graph MOST nodes land here, and
-   * one coordinate would just rebuild the wall the timeline's undated lane exists to avoid.
+   * NORTH IS UP, AND THAT HAS TO BE SAID IN CODE. The layout's y grows northward and a canvas counts
+   * downward. Until 2026-12-31 this copied y straight across, so every map was drawn upside down.
+   *
+   * WHAT HAS NO PLACE IS NOT DRAWN. It used to wait in a band "below the map", but below a map is
+   * south: once there is ground under it, a band of markers reads as things in Arkansas. They are
+   * listed by name in the panel instead, and never given a position.
    */
-  function buildMapAnchors2D(): { anchors: Map<string, { x: number; y: number }>; markers: Marker[] } {
-    const SPREAD = 20;
-    const UNPLACED_ROWS = 5;
-    const layoutResult = buildMapLayout(statements as Statement[], {
-      spread: SPREAD,
-      allEntities: nodes.map((n) => n.key),
-    });
-
+  function buildMapAnchors2D(): Map<string, { x: number; y: number }> {
+    const layoutResult = buildMapLayout(statements as Statement[], { spread: 20, allEntities: nodes.map((n) => n.key) });
+    mapFrame = layoutResult.frame;
+    mapAccuracy = statedAccuracy(statements as Statement[]);
+    // Entities are keyed here as they are in the scene; a map entry for something not drawn is dropped.
     const anchors = new Map<string, { x: number; y: number }>();
-    for (const [iri, a] of layoutResult.anchors) anchors.set(iri, { x: a.x, y: a.y });
-
+    const spots = new Map<string, string[]>();
+    mapInherited = new Set();
     for (const n of nodes) {
-      if (anchors.has(n.key)) continue;
-      const hash = n.key.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-      const x = ((hash % 997) / 997 - 0.5) * SPREAD * 2;
-      const row = (hash >> 3) % UNPLACED_ROWS;
-      anchors.set(n.key, { x, y: -SPREAD * 1.15 - row * 1.5 });
+      const a = layoutResult.anchors.get(n.key) ?? layoutResult.anchors.get(iriFromNodeKey(n.key) ?? '');
+      if (!a) continue;
+      anchors.set(n.key, { x: a.x, y: -a.y });
+      if (a.origin === 'inherited') mapInherited.add(n.key);
+      const spot = `${a.x.toFixed(5)},${a.y.toFixed(5)}`;
+      spots.set(spot, [...(spots.get(spot) ?? []), n.key]);
     }
-
-    /*
-     * ONE MARKER, AND IT REPORTS COVERAGE RATHER THAN DECORATING. A map showing 10 of 39 nodes
-     * looks broken unless it says it is sparse — which is the same honesty the timeline's undated
-     * lane provides visually. Saying "10 of 39 placed" turns "this feature is broken" into "this
-     * graph has little location data", which is a fact about the graph and actionable.
-     */
-    const markers: Marker[] = layoutResult.anchors.size === 0 ? [] : [
-      {
-        key: 'map-coverage',
-        label: mapCoverageSummary(layoutResult),
-        color: '#7a8a9d',
-        x: 0,
-        y: -SPREAD * 1.02,
-      },
-    ];
-
-    return { anchors, markers };
+    // Several things at one place: the one that states it stays put, the others stand in rings around it.
+    mapNudge = new Map();
+    for (const keys of spots.values()) {
+      if (keys.length < 2) continue;
+      keys.sort((a, b) => Number(mapInherited.has(a)) - Number(mapInherited.has(b)));
+      for (let i = 1, ring = 1, at = 0; i < keys.length; i++) {
+        const angle = (at / Math.min(ring * 6, keys.length - i + at)) * Math.PI * 2 - Math.PI / 2;
+        mapNudge.set(keys[i], { x: Math.cos(angle) * 26 * ring, y: Math.sin(angle) * 26 * ring });
+        if (++at >= ring * 6) { ring++; at = 0; }
+      }
+    }
+    mapPlaced = anchors.size;
+    mapMissing = nodes.filter((n) => !anchors.has(n.key) && !n.key.startsWith('src:') && n.kind === 'concept').map((n) => ({ key: n.key, label: n.label })).sort((a, b) => a.label.localeCompare(b.label));
+    return anchors;
   }
+  let mapFrame: MapFrame | null = null;
+  let mapAccuracy = new Map<string, number>();
+  let mapInherited = new Set<string>();
+  /** Pixels, not map units: things at one place stay apart by the same amount at every zoom. */
+  let mapNudge = new Map<string, { x: number; y: number }>();
+  let mapPlaced = $state(0);
+  let mapMissing = $state.raw<{ key: string; label: string }[]>([]);
+  const MAP_PICTURE_KEY = 'reckons:map-picture';
+  const keptPicture = typeof localStorage === 'undefined' ? null : localStorage.getItem(MAP_PICTURE_KEY);
+  /** Lines only until the person asks for a picture: asking a map server for one tells it where they are looking. */
+  let mapPicture = $state<MapPicture>(keptPicture === 'map' || keptPicture === 'satellite' ? keptPicture : 'lines');
+  const mapTiles = new TileStore();
+  let mapFailed = $state(false);
+  let mapTilesReady = $state(0);
+  /** A marker with no place is not on the map, so it is not drawn, named or clickable there. */
+  const offMap = (key: string) => layout === 'map' && !activeAnchors.has(key);
+  const mapScale = $derived.by(() => (layout === 'map' && mapPlaced && mapFrame && reportedCamScale ? scaleBar(pixelsPerMeter(mapFrame, reportedCamScale, mapMidLat(mapFrame))) : null));
+  const mapMidLat = (f: MapFrame) => ((2 * Math.atan(Math.exp((f.yMid * Math.PI) / 180)) - Math.PI / 2) * 180) / Math.PI;
+  /** Ground first, in screen pixels, before the camera transform is applied. */
+  function drawGround(ctx2d: CanvasRenderingContext2D, width: number, height: number) {
+    if (!mapFrame) return;
+    const view = { width, height, camX, camY, camScale }, pictured = mapPicture !== 'lines';
+    drawTiles(ctx2d, mapFrame, view, mapPicture, mapTiles);
+    drawLines(ctx2d, mapFrame, view, pictured ? { line: 'rgba(20,30,40,0.28)', text: '#101820', halo: 'rgba(255,255,255,0.85)' } : { line: 'rgba(140,160,180,0.22)', text: '#9fb0c2', halo: 'rgba(10,16,24,0.8)' });
+    mapFailed = mapTiles.failed > 0; mapTilesReady = mapTiles.ready;
+    // How far off a rough position may be.
+    for (const [key, meters] of mapAccuracy) {
+      const at = activeAnchors.get(key) ?? activeAnchors.get(`i:${key}`);
+      if (!at) continue;
+      const r = meters * pixelsPerMeter(mapFrame, camScale, mapMidLat(mapFrame));
+      if (r < 6) continue;
+      ctx2d.beginPath(); ctx2d.arc(at.x * camScale + width / 2 + camX, at.y * camScale + height / 2 + camY, r, 0, Math.PI * 2);
+      ctx2d.fillStyle = 'rgba(26,155,142,0.14)'; ctx2d.fill(); ctx2d.strokeStyle = 'rgba(26,155,142,0.8)'; ctx2d.lineWidth = 1.5; ctx2d.stroke();
+    }
+    // Exactly on its place, every frame: no force may move something off the spot it states.
+    for (const n of nodes) {
+      const a = activeAnchors.get(n.key); if (!a) continue;
+      const by = mapNudge.get(n.key);
+      n.x = a.x + (by ? by.x / camScale : 0); n.y = a.y + (by ? by.y / camScale : 0); n.vx = 0; n.vy = 0;
+    }
+  }
+  function zoomMap(by: number) {
+    const next = Math.max(MIN_CAMERA_SCALE, Math.min(maxCameraScale(), camScale * by));
+    camX *= next / camScale; camY *= next / camScale; camScale = next; reportedCamScale = next; userMovedCamera = true;
+  }
+  function fitMap() { userMovedCamera = false; scheduleStructuredFit2D(activeAnchors, 'map'); }
 
   /** World width of the time axis. Zoom changes the dates across it, never its width. */
   const TIMELINE_SPREAD_X = 40;
@@ -978,6 +1020,8 @@
   let canvasEl = $state<HTMLCanvasElement | null>(null);
   // Camera: center of canvas = world origin (0,0); scale = px per world unit
   const MIN_CAMERA_SCALE = 0.05;
+  /** A map of a whole country still has to open up to one garden: 20 pixels to the meter at most. */
+  const maxCameraScale = () => (layout === 'map' && mapFrame ? Math.max(400, 40 * 20 / pixelsPerMeter(mapFrame, 40, mapMidLat(mapFrame))) : 400);
   let camX = 0, camY = 0, camScale = 40;
   /* Once the user has panned or zoomed, the camera is theirs and the inset offset stops applying. */
   let userMovedCamera = false;
@@ -1060,7 +1104,9 @@
       if (layout !== expectedLayout || activeAnchors !== anchors || anchors.size === 0) return;
       if (halfWidth !== undefined && userMovedCamera) return;
       const width = canvasEl?.clientWidth ?? _rect.width;
-      const height = canvasEl?.clientHeight ?? _rect.height;
+      // On a phone the map's own buttons lie across the bottom; keep every place above them.
+      const under = expectedLayout === 'map' && width <= 640 ? 220 : 0;
+      const height = (canvasEl?.clientHeight ?? _rect.height) - under;
       if (width <= 0 || height <= 0) return;
       const points = [...anchors.values()];
       const minX = halfWidth !== undefined ? -halfWidth : Math.min(...points.map((point) => point.x));
@@ -1083,7 +1129,7 @@
       camScale = Math.max(MIN_CAMERA_SCALE, Math.min(40, fitX, fitY));
       reportedCamScale = camScale;
       camX = -((minX + maxX) / 2) * camScale + insetOffset.x;
-      camY = -((minY + maxY) / 2) * camScale + insetOffset.y;
+      camY = -((minY + maxY) / 2) * camScale + insetOffset.y - under / 2;
     });
   }
 
@@ -1274,6 +1320,7 @@
 
   function draw(ctx2d: CanvasRenderingContext2D, w: number, h: number) {
     ctx2d.clearRect(0, 0, w, h);
+    if (layout === 'map') drawGround(ctx2d, w, h);
     ctx2d.save();
     ctx2d.translate(w / 2 + camX, h / 2 + camY);
     ctx2d.scale(camScale, camScale);
@@ -1287,21 +1334,7 @@
     const baseAlpha = isHistory ? 0.45 : 1.0;
 
     // Draw layout markers
-    if (layout === 'map' && markerData.length > 0) {
-      /*
-       * A DIVIDER AND A COVERAGE LINE, not a ring. The map's one marker is a SENTENCE ("10 of 39
-       * nodes placed"), and drawing it as a cluster ring would read as a node in the Atlantic. The
-       * rule separates the map from the unplaced band beneath it so the band is legibly NOT part of
-       * the geography — a node below the line is not somewhere south, it is nowhere.
-       */
-      const m = markerData[0];
-      ctx2d.beginPath();
-      ctx2d.moveTo(-22, m.y); ctx2d.lineTo(22, m.y);
-      ctx2d.strokeStyle = m.color; ctx2d.lineWidth = 0.03;
-      ctx2d.setLineDash([0.4, 0.4]);
-      ctx2d.globalAlpha = 0.45 * baseAlpha; ctx2d.stroke();
-      ctx2d.setLineDash([]);
-    } else if (layout === 'compare' && compare) {
+    if (layout === 'compare' && compare) {
       // The two circles of the venn diagram: translucent fill, a firmer rim, in each side's colour.
       // The lens where they overlap picks up both fills, so "in both" reads as a place, not a label.
       for (const [cx, col] of [[-VENN.OFFSET, compare.colors.a], [VENN.OFFSET, compare.colors.b]] as const) {
@@ -1337,6 +1370,7 @@
     // Edges (none in interactive mode, F285.1)
     for (const e of edges) {
       if (interactiveKeys) break;
+      if (offMap(e.a.key) || offMap(e.b.key)) continue;
       const isSel = selected && (e.a.key === selected || e.b.key === selected);
       const isHov = hoveredKey && (e.a.key === hoveredKey || e.b.key === hoveredKey);
       // Specific-triple highlight (e.g. a review card's exact statement) — brighter than plain selection
@@ -1525,11 +1559,11 @@
     // Nodes
     const tm = nodeTypeMap;
     for (const n of nodes) {
-      if (interactiveKeys && !interactiveKeys.has(n.key)) continue; // F285.1
+      if ((interactiveKeys && !interactiveKeys.has(n.key)) || offMap(n.key)) continue; // F285.1
       const outsideCompare = layout === 'compare' && !!compare && !n.key.startsWith('src:') && !compare.model.entityCategory.has(n.key);
       // F306.2: ghosts drawn at full size stacked into a bright mass under the diagram on real data
       // (about a hundred of them, 2026-12-02); smaller, they read as the scenery they are.
-      const r        = nodeWorldRadius(n) * (outsideCompare ? 0.45 : 1);
+      const r        = nodeWorldRadius(n) * (outsideCompare ? 0.45 : layout === 'map' ? 0.5 : 1); // on a map, small enough to see the spot under it
       const isSel    = n.key === selected;
       const isHov    = n.key === hoveredKey;
       const isHL     = highlightSet.has(n.key);
@@ -1603,6 +1637,8 @@
       } else {
         applyShape(ctx2d, n.x, n.y, drawR, geom);
         ctx2d.fill();
+        // A light rim, so a marker stands out from forest and water alike.
+        if (layout === 'map') { ctx2d.strokeStyle = '#ffffff'; ctx2d.lineWidth = 2 / camScale; ctx2d.stroke(); }
       }
 
       // F223.10: dashed outline (full strength) for hollow standings, and the '?' mark in a question's end.
@@ -1798,7 +1834,7 @@
         prevH = h;
         // The initial hierarchy fit is viewport-dependent. A phone rotation, split-pane resize,
         // or desktop panel drag must recompute it instead of leaving the tree cropped or tiny.
-        if ((layout === 'hierarchy' || layout === 'hub' || layout === 'source') && activeAnchors.size > 0) {
+        if ((layout === 'hierarchy' || layout === 'hub' || layout === 'source' || (layout === 'map' && !userMovedCamera)) && activeAnchors.size > 0) {
           scheduleStructuredFit2D(activeAnchors, layout);
         }
       }
@@ -1830,7 +1866,7 @@
           const isHov = n.key === hoveredKey;
           // F285.1: interactive mode labels only what it shows, and every one of those stays
           // visible, because the label carries the marker's preview.
-          if (interactiveKeys && !interactiveKeys.has(n.key)) continue;
+          if ((interactiveKeys && !interactiveKeys.has(n.key)) || offMap(n.key)) continue;
           // F306.2: an entity from neither side of a comparison is drawn as a ghost; its label stays
           // hidden too, or a hundred other names on real data crowd the diagram (seen 2026-12-02).
           // Hovering or selecting it still names it.
@@ -1926,7 +1962,7 @@
     const wx = (clientX - rect.left - rect.width  / 2 - camX) / camScale;
     const wy = (clientY - rect.top  - rect.height / 2 - camY) / camScale;
     for (const n of [...nodes].reverse()) {
-      if (interactiveKeys && !interactiveKeys.has(n.key)) continue; // F285.1: hidden is not clickable
+      if ((interactiveKeys && !interactiveKeys.has(n.key)) || offMap(n.key)) continue; // F285.1: hidden is not clickable
       // Visual nodes may be sub-pixel in an all-tree overview; interaction remains a 44px target.
       const r = Math.max(nodeWorldRadius(n) * 2.2, 22 / camScale);
       if ((n.x - wx)**2 + (n.y - wy)**2 <= r*r) return n;
@@ -2131,7 +2167,7 @@
     const factor = e.deltaY < 0 ? 1.12 : 0.89;
     const el = canvasEl;
     if (!el) {
-      camScale = Math.max(MIN_CAMERA_SCALE, Math.min(400, camScale * factor));
+      camScale = Math.max(MIN_CAMERA_SCALE, Math.min(maxCameraScale(), camScale * factor));
       reportedCamScale = camScale;
       return;
     }
@@ -2139,7 +2175,7 @@
     // Use rect dimensions (CSS layout) for coordinate accuracy
     const px = e.clientX - rect.left - rect.width  / 2;
     const py = e.clientY - rect.top  - rect.height / 2;
-    const newScale = Math.max(MIN_CAMERA_SCALE, Math.min(400, camScale * factor));
+    const newScale = Math.max(MIN_CAMERA_SCALE, Math.min(maxCameraScale(), camScale * factor));
     camX = px - (px - camX) * (newScale / camScale);
     camY = py - (py - camY) * (newScale / camScale);
     userMovedCamera = true;
@@ -2170,8 +2206,15 @@
   onlostpointercapture={onLostPointerCapture}
   onpointerleave={onPointerLeave}
   onwheel={onWheel}
+  data-map-tiles={layout === 'map' ? mapTilesReady : undefined}
   oncontextmenu={onContextMenu2D}
 ></canvas>
+{#if layout === 'map' && mapPlaced}
+  <div class="map-place">
+    <MapPanel picture={mapPicture} scale={mapScale} placed={mapPlaced} missing={mapMissing} failed={mapFailed}
+      onpicture={(p) => { mapPicture = p; localStorage.setItem(MAP_PICTURE_KEY, p); }} onzoom={zoomMap} onfit={fitMap} onselect={(k) => onselect(k)} />
+  </div>
+{/if}
 
 <style>
   .graph2d {
@@ -2183,4 +2226,6 @@
     user-select: none;
   }
   .graph2d:active { cursor: grabbing; }
+  .map-place { position: absolute; right: 1rem; bottom: 6.5rem; z-index: 20; }
+  @media (max-width: 640px) { .map-place { right: 0.5rem; bottom: 9.5rem; } }
 </style>

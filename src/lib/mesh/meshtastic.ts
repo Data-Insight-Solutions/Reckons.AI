@@ -9,10 +9,17 @@ export const EVERYONE = 0xffffffff;
 /** Longest text, in bytes. The radio's own limit for one packet is 233, and its headers need part of it. */
 export const MAX_TEXT_BYTES = 200;
 const TEXT_APP = 1;
+const POSITION_APP = 3;
 const NODEINFO_APP = 4;
 const ROUTING_APP = 5;
 
-export type MeshNode = { num: number; id: string; name: string; short: string; lastHeard: number; hops: number | null };
+/** How a radio knows where it is, in the format's own numbers: 1 typed in by hand, 2 its own satellite receiver, 3 told by another device such as a phone. */
+export type PlaceFrom = 'hand' | 'satellites' | 'phone' | 'unknown';
+export type MeshPlace = { lat: number; lon: number; altitude: number | null; at: number; from: PlaceFrom; satellites: number | null; /** How far off it may be, in meters. */ within: number | null };
+export type MeshNode = {
+  num: number; id: string; name: string; short: string; lastHeard: number; hops: number | null;
+  place?: MeshPlace; /** Of the last message heard without a repeater: signal over noise (dB) and strength (dBm). */ snr?: number | null; rssi?: number | null;
+};
 export type MeshChannel = { index: number; name: string };
 
 export type RadioEvent =
@@ -23,8 +30,45 @@ export type RadioEvent =
   | { type: 'ready'; nonce: number }
   | { type: 'rebooted' }
   | { type: 'text'; id: number; from: number; to: number; channel: number; text: string; snr: number | null; hops: number | null }
-  | { type: 'named'; num: number; name: string; short: string }
+  | { type: 'named'; num: number; name: string; short: string; signal: Signal }
+  | { type: 'place'; num: number; place: MeshPlace; signal: Signal }
   | { type: 'routing'; request: number; from: number; error: number };
+
+export type Signal = { snr: number | null; rssi: number | null; hops: number | null };
+const signalOf = (p: Message): Signal => ({ snr: p.has(8) ? p.float(8) : null, rssi: p.has(12) ? p.num(12) : null, hops: p.has(15) ? p.num(15) - p.num(9) : null });
+
+/**
+ * How many bits a rounded position kept, read from the numbers themselves, or 0 if it was not rounded.
+ * The radio's own list of nodes leaves precision_bits out (seen on real firmware 2.7.26), so without
+ * this a point rounded to a 5.8 km square would be drawn as exact. Rounding clears the low bits and
+ * then turns the middle one on, so both numbers end in the same long run of zeros; two exact numbers
+ * both ending in the same eight or more is less than a 1 in 100,000 chance.
+ */
+function bitsKept(lat: number, lon: number): number {
+  const zeros = (v: number) => (v === 0 ? 32 : 31 - Math.clz32(v & -v));
+  const z = zeros(lat);
+  return z >= 8 && z < 31 && z === zeros(lon) ? 31 - z : 0;
+}
+
+/**
+ * A position, or null when the radio has none: it sends zeros for "no fix yet", which is a real
+ * point in the Gulf of Guinea and must not be drawn as one.
+ *
+ * `within` matters as much as the point. A channel can round positions off for privacy
+ * (precision_bits), and the firmware's own default does: 13 bits leaves a square 5.8 km across.
+ */
+export function readPlace(m: Message | null): MeshPlace | null {
+  const lat = m?.signed(1) ?? null, lon = m?.signed(2) ?? null;
+  if (!m || lat === null || lon === null || (lat === 0 && lon === 0) || Math.abs(lat) > 9e8 || Math.abs(lon) > 18e8) return null;
+  const bits = m.num(23) || bitsKept(lat, lon), rounded = bits > 0 && bits < 32 ? 2 ** (31 - bits) * 1e-7 * 111_320 : 0;
+  // gps_accuracy is in millimeters for a perfect sky; the dilution of precision (hundredths) scales it to the real one.
+  const receiver = m.num(14) ? (m.num(14) / 1000) * Math.max(1, m.num(11) / 100) : 0;
+  return {
+    lat: lat * 1e-7, lon: lon * 1e-7, altitude: m.has(3) ? m.num(3) : null, at: (m.num(7) || m.num(4)) * 1000,
+    from: (['unknown', 'hand', 'satellites', 'phone'] as const)[m.num(5)] ?? 'unknown', satellites: m.has(19) ? m.num(19) : null,
+    within: rounded || receiver ? Math.max(rounded, receiver) : null,
+  };
+}
 
 export const nodeId = (num: number) => `!${num.toString(16).padStart(8, '0')}`;
 
@@ -36,10 +80,11 @@ export function readFromRadio(bytes: Uint8Array): RadioEvent | null {
   if (m.has(4)) {
     const n = m.message(4)!;
     const user = n.message(2);
-    const num = n.num(1);
+    const num = n.num(1), place = readPlace(n.message(3));
     return { type: 'node', node: {
       num, id: nodeId(num), name: user?.text(2) || nodeId(num), short: user?.text(3) || '',
       lastHeard: n.num(5) * 1000, hops: n.has(9) ? n.num(9) : null,
+      snr: n.has(4) ? n.float(4) : null, ...(place ? { place } : {}),
     } };
   }
   if (m.has(5)) {
@@ -68,8 +113,9 @@ function readPacket(p: Message): RadioEvent | null {
     };
     case NODEINFO_APP: {
       const user = data.message(2);
-      return user ? { type: 'named', num: from, name: user.text(2), short: user.text(3) } : null;
+      return user ? { type: 'named', num: from, name: user.text(2), short: user.text(3), signal: signalOf(p) } : null;
     }
+    case POSITION_APP: { const place = readPlace(data.message(2)); return place ? { type: 'place', num: from, place, signal: signalOf(p) } : null; }
     case ROUTING_APP: {
       const routing = data.message(2);
       // An acknowledgment is a routing message with no error, and the format leaves zeros out.

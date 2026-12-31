@@ -8,15 +8,19 @@
   import { mesh, type RadioPort } from '$lib/mesh/session.svelte';
   import { EVERYONE, MAX_TEXT_BYTES, textBytes } from '$lib/mesh/meshtastic';
   import { keepSource } from '$lib/ingest/keep-source';
+  import { chooseBluetoothRadio, type BluetoothChooser } from '$lib/mesh/bluetooth';
+  import { keepPlaces, PLACE_FROM } from '$lib/mesh/places';
   import { officialKbActive } from '$lib/stores/official-kb.svelte';
 
   type Serial = { requestPort(): Promise<RadioPort> };
   let serial = $state<Serial | null | undefined>(undefined);
-  onMount(() => { serial = (navigator as Navigator & { serial?: Serial }).serial ?? null; });
+  let air = $state<BluetoothChooser | null>(null);
+  onMount(() => { const has = navigator as Navigator & { serial?: Serial; bluetooth?: BluetoothChooser }; air = has.bluetooth ?? null; serial = has.serial ?? null; });
 
   let text = $state('');
   let target = $state('c0');
   let error = $state('');
+  let hint = $state('');
   let kept = $state('');
   let list = $state<HTMLElement>();
 
@@ -27,10 +31,17 @@
 
   $effect(() => { void mesh.texts.length; void tick().then(() => list?.scrollTo({ top: list.scrollHeight })); });
 
-  async function connect() {
-    error = '';
+  async function connect(by: 'cable' | 'bluetooth') {
+    error = ''; hint = '';
     let port: RadioPort;
-    try { port = await serial!.requestPort(); } catch { return; } // the person closed the browser's list
+    try { port = by === 'cable' ? await serial!.requestPort() : await chooseBluetoothRadio(air!); } catch (e) {
+      // The browser says the same thing for "closed the list" and "the list was empty", so say what to do about both.
+      const why = e instanceof Error && e.name !== 'NotFoundError' ? ` The browser said: ${e.message}` : '';
+      hint = by === 'cable'
+        ? `No radio was chosen. If your radio was not in the list: try another USB cable, since many only charge. On Linux, Chromium installed as a Snap cannot see USB radios; use Chrome, Edge or Chromium from another package.${why}`
+        : `No radio was chosen. If yours was not in the list: move closer, and disconnect the phone app from it first, since a radio talks to one device at a time.${why}`;
+      return;
+    }
     await mesh.connect(port);
   }
   async function send() {
@@ -54,6 +65,12 @@
       kept = source.title;
     } catch (e) { error = e instanceof Error ? e.message : String(e); }
   }
+  const located = $derived([...mesh.nodes.values()].filter((n) => n.place));
+  let placed = $state(0);
+  async function toMap() {
+    error = ''; placed = 0;
+    try { placed = await keepPlaces(located); } catch (e) { error = e instanceof Error ? e.message : String(e); }
+  }
   const STATE = { sending: 'sending…', sent: 'sent', relayed: 'passed on by another radio', delivered: 'delivered', unconfirmed: 'sent, not confirmed', failed: 'not sent' };
   const heard = (at: number) => !at ? 'not heard yet' : Date.now() - at < 3_600_000 ? `heard ${Math.max(1, Math.round((Date.now() - at) / 60_000))} min ago` : `heard ${new Date(at).toLocaleDateString()}`;
 </script>
@@ -63,22 +80,26 @@
 <main class="mesh">
   <header>
     <h1>Mesh radio</h1>
-    <p>Send and receive short texts with a Meshtastic radio, with no internet and no phone network. <a href="/settings/plugins">All plugins</a></p>
+    <p>Send and receive short texts with a Meshtastic radio and see where the radios are, with no internet and no phone network. <a href="/settings/plugins">All plugins</a></p>
   </header>
 
-  {#if serial === null}
-    <p class="box" role="status">This browser cannot use a USB radio. Open this page in Chrome or Edge on a computer. Phones, Firefox and Safari cannot do it.</p>
+  {#if serial === null && !air}
+    <p class="box" role="status">This browser cannot reach a radio. Use Chrome or Edge on a computer, or Chrome on an Android phone. iPhones, Firefox and Safari cannot do it.</p>
   {:else if on}
     <div class="row"><p><span class="dot" aria-hidden="true"></span> Connected as <strong>{mesh.me === null ? '' : mesh.nameOf(mesh.me)}</strong></p>
       <button onclick={() => mesh.disconnect()}>Disconnect</button></div>
     {#if mesh.region === 0}<p class="box warn">⚠ This radio does not know which country it is in, so it will not transmit. Set its region in the Meshtastic app first.</p>{/if}
   {:else}
     <div class="box">
-      <p>Plug the radio in with a USB cable that carries data; some only charge. Close other apps that use it.</p>
-      <button class="primary" onclick={connect} disabled={!serial || mesh.status === 'connecting'}>{mesh.status === 'connecting' ? 'Connecting…' : 'Connect a radio'}</button>
+      <p>By cable: use one that carries data; some only charge. By Bluetooth: the radio asks for its PIN, shown on its screen or in the Meshtastic app. A radio talks to one device at a time, so disconnect it from your phone first.</p>
+      <div class="row">
+        {#if serial !== null}<button class="primary" onclick={() => connect('cable')} disabled={!serial || mesh.status === 'connecting'}>{mesh.status === 'connecting' ? 'Connecting…' : 'Connect by cable'}</button>{/if}
+        {#if air}<button onclick={() => connect('bluetooth')} disabled={mesh.status === 'connecting'}>Connect by Bluetooth</button>{/if}
+        {#if mesh.status === 'connecting'}<button onclick={() => mesh.cancel()}>Cancel</button>{/if}
+      </div>
     </div>
   {/if}
-  {#if mesh.error}<p role="alert">{mesh.error}</p>{/if}
+  {#if mesh.error}<p role="alert">{mesh.error}</p>{:else if hint && !on}<p role="status">{hint}</p>{/if}
 
   {#if on || mesh.texts.length}
     <div class="cols">
@@ -116,8 +137,13 @@
       <section aria-label="Radios">
         <h2>Radios ({people.length})</h2>
         <ul class="people">{#each people as n (n.num)}
-          <li><strong>{n.name}</strong> <small>{heard(n.lastHeard)}{n.hops !== null ? n.hops === 0 ? ' · direct' : ` · ${n.hops} hop${n.hops === 1 ? '' : 's'} away` : ''}</small></li>
+          <li><strong>{n.name}</strong> <small>{heard(n.lastHeard)}{n.hops !== null ? n.hops === 0 ? ' · direct' : ` · ${n.hops} hop${n.hops === 1 ? '' : 's'} away` : ''}{n.rssi ? ` · ${n.rssi} dBm` : ''}</small>
+            <small class="where">{n.place ? `${n.place.lat.toFixed(5)}, ${n.place.lon.toFixed(5)}${n.place.within ? `, within ${n.place.within >= 1000 ? `${(n.place.within / 1000).toFixed(1)} km` : `${Math.max(1, Math.round(n.place.within))} m`}` : ''} · ${PLACE_FROM[n.place.from]}` : 'has not said where it is'}</small></li>
         {:else}<li class="none">No other radio heard yet. New ones can take a few minutes to say who they are.</li>{/each}</ul>
+        <h2>On the map</h2>
+        <p class="quiet">{located.length ? `${located.length} of ${mesh.nodes.size} radios say where they are, yours included if it does.` : 'No radio has said where it is. One needs its own satellite receiver, or a phone connected to it that shares its location.'}</p>
+        {#if located.length}<button onclick={toMap} disabled={officialKbActive()}>Put them on the map</button>{/if}
+        {#if placed}<p role="status">{placed} saved. <button class="link" onclick={() => goto('/?layout=map')}>Open the map</button></p>{/if}
       </section>
     </div>
   {/if}
@@ -139,6 +165,7 @@
   .texts .mine { align-self: flex-end; border-color: var(--accent); }
   .people li { padding: 0.5rem 0; border-bottom: 1px solid var(--line); font-size: 0.88rem; }
   .none, .quiet, small { color: var(--muted); } .none, .quiet { font-size: 0.8rem; } small { font-size: 0.74rem; }
+  .where { display: block; }
   .bad { color: var(--danger, #e5484d); }
   form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
   label { display: grid; gap: 0.25rem; font-size: 0.78rem; } .grow { flex: 1 1 200px; }

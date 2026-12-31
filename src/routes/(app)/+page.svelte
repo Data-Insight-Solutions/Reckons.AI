@@ -736,7 +736,7 @@
     { value: 'compare', label: 'compare', title: 'A comparison as a venn diagram: only the first on the left, only the second on the right, what both hold in the middle',
       available: () => perspective === 'statements',
       blocked: () => (compareSources.length < 2 ? `needs two documents (only ${compareSources.length} here)` : null) },
-    { value: 'map', label: 'map', title: 'Place nodes by GPS coordinates; anything without a location goes to a lane below',
+    { value: 'map', label: 'map', title: 'On a map, by latitude and longitude. What has no place is listed beside it.',
       available: () => statedCoordinates(statements()).size > 0 },
   ];
   const availableLayouts = $derived(LAYOUTS.filter((l) => l.available?.() ?? true));
@@ -783,7 +783,13 @@
   const compareView = $derived.by((): CompareView | null => compareReady && compareModel
     ? { model: compareModel, colors: resolveCompareColors(settings().compareColors), titleA: sourceTitle(compareA), titleB: sourceTitle(compareB) } : null);
   /** The layout the renderers draw: 'compare' only once there is something to draw, otherwise the free layout. */
-  const drawnLayout = $derived(layout === 'compare' && !compareView ? 'force' : layout);
+  /** A link or a story can ask for the map where nothing has a place; an empty map would be a blank screen, so the free layout is drawn. */
+  const onMap = $derived(layout === 'map' && statedCoordinates(statements()).size > 0);
+  /** A map is flat: the 3D view has no map, so choosing one always draws it in 2D (the person's own 2D/3D choice is kept). */
+  const flat = $derived(use2D || !webglAvailable || onMap);
+  /** There is no 3D map, so asking for 3D leaves it. */
+  function leaveFlat() { use2D = false; if (layout === 'map') layout = 'force'; void updateSettings({ prefer2D: false }); }
+  const drawnLayout = $derived((layout === 'compare' && !compareView) || (layout === 'map' && !onMap) ? 'force' : layout);
   /**
    * F285.1: interactive mode is a view of the free layout, in the 2D view, over the facts (not the
    * provenance view). It enters from the free layout and stays in it: toggling it changes what is
@@ -2837,8 +2843,8 @@
   {/if}
 
   <div class="chip-row" role="group" aria-label="Graph renderer">
-    <button class="chip" aria-pressed={use2D || !webglAvailable} onclick={() => { use2D = true; updateSettings({ prefer2D: true }); }}>2D</button>
-    <button class="chip" aria-pressed={!use2D && webglAvailable} onclick={() => { use2D = false; updateSettings({ prefer2D: false }); }}>3D</button>
+    <button class="chip" aria-pressed={flat} onclick={() => { use2D = true; updateSettings({ prefer2D: true }); }}>2D</button>
+    <button class="chip" aria-pressed={!flat} onclick={leaveFlat}>3D</button>
   </div>
 {/snippet}
 
@@ -2865,7 +2871,7 @@
     aria-label={perspective === 'sources' ? 'Sources graph' : showingLanding ? 'Getting started' : 'Knowledge graph'}
     onpointermove={onGraphPointerMove}
     class:graph-landing={showingLanding}
-    data-graph-renderer={showingLanding ? 'landing' : use2D || !webglAvailable ? '2d' : '3d'}
+    data-graph-renderer={showingLanding ? 'landing' : flat ? '2d' : '3d'}
     data-graph-ready={graph3DReady}
     data-graph-perspective={perspective}
     data-provenance-nodes={perspective === 'sources' ? sourceScene?.nodes.size : undefined}
@@ -2892,7 +2898,7 @@
     <LandingPage />
   {:else}
     <GraphCanvas
-      renderer={use2D || !webglAvailable ? '2d' : '3d'}
+      renderer={flat ? '2d' : '3d'}
       props2d={graphProps2d}
       props3d={graphProps3d}
     >

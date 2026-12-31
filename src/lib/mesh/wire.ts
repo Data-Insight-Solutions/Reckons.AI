@@ -11,13 +11,15 @@ export function readFields(bytes: Uint8Array): Field[] {
   const out: Field[] = [];
   let at = 0;
   const varint = (): number => {
-    let value = 0;
+    let value = 0, low = 0;
     for (let shift = 0; shift < 70; shift += 7) {
       if (at >= bytes.length) throw new Error('message ends inside a number');
       const byte = bytes[at++];
       // Multiplication, not <<, so values above 31 bits stay right. Beyond 53 bits precision goes; no field read here is that large.
       value += (byte & 0x7f) * 2 ** shift;
-      if (byte < 0x80) return value;
+      if (shift < 32) low |= (byte & 0x7f) << shift;
+      // A negative number is always written in ten bytes. Its low 32 bits are all of it here: signal strength and altitude.
+      if (byte < 0x80) return shift === 63 ? low | 0 : value;
     }
     throw new Error('number too long');
   };
@@ -43,6 +45,8 @@ export class Message {
   has(no: number) { return this.fields.has(no); }
   /** A number, or 0 when absent: the format leaves out zeros. */
   num(no: number): number { const v = this.fields.get(no); return typeof v === 'number' ? v : 0; }
+  /** A fixed 32-bit field that may be negative, or null when absent. */
+  signed(no: number): number | null { const v = this.fields.get(no); return typeof v === 'number' ? v | 0 : null; }
   /** A fixed 32-bit field read as a float. */
   float(no: number): number {
     const v = this.fields.get(no);
