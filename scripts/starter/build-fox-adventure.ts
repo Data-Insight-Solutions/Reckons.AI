@@ -26,6 +26,7 @@ function say(id: string, s: string, p: string, o: Term, extra: Partial<Statement
 const scenes = Object.values(SCENES) as Scene[];
 say('type', GAME, TYPE, iri(`${T}Project`));
 say('label', GAME, LABEL, lit('Fox adventure'));
+for (const [i, name] of ['Aspen Roe', 'Matthew Roe'].entries()) say(`made-by-${i}`, GAME, 'http://purl.org/dc/terms/creator', lit(name));
 say('story', GAME, `${P}story`, lit('A flying shadow drives a young fox off a cliff, and it looks for its family.'));
 say('side', GAME, `${P}second-view`, lit('from the side, running and jumping inside each place'));
 say('goal-1', GAME, `${P}goal`, lit('find out what the flying creature is'));

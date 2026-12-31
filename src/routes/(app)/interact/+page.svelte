@@ -18,11 +18,11 @@
   import GameStudio from '$lib/game/maker/GameStudio.svelte';
 
   const DRAFT = 'reckons:game-draft';
-  const GAMES: { href: string; name: string; say: string; picture: string; make?: Kind }[] = [
-    { href: '/fox', name: 'Fox adventure', say: 'Explore an island, follow scents and solve its puzzles.', picture: '/assets/maker/play-fox.webp' },
-    { href: '/soccer', name: 'Soccer shootout', say: 'Aim, hold for power, let go in the green.', picture: '/assets/maker/play-soccer.webp', make: 'soccer' },
-    { href: '/claw', name: 'Candy claw', say: 'Lift sweets off moving carts and carry them to the chute.', picture: '/assets/maker/play-claw.webp', make: 'claw' },
-    { href: '/spells', name: 'Spell Canvas', say: 'Draw or say a spell in three rooms, which are spaces you can edit.', picture: '/assets/maker/play-spells.webp' },
+  const GAMES: { href: string; name: string; say: string; picture: string; by: string; make?: Kind }[] = [
+    { href: '/fox', name: 'Fox adventure', say: 'Explore an island, follow scents and solve its puzzles.', picture: '/assets/maker/play-fox.webp', by: 'Aspen Roe and Matthew Roe' },
+    { href: '/soccer', name: 'Soccer shootout', say: 'Aim, hold for power, let go in the green.', picture: '/assets/maker/play-soccer.webp', by: 'Orion Roe', make: 'soccer' },
+    { href: '/claw', name: 'Candy claw', say: 'Lift sweets off moving carts and carry them to the chute.', picture: '/assets/maker/play-claw.webp', by: 'Skylar Roe', make: 'claw' },
+    { href: '/spells', name: 'Spell Canvas', say: 'Draw or say a spell in three rooms, which are spaces you can edit.', picture: '/assets/maker/play-spells.webp', by: 'Aspen Roe and Matthew Roe' },
   ];
   /** How far this browser's player is in the games that come with the app. */
   let been = $state<Record<string, string>>({});
@@ -72,11 +72,12 @@
       <ul class="games">{#each mine as g (g.entry.id)}<li><a class="game" href={kbUrl(g.entry.id, KINDS[g.plan.kind].page)}><span class="shot"><img src={cover(g.plan)} alt="" loading="lazy" />{#if isEmoji(g.plan.win.picture)}<i>{g.plan.win.picture}</i>{:else}<img class="prize" src={g.plan.win.picture} alt="" />{/if}</span><b>{g.plan.name}</b><span>{KINDS[g.plan.kind].name}</span>{#if soFar(fit(g.progress, 999))}<em>{soFar(fit(g.progress, 999))}</em>{/if}</a><a class="also" href={kbUrl(g.entry.id, '/interact')}>Change it</a></li>{/each}</ul>
     {/if}
     <h2>Games to play</h2>
-    <ul class="games">{#each GAMES as g (g.href)}<li><a class="game" href={g.href}><span class="shot"><img src={g.picture} alt="" /></span><b>{g.name}</b><span>{g.say}</span>{#if been[g.href]}<em>{been[g.href]}</em>{/if}</a>{#if g.make}<button type="button" class="also" onclick={() => begin(g.make!)}>Make one like this</button>{/if}</li>{/each}</ul>
+    <ul class="games">{#each GAMES as g (g.href)}<li><a class="game" href={g.href}><span class="shot"><img src={g.picture} alt="" /></span><b>{g.name}</b><span>{g.say}</span><small class="by">Made by {g.by}</small>{#if been[g.href]}<em>{been[g.href]}</em>{/if}</a>{#if g.make}<button type="button" class="also" onclick={() => begin(g.make!)}>Make one like this</button>{/if}</li>{/each}</ul>
   {/if}
 </div>
 
 <style>
+  .game .by { color: var(--ink-2); font-size: 0.9rem; }
   .game em { font-style: normal; font-weight: 700; font-size: 0.9rem; color: var(--accent); }
   .arcade { position: relative; z-index: 1; padding: 3rem 0 2rem; color: var(--ink); }
   /* Wider than the column the app gives a page of text. */

@@ -15004,6 +15004,7 @@ kb:release-0-2-9 kpred:progress "2026-11-26, CUT AND BUILT, NOT YET IN PRODUCTIO
 # Spell Canvas draft, 2026-11-27. The brief's F309 was stale: view-state already owns it.
 # F311-F313 are allocated on existing local branches; this draft uses F314-F316.
 kb:spell-canvas rdf:type ktype:Feature ;
+    kpred:decided "MATT, 2026-12-30 (chat), CREDIT: made by Aspen Roe and Matthew Roe. First and last names are public and a middle name is never shown." ;
     rdfs:label "F314 — Spell Canvas: a local-first spell game whose world is linked spaces" ;
     kpred:feature-id "F314" ;
     kpred:has-status "functional" ;
@@ -15025,6 +15026,7 @@ kb:spell-canvas kpred:decided "MATT, 2026-12-30: 'We should upgrade visuals and 
     kpred:tested-by "src/lib/game/engine/__tests__/scene-detail.test.ts" .
 
 kb:soccer-diorama rdf:type ktype:Feature ;
+    kpred:decided "MATT, 2026-12-30 (chat), CREDIT: made by Orion Roe. First and last names are public and a middle name is never shown." ;
     rdfs:label "F315 — Soccer diorama: aim, charge and kick playful objects into a goal" ;
     kpred:feature-id "F315" ;
     kpred:has-status "in-progress" ;
@@ -15042,6 +15044,7 @@ kb:soccer-diorama rdf:type ktype:Feature ;
 
 # Matt, 2026-12-18: "We also need a claw game, like real life candy or toy clay games." / "Claw games, like at the arcade."
 kb:claw-game rdf:type ktype:Feature ;
+    kpred:decided "MATT, 2026-12-30 (chat), CREDIT: made by Skylar Roe. First and last names are public and a middle name is never shown." ;
     rdfs:label "F326 — Candy claw: carry sweets off moving carts to the chute, and win the gold coin" ;
     kpred:feature-id "F326" ;
     kpred:has-status "functional" ;
@@ -15065,6 +15068,7 @@ kb:claw-game kpred:progress "2026-12-30 (Opus): slow devices get plainer drawing
 kb:claw-game kpred:progress "2026-12-21 deputy object-library slice (Matt: 'Claw game should have small dolls, balls, and random toy objects, not basic shapes.'): the six prizes are now assembled low-poly figures built procedurally by src/lib/game/objects/toys.ts (buildToy: gummy bear with ears/muzzle/limbs, candy apple with stem+leaf, clay dino with neck/tail/legs, faceted translucent marble, equatorially-seamed bouncy ball, extruded five-point paper star), replacing the sphere/box/cylinder hint geometry. Prize.shape became Prize.toy (ToyKind); machine.ts stays pure reducers and the rules still never read it. Headless probe screenshots confirm recognizable toys on the bed. NOT verified: real-device/iPad, e2e, grip difficulty by human hands." .
 
 kb:fox-exploration rdf:type ktype:Feature ;
+    kpred:decided "MATT, 2026-12-30 (chat), CREDIT: made by Aspen Roe and Matthew Roe. First and last names are public and a middle name is never shown." ;
     rdfs:label "F316 — Fox adventure: a 3D forest, two switchable perspectives, linked clearings and hidden clues" ;
     kpred:feature-id "F316" ;
     kpred:has-status "in-progress" ;

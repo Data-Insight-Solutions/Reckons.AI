@@ -7,6 +7,7 @@
 
 <urn:reckons:kb> <urn:reckons:meta/kbStableId> "b0314000-0000-4000-8000-000000000002" .
 kb:spellbook rdf:type ktype:Concept ; rdfs:label "The Spellbook" ;
+    <http://purl.org/dc/terms/creator> "Aspen Roe", "Matthew Roe" ;
     kpred:description "The space's cheat code. Spell names have traditional or invented origins; their effects are adapted for this game. The spell-status lifecycle is inspired, 3d-crafted, supported, demo-recorded. A supported spell has a procedural representation and an implemented effect." ;
     <urn:reckons:leap> "b0314000-0000-4000-8000-000000000001" ;
     kpred:has-part kb:spell-balloons, kb:spell-box, kb:spell-mic, kb:spell-room-settings ;

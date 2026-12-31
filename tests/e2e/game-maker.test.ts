@@ -49,6 +49,7 @@ test('a photo from the device becomes the place, and stays in the browser', asyn
 test('the four games are there to play, and an old link to the spell game still opens it', async ({ page }) => {
   test.slow(); await page.goto('/interact');
   for (const [name, href] of [['Fox adventure', '/fox'], ['Soccer shootout', '/soccer'], ['Candy claw', '/claw'], ['Spell Canvas', '/spells']]) await expect(page.locator(`a[href="${href}"]`).filter({ hasText: name })).toBeVisible({ timeout: 40_000 });
+  await expect(page.locator('.game .by')).toHaveText(['Made by Aspen Roe and Matthew Roe', 'Made by Orion Roe', 'Made by Skylar Roe', 'Made by Aspen Roe and Matthew Roe']);
   await page.goto('/interact?lesson=easy'); await expect(page).toHaveURL(/\/spells\?lesson=easy/, { timeout: 40_000 });
   await page.goto('/claw?kb=not-here'); await expect(page.getByText('That game is not in this browser')).toBeVisible({ timeout: 60_000 }); await expect(page.locator('main')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
 });
