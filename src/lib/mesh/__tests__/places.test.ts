@@ -23,6 +23,14 @@ describe('where a radio says it is', () => {
     expect(read([...position(), ...writeVarint(23, 13)])!.within).toBeCloseTo(2918, -1);
     expect(read([...position(), ...writeVarint(23, 32)])!.within).toBeNull();
   });
+  it('sees that a position was rounded when the message does not say so', () => {
+    // What the firmware does for 13 bits: clear the rest, then turn the middle one on.
+    const round = (v: number) => (v & ~(2 ** 19 - 1)) | 2 ** 18;
+    const at = (lat: number, lon: number) => read([...writeFixed32(1, lat), ...writeFixed32(2, lon)])!.within;
+    expect(at(round(386247000), round(-901848000))).toBeCloseTo(2918, -1);
+    expect(at(386247000, -901848000)).toBeNull();
+    expect(at(round(386247000), -901848001)).toBeNull();
+  });
   it('reads signal strength, which is negative', () => {
     const e = readFromRadio(u8(writeBytes(2, [...writeFixed32(1, 7), ...writeBytes(4, [...writeVarint(1, 3), ...writeBytes(2, position())]), ...writeVarint(9, 3), ...negative(12, -97), ...writeVarint(15, 3)])));
     expect(e).toMatchObject({ type: 'place', num: 7, signal: { rssi: -97, hops: 0 } });
