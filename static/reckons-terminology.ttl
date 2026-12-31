@@ -546,7 +546,7 @@ kterm:access-link a skos:Concept ; skos:inScheme <urn:kbase:vocabulary/terminolo
     kpred:term-ratchet "graph/prose/3292" ;
     kpred:term-ratchet "source/prose/1720" ;
     kpred:term-ratchet "space/prose/843" ;
-    kpred:term-ratchet "node/prose/1267" ;
+    kpred:term-ratchet "node/prose/1269" ;
     kpred:term-ratchet "export/prose/255" ;
     kpred:term-ratchet "share/prose/160" ;
     kpred:term-ratchet "set/prose/764" ;
@@ -596,6 +596,7 @@ kterm:access-link a skos:Concept ; skos:inScheme <urn:kbase:vocabulary/terminolo
     kpred:measured "2026-12-29 RAISED WITH F336.1: space 830 to 833. A target linked to something the space holds, and an example that opens as a space of its own: the user word." ;
     kpred:measured "2026-12-29 RAISED WITH F334.5: space 809 to 830, share 159 to 160, set 762 to 764. Discover and the device check say what a plugin deletes from a space, where text goes and how much disk space a model needs, and their code explains that a plugin list belongs to a browser and not to a space. Each use is the user word for a space, or plain disk space." ;
     kpred:measured "2026-12-30 RAISED WITH F294.15: node 1266 to 1267. The page that says how to start the runner names the program Node.js and its command, which have no other name." ;
+    kpred:measured "2026-12-30 RAISED FOR THE PICTURE BOOK PAGE: node 1267 to 1269. The page tells a person to install Node.js, which is the name of the program." ;
     kpred:measured "2026-12-29 RAISED WITH F334.4: source 1715 to 1718, space 793 to 809, node 1265 to 1266, export 253 to 254, share 150 to 159, set 752 to 762. One searchable settings page gives every setting a name, a summary and search words, so the ordinary words are written more often: this space, the spaces you share, a service that is set up, export as a search word. Node is the older label node label size, kept as a search word because people know it. None is a second meaning." .
 <urn:kbase:vocabulary/terminology> kpred:ui-term-ratchet "jargon/43", "graph-as-space/73" .
 # A feature name containing a jargon word is the name, not the word (ui-terms.ts skips it). Matt named

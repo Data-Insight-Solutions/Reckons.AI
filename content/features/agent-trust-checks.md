@@ -1,7 +1,7 @@
 ---
 title: "Trust checks for work done by a local helper"
 slug: "agent-trust-checks"
-order: 1073
+order: 1074
 section: "Features"
 parent: "local-jobs-mcp"
 template: doc
