@@ -304,7 +304,7 @@ test('mouse and touch materialize scenery only on a spell; dragging marks practi
   await page.goto('/spells'); await menu(page); await page.getByRole('button', { name: /^Auto-cast on/ }).click(); await close(page); await enter(page);
   await page.locator('.target-button').click(); const plant = page.locator('[data-object-id="room-plant"]');
   await expect(plant).toHaveAttribute('data-materialized', 'false'); await plant.click();
-  const p = await point(page, [3, 0.7, -1]);
+  const p = await point(page, [5.3, 0.38, -3.1]);
   await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.mouse.move(p.x - 40, p.y - 40, { steps: 4 }); await page.mouse.up();
   await page.locator('.target-button').click(); await expect(plant).toHaveAttribute('data-materialized', 'false'); await plant.click();
   await menu(page); await page.getByRole('button', { name: /^Auto-cast off/ }).click(); await close(page);
@@ -391,8 +391,9 @@ test('WebXR permission rejection is recoverable and gaze can activate headset co
   await menu(page); await expect(page.getByRole('dialog')).toContainText('Headset permission denied');
   await page.evaluate(() => (window as any).__spellXR.deny(false)); await page.getByRole('button', { name: 'Enter VR', exact: true }).click();
   await expect(page.locator('canvas[data-runtime]')).toHaveAttribute('data-xr', 'presenting'); await page.waitForTimeout(400);
-  await page.evaluate(() => (window as any).__spellXR.gaze([0, 3, -5.3]));
-  await expect(page.locator('.notice')).toContainText('Wingardium', { timeout: 10_000 });
+  // The balloons rise first and hover near 4.6 for about two seconds: the one place a still gaze can rest on one.
+  await page.evaluate(() => (window as any).__spellXR.gaze([0, 4.5, -5.3]));
+  await expect(page.locator('.notice')).toContainText('Wingardium', { timeout: 20_000 });
   await readySpell(page, 'Lumos');
   // The lower centre of the window clears the balloons and the gap between the VR buttons.
   await page.evaluate(() => (window as any).__spellXR.gaze([0, 0.5, -14.1]));
