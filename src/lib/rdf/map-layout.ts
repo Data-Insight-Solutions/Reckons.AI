@@ -37,8 +37,11 @@ const KPRED = 'urn:kbase:predicate/';
 /** Predicates whose literal value may carry a coordinate pair. */
 const COORDINATE_PREDICATES = [`${KPRED}coordinates`, `${KPRED}geo`, `${KPRED}latlong`, `${KPRED}lat-long`];
 /** Predicates carrying one half of a pair, for graphs that split them. */
-const LAT_PREDICATES = [`${KPRED}latitude`, `${KPRED}lat`];
-const LON_PREDICATES = [`${KPRED}longitude`, `${KPRED}lon`, `${KPRED}lng`, `${KPRED}long`];
+const GEO = 'urn:reckons:geo/', WGS84 = 'http://www.w3.org/2003/01/geo/wgs84_pos#', SCHEMA = ['https://schema.org/', 'http://schema.org/'];
+const LAT_PREDICATES = [`${KPRED}latitude`, `${KPRED}lat`, `${GEO}lat`, `${WGS84}lat`, ...SCHEMA.map((s) => `${s}latitude`)];
+const LON_PREDICATES = [`${KPRED}longitude`, `${KPRED}lon`, `${KPRED}lng`, `${KPRED}long`, `${GEO}lon`, `${WGS84}long`, ...SCHEMA.map((s) => `${s}longitude`)];
+/** How far off a stated position may be, in meters. Drawn as a circle, so a rough position does not read as an exact one. */
+export const ACCURACY_PREDICATE = `${KPRED}location-accuracy-m`;
 /**
  * Predicates that link a thing to a place it is at — the inheritance edge.
  *
@@ -262,6 +265,35 @@ export interface MapLayout {
   extent: MapExtent | null;
   /** How many anchors came from an inference rather than a stated coordinate. */
   inheritedCount: number;
+  /** Turns any place on Earth into layout units and back; null when nothing was placed. */
+  frame: MapFrame | null;
+}
+
+/** Layout units ↔ the globe. `y` grows to the NORTH; a canvas counts down, so whoever draws must flip it. */
+export interface MapFrame { lonMid: number; yMid: number; scale: number; wrapped: boolean }
+export function toLayout(f: MapFrame, at: LatLon): { x: number; y: number } {
+  const lon = f.wrapped && at.lon < 0 ? at.lon + 360 : at.lon;
+  return { x: (lon - f.lonMid) * f.scale, y: (mercatorY(at.lat) - f.yMid) * f.scale };
+}
+export function toLatLon(f: MapFrame, x: number, y: number): LatLon {
+  const m = ((y / f.scale + f.yMid) * Math.PI) / 180;
+  return { lat: ((2 * Math.atan(Math.exp(m)) - Math.PI / 2) * 180) / Math.PI, lon: x / f.scale + f.lonMid };
+}
+/**
+ * The narrowest map, in degrees: about 400 m. Three radios on one table would otherwise fill the
+ * screen with a map of the table, and the noise in their positions would look like distance.
+ */
+export const MIN_SPAN_DEG = 0.004;
+
+/** Stated accuracy per entity, in meters. Only sensible positive numbers. */
+export function statedAccuracy(statements: readonly Statement[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const st of statements) {
+    if (st.p.value !== ACCURACY_PREDICATE || !isLit(st.o) || st.status === 'rejected' || st.status === 'superseded') continue;
+    const m = Number(st.o.value);
+    if (Number.isFinite(m) && m > 0) out.set(st.s.value, m);
+  }
+  return out;
 }
 
 export interface MapLayoutOptions {
@@ -287,24 +319,14 @@ export function buildMapLayout(
   const extent = mapExtent(placed);
 
   const anchors = new Map<string, MapAnchor>();
+  let frame: MapFrame | null = null;
   if (extent) {
     const yMin = mercatorY(extent.minLat);
     const yMax = mercatorY(extent.maxLat);
-    const lonSpan = extent.maxLon - extent.minLon;
-    const ySpan = yMax - yMin;
     // One scale for both axes, so the map keeps its shape instead of being stretched to fill.
-    const span = Math.max(lonSpan, ySpan);
-    const scale = span > 0 ? (spread * 2) / span : 0;
-    const lonMid = (extent.minLon + extent.maxLon) / 2;
-    const yMid = (yMin + yMax) / 2;
-
-    for (const n of placed.values()) {
-      anchors.set(n.iri, {
-        x: (lonIn(extent, n.lon) - lonMid) * scale,
-        y: (mercatorY(n.lat) - yMid) * scale,
-        origin: n.origin,
-      });
-    }
+    const span = Math.max(extent.maxLon - extent.minLon, yMax - yMin, MIN_SPAN_DEG);
+    frame = { lonMid: (extent.minLon + extent.maxLon) / 2, yMid: (yMin + yMax) / 2, scale: (spread * 2) / span, wrapped: !!extent.wrapped };
+    for (const n of placed.values()) anchors.set(n.iri, { ...toLayout(frame, n), origin: n.origin });
   }
 
   const universe = opts.allEntities ?? entityUniverse(statements);
@@ -313,7 +335,7 @@ export function buildMapLayout(
   let inheritedCount = 0;
   for (const a of anchors.values()) if (a.origin === 'inherited') inheritedCount++;
 
-  return { anchors, unplaced, extent, inheritedCount };
+  return { anchors, unplaced, extent, inheritedCount, frame };
 }
 
 /** Every non-literal entity mentioned as a subject or object. */

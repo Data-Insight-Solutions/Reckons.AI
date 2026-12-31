@@ -6,7 +6,7 @@
 import { SvelteMap } from 'svelte/reactivity';
 import {
   askForConfig, EVERYONE, frame, goodbye, heartbeat, isUnconfirmed, nodeId, readFromRadio, TEXT_GAP_MS, textMessage, Unframer, wake, whyNot,
-  type MeshChannel, type MeshNode, type RadioEvent,
+  type MeshChannel, type MeshNode, type RadioEvent, type Signal,
 } from './meshtastic';
 
 /** What Web Serial gives, and all this needs of it. */
@@ -26,6 +26,9 @@ export type MeshText = {
 type Status = 'off' | 'connecting' | 'on' | 'lost';
 const HEARTBEAT_MS = 5 * 60_000;
 const ANSWER_MS = 15_000;
+
+/** Strength says something about distance only when no other radio passed the message on. */
+const direct = (s: Signal): Partial<MeshNode> => ({ ...(s.hops !== null ? { hops: s.hops } : {}), ...(s.hops === 0 && s.snr !== null ? { snr: s.snr, rssi: s.rssi } : {}) });
 
 class MeshSession {
   status = $state<Status>('off');
@@ -132,7 +135,8 @@ class MeshSession {
   #take(e: RadioEvent) {
     if (e.type === 'me') this.me = e.num;
     else if (e.type === 'node') this.nodes.set(e.node.num, e.node);
-    else if (e.type === 'named') this.#heard(e.num, { name: e.name, short: e.short });
+    else if (e.type === 'named') this.#heard(e.num, { name: e.name, short: e.short, ...direct(e.signal) });
+    else if (e.type === 'place') this.#heard(e.num, { place: e.place, ...direct(e.signal) });
     else if (e.type === 'channel') this.channels = [...this.channels.filter((c) => c.index !== e.index), ...(e.channel ? [e.channel] : [])].sort((a, b) => a.index - b.index);
     else if (e.type === 'region') this.region = e.region;
     else if (e.type === 'ready') { if (e.nonce === this.#nonce) this.#ready?.(); }

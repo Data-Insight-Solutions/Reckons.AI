@@ -8,6 +8,7 @@
   import { mesh, type RadioPort } from '$lib/mesh/session.svelte';
   import { EVERYONE, MAX_TEXT_BYTES, textBytes } from '$lib/mesh/meshtastic';
   import { keepSource } from '$lib/ingest/keep-source';
+  import { keepPlaces, PLACE_FROM } from '$lib/mesh/places';
   import { officialKbActive } from '$lib/stores/official-kb.svelte';
 
   type Serial = { requestPort(): Promise<RadioPort> };
@@ -53,6 +54,12 @@
       for (const t of saving) t.kept = true;
       kept = source.title;
     } catch (e) { error = e instanceof Error ? e.message : String(e); }
+  }
+  const located = $derived([...mesh.nodes.values()].filter((n) => n.place));
+  let placed = $state(0);
+  async function toMap() {
+    error = ''; placed = 0;
+    try { placed = await keepPlaces(located); } catch (e) { error = e instanceof Error ? e.message : String(e); }
   }
   const STATE = { sending: 'sending…', sent: 'sent', relayed: 'passed on by another radio', delivered: 'delivered', unconfirmed: 'sent, not confirmed', failed: 'not sent' };
   const heard = (at: number) => !at ? 'not heard yet' : Date.now() - at < 3_600_000 ? `heard ${Math.max(1, Math.round((Date.now() - at) / 60_000))} min ago` : `heard ${new Date(at).toLocaleDateString()}`;
@@ -116,8 +123,13 @@
       <section aria-label="Radios">
         <h2>Radios ({people.length})</h2>
         <ul class="people">{#each people as n (n.num)}
-          <li><strong>{n.name}</strong> <small>{heard(n.lastHeard)}{n.hops !== null ? n.hops === 0 ? ' · direct' : ` · ${n.hops} hop${n.hops === 1 ? '' : 's'} away` : ''}</small></li>
+          <li><strong>{n.name}</strong> <small>{heard(n.lastHeard)}{n.hops !== null ? n.hops === 0 ? ' · direct' : ` · ${n.hops} hop${n.hops === 1 ? '' : 's'} away` : ''}{n.rssi ? ` · ${n.rssi} dBm` : ''}</small>
+            <small class="where">{n.place ? `${n.place.lat.toFixed(5)}, ${n.place.lon.toFixed(5)}${n.place.within ? `, within ${n.place.within >= 1000 ? `${(n.place.within / 1000).toFixed(1)} km` : `${Math.max(1, Math.round(n.place.within))} m`}` : ''} · ${PLACE_FROM[n.place.from]}` : 'has not said where it is'}</small></li>
         {:else}<li class="none">No other radio heard yet. New ones can take a few minutes to say who they are.</li>{/each}</ul>
+        <h2>On the map</h2>
+        <p class="quiet">{located.length ? `${located.length} of ${mesh.nodes.size} radios say where they are, yours included if it does.` : 'No radio has said where it is. One needs its own satellite receiver, or a phone connected to it that shares its location.'}</p>
+        {#if located.length}<button onclick={toMap} disabled={officialKbActive()}>Put them on the map</button>{/if}
+        {#if placed}<p role="status">{placed} saved. <button class="link" onclick={() => goto('/?layout=map')}>Open the map</button></p>{/if}
       </section>
     </div>
   {/if}
@@ -139,6 +151,7 @@
   .texts .mine { align-self: flex-end; border-color: var(--accent); }
   .people li { padding: 0.5rem 0; border-bottom: 1px solid var(--line); font-size: 0.88rem; }
   .none, .quiet, small { color: var(--muted); } .none, .quiet { font-size: 0.8rem; } small { font-size: 0.74rem; }
+  .where { display: block; }
   .bad { color: var(--danger, #e5484d); }
   form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
   label { display: grid; gap: 0.25rem; font-size: 0.78rem; } .grow { flex: 1 1 200px; }

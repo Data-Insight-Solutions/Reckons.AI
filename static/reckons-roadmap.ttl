@@ -14558,7 +14558,14 @@ kb:map-layout kpred:decided "MATT, 2026-11-17 (chat): 'We need a map gis type la
 
 kb:map-basemap rdf:type ktype:Phase ;
     rdfs:label "F175.1 — an open basemap under the map layout: MapLibre with OpenStreetMap data, optional and cacheable" ;
-    kpred:feature-id "F175.1" ; kpred:part-of kb:map-layout ; kpred:has-status "planned" ; kpred:order 1 ;
+    kpred:feature-id "F175.1" ; kpred:part-of kb:map-layout ; kpred:has-status "functional" ; kpred:order 1 ;
+    kpred:decided "MATT, 2026-12-31 (chat): 'Lets shift focus back to meshtastic mesh map, in graph new map view, I cannot tell where things are via meshtastic map at all.'" ;
+    kpred:evidence "WHY NOTHING COULD BE FOUND, 2026-12-31. Three faults on top of each other. The renderer looked items up by address while its own items are keyed 'i:' plus the address, so no item was ever placed. The canvas counts downward and the layout northward, so south was on top. And the 3D view, which is the default, has no map at all and drew the ordinary cloud. The unit tests covered the arithmetic and none of these; tests/e2e/map-layout.test.ts now measures where things stand on the screen, starting from 3D." ;
+    kpred:decided "BUILT WITHOUT MAPLIBRE (Opus, 2026-12-31): the canvas belongs to the view, and a raster tile is one drawImage, so no package was added. USGS The National Map (topographic and satellite, to about 2 m per pixel, United States) over NASA GIBS (whole Earth, coarse). Both are public works of the US government, need no account, and allow use by apps." ;
+    kpred:progress "2026-12-31 (Opus): the map always draws flat with north up; items stand exactly on their coordinates; latitude and longitude lines, a scale in meters and feet, closer and farther buttons that work on a phone; a circle for how far off a position may be; items without a place are listed by name instead of drawn. No map server is asked until the person picks a picture." ;
+    kpred:honest-note "Done-test partly met: no local PMTiles extract, so the picture needs the internet beyond what the browser happens to keep; lines and positions work without it. Close-up detail stops at the US border." ;
+    kpred:has-file "src/lib/geo/basemap.ts", "src/lib/components/MapPanel.svelte" ;
+    kpred:tested-by "src/lib/geo/__tests__/basemap.test.ts", "tests/e2e/map-layout.test.ts" ;
     kpred:description "Draw OpenStreetMap-derived tiles under the map layout with MapLibre GL JS (BSD-3-Clause), whose Web Mercator matches the layout's projection already. Tile sources, all open and none required: an open vector-tile host that permits app use (tile.openstreetmap.org's usage policy forbids it), or a PMTiles extract of a region downloaded once and read locally, which works offline and tells no server where the person is looking. The basemap is an optional layer with attribution shown (ODbL), and the map layout still works with none." ;
     kpred:done-test "The map layout with the basemap on shows tiles under correctly placed pins (the starter turtles' beaches on the right coasts); turning it off leaves the current layout unchanged; with a local PMTiles extract and the network off, the basemap still draws; attribution is visible." .
 kb:map-drag-pin rdf:type ktype:Phase ;
@@ -16223,6 +16230,20 @@ kb:mesh-radio-plugin rdf:type ktype:Feature ;
     kpred:needs-human-recheck "Connect a real radio and exchange one text." ;
     kpred:has-file "src/lib/mesh/wire.ts", "src/lib/mesh/meshtastic.ts", "src/lib/mesh/session.svelte.ts", "src/routes/(app)/mesh/+page.svelte", "scripts/test-mesh.ts" ;
     kpred:tested-by "src/lib/mesh/__tests__/meshtastic.test.ts", "tests/e2e/mesh-radio.test.ts" .
+
+kb:mesh-radio-places rdf:type ktype:Phase ;
+    rdfs:label "F335.1 — where the radios are: positions from the mesh, on the map" ;
+    kpred:feature-id "F335.1" ; kpred:part-of kb:mesh-radio-plugin ; kpred:has-status "in-progress" ; kpred:order 1 ;
+    kpred:depends-on kb:map-basemap ;
+    kpred:decided "MATT, 2026-12-31 (chat): 'Lets attempt the combo time of flight location estimate with LORA, and also GNSS attempts from phone bluetooth and solo capsule.'" ;
+    kpred:description "The mesh page reads the position each radio reports, says whether it came from the radio's own satellite receiver, a phone or a person, and how far off it may be, and puts the radios on the map when asked. Putting them there again moves them." ;
+    kpred:evidence "A CHANNEL CAN ROUND POSITIONS OFF. Meshtastic does this for privacy; at 13 bits a radio is somewhere in a square 5.8 km across. The page works that out from the message and the map draws the circle, so a rounded position does not read as an exact one." ;
+    kpred:constraint "A radio with no satellite fix sends zeros, which is a real point in the Gulf of Guinea. Zeros are read as no position." ;
+    kpred:principle "WHERE A RADIO IS, IS USUALLY WHERE A PERSON IS. Nothing is saved until the person presses the button, and it stays on the device." ;
+    kpred:remaining "Reading a real radio with a fix, over Bluetooth as well as USB. An estimate from signal strength or time of flight for radios with no receiver: needs three or more radios at known places, and time of flight needs a radio chip with ranging." ;
+    kpred:honest-note "Tested with made-up messages in the published format, not yet with a real radio that has a fix." ;
+    kpred:has-file "src/lib/mesh/places.ts" ;
+    kpred:tested-by "src/lib/mesh/__tests__/places.test.ts" .
 
 kb:3d-engine-comparison rdf:type ktype:Decision ;
     rdfs:label "What the 3D view does and lacks, against React Three Fiber" ;
