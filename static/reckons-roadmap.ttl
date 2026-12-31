@@ -14016,6 +14016,21 @@ kb:picture-maker-everywhere rdf:type ktype:Phase ;
     kpred:remaining "2026-12-30: NOBODY HAS MADE A PICTURE ON WINDOWS OR A MAC. A check in the pull request starts the programs on both, without a graphics card and without the models. Then: drawing one pose or one place again, a computer at home that draws for a weaker one, the older queue of the agent watcher using the same plugins, and these parts shown in the plugin library." ;
     kpred:done-test "On a Windows computer with a graphics card, a technical person follows one page, runs one command, types one sentence, and reads a book with a new character that is the same on every page. The time it took is written down." .
 
+kb:meme-wall rdf:type ktype:Feature ;
+    rdfs:label "F341 — a public page of memes: always free, lightly moderated, and quick to take one down" ;
+    kpred:feature-id "F341" ;
+    kpred:has-status "planned" ;
+    kpred:priority "medium" ;
+    kpred:depends-on kb:meme-with-context, kb:moderation-desk ;
+    kpred:relates-to kb:open-arguments ;
+    kpred:decided "MATT, 2026-12-31 (chat): 'maybe we just try to make sure the app is protected legally from user copyright infringment if it exists. Remixing content is a grey-ish area anyway sometimes?' Then: 'Memes would always be free no payload cms needed, less strict moderation, but still moderation.' This replaces his thought of 2026-12-30 to have no registry for memes at all." ;
+    kpred:description "Anybody signed in puts up a meme they made, with what it means one tap away. No prices, tips or store accounts. A script checks each one first, what the script doubts waits for a person, and everything else is shown and can be reported by anybody." ;
+    kpred:constraint "THE PROTECTION IS EARNED, NOT DECLARED. In the United States a site is shielded from what its users put up (17 U.S.C. 512(c)) only when it names an agent at the Copyright Office and renews that every three years, takes a reported picture down quickly, passes on the answer of whoever put it up, and closes the accounts of those who do it again. It covers copyright only: not brand names, not the right of a person to their own face, and not pictures that we offer or feature ourselves." ;
+    kpred:constraint "CHECKING EVERYTHING BEFORE IT IS SHOWN CAN WEAKEN THAT SHIELD. In Mavrix v. LiveJournal (9th Circuit, 2017) moderators who chose what was shown could count as agents of the site, and the question went back to trial; other circuits see it differently. So people look at reports and at what the script doubts, and do not pick each meme by hand. That is less strict than for games, and safer for this kind of page." ;
+    kpred:constraint "INTIMATE PICTURES PUT UP WITHOUT CONSENT GO WITHIN 48 HOURS of a valid request, with known copies (TAKE IT DOWN Act, enforced by the FTC since 2026-05-19). The page to ask for it has to exist on the first day." ;
+    kpred:principle "REMIXING IS JUDGED ONE PICTURE AT A TIME. A joke about the picture itself stands better than a picture used only as decoration, and nobody can promise the outcome. The starting pictures we offer are therefore our own or freely licensed; a famous one is brought by the person who uses it." ;
+    kpred:remaining "NOTHING IS BUILT, 2026-12-31. Before it opens: a lawyer reads the terms, the agent is registered, and the pages for reports, answers and removal work. This entry is a plan and not legal advice." .
+
 kb:open-arguments rdf:type ktype:Feature ;
     rdfs:label "F340 — open arguments: a current question, with the points for each side made by the people who join" ;
     kpred:feature-id "F340" ;
