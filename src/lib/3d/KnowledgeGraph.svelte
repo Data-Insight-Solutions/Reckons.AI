@@ -27,6 +27,7 @@
   import { glbOverrides } from '$lib/stores/glb-overrides.svelte';
   import { recordFrame } from '$lib/stores/perf-monitor.svelte';
   import { leapNodeKeys } from '$lib/rdf/kb-leap';
+  import { hubLooksFrom, hubParts, type HubLook } from '$lib/3d/hub/names';
   import { hopDistances, adjacencyFromPairs } from '$lib/rdf/n-hop';
   import { buildHierarchyParentMaps, NAV_ORDER, NAV_LAYER } from '$lib/rdf/hierarchy';
   import SplatLayer, { type SplatItem } from './SplatLayer.svelte';
@@ -48,6 +49,7 @@
 
   let {
     statements = [],
+    leaps,
     topologyStatements = null,
     flooredStatementIds = null,
     selected = null,
@@ -77,6 +79,8 @@
     onready = () => {}
   } = $props<{
     statements?: Statement[];
+    /** Keys of the entities with a leap. The page leaves those facts out of `statements`, so it names them here. */
+    leaps?: string[];
     /**
      * Statements allowed to create visible edges. `statements` remains the complete input so
      * labels, rdf:type styling and presentation metadata still work. When omitted, every normal
@@ -171,7 +175,10 @@
   });
 
   /** Set of node keys that have a KB Leap defined. */
-  const leapKeys = $derived(leapNodeKeys(statements as Statement[]));
+  const leapKeys = $derived(leaps ? new Set<string>(leaps) : leapNodeKeys(statements as Statement[]));
+
+  /** F342: hubs that ask for a moving object, with how many leaps each one shows. */
+  const hubs = $derived(new Map<string, { look: HubLook; parts: number }>([...hubLooksFrom(statements as Statement[])].map(([k, look]) => [k, { look, parts: hubParts(statements as Statement[], k, leapKeys) }])));
 
   /**
    * INTRINSIC WORLD RADIUS OF EACH DISTINCT GLB, measured once per URL.
@@ -599,6 +606,14 @@
 
   // ── Layout builders ─────────────────────────────────────────────────────────
 
+  /** The radius of what stands in for the marker, at its own size; 0 when the marker itself is drawn. */
+  const HUB_RADIUS = 1.15;
+  function intrinsicRadius(key: string): number {
+    if (hubs.has(key)) return HUB_RADIUS;
+    const url = entityIcon3dMap.get(key);
+    return url ? (glbRadius.get(url) ?? 0) : 0;
+  }
+
   /**
    * WORLD UNITS BETWEEN HOP RINGS, sized to the biggest thing on them.
    *
@@ -612,8 +627,7 @@
   const focusRingR = $derived.by(() => {
     let maxR = 0.32;
     for (const n of nodes) {
-      const url = entityIcon3dMap.get(n.key);
-      const intrinsic = url ? (glbRadius.get(url) ?? 0) : 0;
+      const intrinsic = intrinsicRadius(n.key);
       const r = intrinsic > 0 ? glbWorldRadius(intrinsic, n.degree) : markerWorldRadius(n.degree);
       if (r > maxR) maxR = r;
     }
@@ -641,8 +655,7 @@
      */
     const RING_GAP = 4.2;
     const nodeRadiusOf = (key: string, degree: number) => {
-      const url = entityIcon3dMap.get(key);
-      const intrinsic = url ? (glbRadius.get(url) ?? 0) : 0;
+      const intrinsic = intrinsicRadius(key);
       const base = intrinsic > 0 ? glbWorldRadius(intrinsic, degree) : markerWorldRadius(degree);
       return key === selected ? base * SELECTED_NODE_SCALE : base;
     };
@@ -1491,8 +1504,7 @@
     // rendered at scale * 0.8 in GraphNode, so the world radius is the model's own bounding
     // radius times that — which is what the springs and the collision pass below both read.
     for (const n of nodes) {
-      const url = entityIcon3dMap.get(n.key);
-      const intrinsic = url ? (glbRadius.get(url) ?? 0) : 0;
+      const intrinsic = intrinsicRadius(n.key);
       if (intrinsic > 0) {
         /**
          * THE GLB RADIUS WAS 0.32x TOO SMALL, AND THAT IS WHY MODELS STILL TOUCHED (Matt,
@@ -2176,6 +2188,7 @@
     colorOverride={nodeColorMap.get(n.key) ?? null}
     tripleRank={nodeTypeRankMap.get(n.key) ?? 0.5}
     isLeapNode={leapKeys.has(n.key)}
+    hub={hubs.get(n.key) ?? null}
     standing={n.questionEnd ? 'question' : n.standing === 'proposed' ? 'proposed' : null}
     hideShape={splatDrawnKeys.has(n.key)}
     onhover={(k) => (isHistoryMode ? onhover(null) : onhover(k))}

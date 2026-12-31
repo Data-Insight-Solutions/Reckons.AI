@@ -1,3 +1,5 @@
+import { at } from './alone/files';
+
 /** Plays recorded sounds of a game, and one that goes on all the time. A browser lets a page make sound only after a touch or a key, so `wake` is called on each. */
 export interface Clips { wake(): void; play(name: string, loud?: number): void; readonly on: boolean; toggle(): boolean; /** What was last played, for a test to read. */ readonly last: string; stop(): void }
 
@@ -19,7 +21,7 @@ export function buildClips(game: string, names: readonly string[], round: { name
       if (!on || document.hidden || typeof AudioContext === 'undefined') return;
       if (!ctx) {
         const c = (ctx = new AudioContext()), lid = c.createDynamicsCompressor(); lid.connect(c.destination); out = lid;
-        for (const name of [...names, round.name]) void fetch(`/sound/${game}/${name}.mp3`).then(async (r) => { if (!r.ok) return; ready.set(name, await c.decodeAudioData(await r.arrayBuffer())); if (name === round.name) start(round.name, 1); }).catch(() => { /* silent without it */ });
+        for (const name of [...names, round.name]) void fetch(at(`/sound/${game}/${name}.mp3`)).then(async (r) => { if (!r.ok) return; ready.set(name, await c.decodeAudioData(await r.arrayBuffer())); if (name === round.name) start(round.name, 1); }).catch(() => { /* silent without it */ });
       }
       if (ctx.state !== 'running') void ctx.resume().catch(() => {});
     },

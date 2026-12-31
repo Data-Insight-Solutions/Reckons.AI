@@ -73,7 +73,7 @@
   {:else}
     <section class="hero">
       <div><h1>Make your own game</h1><p>Shelly asks a few questions. You pick what to do, where it happens and what there is to win, and play it a minute later. It works on this device, without an account.</p>
-        <button type="button" class="start" onclick={() => begin(null)}>Start</button><p class="also-book"><a href="/book">Or make a picture book</a> · <a href="/meme">Or a meme</a></p></div>
+        <button type="button" class="start" onclick={() => begin(null)}>Start</button><p class="also-book"><a href="/book">Or make a picture book</a> · <a href="/meme">Or a meme</a> · <a href="/docs/features/games-and-itch-io">How this compares with itch.io</a></p></div>
       <img src="/assets/maker/moon-alien.webp" alt="" /><img src="/assets/maker/dino-trex.webp" alt="" /><img src="/assets/maker/sea-octopus.webp" alt="" />
     </section>
     {#if here && !current}<p class="note" role="status">This space does not hold a game.</p>{/if}
@@ -83,7 +83,7 @@
     {/if}
     <p class="also-book"><label class="file">Open a game somebody sent you<input type="file" accept=".html,.htm,text/html" onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void open(() => openFile('game', f)); }} /></label></p>{#if problem}<p class="note" role="alert">{problem}</p>{/if}
     <h2>Games to play</h2>
-    <ul class="games">{#each GAMES as g (g.href)}<li><a class="game" href={g.href}><span class="shot"><img src={g.picture} alt="" /></span><b>{g.name}</b><span>{g.say}</span><small class="by">Made by {g.by}</small>{#if been[g.href]}<em>{been[g.href]}</em>{/if}</a>{#if g.make}<button type="button" class="also" onclick={() => begin(g.make!)}>Make one like this</button>{/if}</li>{/each}</ul>
+    <ul class="games">{#each GAMES as g (g.href)}<li><a class="game" href={g.href}><span class="shot"><img src={g.picture} alt="" /></span><b>{g.name}</b><span>{g.say}</span><small class="by">Made by {g.by}</small>{#if been[g.href]}<em>{been[g.href]}</em>{/if}</a>{#if g.make}<button type="button" class="also" onclick={() => begin(g.make!)}>Make one like this</button> <a class="also" href="/play/{g.make}.html" download="{g.name}.html">Save it to play offline</a>{/if}</li>{/each}</ul>
   {/if}
 </div>
 

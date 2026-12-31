@@ -21,7 +21,7 @@
       <div class="do">{#if link && can({ url: link })}<button type="button" class="go" onclick={act(() => hand({ title, url: link! }))}>Send the link</button>{/if}<button type="button" onclick={copy} disabled={!link}>Copy the link</button></div>
       {#if shown}<input readonly value={link} aria-label="The link" onfocus={(e) => e.currentTarget.select()} />{/if}{/if}
   </div>
-  <div><h3>A file</h3><p>{kind === 'game' ? 'It carries your own pictures too. The other person opens it on the page for games, and needs the internet once.' : 'It opens in any browser, also without the internet, and can be opened here again to change it.'}</p>
+  <div><h3>A file</h3><p>{kind === 'game' ? 'It opens in a browser on a computer and plays there, also without the internet, with your own pictures in it. On an iPhone or iPad, send the link. Anybody can open the file here to change the game.' : 'It opens in any browser, also without the internet, and can be opened here again to change it.'}{#if kind === 'game'} <a href="/docs/features/play-a-downloaded-game" target="_blank" rel="noopener">How to play it</a>{/if}</p>
     <div class="do">{#if ready && can({ files: [ready] })}<button type="button" class="go" onclick={act(() => hand({ title, files: [ready!] }))}>Send the file</button>{/if}<button type="button" onclick={keep} disabled={!ready}>{ready ? 'Save the file' : problem ? 'Not ready' : 'Getting it ready…'}</button></div></div>
   {#if said}<p role="status">{said}</p>{/if}{#if problem}<p class="bad" role="alert">{problem}</p>{/if}
 </section>

@@ -9,12 +9,12 @@
   import { LOOKS } from './looks';
   import SendIt from '$lib/send/SendIt.svelte';
   import { tag } from '$lib/send/pack';
-  import { gameFile, gameFileName } from './file';
+  import { makeGameFile } from './file';
   import { askFor, firstWords, partsOf } from './pictures';
   let { plan, id, onchange }: { plan: GamePlan; id: string; onchange: () => void } = $props();
   onMount(() => useGenerationJobs());
   let sending = $state(false);
-  const parcel = $derived({ ...plan, likes: [] }), file = async (l: string) => new File([gameFile(plan, tag('game', l), `${location.origin}/interact`)], gameFileName(plan.name), { type: 'text/html' });
+  const parcel = $derived({ ...plan, likes: [] }), file = (l: string) => makeGameFile(plan, tag('game', l), `${location.origin}/interact`);
   const P = 'urn:kbase:predicate/photo', view = $derived(plan.view || LOOKS[plan.look].view), can = $derived(gen.available('image'));
   const parts = $derived(partsOf(plan));
   let words = $state<Record<string, string>>({}), open = $state(''), problem = $state(''), copied = $state(false);

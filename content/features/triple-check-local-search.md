@@ -1,7 +1,7 @@
 ---
 title: "Triple Check with your own search server"
 slug: "triple-check-local-search"
-order: 1073
+order: 1075
 section: "Features"
 parent: "triple-check"
 template: doc

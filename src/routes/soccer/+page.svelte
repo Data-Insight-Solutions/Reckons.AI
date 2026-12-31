@@ -7,6 +7,8 @@
   import { buildStadium, type Stadium, type StadiumLook } from '$lib/game/soccer/stadium';
   import { buildClips, type Clips } from '$lib/game/clips';
   import MadeGame from '$lib/game/maker/MadeGame.svelte';
+  import Credits from '$lib/game/maker/Credits.svelte';
+  import { alone } from '$lib/game/alone/files';
   import GameStart from '$lib/game/maker/GameStart.svelte';
   import { NONE, fit, keepHere, readHere, soFar, won as wonLevel, type Progress } from '$lib/game/progress';
   import type { GamePlan } from '$lib/game/maker/plan';
@@ -66,7 +68,7 @@
     let gone = false, end = () => {};
     void (async () => {
       let look = null;
-      if (new URLSearchParams(location.search).has('kb')) {
+      if (alone() || new URLSearchParams(location.search).has('kb')) {
         const [{ gameToPlay }, { soccerKit }] = await Promise.all([import('$lib/game/maker/games'), import('$lib/game/maker/kit')]), found = await gameToPlay('soccer');
         if (found.plan) { const k = soccerKit(found.plan); look = k.look; kept = fit(found.progress, k.levels.length); game = startShootout(kept.level, k.levels); made = { plan: found.plan, id: found.id!, end: k.end }; told = false; } missingGame = found.missing;
       }
@@ -127,7 +129,7 @@
       <div class="end">
         <p role="status">{made && game.champion ? made.end : game.message}</p>
         <div class="row"><button type="button" class="go" onclick={onward}>{game.champion ? 'Play again' : !cleared ? 'Try again' : game.level + 1 < game.levels.length ? `Level ${game.level + 2}` : 'Lift the cup'}</button></div>
-        <p class="credits"><a href={CREDITS} target="_blank" rel="noopener">Who made the pictures and sounds</a></p>
+        <div class="credits"><Credits href={CREDITS} /></div>
       </div>
     {:else}
       <p class="hint" role="status">{hint || (game.phase === 'flight' ? game.message : '')}</p>
@@ -176,7 +178,7 @@
   .end { pointer-events: auto; background: rgba(6, 12, 18, 0.88); border-radius: 14px; padding: 1rem 1.6rem; text-align: center; margin-bottom: 12vh; }
   .end p { margin: 0 0 0.8rem; font-size: 1.25rem; font-weight: 700; }
   .go { background: #1fae4b; min-width: 170px; min-height: 52px; font-size: 1.15rem; }
-  .end .credits { margin: 0.7rem 0 0; font-size: 0.85rem; font-weight: 400; } .credits a { color: inherit; display: inline-block; padding: 0.5rem; }
+  .end .credits { margin: 0.7rem 0 0; font-size: 0.85rem; font-weight: 400; }
   @media (max-height: 460px) { .brief { display: none; } .hint { position: fixed; top: 1rem; left: 25%; right: 25%; } .meter { height: 26px; } .end { margin-bottom: 2vh; } }
   @media (prefers-reduced-motion: reduce) { .call { animation: none; } }
   .unsaved { position: absolute; z-index: 4; left: 50%; top: 5rem; translate: -50% 0; width: max-content; max-width: 92vw; margin: 0; padding: 0.5rem 0.9rem; color: #fff; background: rgba(10, 14, 28, 0.9); border-radius: 12px; font-size: 0.9rem; }

@@ -545,7 +545,7 @@ kterm:access-link a skos:Concept ; skos:inScheme <urn:kbase:vocabulary/terminolo
 <urn:kbase:vocabulary/terminology>
     kpred:term-ratchet "graph/prose/3292" ;
     kpred:term-ratchet "source/prose/1720" ;
-    kpred:term-ratchet "space/prose/844" ;
+    kpred:term-ratchet "space/prose/851" ;
     kpred:term-ratchet "node/prose/1270" ;
     kpred:term-ratchet "export/prose/255" ;
     kpred:term-ratchet "share/prose/162" ;
@@ -595,6 +595,7 @@ kterm:access-link a skos:Concept ; skos:inScheme <urn:kbase:vocabulary/terminolo
     kpred:measured "2026-12-29 RAISED WITH F335: source 1712 to 1715, node 1260 to 1265, set 751 to 752, space 792 to 793. Node is Meshtastic's own word for a radio on its mesh, used only in the code that reads its protocol; the screen and the docs say radio.";
     kpred:measured "2026-12-29 RAISED WITH F336.1: space 830 to 833. A target linked to something the space holds, and an example that opens as a space of its own: the user word." ;
     kpred:measured "2026-12-29 RAISED WITH F334.5: space 809 to 830, share 159 to 160, set 762 to 764. Discover and the device check say what a plugin deletes from a space, where text goes and how much disk space a model needs, and their code explains that a plugin list belongs to a browser and not to a space. Each use is the user word for a space, or plain disk space." ;
+    kpred:measured "2026-12-31 RAISED WITH F342: space 844 to 851. The page of hub looks says linked spaces, which is what people see; the code and the plan say leap." ;
     kpred:measured "2026-12-30 RAISED WITH F161: space 843 to 844. The button that keeps a meme says Keep it in this space, which is the word people know for it." ;
     kpred:measured "2026-12-30 RAISED WITH F294.15: node 1266 to 1267. The page that says how to start the runner names the program Node.js and its command, which have no other name." ;
     kpred:measured "2026-12-30 RAISED WITH F58.14: share 160 to 161, the key of the use 'Sharing and publishing' on the card for PDFs. node 1267 to 1268, the card that says the book program needs Node.js." ;

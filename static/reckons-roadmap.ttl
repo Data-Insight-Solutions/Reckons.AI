@@ -8450,6 +8450,10 @@ kb:domain-strategy rdf:type    ktype:Decision ;
                kpred:decided      "DNS ONLY FOR THE EXTRA DOMAINS (Matt, 2026-09-06). reckons.ai stays the one built site; reckons.app, reckons.solutions, reckons.tech and reckons.us hold DNS and nothing else until each has content worth deploying. A domain costs nothing to park and a great deal to maintain as a half-built site nobody updates." ;
                kpred:measured     "VERIFIED AGAINST CLOUDFLARE, 2026-09-06: all five zones are active on the account, and exactly ONE Pages project exists — `reckons-ai`, production branch `main`, serving reckons-ai.pages.dev and reckons.ai. So four of the five already are DNS-only in fact; this decision makes that deliberate rather than incidental." ;
                kpred:constraint   "MAIN IS THE DEPLOY BRANCH AND IT IS BEHIND. Production deploys from `main` on every push, and `main` was 22 commits behind `dev` when this was written — so anything shipped today is not on reckons.ai. Multiplying sites multiplies that promotion problem, which is the strongest argument for not building four more yet." ;
+               kpred:decided      "MATT, 2026-12-31 (chat): 'Lets setup some of these other domains, potentially as landers only, but we have not used many of them.' This opens the 2026-09-06 decision again for ONE-PAGE LANDERS. Full sites still wait until they earn a build." ;
+               kpred:measured     "2026-12-31, by asking each address: reckons.ai answers; its www name fails with error 522; .app, .solutions, .space and .us have no address record, so they show nothing; .tech has one and fails with 522." ;
+               kpred:proposal     "PROPOSED 2026-12-31, accepted by Matt the same day. One small site serves every lander, and the address decides which page is shown, so there is one thing to keep up and not five. .app opens the app itself; .space is kept for the registry, and says so; .solutions sends people to the consulting site; .tech shows how it works; .us is the page for personal use. The www name is repaired first. " ;
+               kpred:progress     "2026-12-31, Matt: yes, build the landers and change the DNS records. One Cloudflare worker (its own repository, landers) serves them, and each is one file that Sveltia edits at /admin/ through the login worker of reckons.ai. Live: .us, .space and one more have a page; .app, .solutions and www send people on. Waiting: .tech, until its old DNS record is deleted; and the editor, until the repository exists on GitHub." ;
                kpred:remaining    "The INTENT for each, recorded so it is not re-derived: reckons.app = the app dashboard, opening on the current graphs shown in the metagraph rather than a new-user landing page; reckons.solutions = enterprise solutions and consulting, connected to data-insight.solutions as the consultancy front; reckons.tech = a deep dive into the stack and why semantic ontology building makes AI services more efficient; reckons.us = personal, self-reflective use, deliberately avoiding enterprise framing, speaking to democratized learning and free and open usage." ;
                kpred:relates-to   kb:tenet-freedom ;
                kpred:relates-to   kb:tenet-open .
@@ -13968,12 +13972,29 @@ kb:private-sending rdf:type ktype:Phase ;
     kpred:depends-on kb:storybook-outcome, kb:game-outcome ;
     kpred:relates-to kb:media-sharing, kb:space-store ;
     kpred:decided "MATT, 2026-12-30 (chat): '… no public registry, skip the paperwork signing up for selling or any of that, just share with family and friends through a messenging tool …'" ;
-    kpred:description "Two ways. A LINK holds the whole book or game after the # sign, a part that a browser never sends to a website, so nothing is uploaded. A FILE is one web page: a book opens in any browser without the internet, and can be opened here again to change it; a game says how to open it. Both use the messengers of a phone where the browser allows it, and copying or saving everywhere else." ;
-    kpred:constraint "WHOEVER HAS THE LINK HAS THE BOOK. It cannot be taken back, and the messenger that carries it can read it. Drawings of their own do not fit in a link, so such a book goes as a file. A game needs the internet to be opened the first time." ;
+    kpred:description "Two ways. A LINK holds the whole book or game after the # sign, a part that a browser never sends to a website, so nothing is uploaded. A FILE is one web page: a book opens in any browser without the internet, and can be opened here again to change it; a game plays there too, since 2026-12-31 (F294.16). Both use the messengers of a phone where the browser allows it, and copying or saving everywhere else." ;
+    kpred:constraint "WHOEVER HAS THE LINK HAS THE BOOK. It cannot be taken back, and the messenger that carries it can read it. Drawings of their own do not fit in a link, so such a book goes as a file." ;
     kpred:principle "WHAT ARRIVES IS NOT TRUSTED. Anybody can write a link, so every part is checked, no address on the web is ever loaded from it, and nothing is kept until the person says so. Notes about what a game should feel like stay with the one who wrote them." ;
     kpred:has-file "src/lib/send/pack.ts", "src/lib/send/SendIt.svelte", "src/lib/game/maker/file.ts" ;
     kpred:tested-by "src/lib/book/__tests__/ask.test.ts", "tests/e2e/book.test.ts" ;
     kpred:remaining "NOT TESTED, 2026-12-30: a real messenger. Which ones let a web page through as a file, and which cut a long link, has to be tried with two phones. Then, if web pages are refused: a PDF of the book." .
+
+kb:standalone-game rdf:type ktype:Phase ;
+    rdfs:label "F294.16 — a game is one file that plays by itself; Reckons.AI is only for changing it" ;
+    kpred:feature-id "F294.16" ;
+    kpred:part-of kb:outcome-reckoning ;
+    kpred:has-status "scaffolded" ;
+    kpred:priority "high" ;
+    kpred:depends-on kb:game-outcome, kb:private-sending ;
+    kpred:relates-to kb:space-store, kb:claw-game, kb:soccer-diorama ;
+    kpred:decided "MATT, 2026-12-31 (chat): 'The game is likely standalone and not needing Reckons actually, just game editing would be import into reckons.ai?' Yes: whoever gets the file plays it in a browser, and opens it in Reckons.AI only to change it." ;
+    kpred:decided "MATT, 2026-12-31 (chat): 'Instead of download game as primary action from store, it would be play in browser, and purchase (even if just a demo).' The same file is what a store page plays." ;
+    kpred:description "Every build makes one web page for the claw machine and one for the shootout, with the code, pictures and sounds inside. Sending a game somebody made puts their answers and pictures into a copy of that page. Their level is kept by the browser that plays it. The credits and the licenses of the code are in the file." ;
+    kpred:constraint "THE FILE ASKS THE INTERNET FOR NOTHING. Its own page forbids it, and the test counts every request. Letters are those of the device, because the app's own letter shapes are licensed for a site and not for handing out." ;
+    kpred:measured "2026-12-31, on a computer: both files open from disk and play with no error and no request, in Chrome and Firefox with the network cut off at 1200 and 390 pixels wide, and in the engine of Safari with the network on. The claw file is 2.5 MB and the shootout 2.9 MB." ;
+    kpred:has-file "scripts/game/standalone.ts", "src/lib/game/alone/files.ts", "src/lib/game/alone/games.ts", "src/lib/game/alone/claw.ts", "src/lib/game/alone/soccer.ts", "src/lib/game/maker/Credits.svelte", "src/lib/game/maker/file.ts" ;
+    kpred:tested-by "src/lib/book/__tests__/ask.test.ts", "tests/e2e/game-maker.test.ts" ;
+    kpred:remaining "NOT BUILT, 2026-12-31: the fox adventure and Spell Canvas as files. NOT TESTED: a phone in the hand. An iPhone shows an attached page without running it, so the link is offered there." .
 
 kb:picture-maker-everywhere rdf:type ktype:Phase ;
     rdfs:label "F294.15 — a book from a prompt, with pictures made on Windows, a Mac or Linux" ;
@@ -13995,6 +14016,35 @@ kb:picture-maker-everywhere rdf:type ktype:Phase ;
     kpred:tested-by "src/lib/runner/__tests__/runner.test.ts", "tests/e2e/book.test.ts" ;
     kpred:remaining "2026-12-30: NOBODY HAS MADE A PICTURE ON WINDOWS OR A MAC. A check in the pull request starts the programs on both, without a graphics card and without the models. Then: drawing one pose or one place again, a computer at home that draws for a weaker one, the older queue of the agent watcher using the same plugins, and these parts shown in the plugin library." ;
     kpred:done-test "On a Windows computer with a graphics card, a technical person follows one page, runs one command, types one sentence, and reads a book with a new character that is the same on every page. The time it took is written down." .
+
+kb:meme-wall rdf:type ktype:Feature ;
+    rdfs:label "F341 — a public page of memes: always free, lightly moderated, and quick to take one down" ;
+    kpred:feature-id "F341" ;
+    kpred:has-status "planned" ;
+    kpred:priority "medium" ;
+    kpred:depends-on kb:meme-with-context, kb:moderation-desk ;
+    kpred:relates-to kb:open-arguments ;
+    kpred:decided "MATT, 2026-12-31 (chat): 'maybe we just try to make sure the app is protected legally from user copyright infringment if it exists. Remixing content is a grey-ish area anyway sometimes?' Then: 'Memes would always be free no payload cms needed, less strict moderation, but still moderation.' This replaces his thought of 2026-12-30 to have no registry for memes at all." ;
+    kpred:description "Anybody signed in puts up a meme they made, with what it means one tap away. No prices, tips or store accounts. A script checks each one first, what the script doubts waits for a person, and everything else is shown and can be reported by anybody." ;
+    kpred:constraint "THE PROTECTION IS EARNED, NOT DECLARED. In the United States a site is shielded from what its users put up (17 U.S.C. 512(c)) only when it names an agent at the Copyright Office and renews that every three years, takes a reported picture down quickly, passes on the answer of whoever put it up, and closes the accounts of those who do it again. It covers copyright only: not brand names, not the right of a person to their own face, and not pictures that we offer or feature ourselves." ;
+    kpred:constraint "CHECKING EVERYTHING BEFORE IT IS SHOWN CAN WEAKEN THAT SHIELD. In Mavrix v. LiveJournal (9th Circuit, 2017) moderators who chose what was shown could count as agents of the site, and the question went back to trial; other circuits see it differently. So people look at reports and at what the script doubts, and do not pick each meme by hand. That is less strict than for games, and safer for this kind of page." ;
+    kpred:constraint "INTIMATE PICTURES PUT UP WITHOUT CONSENT GO WITHIN 48 HOURS of a valid request, with known copies (TAKE IT DOWN Act, enforced by the FTC since 2026-05-19). The page to ask for it has to exist on the first day." ;
+    kpred:principle "REMIXING IS JUDGED ONE PICTURE AT A TIME. A joke about the picture itself stands better than a picture used only as decoration, and nobody can promise the outcome. The starting pictures we offer are therefore our own or freely licensed; a famous one is brought by the person who uses it." ;
+    kpred:remaining "NOTHING IS BUILT, 2026-12-31. Before it opens: a lawyer reads the terms, the agent is registered, and the pages for reports, answers and removal work. This entry is a plan and not legal advice." .
+
+kb:open-arguments rdf:type ktype:Feature ;
+    rdfs:label "F340 — open arguments: a current question, with the points for each side made by the people who join" ;
+    kpred:feature-id "F340" ;
+    kpred:has-status "speculative" ;
+    kpred:priority "low" ;
+    kpred:depends-on kb:moderation-desk ;
+    kpred:relates-to kb:steering-committee, kb:indico-deliberation, kb:space-store ;
+    kpred:decided "MATT, 2026-12-31 (chat): current topics can have community arguments, 'intentionally not allowing hate speach and structuring the argument with voting and suggesting adding more points to either side. The stream would just be the most recently engaged topics, no algorithm to target users with ads.'" ;
+    kpred:description "A topic is a space with one question, two or more sides, and points under each. Anybody signed in can suggest a point for any side, also one they do not hold; a point can carry evidence and an answer to another point. People vote on how strong a point is, not on each other. The front page lists topics by when somebody last took part, the same list for everybody." ;
+    kpred:principle "WHAT IS MISSING IS SHOWN. A side with few points, or a point with no evidence, is an open place that asks to be filled, as an unanswered fact is in a space." ;
+    kpred:constraint "NOTHING IS SHOWN BEFORE A PERSON HAS LOOKED AT IT. Open argument draws abuse, and the rules of the moderation desk (F339) hold here too. A list by last activity can be pushed by a few people who post often, so one person counts once for each topic and day." ;
+    kpred:open-question "Does it need accounts and a server of its own, or can the ballot of the community server (F202) carry it? A vote has to belong to one person, and Reckons.AI has no accounts." ;
+    kpred:remaining "NOTHING IS BUILT, 2026-12-31. It comes after the moderation desk works for spaces and games." .
 
 kb:moderation-desk rdf:type ktype:Feature ;
     rdfs:label "F339 — one moderation desk for everything people hand in: spaces, games, books and community events" ;
@@ -16281,3 +16331,15 @@ kb:music-from-a-model rdf:type ktype:Phase ;
     kpred:honest-note "Linux only: nobody has tried it on a Mac or on Windows, nor on a graphics card with less than 24 GB. Matt has judged three tracks by ear and nobody has judged more; the check cannot tell good music from bad. One run on 2026-12-30 gave no result within its time limit and the cause was not found; the next run worked. The browser test uses a stand-in for the runner, and the real runner was run from the command line; nobody has yet pressed the button in a browser with the real one behind it. The setup script was run from nothing once, on this same computer, with the model files already there. The maker says its training music was licensed, royalty-free or synthetic; nobody outside has confirmed that." ;
     kpred:has-file "scripts/content/gen-music.ts", "scripts/content/gen-setup-music.sh", "scripts/content/asset-checks.ts", "scripts/content/generation-runner.ts", "src/lib/generation/protocol.ts", "src/lib/generation/services.ts", "src/lib/plugins/library.ts", "src/routes/(app)/sound/+page.svelte" ;
     kpred:tested-by "scripts/content/__tests__/gen-music.test.ts", "src/lib/generation/__tests__/protocol.test.ts", "src/lib/plugins/__tests__/requirements.test.ts", "tests/e2e/sound.test.ts" .
+
+kb:hub-previews rdf:type ktype:Feature ;
+    rdfs:label "F342 — moving objects for hubs, made in code, with one part for each leap" ;
+    kpred:feature-id "F342" ; kpred:has-status "scaffolded" ;
+    kpred:relates-to kb:tsl-node-visuals ;
+    kpred:proposed "MATT, 2026-12-30 (chat): 'Lets use some of our new found visual design tooling to make custom TSL node preview objects, for hubs.'" ;
+    kpred:description "An entity with leaps around it can be drawn as a tree, a reef, a small world or a doorway instead of a plain marker. Each has one branch, arm, moon or lamp for every leap, in its own color, so the object says how much hangs off it. A hub on its own shows every leap; where there are several, each shows the leaps a step away. An entity asks for one with urn:kbase:meta/hubLook and the word tree, reef, world or door. The page /hubs shows all four side by side." ;
+    kpred:principle "NOTHING TURNS BY ITSELF (kb:auto-rotation-off): parts sway and light travels, in place, and everything holds still when the system asks for less motion. The shapes are our own code: no model file to load and nothing to license." ;
+    kpred:progress "2026-12-31 (Opus): four looks drawn in the guide (nine leaps) and on /hubs. three.js 0.187 ships WebGLNodesHandler, so TSL materials run in the WebGL view Reckons.AI has today; the change of drawing engine that F305 waits for is not needed for this. The TSL code is only fetched when a hub asks for a look. FOUND AND FIXED: the main page left the leaps out of what it gave both views, so the amber ring that the guide promises around such an entity was never drawn; it is now, and in 3D it is a third of the size the code had." ;
+    kpred:honest-note "Nothing uses a look yet: which one is for Matt to choose, and there is no button for it. The 2D view keeps its flat marker. Not measured: frame time with several hubs on a phone." ;
+    kpred:tested-by "src/lib/3d/hub/__tests__/hub.test.ts", "tests/e2e/hub-looks.test.ts" ;
+    kpred:has-file "src/lib/3d/hub/looks.ts", "src/lib/3d/hub/names.ts", "src/lib/3d/hub/HubShape.svelte", "src/routes/hubs/+page.svelte" .

@@ -21,6 +21,8 @@ Two kinds can be made so far: a **claw machine**, where you lift things off movi
 
 Your game is saved as a space. Its answers are facts you can read and edit like any others, and the game is built from them each time it opens: change the prize there and the prize in the game changes. Shelly tells the story of how it was made in four steps. **Change it** on the game maker page brings the questions back.
 
+To give your game to somebody, press **Send it**. The link opens it on this site. The file plays by itself, also without the internet: [how to play it](/docs/features/play-a-downloaded-game). To show it to the world, see [Reckons.AI and itch.io](/docs/features/games-and-itch-io).
+
 None of this needs AI. If you have set up picture drawing on your own computer, you can also ask for a new picture. It waits for your yes before the game uses it.
 
 <p class="derived">This is being built now.</p>
@@ -29,4 +31,4 @@ None of this needs AI. If you have set up picture drawing on your own computer, 
 
 **Honest Note**
 
-AS OF 2026-12-30. A made game stays in the browser it was made in; to give it to somebody, export its space and have them open it. What you say inspires the game is kept with it and guides pictures drawn later, and changes nothing else. Every made game uses the sounds and music of its kind. Drawing a picture from this page was tested with a stand-in for the drawing program, and the games have not been tried on a real phone.
+AS OF 2026-12-30. A made game stays in the browser it was made in; to give it to somebody, press Send it. What you say inspires the game is kept with it and guides pictures drawn later, and changes nothing else. Every made game uses the sounds and music of its kind. Drawing a picture from this page was tested with a stand-in for the drawing program, and the games have not been tried on a real phone.

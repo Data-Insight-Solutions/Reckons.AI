@@ -25,6 +25,7 @@
 
   let {
     statements = [],
+    leaps,
     topologyStatements = null,
     flooredStatementIds = null,
     selected = null,
@@ -67,6 +68,8 @@
     onnodepin = (_key: string, _x: number, _y: number) => {}
   } = $props<{
     statements?: Statement[];
+    /** Keys of the entities with a leap. The page leaves those facts out of `statements`, so it names them here. */
+    leaps?: string[];
     /**
      * Statements allowed to create visible edges. Full `statements` are still consumed for
      * labels, entity types, icons and detail/source metadata.
@@ -205,7 +208,7 @@
   });
 
   /** Set of node keys that have a KB Leap defined. */
-  const leapKeys = $derived(leapNodeKeys(statements as Statement[]));
+  const leapKeys = $derived(leaps ? new Set<string>(leaps) : leapNodeKeys(statements as Statement[]));
 
   /**
    * Pod mode (F29 Currents): "arrival" nodes are touched ONLY by pending
