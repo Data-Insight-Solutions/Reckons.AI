@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
+import { advertiseRunner, finishJob, jobRequests, linkRunner } from './synthetic-runner';
 
 /** The editor beside the space (F58.14) and the meme maker in it (F161): a story step, Reckoning and a link open the same one. */
 test('a story step opens the meme maker, and the meme is kept in the space with what it means', async ({ page }) => {
@@ -26,4 +27,12 @@ test('Reckoning opens the same editor for every kind of output', async ({ page }
   await book.getByLabel('What does page 1 say?').fill('Once more.'); await expect(book.getByText('Saved', { exact: true })).toBeVisible({ timeout: 20_000 });
   await page.getByLabel('What to make').selectOption('game'); await page.locator('[data-output=game]').getByRole('button', { name: 'Start' }).click(); await expect(page.locator('[data-output=game]').getByRole('region', { name: 'Questions' })).toBeVisible({ timeout: 20_000 }); await expect.poll(() => page.url()).toContain('make=game');
   await page.getByRole('button', { name: 'Close the maker', exact: true }).click(); await expect(page.locator('[data-output]')).toHaveCount(0); await expect.poll(() => page.url()).not.toContain('make=');
+});
+
+test('a 3D model is made by way of a picture, and only the finished shape is offered to the selected thing', async ({ page }) => {
+  test.setTimeout(150_000); await page.goto('/about?example=make-a-meme'); await page.waitForURL(/\/\?/, { timeout: 60_000 }); await page.goto('/?make=model&sel=i:urn:kbase:concept/coffee-machine'); const maker = page.locator('[data-output=model]'); await expect(maker.getByText('From The new coffee machine')).toBeVisible({ timeout: 40_000 });
+  await advertiseRunner(page); await linkRunner(page); await maker.getByLabel('What thing should it be?').fill('A round copper coffee machine'); const draw = maker.getByRole('button', { name: 'Draw it first' }); await expect(draw).toBeEnabled({ timeout: 20_000 }); await draw.click();
+  await expect.poll(async () => (await jobRequests(page)).length, { timeout: 15_000 }).toBe(1); const [first] = await jobRequests(page) as { id: string; stage: string; prompt: string; forEntity?: string }[]; expect(first.stage).toBe('image'); expect(first.prompt).toContain('plain white background'); expect(first.forEntity).toBeUndefined(); await finishJob(page, first.id);
+  await maker.getByRole('button', { name: 'Make this one 3D' }).click({ timeout: 20_000 }); await expect.poll(async () => (await jobRequests(page)).length, { timeout: 15_000 }).toBe(2); const shape = (await jobRequests(page) as { id: string; stage: string; parentId?: string; forEntity?: string }[]).find((r) => r.stage === 'splat')!; expect(shape.parentId).toBe(first.id); expect(shape.forEntity).toBe('urn:kbase:concept/coffee-machine'); await finishJob(page, shape.id);
+  await expect(maker.getByRole('region', { name: 'The 3D object' })).toBeVisible({ timeout: 30_000 }); await maker.getByRole('button', { name: 'Keep this object' }).click(); await expect(maker.getByText('Kept. You can find it here again later.')).toBeVisible();
 });

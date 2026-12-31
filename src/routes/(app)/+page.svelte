@@ -2592,7 +2592,7 @@
   {#if game}
     <div class="overlay-group"><a class="chip" href={kbUrl(getCurrentKbId(), game)}>{game === '/spells' ? 'Enter interactive view' : 'Play'}</a></div>
   {/if}
-  <div class="overlay-group"><span class="group-label mono">make</span><button class="chip" class:active={making !== null} aria-pressed={making !== null} data-view-param="make" title="Make a meme, a book, a game or a picture" onclick={() => { making = making ? null : 'meme'; filterSheetOpen = false; }}><span class="lbl mono">{making ? 'close the maker' : 'something new'}</span></button></div>
+  <div class="overlay-group"><span class="group-label mono">make</span><button class="chip" class:active={making !== null} aria-pressed={making !== null} data-view-param="make" title="Make a meme, a book, a game, a picture or a 3D model" onclick={() => { making = making ? null : 'meme'; filterSheetOpen = false; }}><span class="lbl mono">{making ? 'close the maker' : 'something new'}</span></button></div>
   <!-- FORCE -->
   <div class="overlay-group">
     <!-- "layout", not "view" (Matt, 2026-09-24: "I think view would be more of the Statements vs

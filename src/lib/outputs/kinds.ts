@@ -10,7 +10,8 @@ export const OUTPUTS = {
   meme: { name: 'Meme', says: 'A picture, a few words, and what you mean by it.', fromSelected: true, page: '/meme', editor: () => import('./MemePanel.svelte') },
   book: { name: 'Picture book', says: 'Eight pages with a character, to read, print or send.', page: '/book', editor: () => import('./BookPanel.svelte') },
   game: { name: 'Game', says: 'A claw machine or a soccer goal with your own prizes.', page: '/interact', editor: () => import('./GamePanel.svelte') },
-  asset: { name: 'Picture or 3D model', says: 'Drawn by your own computer for the selected thing.', fromSelected: true, editor: () => import('./AssetPanel.svelte') },
+  picture: { name: 'Picture', says: 'Drawn by your own computer for the selected thing.', fromSelected: true, editor: () => import('./PicturePanel.svelte') },
+  model: { name: '3D model', says: 'First a picture, then a 3D object made from it, on your own computer.', fromSelected: true, editor: () => import('./ModelPanel.svelte') },
 } satisfies Record<string, OutputKind>;
 export type OutputId = keyof typeof OUTPUTS;
 export const OUTPUT_IDS = Object.keys(OUTPUTS) as OutputId[];

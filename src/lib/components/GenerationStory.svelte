@@ -8,7 +8,7 @@
   } from '$lib/stores/generation-jobs.svelte';
   import { generationEntity, STAGE_LABELS, type GenerationRequest, type GenerationStage } from '$lib/generation/protocol';
 
-  let { onexit, leave = 'Exit story mode', forEntity }: { onexit: () => void; leave?: string; /** Kept pictures become this entity's picture. */ forEntity?: string } = $props();
+  let { onexit }: { onexit: () => void } = $props();
   // Jobs, polling and attaching live in the shared store (F166.1.2); this keeps only the compose box.
   const storageKey = `reckons:generation-story-ui:${getCurrentKbId()}`;
   let prompt = $state('');
@@ -40,7 +40,7 @@
     if (busy || active) return;
     try {
       if (retry) await retryJob(retry, 'story');
-      else if (kind === 'image' || !imageRequest) await submitJobs([{ stage: 'image', prompt: prompt.trim(), ...(forEntity ? { forEntity } : {}) }], 'story');
+      else if (kind === 'image' || !imageRequest) await submitJobs([{ stage: 'image', prompt: prompt.trim() }], 'story');
       // A video takes its own motion prompt; a splat is made from the picture alone.
       else await submitJobs([{ stage: kind, prompt: kind === 'video' ? prompt.trim() : imageRequest.prompt, parentId: imageRequest.id }], 'story');
       composing = false;
@@ -187,7 +187,7 @@
         {#if capabilities && !available(stage)}<p class="hint">{reason(stage)}</p>{/if}
       </form>
     {/if}
-    <button class="exit" onclick={onexit}>{leave}</button>
+    <button class="exit" onclick={onexit}>Exit story mode</button>
     {#if active}<span class="hint">You can leave and return while this job runs.</span>{/if}
   </div>
 </div>

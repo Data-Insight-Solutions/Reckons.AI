@@ -12,7 +12,7 @@
     {#if kind.page}<a href={kind.page} title="More room, on a page of its own">Larger</a>{/if}<button type="button" onclick={onclose} aria-label="Close the maker">✕</button></div>
 {/snippet}
 
-<AdaptivePanel corner="top-right" width={430} minWidth={320} maxWidth={800} zIndex={320} title="Make a {kind.name.toLowerCase()}" open={true} onOpenChange={(o) => { if (!o) onclose(); }} {header} extraStyle="max-height: calc(100vh - 128px)">
+<AdaptivePanel corner="top-right" width={430} minWidth={320} maxWidth={800} zIndex={320} title="Make a {kind.name}" open={true} onOpenChange={(o) => { if (!o) onclose(); }} {header} extraStyle="max-height: calc(100vh - 128px)">
   <div class="body" class:phone={isCompact()} data-output={id}>
     {#if aboutName && kind.fromSelected}<p class="about">From <b>{aboutName}</b></p>{/if}
     {#key id}{#await kind.editor()}<p role="status">Opening it…</p>{:then e}<e.default {about} {onclose} />{:catch}<p role="alert">This editor could not be loaded. Check the connection, then close and open it again.</p>{/await}{/key}
