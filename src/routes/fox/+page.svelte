@@ -121,6 +121,8 @@
       const g = startGame();
       game = { ...g, view: 'bird', side: { ...g.side, phase: 'play', clearing: 'den', x: SCENES.den.entryX }, message: g.island.message };
     }
+    // ?view=den starts in the den, in the side view.
+    if (asked === 'den') { const g = startGame(); game = { ...g, side: { ...g.side, phase: 'play', clearing: 'den', x: SCENES.den.entryX }, message: `${SCENES.den.name}.` }; }
     // ?view=cave starts at the door of the mountain, to look at the end without the walk there.
     if (asked === 'cave') { const g = startGame(); game = { ...g, side: { ...g.side, phase: 'play', clearing: 'cave', x: 18 }, island: { ...g.island, stonesDone: true, roundDone: true, callDone: true }, message: `${SCENES.cave.name}.` }; }
     const size = () => { renderer.setSize(stage.clientWidth, stage.clientHeight, false); island?.resize(stage.clientWidth, stage.clientHeight); side?.resize(stage.clientWidth, stage.clientHeight); };

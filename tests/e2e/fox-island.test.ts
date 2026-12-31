@@ -23,7 +23,7 @@ async function walkTo(page: Page, x: number, z: number, until = async () => fals
     if (keys.length) await page.waitForTimeout(Math.min(300, Math.max(60, Math.max(Math.abs(dx), Math.abs(dz)) * 120)));
     for (const k of keys) await page.keyboard.up(k);
     expect(keys).toEqual([]);
-  }).toPass({ timeout: 25_000, intervals: [20] });
+  }).toPass({ timeout: 60_000, intervals: [20] }); // a slow machine walks slowly: 25 s was not enough on two CI runs (2026-12-31)
 }
 
 test('a page is found and read with the keyboard, and doing what it shows opens the way', async ({ page }, info) => {
@@ -100,9 +100,11 @@ test('one fox in two views: into a place from the island, and out again where it
 });
 
 test('the side view follows a finger too, and touching higher is a jump', async ({ page }, info) => {
-  const errors = await open(page), main = page.locator('main'), hint = page.getByText('Hold a finger where the fox should go');
-  await walkTo(page, -5.6, 11);
-  await page.getByRole('button', { name: 'Go in' }).click();
+  test.slow();
+  const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
+  const main = page.locator('main'), hint = page.getByText('Hold a finger where the fox should go');
+  await page.goto('/fox?view=den'); // straight in: getting here on foot is the test above
+  await expect(main).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
   await expect(main).toHaveAttribute('data-place', 'den');
   if (info.project.name.startsWith('mobile')) await expect(hint).toBeVisible(); else await expect(hint).toBeHidden();
   const box = (await page.locator('canvas').boundingBox())!, x = async () => (await place(page)).x, y = box.y + box.height * 0.6;
