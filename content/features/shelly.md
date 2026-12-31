@@ -1,7 +1,7 @@
 ---
 title: "Shelly (AI Assistant)"
 slug: "shelly"
-order: 1062
+order: 1063
 section: "Features"
 parent: "what-is-reckons-ai"
 template: doc

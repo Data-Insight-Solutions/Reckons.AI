@@ -1,7 +1,7 @@
 ---
 title: "The add menu"
 slug: "add-menu"
-order: 1069
+order: 1070
 section: "Features"
 parent: "ingest"
 template: doc
