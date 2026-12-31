@@ -1,5 +1,5 @@
 {
-  "built": 227,
+  "built": 228,
   "pages": [
     {
       "path": "architecture/claude-md-minimal",
@@ -1160,7 +1160,7 @@
       "factHash": "ad7975c3836d34c9",
       "factCount": 1,
       "floor": "evidence",
-      "pageHash": "8ca02ed0f99edc36"
+      "pageHash": "29eba94fa04f3f8d"
     },
     {
       "path": "integrations-tech/cosmos3-nano",
@@ -1178,7 +1178,7 @@
       "factHash": "6aeb3dcf6dcdbb15",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "eb6f03cc877f9534"
+      "pageHash": "31d9c8c0bd57113c"
     },
     {
       "path": "integrations-tech/mcp-server",
@@ -1223,7 +1223,7 @@
       "factHash": "1285085c3071c907",
       "factCount": 1,
       "floor": "evidence",
-      "pageHash": "7a09c006a7631db7"
+      "pageHash": "d13652dd27b28034"
     },
     {
       "path": "integrations-tech/n8n-sync-hub",
@@ -1242,6 +1242,15 @@
       "factCount": 1,
       "floor": "evidence",
       "pageHash": "68659b9c53d78cd8"
+    },
+    {
+      "path": "integrations-tech/object-libraries",
+      "entity": "urn:reckons:integration/ObjectLibraries",
+      "graph": "docs-integrations-tech.ttl",
+      "factHash": "8607c747f363999e",
+      "factCount": 1,
+      "floor": "evidence",
+      "pageHash": "156fd9d87970c390"
     },
     {
       "path": "integrations-tech/ollama",

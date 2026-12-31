@@ -41,6 +41,7 @@
    * node type gets a distinct low-poly 3D icon.
    */
   import { T, useTask } from '@threlte/core';
+  import ModelLight from '$lib/3d/ModelLight.svelte';
   import { Color } from 'three';
   import type { Mesh, Group, Vector3 as Vec3 } from 'three';
   import { GEOMETRY_ARGS, UNKNOWN_TYPE, type EntityTypeDef, type GeometryName } from '$lib/rdf/entity-types';
@@ -236,7 +237,7 @@
     onclick={(e: any) => onclick({ stopPropagation: () => e.stopPropagation(), ctrlKey: e.ctrlKey })}
     onpointerenter={() => onhover(node.key)}
     onpointerleave={() => onhover(null)}>
-    <T is={gltfScene} />
+    <T is={gltfScene} /><ModelLight model={gltfScene} />
   </T.Group>
 {/if}
 

@@ -59,8 +59,12 @@ export const PROVIDERS = {
   meshy: 'Meshy',
   mistral: 'Mistral',
   n8n: 'n8n',
+  polyhaven: 'Poly Haven',
   searxng: 'SearXNG',
+  sketchfab: 'Sketchfab',
   tavily: 'Tavily',
+  freelibraries: 'Other free libraries',
+  shops: 'Fab, CGTrader, TurboSquid',
 } as const;
 export type ProviderKey = keyof typeof PROVIDERS;
 

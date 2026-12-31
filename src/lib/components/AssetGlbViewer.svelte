@@ -9,6 +9,7 @@
   import { OrbitControls } from '@threlte/extras';
   import { loadGltfTemplate } from './GraphNode.svelte';
   import { Box3, Vector3 } from 'three';
+  import ModelLight from '$lib/3d/ModelLight.svelte';
   import { currentSpinRate } from '$lib/3d/auto-spin';
 
   let { url }: { url: string } = $props();
@@ -45,6 +46,6 @@
   <T.DirectionalLight position={[6, 8, 6]} intensity={1.6} />
   <T.DirectionalLight position={[-6, -2, -4]} intensity={0.5} />
   {#if scene}
-    <T is={scene} />
+    <T is={scene} /><ModelLight model={scene} />
   {/if}
 </Canvas>

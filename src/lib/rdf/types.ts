@@ -577,6 +577,8 @@ export const PRESENTATION_IMAGE_PREDICATES = new Set([
   // panel beside the image, never as an edge to a literal node holding a credit line or a URL.
   'urn:kbase:predicate/photo-credit',
   'urn:kbase:predicate/photo-source',
+  // F307.1: the same about a 3D object from a library.
+  ...['model-name', 'model-credit', 'model-license', 'model-license-url', 'model-page'].map((n) => `urn:kbase:predicate/${n}`),
   // F58.9.5: how a generated asset was made, and what a License is. These are ATTRIBUTES of the
   // node (read by the detail panel through its type's schemaPredicates), never edges to value
   // nodes: a bare "42" or "49" in the graph meant nothing (Matt, 2026-10-14: "whats the 49, 42,

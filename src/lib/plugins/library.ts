@@ -18,7 +18,8 @@ export type PluginLocality = 'this-device' | 'local-network' | 'cloud';
 export type PluginId =
   | 'two-source-compare' | 'browser-ai' | 'read-pdf' | 'read-photos' | 'web-pages' | 'mistral' | 'github'
   | 'google' | 'indico' | 'n8n' | 'cameras' | 'mesh-radio' | 'phone' | 'triple-check' | 'tavily' | 'publishing'
-  | 'voice' | 'simple-tunes' | 'read-texts' | '3d-scans' | 'games' | 'meshy' | 'make-pictures' | 'make-video' | 'make-splats' | 'make-music' | 'draw-books' | 'print-pdf';
+  | 'voice' | 'simple-tunes' | 'read-texts' | '3d-scans' | 'games' | 'meshy' | 'make-pictures' | 'make-video' | 'make-splats' | 'make-music' | 'draw-books' | 'print-pdf'
+  | 'poly-haven' | 'sketchfab' | 'free-objects' | '3d-shops';
 
 /** Something a person must have, download or pay for, which no scan can see. */
 export type PluginNeed = {
@@ -39,6 +40,8 @@ export interface PluginDef {
   /** Extra words the filter should find it by. */
   purposes: string[];
   summary: string;
+  /** What it costs, in a few words. */
+  cost?: string;
   /** What leaves this device, and to whom. Required for anything that is not on this device. */
   sends?: string;
   needs?: PluginNeed[];
@@ -50,6 +53,8 @@ export interface PluginDef {
   included?: true;
   /** How to install the program it needs, for every system. */
   guide?: { label: string; href: string };
+  /** Where it is used, when it needs no setting up. */
+  use?: { label: string; href: string };
   /** Where it is set up. */
   settingsHref?: string;
   /** The panel the library opens in place for this plugin. */
@@ -66,6 +71,8 @@ export const LOCALITY_LABELS: Record<PluginLocality, string> = {
 };
 
 const GENERATION_GUIDE = { label: 'Set up the generation programs', href: '/docs/features/generation-setup' };
+
+const FIND_OBJECT = { label: 'Find an object', href: '/?make=model' };
 
 export const PLUGINS: readonly PluginDef[] = [
   {
@@ -236,10 +243,49 @@ export const PLUGINS: readonly PluginDef[] = [
     id: 'meshy', name: 'Meshy 3D models', kind: 'make', locality: 'cloud', purposes: ['3d', 'generate', 'icon'],
     features: ['show'], providers: ['meshy'], makes: ['model'],
     gives: ['3D model'],
+    cost: 'Paid',
     summary: 'Makes a small 3D model from a description, to use as an icon.',
     sends: 'The description, to Meshy.',
     needs: [{ kind: 'account', text: 'Needs a paid Meshy account and a key.' }],
     settingsHref: '/settings#s-meshy', integration: 'meshy',
+  },
+  {
+    id: 'poly-haven', name: 'Poly Haven objects', kind: 'make', locality: 'cloud', purposes: ['3d', 'library', 'free', 'cc0', 'scan', 'glb', 'realistic', 'furniture', 'nature'],
+    features: ['show'], providers: ['polyhaven'], makes: ['model'], gives: ['3D model'],
+    cost: 'Free, no account',
+    summary: 'Hundreds of realistic objects: furniture, tools, plants, rocks and more. You search and add them inside Reckons.AI, and may use them for anything.',
+    sends: 'Which object you pick, to Poly Haven. Your search words stay on this device.',
+    use: FIND_OBJECT,
+  },
+  {
+    id: 'sketchfab', name: 'Sketchfab objects', kind: 'make', locality: 'cloud', purposes: ['3d', 'library', 'free', 'creative commons', 'glb', 'low poly'],
+    features: ['show'], providers: ['sketchfab'], makes: ['model'], gives: ['3D model'],
+    cost: 'Free, with an account',
+    summary: 'A very large library by many makers. You search inside Reckons.AI, download on Sketchfab, and add the file. The maker and the license are filled in for you.',
+    sends: 'Your search words, to Sketchfab.',
+    needs: [{ kind: 'account', text: 'Downloading needs a free Sketchfab account. You sign in on their site and never here.' }],
+    use: FIND_OBJECT,
+  },
+  {
+    id: 'free-objects', name: 'More free object libraries', kind: 'make', locality: 'cloud', purposes: ['3d', 'library', 'free', 'low poly', 'glb', 'trees', 'kenney', 'quaternius', 'poly pizza', 'free tree'],
+    features: ['show'], providers: ['freelibraries'], makes: ['model'], gives: ['3D model'],
+    cost: 'Free',
+    summary: 'Free Tree for trees and plants, and Poly Pizza, Kenney and Quaternius for simple shapes. You download on their site and add the file here, with its maker and license.',
+    sends: 'Nothing. Links open their sites.',
+    needs: [{ kind: 'program', text: 'They cannot be searched from here. Some offer ZIP files, which you open first to get the GLB inside.' }],
+    use: FIND_OBJECT,
+  },
+  {
+    id: '3d-shops', name: '3D shops', kind: 'make', locality: 'cloud', purposes: ['3d', 'library', 'paid', 'buy', 'shop', 'store', 'glb', 'fab', 'cgtrader', 'turbosquid', 'professional'],
+    features: ['show'], providers: ['shops'], makes: ['model'], gives: ['3D model'],
+    cost: 'Paid, per object',
+    summary: 'Fab, CGTrader and TurboSquid sell professional objects. You buy in the shop and add the file here, with its maker and license.',
+    sends: 'Nothing. Links open the shops, and nothing is bought through Reckons.AI.',
+    needs: [
+      { kind: 'account', text: 'Needs an account at the shop.' },
+      { kind: 'program', text: 'Most shops do not let you pass the file itself on, and it travels with what you publish. Read the license first.' },
+    ],
+    use: FIND_OBJECT,
   },
   {
     id: 'make-pictures', name: 'Pictures on this computer', kind: 'make', locality: 'this-device', purposes: ['generate', 'image', 'stable diffusion'],

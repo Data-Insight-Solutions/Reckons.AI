@@ -80,7 +80,7 @@ describe('what else does the same job', () => {
     expect(names('model-ollama', phone)[0]).toBe('model-wasm');
     expect(names('model-ollama', phone)).not.toContain('model-chrome-ai');
     expect(names('model-ollama', phone)).toContain('model-claude');
-    expect(names('make-splats', mac)).toEqual(['meshy']);
+    expect(names('make-splats', mac).sort()).toEqual(['3d-shops', 'free-objects', 'meshy', 'poly-haven', 'sketchfab']);
     expect(names('mistral', null)).toEqual(['read-photos']);
   });
   it('invents none where there is none', () => expect(names('make-video', phone)).toEqual([]));

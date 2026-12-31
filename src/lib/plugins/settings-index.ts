@@ -120,6 +120,7 @@ export function settingsIndex(s: SettingsRecord): SettingEntry[] {
 
     service('s-go2rtc', 'cameras', 'go2rtc', !!s.go2rtcBaseUrl, undefined, ['address', 'restream']),
     service('s-meshy', 'meshy', 'meshy', configured.get('meshy')!),
+    ...PLUGINS.filter((p) => p.use).map((p): SettingEntry => ({ id: `s-${p.id}`, owner: p.id, name: p.name, summary: p.summary, features: p.features, providers: p.providers, makes: p.makes, words: [...p.purposes, p.cost ?? ''], href: p.use!.href })),
 
     space('s-backup', 'backup', 'Back up and export', 'Save this space to a file, once or after every change.', ['backup', 'share'], ['auto-save', 'turtle', 'ttl', 'csv', 'changelog', 'download']),
     space('s-workspace', 'workspace', 'Folder on this computer', 'Keep a copy of every space in a folder you choose.', ['backup', 'device'], ['local workspace', 'sync', 'dropbox', 'import']),
