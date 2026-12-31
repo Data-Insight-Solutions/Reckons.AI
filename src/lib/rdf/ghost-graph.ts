@@ -52,6 +52,7 @@ export async function parseGhostGraph(ttlText: string): Promise<GhostGraph> {
     'urn:kbase:meta/kbStableId',
     'urn:kbase:predicate/icon2d',
     'urn:kbase:meta/glbModel',
+    'urn:kbase:meta/hubLook',
     'urn:reckons:nav/order',
     'urn:reckons:nav/layer',
     'urn:reckons:leap',

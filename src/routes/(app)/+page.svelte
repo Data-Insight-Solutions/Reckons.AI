@@ -2510,6 +2510,7 @@
   const graphHighlighted = $derived([...highlightedSet]);
   const graphProps2d: ComponentProps<typeof KnowledgeGraph2D> = {
     get statements() { return visible; },
+    get leaps() { return leapKeys; },
     get topologyStatements() { return drawn; },
     get flooredStatementIds() { return graphView.hidden.statementIds; },
     get selected() { return selected; },
@@ -2549,6 +2550,7 @@
   const graphProps3d: ComponentProps<typeof KnowledgeGraph> = {
     get cameraSpec() { return cameraSpec; },
     get statements() { return visible; },
+    get leaps() { return leapKeys; },
     get topologyStatements() { return drawn; },
     get flooredStatementIds() { return graphView.hidden.statementIds; },
     get selected() { return selected; },
