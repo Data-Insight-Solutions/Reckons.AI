@@ -55,6 +55,14 @@ test('a browser that cannot reach a radio says so, and offers nothing that canno
   await expect(page.getByRole('button', { name: 'Connect by cable' })).toHaveCount(0);
 });
 
+test('choosing no radio says what to try, instead of nothing at all', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'serial', { configurable: true, value: { requestPort: async () => { throw new DOMException('No port selected by the user.', 'NotFoundError'); } } }));
+  await page.goto('/mesh');
+  await page.getByRole('button', { name: 'Connect by cable' }).click();
+  await expect(page.getByRole('status')).toContainText('try another USB cable');
+  await expect(page.getByRole('button', { name: 'Connect by cable' })).toBeEnabled();
+});
+
 test('two radios: connect, receive, send to everyone and to one, save as a note, lose the cable', async ({ page }, info) => {
   test.skip(hosts.length !== 2, 'needs the two test radios: npm run test:mesh');
   test.setTimeout(100_000);

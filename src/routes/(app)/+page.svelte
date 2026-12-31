@@ -783,11 +783,13 @@
   const compareView = $derived.by((): CompareView | null => compareReady && compareModel
     ? { model: compareModel, colors: resolveCompareColors(settings().compareColors), titleA: sourceTitle(compareA), titleB: sourceTitle(compareB) } : null);
   /** The layout the renderers draw: 'compare' only once there is something to draw, otherwise the free layout. */
+  /** A link or a story can ask for the map where nothing has a place; an empty map would be a blank screen, so the free layout is drawn. */
+  const onMap = $derived(layout === 'map' && statedCoordinates(statements()).size > 0);
   /** A map is flat: the 3D view has no map, so choosing one always draws it in 2D (the person's own 2D/3D choice is kept). */
-  const flat = $derived(use2D || !webglAvailable || layout === 'map');
+  const flat = $derived(use2D || !webglAvailable || onMap);
   /** There is no 3D map, so asking for 3D leaves it. */
   function leaveFlat() { use2D = false; if (layout === 'map') layout = 'force'; void updateSettings({ prefer2D: false }); }
-  const drawnLayout = $derived(layout === 'compare' && !compareView ? 'force' : layout);
+  const drawnLayout = $derived((layout === 'compare' && !compareView) || (layout === 'map' && !onMap) ? 'force' : layout);
   /**
    * F285.1: interactive mode is a view of the free layout, in the 2D view, over the facts (not the
    * provenance view). It enters from the free layout and stays in it: toggling it changes what is

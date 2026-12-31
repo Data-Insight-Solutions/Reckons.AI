@@ -20,6 +20,7 @@
   let text = $state('');
   let target = $state('c0');
   let error = $state('');
+  let hint = $state('');
   let kept = $state('');
   let list = $state<HTMLElement>();
 
@@ -31,9 +32,16 @@
   $effect(() => { void mesh.texts.length; void tick().then(() => list?.scrollTo({ top: list.scrollHeight })); });
 
   async function connect(by: 'cable' | 'bluetooth') {
-    error = '';
+    error = ''; hint = '';
     let port: RadioPort;
-    try { port = by === 'cable' ? await serial!.requestPort() : await chooseBluetoothRadio(air!); } catch { return; } // the person closed the browser's list
+    try { port = by === 'cable' ? await serial!.requestPort() : await chooseBluetoothRadio(air!); } catch (e) {
+      // The browser says the same thing for "closed the list" and "the list was empty", so say what to do about both.
+      const why = e instanceof Error && e.name !== 'NotFoundError' ? ` The browser said: ${e.message}` : '';
+      hint = by === 'cable'
+        ? `No radio was chosen. If your radio was not in the list: try another USB cable, since many only charge. On Linux, Chromium installed as a Snap cannot see USB radios; use Chrome, Edge or Chromium from another package.${why}`
+        : `No radio was chosen. If yours was not in the list: move closer, and disconnect the phone app from it first, since a radio talks to one device at a time.${why}`;
+      return;
+    }
     await mesh.connect(port);
   }
   async function send() {
@@ -91,7 +99,7 @@
       </div>
     </div>
   {/if}
-  {#if mesh.error}<p role="alert">{mesh.error}</p>{/if}
+  {#if mesh.error}<p role="alert">{mesh.error}</p>{:else if hint && !on}<p role="status">{hint}</p>{/if}
 
   {#if on || mesh.texts.length}
     <div class="cols">

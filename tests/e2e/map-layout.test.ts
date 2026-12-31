@@ -56,3 +56,14 @@ test('things stand where they are, over the picture the person asked for', async
   for (let i = 0; i < 3; i++) await panel.getByRole('button', { name: 'Closer' }).click();
   await expect(panel.getByTestId('map-scale')).not.toHaveText(before);
 });
+
+test('a link to the map in a space with no places draws the free layout, not a blank screen', async ({ page }) => {
+  await seed(page);
+  await page.evaluate(async () => {
+    const { db } = await import(/* @vite-ignore */ '/src/lib/storage/db.ts' as string);
+    await db.statements.filter((s: { p: { value: string } }) => /l(at|ong)itude$/.test(s.p.value)).delete();
+  });
+  await page.goto('/?layout=map');
+  await expect(page.locator('.node-label', { hasText: 'Rule book' }).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('region', { name: 'Map' })).toHaveCount(0);
+});
