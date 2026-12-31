@@ -16,12 +16,12 @@
 
 <section class="send" aria-label="Send this {kind}">
   <div><h3>A link</h3>
-    {#if link === null}<p>This {kind} holds pictures of your own, which do not fit in a link. Send the file.</p>
+    {#if link === null}<p>This {kind} has a picture of your own in it, which does not fit in a link. Send the file.</p>
     {:else}<p>The whole {kind} is inside the link. It is not kept on a website, and only people who have the link can open it. They need the internet for it.</p>
       <div class="do">{#if link && can({ url: link })}<button type="button" class="go" onclick={act(() => hand({ title, url: link! }))}>Send the link</button>{/if}<button type="button" onclick={copy} disabled={!link}>Copy the link</button></div>
       {#if shown}<input readonly value={link} aria-label="The link" onfocus={(e) => e.currentTarget.select()} />{/if}{/if}
   </div>
-  <div><h3>A file</h3><p>{kind === 'book' ? 'It opens in any browser, also without the internet, and can be opened here again to change it.' : 'It carries your own pictures too. The other person opens it on the page for games, and needs the internet once.'}</p>
+  <div><h3>A file</h3><p>{kind === 'game' ? 'It carries your own pictures too. The other person opens it on the page for games, and needs the internet once.' : 'It opens in any browser, also without the internet, and can be opened here again to change it.'}</p>
     <div class="do">{#if ready && can({ files: [ready] })}<button type="button" class="go" onclick={act(() => hand({ title, files: [ready!] }))}>Send the file</button>{/if}<button type="button" onclick={keep} disabled={!ready}>{ready ? 'Save the file' : problem ? 'Not ready' : 'Getting it ready…'}</button></div></div>
   {#if said}<p role="status">{said}</p>{/if}{#if problem}<p class="bad" role="alert">{problem}</p>{/if}
 </section>

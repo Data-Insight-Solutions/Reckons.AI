@@ -11,6 +11,7 @@
    *   voice — minimal input, conversational refinement (mobile/voice-first)
    */
 
+  import OutputList from '$lib/outputs/OutputList.svelte';
   import AiOffNote from '$lib/components/AiOffNote.svelte';
   import AiPermission from '$lib/components/AiPermission.svelte';
   import { aiOn, settings } from '$lib/stores/settings.svelte';
@@ -548,6 +549,7 @@ Do NOT include <kb-actions> blocks.`;
   const hasKB = $derived(kbSize > 0);
   // F336.3: what is being made has versions with pictures, so they are shown beside the examples.
   const versions = $derived(targetEntity ? readVersions(statements(), targetEntity).filter((v) => v.pictures.length > 0) : []);
+  let others = $state(false);
   const compared = $derived(references.filter((r) => !referenceProblem(r)));
 </script>
 
@@ -555,6 +557,10 @@ Do NOT include <kb-actions> blocks.`;
   <p class="kicker mono">STP framework</p>
   <h1>A Reckoning</h1>
   <p class="sub">Describe your situation and target. Reckons.AI consults your knowledge graph and proposes a traceable path forward.</p>
+
+  <!-- F58.14: an answer in words is one kind of output. The others open their own editor beside the canvas, as a story step does. -->
+  <nav class="outputs" aria-label="What should come out?"><span>What should come out?</span><span class="mode-btn active" aria-current="true">A proposal</span><button type="button" class="mode-btn" aria-expanded={others} onclick={() => (others = !others)}>Something else {others ? '▴' : '▾'}</button>
+    {#if others}<div class="kinds"><OutputList href={(o) => `/?make=${o}${targetEntity ? `&sel=${encodeURIComponent(`i:${targetEntity}`)}` : ''}`} /></div>{/if}</nav>
 
   <div class="mode-toggle">
     <button class="mode-btn" class:active={mode === 'form'}  onclick={() => { mode = 'form';  reset(); }}>form</button>
@@ -935,6 +941,7 @@ Do NOT include <kb-actions> blocks.`;
 {/if}
 
 <style>
+  .outputs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0 1rem; } .outputs > span:first-child { flex-basis: 100%; color: var(--ink-2); } .kinds { flex-basis: 100%; min-width: 0; } .outputs .mode-btn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 20px; text-decoration: none; }
   .pick { max-height: 18rem; overflow: auto; border: 1px solid var(--line); border-radius: var(--rad-sm); padding: 0.6rem; margin-bottom: 0.6rem; background: var(--surface-2); }
   .pick-search { width: 100%; box-sizing: border-box; padding: 0.4rem 0.6rem; margin-bottom: 0.4rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad-sm); color: var(--ink); }
   .kind-row { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-bottom: 0.6rem; font-size: 0.85rem; color: var(--ink); }

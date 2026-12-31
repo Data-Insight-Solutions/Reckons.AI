@@ -184,6 +184,13 @@ describe('view parameters (one test per registered parameter)', () => {
     expect(writeViewParams({ sels: [] }).get('sels')).toBeNull();
   });
 
+  it('make', () => {
+    expect(parseViewParams(new URLSearchParams('make=meme')).make).toBe('meme');
+    expect(parseViewParams(new URLSearchParams('make=nope')).make).toBeUndefined();
+    expect(writeViewParams({ make: 'book' }).get('make')).toBe('book');
+    expect(writeViewParams({}, new URLSearchParams('make=book')).has('make')).toBe(false);
+  });
+
   it('view', () => {
     expect(parseViewParams(q('view=my-view')).view).toBe('my-view');
     expect(parseViewParams(q('')).view).toBeUndefined();

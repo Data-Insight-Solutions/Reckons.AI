@@ -18,6 +18,7 @@ export const EXAMPLE_KBS: ExampleKb[] = [
   // opens the game rather than importing a copy. Counts cover all four files (SPELL_CANVAS_FILES).
   { id: 'spell-canvas', icon: '✶', title: 'Spell Canvas', label: 'Interactive', body: 'A small spell game whose rooms, objects, spells and lessons are four linked spaces. Play it, then choose Edit space to change a room and watch the game follow.', file: SPELL_CANVAS_FILES[0], href: '/spells', entities: 167, triples: 1964 },
   { id: 'triple-check', icon: '✓', title: 'Triple Check walkthrough', body: 'Four documents disagree about a fictional home battery, and an owners\' forum space comes with them. A guided story shows how Triple Check brings what it finds into Review.', file: '/starter-triple-check.ttl', space: 'Triple Check walkthrough', entities: 3, triples: 14 },
+  { id: 'make-a-meme', icon: '☻', title: 'Make a meme', label: 'Guided', body: 'An invented office, a coffee machine with a 60-page manual, and a short story that shows how to make a meme and keep what you meant by it.', file: '/starter-make-a-meme.ttl', space: 'Make a meme', entities: 9, triples: 44 },
   {
     id: 'quickstart',
     icon: '🚀',

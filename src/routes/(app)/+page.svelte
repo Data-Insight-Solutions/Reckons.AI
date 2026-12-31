@@ -90,6 +90,8 @@
   import { isIRI, isLit } from '$lib/rdf/types';
   import { requestShellyChat, setShellyChatOpen, shellyChatOpen, openShellyOn, shellyTabParam, shellyViewAdjust, clearShellyViewAdjust, shellySpotlight, setSpotlightKeys, activeStoryId, exploreOpen, startExplore, stopExplore } from '$lib/stores/shelly-bridge.svelte';
   import AdaptivePanel from '$lib/components/AdaptivePanel.svelte';
+  import OutputPanel from '$lib/outputs/OutputPanel.svelte';
+  import { isOutput, type OutputId } from '$lib/outputs/kinds';
   import { entityProtection } from '$lib/rdf/protected-entities';
   import { buildEntitySet, defaultSetName, isEntitySet, setMembers } from '$lib/rdf/entity-sets';
   import { isCompact } from '$lib/stores/viewport.svelte';
@@ -175,6 +177,8 @@
    * thing the step pointed at (Matt, 2026-11-25: "heavily test mobile and desktop for full story"; F292.5).
    */
   let storySelection = $state(false);
+  /** What is being made beside the canvas (F58.14), or null. While it is open the selected thing is what it is about, and its details wait. */
+  let making = $state<OutputId | null>(null);
   function handleGraphSelect(k: string | null, ctrlKey?: boolean) {
     storySelection = false;
     if (!autoExpandAssets) collapseAsset(); // manual mode: a graph click collapses; auto mode: the effect re-syncs
@@ -474,6 +478,7 @@
     // gone; what stays is each side effect's condition, exactly as it was.
     const v = parseViewParams(params);
     if (v.perspective === 'sources') switchPerspective('sources');
+    if (params.has('make')) making = isOutput(v.make) ? v.make : null;
     if (typeof v.layout === 'string') layout = v.layout as typeof layout;
     // The old gate was PRESENCE, not value: a story step that names no interactive leaves the
     // toggle as it is. parseViewParams collapses an absent flag to false, so the presence check
@@ -630,6 +635,7 @@
       detail: detailLevel,
       lit: litKeys.length > 0 ? litKeys : undefined,
       sels: multiSelected.size > 0 ? [...multiSelected] : undefined,
+      make: making ?? undefined,
     };
     const graphPerspective = perspective;
     // view= lives outside this effect (the Saved view select writes it; the saved-view state reads it);
@@ -879,7 +885,7 @@
   // notification cannot be about anything they did. Deferred while it shows — see the note on
   // setNotificationsSuppressed — and released the moment there is a graph.
   $effect(() => {
-    setNotificationsSuppressed(showingLanding);
+    setNotificationsSuppressed(showingLanding || making !== null);
   });
 
   // Run before the graph branch updates, so a 3D graph does not mount a throwaway 2D canvas first.
@@ -2586,6 +2592,7 @@
   {#if game}
     <div class="overlay-group"><a class="chip" href={kbUrl(getCurrentKbId(), game)}>{game === '/spells' ? 'Enter interactive view' : 'Play'}</a></div>
   {/if}
+  <div class="overlay-group"><span class="group-label mono">make</span><button class="chip" class:active={making !== null} aria-pressed={making !== null} data-view-param="make" title="Make a meme, a book, a game, a picture or a 3D model" onclick={() => { making = making ? null : 'meme'; filterSheetOpen = false; }}><span class="lbl mono">{making ? 'close the maker' : 'something new'}</span></button></div>
   <!-- FORCE -->
   <div class="overlay-group">
     <!-- "layout", not "view" (Matt, 2026-09-24: "I think view would be more of the Statements vs
@@ -3402,7 +3409,11 @@
     <span class="story-sel-name">{nodeDetails.label}</span> · details ↑
   </button>
 {/if}
-{#if perspective === 'statements' && selected && nodeDetails && !(isCompact() && assetFullscreen && (expandedAsset?.kind === 'three' || expandedAsset?.kind === 'camera')) && !(isCompact() && storySelection && activeStoryId() !== null)}
+{#if making}
+  {@const iri = selected ? iriFromNodeKey(selected) : null}
+  <OutputPanel id={making} about={iri ?? ''} aboutName={iri ? (nodeDetails?.label ?? '') : ''} onpick={(id) => (making = id)} onclose={() => (making = null)} />
+{/if}
+{#if perspective === 'statements' && !making && selected && nodeDetails && !(isCompact() && assetFullscreen && (expandedAsset?.kind === 'three' || expandedAsset?.kind === 'camera')) && !(isCompact() && storySelection && activeStoryId() !== null)}
   {@const info = nodeDetails}
   <AdaptivePanel corner="bottom-right" width={320} minWidth={240} maxWidth={800} zIndex={300} title={info.label} open={true} onOpenChange={(o) => { if (!o) { selected = null; editingLabel = false; showMergeUI = false; showRelationUI = false; showMergeReview = false; } }} extraStyle="max-height: calc(100vh - {132 + notificationStackHeight.get()}px)">
     {#snippet header()}

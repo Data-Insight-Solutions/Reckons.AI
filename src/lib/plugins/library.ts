@@ -9,7 +9,7 @@
  * without a browser. Matt, 2026-12-09: for the two-document compare, "the plugin is required" —
  * it ships only as a plugin in this library, never as a loose form on a page of its own.
  */
-import type { FeatureKey, ProviderKey } from './facets';
+import type { FeatureKey, MakeKey, ProviderKey } from './facets';
 import type { Requirement } from './requirements';
 
 export type PluginKind = 'read' | 'connect' | 'publish' | 'check' | 'make';
@@ -18,7 +18,7 @@ export type PluginLocality = 'this-device' | 'local-network' | 'cloud';
 export type PluginId =
   | 'two-source-compare' | 'browser-ai' | 'read-pdf' | 'read-photos' | 'web-pages' | 'mistral' | 'github'
   | 'google' | 'indico' | 'n8n' | 'cameras' | 'mesh-radio' | 'phone' | 'triple-check' | 'tavily' | 'publishing'
-  | 'voice' | 'simple-tunes' | 'read-texts' | '3d-scans' | 'games' | 'meshy' | 'make-pictures' | 'make-video' | 'make-splats' | 'make-music';
+  | 'voice' | 'simple-tunes' | 'read-texts' | '3d-scans' | 'games' | 'meshy' | 'make-pictures' | 'make-video' | 'make-splats' | 'make-music' | 'draw-books' | 'print-pdf';
 
 /** Something a person must have, download or pay for, which no scan can see. */
 export type PluginNeed = {
@@ -34,6 +34,8 @@ export interface PluginDef {
   /** What it is for and who provides it: the two filters it is found by (facets.ts). */
   features: FeatureKey[];
   providers: ProviderKey[];
+  /** What it can make, or help to make: the third filter. */
+  makes?: MakeKey[];
   /** Extra words the filter should find it by. */
   purposes: string[];
   summary: string;
@@ -204,14 +206,14 @@ export const PLUGINS: readonly PluginDef[] = [
   },
   {
     id: 'simple-tunes', name: 'Simple tunes', kind: 'make', locality: 'this-device', purposes: ['music', 'song', 'background', 'generate', 'loop', 'no ai'],
-    features: ['sound'], providers: ['builtin'],
+    features: ['sound'], providers: ['builtin'], makes: ['music'],
     included: true, gives: ['music'],
     summary: 'Makes a short tune by rule, from a mood and a length. No AI and nothing to download.',
     settingsHref: '/sound',
   },
   {
     id: 'read-texts', name: 'Texts read aloud', kind: 'make', locality: 'this-device', purposes: ['speech', 'tts', 'text to speech', 'narration', 'kokoro', 'voice', 'generate'],
-    features: ['sound'], providers: ['browser'],
+    features: ['sound'], providers: ['browser'], makes: ['voice'],
     included: true, gives: ['speech'],
     summary: 'Turns a text into a sound file, with the voice Shelly uses. It reads English.',
     needs: [{ kind: 'download', text: 'The voice is a download of about 88 MB, the first time you use it.' }],
@@ -226,13 +228,13 @@ export const PLUGINS: readonly PluginDef[] = [
   },
   {
     id: 'games', name: 'Simulations and games', kind: 'make', locality: 'this-device', purposes: ['physics', '3d'],
-    features: ['show'], providers: ['builtin'],
+    features: ['show'], providers: ['builtin'], makes: ['game'],
     included: true,
     summary: 'Physics for the simulations and games a space can hold. It loads when you open one.',
   },
   {
     id: 'meshy', name: 'Meshy 3D models', kind: 'make', locality: 'cloud', purposes: ['3d', 'generate', 'icon'],
-    features: ['show'], providers: ['meshy'],
+    features: ['show'], providers: ['meshy'], makes: ['model'],
     gives: ['3D model'],
     summary: 'Makes a small 3D model from a description, to use as an icon.',
     sends: 'The description, to Meshy.',
@@ -241,7 +243,7 @@ export const PLUGINS: readonly PluginDef[] = [
   },
   {
     id: 'make-pictures', name: 'Pictures on this computer', kind: 'make', locality: 'this-device', purposes: ['generate', 'image', 'stable diffusion'],
-    features: ['show', 'device'], providers: ['builtin'],
+    features: ['show', 'device'], providers: ['builtin'], makes: ['picture', 'model', 'video', 'game'],
     summary: 'Draws a picture from a description, with a program on this computer that starts only when you ask.',
     gives: ['picture'],
     requires: [
@@ -254,7 +256,7 @@ export const PLUGINS: readonly PluginDef[] = [
   },
   {
     id: 'make-video', name: 'Video on this computer', kind: 'make', locality: 'this-device', purposes: ['generate', 'clip', 'animation'],
-    features: ['show', 'device'], providers: ['builtin'],
+    features: ['show', 'device'], providers: ['builtin'], makes: ['video'],
     summary: 'Makes a short clip from a description or a picture, with a program on this computer that starts only when you ask.',
     gives: ['video'],
     requires: [
@@ -267,7 +269,7 @@ export const PLUGINS: readonly PluginDef[] = [
   },
   {
     id: 'make-music', name: 'Make music', kind: 'make', locality: 'this-device', purposes: ['generate', 'song', 'background', 'soundtrack', 'instrumental', 'ace-step', 'ai'],
-    features: ['sound', 'device'], providers: ['builtin'],
+    features: ['sound', 'device'], providers: ['builtin'], makes: ['music'],
     summary: 'Makes a piece of music from a description, up to two minutes, with a program on this computer that starts only when you ask.',
     gives: ['music'],
     requires: [
@@ -283,7 +285,7 @@ export const PLUGINS: readonly PluginDef[] = [
   },
   {
     id: 'make-splats', name: '3D from a picture, on this computer', kind: 'make', locality: 'this-device', purposes: ['generate', 'splat', '3d', 'gaussian', 'cuda'],
-    features: ['show', 'device'], providers: ['builtin'],
+    features: ['show', 'device'], providers: ['builtin'], makes: ['model'],
     summary: 'Turns one picture into a 3D object you can walk around, with a program on this computer that starts only when you ask.',
     gives: ['3D model'],
     requires: [
@@ -294,6 +296,26 @@ export const PLUGINS: readonly PluginDef[] = [
     ],
     needs: [{ kind: 'download', text: 'A program and a model of about 4.5 GB. The guide sets up pictures, video and 3D scans together, about 30 GB.' }],
     guide: GENERATION_GUIDE, settingsHref: '/settings/device',
+  },
+  {
+    id: 'draw-books', name: 'Stories and characters for books', kind: 'make', locality: 'this-device', purposes: ['generate', 'picture book', 'storybook', 'character', 'runner', 'story'],
+    features: ['show', 'device'], providers: ['builtin'], makes: ['book'],
+    summary: 'Writes a picture book from one sentence and draws a new character for it, with one program on this computer that starts only when you start it.',
+    requires: [
+      { check: 'os', works: ['linux'], untried: ['windows', 'mac'], text: 'Runs on Linux. On Windows and on a Mac its programs start, and nobody has made a book there yet' },
+      { check: 'gpu-memory', uses: 7, tried: 24, text: 'A graphics card with enough memory' },
+    ],
+    needs: [
+      { kind: 'program', text: 'Needs Node.js 20 or newer, and two lines in a terminal. The book page shows them.' },
+      { kind: 'download', text: 'About 7 GB, the first time. It asks before it downloads.' },
+    ],
+    guide: { label: 'How to install it, step by step', href: '/docs/features/picture-books' }, settingsHref: '/book',
+  },
+  {
+    id: 'print-pdf', name: 'PDFs from this browser', kind: 'make', locality: 'this-device', purposes: ['print', 'paper', 'document', 'report'],
+    features: ['share'], providers: ['builtin'], makes: ['pdf'],
+    included: true,
+    summary: 'Turns what is known about a thing, or your own words, into a document that the browser prints or saves as a PDF.',
   },
   {
     id: 'publishing', name: 'Publishing', kind: 'publish', locality: 'cloud', purposes: ['website', 'blog'],

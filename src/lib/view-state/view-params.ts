@@ -26,6 +26,7 @@
  */
 
 import { GRAPH_FILTERS } from '../types/turtle-chat.js';
+import { OUTPUT_IDS } from '../outputs/kinds.js';
 
 /** How a parameter's value is encoded in the URL and validated on the way in. */
 export type ViewParamKind = 'enum' | 'list' | 'string' | 'flag';
@@ -129,6 +130,10 @@ export const VIEW_PARAMS: readonly ViewParamSpec[] = [
   {
     name: 'sels', control: 'url-only', kind: 'list', written: true,
     note: 'Multi-selection (Ctrl/Cmd-click, F309.2); distinct from the single sel=.',
+  },
+  {
+    name: 'make', control: 'Make', kind: 'enum', values: OUTPUT_IDS, written: true,
+    note: 'The editor open beside the canvas (F58.14): a story step, a link and Reckoning open it the same way. An empty value closes it. The selected entity (sel=) is what it is about.',
   },
   {
     name: 'view', control: 'Saved view', kind: 'string', written: true,

@@ -1,11 +1,11 @@
 /**
- * A book or a game that goes from one person to another, without an account, a registry or a server in between (F294.14).
+ * A book, a game or a meme that goes from one person to another, without an account, a registry or a server in between (F294.14).
  * MATT, 2026-12-30: "no public registry, skip the paperwork … family and friends through a messenging tool".
  *
  * As a link, everything is after the #. A browser never sends that part to a website, so only the people who have the
  * link can open it. As a file, the same letters sit in the head of a plain web page.
  */
-export type Made = 'book' | 'game';
+export type Made = 'book' | 'game' | 'meme';
 /** Letters in a link. Longer ones get cut off by some messengers. */
 export const LINK = 6000;
 const MOST = 24_000_000;
@@ -25,7 +25,7 @@ export async function unpack(letters: string): Promise<unknown> {
   try { const b = Uint8Array.from(atob(letters.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0)); return JSON.parse(new TextDecoder().decode(await through(b, new DecompressionStream('deflate-raw'), MOST))); }
   catch { throw new Error('This link or file is not complete. Ask for it once more.'); }
 }
-export const PAGE: Record<Made, string> = { book: '/book', game: '/interact' };
+export const PAGE: Record<Made, string> = { book: '/book', game: '/interact', meme: '/meme' };
 export const linkFor = (kind: Made, letters: string, origin: string) => { const l = `${origin}${PAGE[kind]}#${kind}=${letters}`; return l.length <= LINK ? l : null; };
 export const inHash = (kind: Made, hash: string) => new RegExp(`^#${kind}=([\\w-]+)$`).exec(hash)?.[1] ?? '';
 export const tag = (kind: Made, letters: string) => `<meta name="reckons-${kind}" content="${letters}">`;
