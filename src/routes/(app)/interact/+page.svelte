@@ -11,11 +11,18 @@
   import { getCurrentKbId, getRegistry, kbUrl, switchToKb } from '$lib/storage/kb-registry';
   import { isGameSpace } from '$lib/game/spells/navigation';
   import { changeGame, isMadeGame, makeGame, myGames, type MadeGame } from '$lib/game/maker/games';
-  import { KINDS, isEmoji, readPlan, startPlan, type GamePlan, type Kind } from '$lib/game/maker/plan';
+  import { KINDS, inWords, isEmoji, readPlan, safePlan, startPlan, type GamePlan, type Kind } from '$lib/game/maker/plan';
   import { fit, readHere, soFar, type Progress } from '$lib/game/progress';
   import { LOOKS } from '$lib/game/maker/looks';
+  import { inHash, openFile, unpack } from '$lib/send/pack';
   import GameQuiz from '$lib/game/maker/GameQuiz.svelte';
   import GameStudio from '$lib/game/maker/GameStudio.svelte';
+
+  /** A game that somebody sent (F294.14): shown first, and kept when the person wants to play it. */
+  let sent = $state<GamePlan | null>(null);
+  async function open(from: () => Promise<unknown>) { problem = ''; try { const p = safePlan(await from()); if (!p) throw new Error('There is no game in that link or file.'); sent = p; } catch (e) { problem = e instanceof Error ? e.message : String(e); } }
+  $effect(() => { const l = inHash('game', page.url.hash); if (l) void open(() => unpack(l)); });
+  async function keep() { if (busy || !sent) return; busy = 'Opening it…'; try { const id = await makeGame($state.snapshot(sent) as GamePlan); switchToKb(id, { to: kbUrl(id, KINDS[sent.kind].page) }); } catch (e) { busy = ''; problem = `The game could not be saved. ${e instanceof Error ? e.message : String(e)}`; } }
 
   const DRAFT = 'reckons:game-draft';
   const GAMES: { href: string; name: string; say: string; picture: string; by: string; make?: Kind }[] = [
@@ -57,13 +64,16 @@
   {#if away}<p>Opening the spell game…</p>
   {:else if changing || making !== null}
     <GameQuiz bind:plan {busy} {problem} last={changing ? 'Save my changes' : 'Make my game'} ondone={done} onleave={() => { if (changing) changing = false; else void goto('/interact'); }} />
+  {:else if sent}
+    <section class="hero"><div><h1>{sent.name}</h1><p>{sent.story}</p><p>{inWords(sent)}</p><button type="button" class="start" onclick={keep} disabled={!!busy}>{busy || 'Play it'}</button><p class="note">Somebody sent you this game. Playing it keeps it in this browser.</p></div><img src={cover(sent)} alt="" /></section>
+    <a class="up" href="/interact" onclick={() => (sent = null)}>All games</a>{#if problem}<p class="note" role="alert">{problem}</p>{/if}
   {:else if current}
     <a class="up" href="/interact">All games</a>
     <GameStudio plan={current} id={getCurrentKbId()} onchange={() => { plan = structuredClone($state.snapshot(current)) as GamePlan; changing = true; }} />
   {:else}
     <section class="hero">
       <div><h1>Make your own game</h1><p>Shelly asks a few questions. You pick what to do, where it happens and what there is to win, and play it a minute later. It works on this device, without an account.</p>
-        <button type="button" class="start" onclick={() => begin(null)}>Start</button></div>
+        <button type="button" class="start" onclick={() => begin(null)}>Start</button><p class="also-book"><a href="/book">Or make a picture book</a></p></div>
       <img src="/assets/maker/moon-alien.webp" alt="" /><img src="/assets/maker/dino-trex.webp" alt="" /><img src="/assets/maker/sea-octopus.webp" alt="" />
     </section>
     {#if here && !current}<p class="note" role="status">This space does not hold a game.</p>{/if}
@@ -71,12 +81,15 @@
       <h2>Your games</h2>
       <ul class="games">{#each mine as g (g.entry.id)}<li><a class="game" href={kbUrl(g.entry.id, KINDS[g.plan.kind].page)}><span class="shot"><img src={cover(g.plan)} alt="" loading="lazy" />{#if isEmoji(g.plan.win.picture)}<i>{g.plan.win.picture}</i>{:else}<img class="prize" src={g.plan.win.picture} alt="" />{/if}</span><b>{g.plan.name}</b><span>{KINDS[g.plan.kind].name}</span>{#if soFar(fit(g.progress, 999))}<em>{soFar(fit(g.progress, 999))}</em>{/if}</a><a class="also" href={kbUrl(g.entry.id, '/interact')}>Change it</a></li>{/each}</ul>
     {/if}
+    <p class="also-book"><label class="file">Open a game somebody sent you<input type="file" accept=".html,.htm,text/html" onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void open(() => openFile('game', f)); }} /></label></p>{#if problem}<p class="note" role="alert">{problem}</p>{/if}
     <h2>Games to play</h2>
     <ul class="games">{#each GAMES as g (g.href)}<li><a class="game" href={g.href}><span class="shot"><img src={g.picture} alt="" /></span><b>{g.name}</b><span>{g.say}</span><small class="by">Made by {g.by}</small>{#if been[g.href]}<em>{been[g.href]}</em>{/if}</a>{#if g.make}<button type="button" class="also" onclick={() => begin(g.make!)}>Make one like this</button>{/if}</li>{/each}</ul>
   {/if}
 </div>
 
 <style>
+  .file { position: relative; display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); cursor: pointer; } .file input { position: absolute; opacity: 0; width: 1px; height: 1px; } .file:focus-within { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .also-book { margin: 0.6rem 0 0; } .also-book a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
   .game .by { color: var(--ink-2); font-size: 0.9rem; }
   .game em { font-style: normal; font-weight: 700; font-size: 0.9rem; color: var(--accent); }
   .arcade { position: relative; z-index: 1; padding: 3rem 0 2rem; color: var(--ink); }

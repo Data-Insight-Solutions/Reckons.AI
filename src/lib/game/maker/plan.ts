@@ -53,6 +53,12 @@ export function finished(p: GamePlan): GamePlan {
   const win = thing(p.win, l.win), name = words(p.name, LIMITS.name) || suggestName({ ...p, win });
   return { ...p, name, win, things: l.things.map((d, i) => thing(p.things[i], d)), view: p.view && !isEmoji(p.view) && okPicture(p.view) ? p.view : '', story: words(p.story, LIMITS.story) || `Somewhere ${l.where}, a ${win.name} is waiting. Can you win it?` };
 }
+/** A game from somewhere else: a link or a file. Every part is checked. What somebody noted down about how it should feel is theirs, and is not sent. */
+export function safePlan(u: unknown): GamePlan | null {
+  const o = u as Partial<Record<keyof GamePlan, unknown>> | null, str = (v: unknown) => (typeof v === 'string' ? v : ''), thing = (t: unknown): Thing => ({ name: str((t as Thing | null)?.name), picture: str((t as Thing | null)?.picture) });
+  if (!o || typeof o !== 'object' || !Object.hasOwn(KINDS, str(o.kind)) || !Object.hasOwn(LOOKS, str(o.look))) return null;
+  return finished({ kind: o.kind as Kind, look: o.look as LookId, name: str(o.name), story: str(o.story), view: str(o.view), things: Array.isArray(o.things) ? o.things.slice(0, 5).map(thing) : [], win: thing(o.win), players: Object.hasOwn(PLAYERS, str(o.players)) ? (o.players as Players) : 'middle', likes: [] });
+}
 export function suggestName(p: Pick<GamePlan, 'win' | 'kind'>): string { const w = words(p.win.name, LIMITS.thing) || 'prize'; return p.kind === 'claw' ? `Catch the ${w}` : `The ${w} cup`; }
 /** The answers so far in one sentence. */
 export const inWords = (p: GamePlan) => `A ${KINDS[p.kind].play} ${p.view ? 'in a place of your own' : LOOKS[p.look].where}, for ${PLAYERS[p.players].name.toLowerCase()}. You win the ${words(p.win.name, LIMITS.thing) || LOOKS[p.look].win.name}.`;

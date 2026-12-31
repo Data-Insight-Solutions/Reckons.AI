@@ -57,6 +57,12 @@ ci:workflow-kb-watch rdf:type ktype:CiWorkflow ;
     kpred:runs-on-event "pull_request (main, staging, dev)" ;
     kpred:check-count "1" .
 
+ci:workflow-runner rdf:type ktype:CiWorkflow ;
+    rdfs:label "Runner" ;
+    kpred:has-file ".github/workflows/runner.yml" ;
+    kpred:runs-on-event "pull_request (dev, staging, main)" ;
+    kpred:check-count "3" .
+
 ci:workflow-safety-attestation rdf:type ktype:CiWorkflow ;
     rdfs:label "Safety Attestation" ;
     kpred:has-file ".github/workflows/safety-attestation.yml" ;
@@ -224,6 +230,33 @@ ci:check-release-notes-next-version rdf:type ktype:CiCheck ;
     kpred:guards kb:release-notes ;
     skos:definition "Advisory: no ruleset requires it, so it reports but cannot stop a merge." .
 
+ci:check-runner-starts-macos-latest rdf:type ktype:CiCheck ;
+    rdfs:label "Runner starts (macos-latest)" ;
+    kpred:part-of ci:workflow-runner ;
+    kpred:job-id "start" ;
+    kpred:can-block-merge "false" ;
+    kpred:runs-script "scripts/runner-smoke.mjs" ;
+    kpred:guards kb:picture-maker-everywhere ;
+    skos:definition "Advisory: no ruleset requires it, so it reports but cannot stop a merge." .
+
+ci:check-runner-starts-ubuntu-24-04 rdf:type ktype:CiCheck ;
+    rdfs:label "Runner starts (ubuntu-24.04)" ;
+    kpred:part-of ci:workflow-runner ;
+    kpred:job-id "start" ;
+    kpred:can-block-merge "false" ;
+    kpred:runs-script "scripts/runner-smoke.mjs" ;
+    kpred:guards kb:picture-maker-everywhere ;
+    skos:definition "Advisory: no ruleset requires it, so it reports but cannot stop a merge." .
+
+ci:check-runner-starts-windows-latest rdf:type ktype:CiCheck ;
+    rdfs:label "Runner starts (windows-latest)" ;
+    kpred:part-of ci:workflow-runner ;
+    kpred:job-id "start" ;
+    kpred:can-block-merge "false" ;
+    kpred:runs-script "scripts/runner-smoke.mjs" ;
+    kpred:guards kb:picture-maker-everywhere ;
+    skos:definition "Advisory: no ruleset requires it, so it reports but cannot stop a merge." .
+
 ci:check-script-tier-f74-3-deterministic-zero-tokens rdf:type ktype:CiCheck ;
     rdfs:label "Script tier (F74.3 — deterministic, zero tokens)" ;
     kpred:part-of ci:workflow-ci ;
@@ -282,10 +315,10 @@ ci:ruleset-main-merge-protection rdf:type ktype:CiRuleset ;
 
 ci:required rdf:type skos:Collection ;
     skos:prefLabel "Checks that can stop a merge" ;
-    skos:definition "8 of 18 checks are required by a ruleset. Only branches a ruleset names are protected: main." ;
+    skos:definition "8 of 21 checks are required by a ruleset. Only branches a ruleset names are protected: main." ;
     skos:member ci:check-deploy-gate-graph-render-smoke-production-build, ci:check-e2e-desktop-chrome, ci:check-mcp-server-build-tests, ci:check-promotion-gate-staging-main, ci:check-reckons-ai-graph-alignment-check, ci:check-script-tier-f74-3-deterministic-zero-tokens, ci:check-type-check-unit-tests-build, ci:check-visual-chromium .
 
 ci:advisory rdf:type skos:Collection ;
     skos:prefLabel "Checks that only advise" ;
-    skos:definition "10 checks run and report, but no ruleset requires them, so a failure cannot stop a merge." ;
-    skos:member ci:check-analyze-javascript-typescript, ci:check-attest, ci:check-build-sign-release, ci:check-dependencies, ci:check-dependencies-cli, ci:check-dependencies-mcp-server, ci:check-local-job-queue-macos-latest, ci:check-local-job-queue-ubuntu-latest, ci:check-local-job-queue-windows-latest, ci:check-release-notes-next-version .
+    skos:definition "13 checks run and report, but no ruleset requires them, so a failure cannot stop a merge." ;
+    skos:member ci:check-analyze-javascript-typescript, ci:check-attest, ci:check-build-sign-release, ci:check-dependencies, ci:check-dependencies-cli, ci:check-dependencies-mcp-server, ci:check-local-job-queue-macos-latest, ci:check-local-job-queue-ubuntu-latest, ci:check-local-job-queue-windows-latest, ci:check-release-notes-next-version, ci:check-runner-starts-macos-latest, ci:check-runner-starts-ubuntu-24-04, ci:check-runner-starts-windows-latest .

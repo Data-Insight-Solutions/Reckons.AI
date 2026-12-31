@@ -1,0 +1,5 @@
+/** A game as one file to send (F294.14). The page says what it is and how to open it; the game itself is in its head. */
+import { fileName, plain } from '$lib/book/file';
+import type { GamePlan } from './plan';
+export const gameFileName = (name: string) => fileName(name === '' ? 'game' : name);
+export const gameFile = (p: GamePlan, tag: string, at: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${plain(p.name)}</title>${tag}<style>body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:1rem;padding:2rem;text-align:center;background:#101820;color:#f2f5f7;font:1.2rem/1.5 system-ui,sans-serif}h1{font-size:2.4rem;line-height:1.1;margin:0}p{margin:0;max-width:34ch}a{color:#7fe0d2}</style></head><body><h1>${plain(p.name)}</h1><p>${plain(p.story)}</p><p>This file is a game. Go to <a href="${plain(at)}">${plain(at)}</a>, press “Open a game somebody sent you” and pick this file.</p></body></html>`;

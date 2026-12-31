@@ -1,0 +1,6 @@
+Pictures for the picture book maker (static/assets/book/*.webp)
+
+Bramble the badger and the nine places were drawn by an image model, Z-Image Turbo (Apache-2.0,
+https://huggingface.co/Tongyi-MAI/Z-Image-Turbo), on our own computer. The ten poses come from two sheets of six
+drawings each and were cut out by a simple rule. Bramble is our own: no book, film or brand is shown or named.
+The words and seeds are in scripts/book/bramble-pictures.py.

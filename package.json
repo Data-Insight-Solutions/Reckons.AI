@@ -56,6 +56,8 @@
     "branch-align": "npx tsx scripts/branch-align.ts",
     "queue:check": "npx tsx scripts/offline/queue-integrity.ts",
     "offline:all": "npx tsx scripts/offline/run-all.ts",
+    "runner": "node static/runner.mjs",
+    "pictures": "node static/runner.mjs --plugins=pictures,stories",
     "offline:sweep": "bash scripts/offline/alignment-sweep.sh",
     "bench:vlm": "npx tsx tests/visual/run-vlm-gate-bench.ts",
     "bench:vlm:save": "npx tsx tests/visual/run-vlm-gate-bench.ts --save",
