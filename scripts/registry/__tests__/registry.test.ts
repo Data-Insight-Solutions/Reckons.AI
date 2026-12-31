@@ -40,7 +40,7 @@ beforeAll(async () => { [owner, reviewer, publisher] = await Promise.all([person
 async function setup(snapshot = '<urn:x:orchard> <urn:x:grows> "pears" .\n', by: SigningKey = publisher.key, extra: Record<string, Uint8Array> = {}) {
   const files = new Map<string, string | Uint8Array>([
     ['owner.json', owner.backup], ['reviewer.json', reviewer.backup], ['publisher.json', publisher.backup],
-    ['pkg.zip', zipSync(await signPackage({ 'kb-snapshot.ttl': enc(snapshot), ...extra }, by))],
+    ['pkg.zip', zipSync(await signPackage({ 'kb-snapshot.ttl': enc(snapshot), ...extra }, by, { attest: { name: 'P. Sharer', policy: 'd' } }))],
   ]);
   const lines: string[] = [];
   const asked: string[] = [];
@@ -55,8 +55,8 @@ describe('registry tool', () => {
     expect(await t.run('init', '--owner-backup=owner.json')).toBe(0);
     expect(await t.run('appoint', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=A. Reviewer')).toBe(0);
     expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed',
-      '--reason=synthetic orchard notes', '--policy-version=draft-2026-12-02')).toBe(0);
-    expect(t.lines).toContain('publish gate: allow (0 refused, 0 declined) over 2 text file(s)');
+      '--reason=synthetic orchard notes', '--attest=yes')).toBe(0);
+    expect(t.lines).toContain('publish gate: allow (0 refused, 0 declined) over 2 text file(s); hidden-content check: nothing found');
     expect(await t.run('status', '--package=pkg.zip', `--owner-key=${owner.key.publicKey}`)).toBe(0);
     expect(t.lines).toContain('state: listed');
     expect(await t.run('verify')).toBe(0);
@@ -81,19 +81,39 @@ describe('registry tool', () => {
     const t = await setup(`<urn:x:a> <urn:x:says> "${sample}" .\n`);
     await t.run('init', '--owner-backup=owner.json');
     await t.run('appoint', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=A. Reviewer');
-    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=looks fine to me', '--policy-version=d')).toBe(2);
+    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=looks fine to me', '--attest=yes')).toBe(2);
     expect(t.lines.some((l) => l.startsWith('not signed: the automatic gate declines this package'))).toBe(true);
     expect(registryFromTurtle(t.files.get('reg.ttl') as string).entries).toHaveLength(1);
-    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=refused', '--reason=the gate declines it', '--policy-version=d')).toBe(0);
+    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=refused', '--reason=the gate declines it', '--attest=yes')).toBe(0);
     expect(await t.run('status', '--package=pkg.zip', `--owner-key=${owner.key.publicKey}`)).toBe(1);
     expect(t.lines).toContain('state: refused');
+  });
+
+  it('text nobody can see stops a listing; contact details need the reviewer to say they looked, and are never printed', async () => {
+    const start = async (words: string) => {
+      const t = await setup();
+      t.files.set('pkg.zip', zipSync(await signPackage({ 'kb-snapshot.ttl': enc(`<urn:x:a> <urn:x:p> "${words}" .`) }, publisher.key, { attest: { name: 'P. Sharer', policy: 'd' } })));
+      await t.run('init', '--owner-backup=owner.json');
+      await t.run('appoint', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=A. Reviewer');
+      const review = (verdict: string, ...more: string[]) => t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', `--verdict=${verdict}`, '--reason=r', '--attest=yes', ...more);
+      return { t, review };
+    };
+    const a = await start('a\u200Bb');
+    expect(await a.review('listed', '--looked=yes')).toBe(2);
+    expect(a.t.lines.join('\n')).toContain('that nobody can see');
+    expect(await a.review('refused')).toBe(0);
+    const b = await start('write to someone@example.com');
+    expect(await b.review('listed')).toBe(2);
+    expect(b.t.lines.join('\n')).toContain('kb-snapshot.ttl: 1 × e-mail address');
+    expect(await b.review('listed', '--looked=yes')).toBe(0);
+    expect(b.t.lines.join('\n') + b.t.files.get('reg.ttl')).not.toContain('someone@example.com');
   });
 
   it('refuses to co-sign a package made with the reviewer\'s own key', async () => {
     const t = await setup(undefined, reviewer.key);
     await t.run('init', '--owner-backup=owner.json');
     await t.run('appoint', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=A. Reviewer');
-    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=mine', '--policy-version=d')).toBe(2);
+    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=mine', '--attest=yes')).toBe(2);
     expect(t.lines).toContain('not signed: this package was made with the reviewer\'s own key; a second person must review it');
   });
 
@@ -101,7 +121,7 @@ describe('registry tool', () => {
     const t = await setup();
     await t.run('init', '--owner-backup=owner.json');
     await t.run('appoint', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=A. Reviewer');
-    await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--policy-version=d');
+    await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--attest=yes');
     await t.run('action', '--backup=owner.json', '--package=pkg.zip', '--action=suspend', '--reason=a report came in');
     expect(await t.run('status', '--package=pkg.zip', `--owner-key=${owner.key.publicKey}`)).toBe(1);
     expect(t.lines).toContain('suspended: a report came in');
@@ -137,8 +157,8 @@ describe('registry tool', () => {
     });
     await t.run('init', '--owner-backup=owner.json');
     await t.run('appoint', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=A. Reviewer');
-    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--policy-version=d')).toBe(2);
-    expect(t.lines.find((l) => l.startsWith('publish gate:'))).toBe('publish gate: decline (0 refused, 1 declined) over 3 text file(s); 1 file(s) not text, not read by the gate: model.bin');
+    expect(await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--attest=yes')).toBe(2);
+    expect(t.lines.find((l) => l.startsWith('publish gate:'))).toBe('publish gate: decline (0 refused, 1 declined) over 3 text file(s); 1 file(s) not text, not read by the gate: model.bin; hidden-content check: nothing found');
   });
 
   it('only the registry owner\'s key appoints or revokes (review finding 8)', async () => {
@@ -152,7 +172,7 @@ describe('registry tool', () => {
     const t = await setup();
     await t.run('init', '--owner-backup=owner.json');
     await t.run('appoint', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=A. Reviewer');
-    await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--policy-version=d');
+    await t.run('review', '--reviewer-backup=reviewer.json', '--package=pkg.zip', '--verdict=listed', '--reason=ok', '--attest=yes');
     await t.run('action', '--backup=owner.json', '--package=pkg.zip', '--action=takedown', '--reason=a valid report');
     t.lines.length = 0;
     expect(await t.run('head')).toBe(0);

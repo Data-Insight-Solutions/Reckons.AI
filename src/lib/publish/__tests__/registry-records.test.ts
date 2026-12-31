@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { generateSigningKey, signPackage, createHandover, packageDigest, sha256Hex, type SigningKey } from '../package-manifest';
+import { attestation, generateSigningKey, signPackage, createHandover, packageDigest, sha256Hex, type SigningKey } from '../package-manifest';
 import {
   append, emptyRegistry, headOf, listingStatus, registryFromTurtle, registryToTurtle, signRecord, verifyLog, verifyRecord,
   GENESIS, type Registry, type RegistryRecord, type RecordBody,
@@ -16,6 +16,8 @@ const enc = (s: string) => new TextEncoder().encode(s);
 const PACKAGE = { 'kb-snapshot.ttl': enc('<urn:x:orchard> <urn:x:grows> "pears" .\n') };
 const POLICY = 'listing-policy draft 2026-12-02 (not yet legally reviewed)';
 
+const attest = { name: 'P. Sharer', policy: POLICY };
+
 let owner: SigningKey, reviewer: SigningKey, second: SigningKey, publisher: SigningKey, stranger: SigningKey;
 let pkg: Record<string, Uint8Array>;
 let digest: string;
@@ -23,7 +25,7 @@ const trusted = { ownerKey: '' };
 
 beforeAll(async () => {
   [owner, reviewer, second, publisher, stranger] = await Promise.all(Array.from({ length: 5 }, () => generateSigningKey()));
-  pkg = await signPackage(PACKAGE, publisher);
+  pkg = await signPackage(PACKAGE, publisher, { attest });
   digest = (await packageDigest(pkg))!;
   trusted.ownerKey = owner.publicKey;
 });
@@ -48,12 +50,33 @@ const review = (signer: SigningKey, verdict: 'listed' | 'refused' = 'listed', d?
   by(signer, () => ({
     kind: 'review', packageDigest: d ?? digest, publisherKey: publisherKey ?? publisher.publicKey, verdict,
     reason: verdict === 'listed' ? 'synthetic orchard notes, nothing the policy refuses' : 'refused for the test',
-    policyVersion: POLICY, autoChecks: 'publish gate: allow',
+    policyVersion: POLICY, autoChecks: 'publish gate: allow', attestation: attestation('reviewer', POLICY),
   }));
 const act = (signer: SigningKey, action: 'suspend' | 'reinstate' | 'takedown') =>
   by(signer, () => ({ kind: 'action', packageDigest: digest, action, reason: `${action} for the test` }));
 const refuseKey = () => by(owner, () => ({ kind: 'key-refusal', publisherKey: publisher.publicKey, reason: 'repeated policy breaches' }));
 const status = (reg: Registry, files = pkg, t: Parameters<typeof listingStatus>[2] = trusted) => listingStatus(reg, files, t);
+
+describe('both sides attest, and everyone is named (Matt, 2026-12-30)', () => {
+  const plain = (extra: Partial<Extract<RecordBody, { kind: 'review' }>>, d?: string) => by(reviewer, () => ({ kind: 'review', packageDigest: d ?? digest, publisherKey: publisher.publicKey, verdict: 'listed', reason: 'fine', policyVersion: POLICY, autoChecks: 'allow', ...extra }));
+  it('names the sharer and every reviewer, with their keys and the policy', async () => {
+    const s = await status(await log(appoint(reviewer, 'A. Reviewer'), appoint(second, 'B. Reviewer'), review(reviewer), review(second)));
+    expect(s.state).toBe('listed'); expect(s.people.map((p) => [p.role, p.name, p.policy])).toEqual([['sharer', 'P. Sharer', POLICY], ['reviewer', 'A. Reviewer', POLICY], ['reviewer', 'B. Reviewer', POLICY]]); expect(new Set(s.people.map((p) => p.fingerprint)).size).toBe(3);
+  });
+  it('does not count a review without the sentence, with other words, or for another version of the policy', async () => {
+    for (const extra of [{}, { attestation: 'looks fine' }, { policyVersion: 'older', attestation: attestation('reviewer', 'older') }]) { const s = await status(await log(appoint(reviewer, 'A. Reviewer'), plain(extra))); expect(s.state).toBe('pending'); expect(s.discounted).toEqual([{ kind: 'reviewer-not-attested', seq: 2 }]); expect(s.people.map((p) => p.role)).toEqual(['sharer']); }
+  });
+  it('is not listed when the sharer attested to nothing', async () => {
+    const bare = await signPackage(PACKAGE, publisher, {}), d = (await packageDigest(bare))!, s = await status(await log(appoint(reviewer, 'A. Reviewer'), review(reviewer, 'listed', d)), bare);
+    expect(s.state).toBe('pending'); expect(s.discounted).toEqual([{ kind: 'sharer-not-attested', seq: 2 }]); expect(s.people).toEqual([]);
+  });
+  it('a name changed after signing breaks the package, and one without a first and last name is never signed', async () => {
+    const text = new TextDecoder().decode(pkg['manifest.ttl']); expect(text).toContain('P. Sharer');
+    expect(await status(await log(appoint(reviewer, 'A. Reviewer'), review(reviewer)), { ...pkg, 'manifest.ttl': enc(text.replace('P. Sharer', 'Q. Other')) })).toMatchObject({ state: 'invalid', people: [] });
+    for (const name of ['  ', 'Sharer', 'Sharer 99']) await expect(signPackage(PACKAGE, publisher, { attest: { name, policy: POLICY } })).rejects.toThrow('first and last name');
+  });
+  it('an attested review survives being written to Turtle and read back', async () => { const reg = await log(appoint(reviewer, 'A. Reviewer'), review(reviewer)); expect(await status(registryFromTurtle(await registryToTurtle(reg)))).toMatchObject({ state: 'listed' }); });
+});
 
 describe('a listing', () => {
   it('is listed when an appointed reviewer, who is not the publisher, co-signs it', async () => {
@@ -110,7 +133,7 @@ describe('who may co-sign', () => {
 
 describe('two separate people (Matt, 2026-12-02)', () => {
   it('refuses a reviewer co-signing a package made with their own key', async () => {
-    const mine = await signPackage(PACKAGE, reviewer);
+    const mine = await signPackage(PACKAGE, reviewer, { attest });
     const d = (await packageDigest(mine))!;
     const s = await status(await log(appoint(reviewer, 'A. Reviewer'), review(reviewer, 'listed', d, reviewer.publicKey)), mine);
     expect(s.discounted).toEqual([{ kind: 'self-review', seq: 2 }]);
@@ -121,13 +144,13 @@ describe('two separate people (Matt, 2026-12-02)', () => {
   });
 
   it('refuses a reviewer whose key handed over to the publisher key (the same person, rotated)', async () => {
-    const rotated = await signPackage(PACKAGE, publisher, { handovers: [await createHandover(reviewer, publisher.publicKey)] });
+    const rotated = await signPackage(PACKAGE, publisher, { attest, handovers: [await createHandover(reviewer, publisher.publicKey)] });
     const d = (await packageDigest(rotated))!;
     expect((await status(await log(appoint(reviewer, 'A. Reviewer'), review(reviewer, 'listed', d)), rotated)).discounted[0].kind).toBe('self-review');
   });
 
   it('the owner\'s own package is listed by a second, separate reviewer', async () => {
-    const ownersPkg = await signPackage(PACKAGE, owner);
+    const ownersPkg = await signPackage(PACKAGE, owner, { attest });
     const d = (await packageDigest(ownersPkg))!;
     const s = await status(await log(
       appoint(owner, 'The Owner'), appoint(second, 'B. Reviewer'),

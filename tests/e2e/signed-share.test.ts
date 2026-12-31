@@ -14,6 +14,10 @@ import { clearStorage, waitForApp } from './helpers';
 
 async function exportSignedPackage(page: Page): Promise<Buffer> {
   await page.goto('/kb');
+  return makeSignedPackage(page);
+}
+
+async function makeSignedPackage(page: Page): Promise<Buffer> {
   const button = page.getByTestId('make-signed-package');
   await expect(button).toBeVisible({ timeout: 20_000 });
   const [download] = await Promise.all([page.waitForEvent('download'), button.click()]);
@@ -59,6 +63,26 @@ test('a signed package opens as intact with your key; a changed space file makes
   const { ['manifest.ttl']: _m, ...unsignedFiles } = files;
   const unsigned = await openInIngest(page, 'space.zip', zipSync(unsignedFiles));
   await expect(unsigned).toHaveAttribute('data-state', 'unsigned');
+});
+
+test('for a public registry the sharer gives a name and attests to the content policy, and both are signed', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/kb');
+  await page.getByText('For a public registry: say who you are').click();
+  const tick = page.getByRole('checkbox', { name: /I have read the content policy/ });
+  await expect(tick).toBeDisabled();
+  await page.getByLabel('Your first and last name').fill('Sharer');
+  await expect(tick).toBeDisabled();
+  await page.getByLabel('Your first and last name').fill('P. Sharer');
+  await tick.check();
+  const files = unzipSync(new Uint8Array(await makeSignedPackage(page)));
+  await expect(page.getByTestId('signed-package-note')).toContainText('by P. Sharer, ready for a registry to review');
+  const manifest = new TextDecoder().decode(files['manifest.ttl']);
+  expect(manifest).toContain('P. Sharer');
+  expect(manifest).toContain('I have the right to publish it.');
+  // Taking the name away takes the promise away with it.
+  await page.getByLabel('Your first and last name').fill('');
+  await expect(tick).not.toBeChecked();
 });
 
 test('settings shows the key that signed, and saves it as a passphrase-protected backup', async ({ page }) => {

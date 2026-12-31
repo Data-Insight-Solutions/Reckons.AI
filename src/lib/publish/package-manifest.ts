@@ -50,6 +50,9 @@ export const P = {
   signature: `${KPRED}signature`,
   handedOverTo: `${KPRED}handed-over-to`,
   handoverSignature: `${KPRED}handover-signature`,
+  sharerName: `${KPRED}sharer-name`,
+  attestation: `${KPRED}policy-attestation`,
+  attestedPolicy: `${KPRED}attested-policy`,
 } as const;
 
 export const T = {
@@ -62,6 +65,18 @@ export const T = {
 const MANIFEST_DOMAIN = 'reckons-package-manifest-v1';
 const HANDOVER_DOMAIN = 'reckons-key-handover-v1';
 const ED25519 = { name: 'Ed25519' } as const;
+/** The content policy people attest to today. It is a draft until its legal review (policy clause C14). */
+export const CONTENT_POLICY = 'content policy draft 2026-12-30';
+/**
+ * What a person puts their name to, word for word, so the signed record holds the sentence itself.
+ * MATT, 2026-12-30: "at minimum one other person needs to review and both sharer, and reviewers need to attest to content policy."
+ */
+/** First and last name at least, so a sharer can be traced (Matt, 2026-12-30). It cannot tell a true name from an invented one. */
+export const isFullName = (name: string): boolean => name.trim().length <= 120 && name.trim().split(/\s+/).filter((w) => /\p{L}/u.test(w)).length >= 2;
+export const attestation = (role: 'sharer' | 'reviewer', policy: string): string => role === 'sharer'
+  ? `I have read the ${policy}. What I publish here keeps to it, and I have the right to publish it.`
+  : `I have read this package and the ${policy}. My verdict follows that policy, and I did not make or publish this package.`;
+
 /** A handover chain longer than this is refused rather than walked. */
 const MAX_HANDOVERS = 32;
 
@@ -220,6 +235,8 @@ export type SignOptions = {
   id?: string;
   /** Handovers that lead to the signing key, oldest first. */
   handovers?: Handover[];
+  /** The sharer's name as they give it, and the policy they attest to. A registry needs both; a package sent straight to a person does not. */
+  attest?: { name: string; policy: string };
 };
 
 /** Paths a package may hold: relative, forward slashes, no "." or ".." segments. */
@@ -252,6 +269,11 @@ export async function signPackage(
     quad(m, nn(P.publisherKey), lit(key.publicKey)),
     quad(m, nn(P.signedAt), lit((opts.now ?? new Date()).toISOString(), nn(`${XSD}dateTime`))),
   ];
+  if (opts.attest) {
+    const name = opts.attest.name.trim();
+    if (!isFullName(name)) throw new Error('an attestation needs the first and last name of the person who gives it');
+    quads.push(quad(m, nn(P.sharerName), lit(name)), quad(m, nn(P.attestedPolicy), lit(opts.attest.policy)), quad(m, nn(P.attestation), lit(attestation('sharer', opts.attest.policy))));
+  }
   for (const [path, bytes] of dataFiles(files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     if (!usablePath(path)) throw new Error(`a package cannot hold the path ${JSON.stringify(path)}`);
     const f = nn(`urn:reckons:package/${id}/file/${encodeURIComponent(path)}`);
@@ -314,6 +336,8 @@ export type Verification =
       problems: ManifestProblem[];
       /** Keys that handed over, newest first, ending at the oldest; each checked. */
       earlierKeys: { fingerprint: string; verified: boolean }[];
+      /** Who shared it, by the name they gave, and the policy they attested to. Missing when they attested to none. */
+      attested?: { name: string; policy: string };
     };
 
 function parseManifest(bytes: Uint8Array): Quad[] {
@@ -354,6 +378,9 @@ export async function verifyPackage(files: Record<string, Uint8Array>): Promise<
     return altered('the publisher key is not a key');
   }
   const signedAt = one(quads, m, P.signedAt)[0]?.object.value;
+
+  const said = (p: string) => one(quads, m, p).map((q) => q.object.value), [names, policies, sentences] = [said(P.sharerName), said(P.attestedPolicy), said(P.attestation)];
+  const attested = names.length === 1 && policies.length === 1 && sentences.length === 1 && sentences[0] === attestation('sharer', policies[0]) ? { name: names[0], policy: policies[0] } : undefined;
 
   const problems: ManifestProblem[] = [];
   const canCheck = await ed25519Supported();
@@ -402,7 +429,7 @@ export async function verifyPackage(files: Record<string, Uint8Array>): Promise<
   }
 
   const state = problems.length > 0 ? 'altered' : canCheck ? 'intact' : 'unverifiable';
-  return { state, publicKey, fingerprint, signedAt, files: data.length, problems, earlierKeys };
+  return { state, publicKey, fingerprint, signedAt, files: data.length, problems, earlierKeys, ...(attested ? { attested } : {}) };
 }
 
 /**

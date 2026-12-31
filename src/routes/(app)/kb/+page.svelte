@@ -57,7 +57,7 @@
   import { sweepArchiveByAge } from '$lib/storage/archive-store';
   import { planAgeSweep, describeAgeSweep } from '$lib/rdf/archive-sweep';
   import { buildPackageFiles, zipPackage } from '$lib/storage/gif-package';
-  import { ed25519Supported, shortFingerprint } from '$lib/publish/package-manifest';
+  import { CONTENT_POLICY, attestation, isFullName, ed25519Supported, shortFingerprint } from '$lib/publish/package-manifest';
   import { gifOverrides } from '$lib/stores/gif-overrides.svelte';
   import { db } from '$lib/storage/db';
   import { readCurrentsSettings, type CurrentsSettings, type CurrentDef } from '$lib/rdf/currents';
@@ -593,6 +593,8 @@
   // (where the browser can sign) a manifest.ttl that says which key made it and exactly which bytes.
   let exportingPackage = $state(false);
   let packageNote = $state('');
+  /** For a public registry only (Matt, 2026-12-30): the sharer says who they are and attests to the content policy. */
+  let sharerName = $state(''), attests = $state(false);
   async function exportSignedPackage() {
     exportingPackage = true;
     packageNote = '';
@@ -602,9 +604,9 @@
       let files = await buildPackageFiles(confirmedStatements(), gifRows, glbRows);
       if (await ed25519Supported()) {
         const { signWithMyKey } = await import('$lib/publish/signing-key');
-        const signed = await signWithMyKey(files);
+        const signed = await signWithMyKey(files, undefined, attests ? { name: sharerName, policy: CONTENT_POLICY } : undefined);
         files = signed.files;
-        packageNote = `signed with key ${shortFingerprint(signed.row.id)}` +
+        packageNote = `signed with key ${shortFingerprint(signed.row.id)}${attests ? ` by ${sharerName.trim()}, ready for a registry to review` : ''}` +
           (signed.created ? ' — a new key, made on this device just now. back it up in settings → signing key.' : '.');
       } else {
         packageNote = 'this browser cannot make Ed25519 signatures, so the package is unsigned.';
@@ -1827,6 +1829,12 @@
       {exportingPackage ? 'packing…' : `signed package (.zip)${gifOverrides().size > 0 ? ` · ${gifOverrides().size} image${gifOverrides().size !== 1 ? 's' : ''}` : ''}`}
     </button>
   </div>
+  <details class="attest">
+    <summary>For a public registry: say who you are</summary>
+    <p class="section-hint">A registry lists a package only after at least one other person has reviewed it. Your first and last name are shown with it, and so are theirs, so that people can trace who shared it. Leave a middle name out. If you send the file straight to somebody, you can skip this.</p>
+    <label>Your first and last name <input type="text" maxlength="120" autocomplete="name" bind:value={sharerName} oninput={() => { if (!isFullName(sharerName)) attests = false; }} /></label>
+    <label class="tick"><input type="checkbox" bind:checked={attests} disabled={!isFullName(sharerName)} /> {attestation('sharer', CONTENT_POLICY)}</label>
+  </details>
   {#if packageNote}<p class="section-hint" role="status" data-testid="signed-package-note">{packageNote}</p>{/if}
   <div class="row" style="margin-top: 0.5rem;">
     <button onclick={sendToFiles} title="the complete space — every status and source — so it can be opened on another device">
@@ -2759,4 +2767,5 @@
     }
     .kb-archive-actions > .current-badge { grid-column: 1 / -1; }
   }
+  .attest { margin-top: 0.5rem; } .attest summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; } .attest label { display: grid; gap: 0.3rem; max-width: 40rem; margin: 0.6rem 0; line-height: 1.5; } .attest input[type='text'] { min-height: 44px; } .attest .tick { grid-template-columns: 24px 1fr; align-items: start; gap: 0.7rem; } .attest .tick input { width: 22px; height: 22px; margin: 0; }
 </style>

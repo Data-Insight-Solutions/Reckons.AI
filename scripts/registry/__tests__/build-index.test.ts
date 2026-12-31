@@ -53,16 +53,16 @@ const SNAPSHOT = '<urn:x:orchard> <urn:x:grows> "pears" .\n';
 async function liveRegistry() {
   const files = new Map<string, string | Uint8Array>([
     ['owner.json', owner.backup], ['reviewer.json', reviewer.backup],
-    ['pkg/a-listed.zip', zipSync(await signPackage({ 'kb-snapshot.ttl': enc(SNAPSHOT) }, pubA.key))],
-    ['pkg/b-listed.zip', zipSync(await signPackage({ 'kb-snapshot.ttl': enc(SNAPSHOT) }, pubB.key))],
+    ['pkg/a-listed.zip', zipSync(await signPackage({ 'kb-snapshot.ttl': enc(SNAPSHOT) }, pubA.key, { attest: { name: 'P. Sharer', policy: 'd' } }))],
+    ['pkg/b-listed.zip', zipSync(await signPackage({ 'kb-snapshot.ttl': enc(SNAPSHOT) }, pubB.key, { attest: { name: 'P. Sharer', policy: 'd' } }))],
     ['pkg/c-unsigned.zip', zipSync({ 'kb-snapshot.ttl': enc(SNAPSHOT) })],
   ]);
   const lines: string[] = [];
   const { io, build, tool } = memFs(files, lines);
   expect(await tool('init', '--owner-backup=owner.json')).toBe(0);
   expect(await tool('appoint', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=A. Reviewer')).toBe(0);
-  expect(await tool('review', '--reviewer-backup=reviewer.json', '--package=pkg/a-listed.zip', '--verdict=listed', '--reason=ok', '--policy-version=d')).toBe(0);
-  expect(await tool('review', '--reviewer-backup=reviewer.json', '--package=pkg/b-listed.zip', '--verdict=listed', '--reason=ok', '--policy-version=d')).toBe(0);
+  expect(await tool('review', '--reviewer-backup=reviewer.json', '--package=pkg/a-listed.zip', '--verdict=listed', '--reason=ok', '--attest=yes')).toBe(0);
+  expect(await tool('review', '--reviewer-backup=reviewer.json', '--package=pkg/b-listed.zip', '--verdict=listed', '--reason=ok', '--attest=yes')).toBe(0);
   expect(await tool('action', '--backup=owner.json', '--package=pkg/b-listed.zip', '--action=takedown', '--reason=a valid report')).toBe(0);
   return { files, lines, io, build, tool };
 }
@@ -113,13 +113,13 @@ describe('build-index', () => {
   it('escapes a hostile review reason in the page', async () => {
     const files = new Map<string, string | Uint8Array>([
       ['owner.json', owner.backup], ['reviewer.json', reviewer.backup],
-      ['pkg/x.zip', zipSync(await signPackage({ 'kb-snapshot.ttl': enc(SNAPSHOT) }, pubA.key))],
+      ['pkg/x.zip', zipSync(await signPackage({ 'kb-snapshot.ttl': enc(SNAPSHOT) }, pubA.key, { attest: { name: 'P. Sharer', policy: 'd' } }))],
     ]);
     const lines: string[] = [];
     const { build, tool } = memFs(files, lines);
     await tool('init', '--owner-backup=owner.json');
     await tool('appoint', '--owner-backup=owner.json', `--reviewer-key=${reviewer.key.publicKey}`, '--name=A. Reviewer');
-    await tool('review', '--reviewer-backup=reviewer.json', '--package=pkg/x.zip', '--verdict=listed', '--reason=<script>alert(1)</script>', '--policy-version=d');
+    await tool('review', '--reviewer-backup=reviewer.json', '--package=pkg/x.zip', '--verdict=listed', '--reason=<script>alert(1)</script>', '--attest=yes');
     expect(await build('--packages=pkg', `--owner-key=${owner.key.publicKey}`, '--out=out')).toBe(0);
     const html = files.get('out/index.html') as string;
     expect(html).not.toContain('<script>alert');

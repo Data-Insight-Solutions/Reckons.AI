@@ -20,6 +20,10 @@
  * the reviewer is not the publisher; no suspension holds it; nothing took it down; and the
  * publisher's key is not refused. Anything else is reported with the reason.
  *
+ * BOTH SIDES ATTEST (Matt, 2026-12-30). The sharer's sentence is signed inside the package, the
+ * reviewer's inside the review, each naming the policy version. A review counts only when both are
+ * there and name the same version. Everyone who shared or reviewed is named in the status.
+ *
  * WHAT THIS DOES NOT PROVE, said where it is decided: a key is not a person. Separation is checked
  * between KEYS (the reviewer's key, the keys their appointment declares, the publisher's key and its
  * handover chain). That the declared keys are all of a person's keys is what the owner attests by
@@ -46,7 +50,7 @@
 import { DataFactory, Parser, Writer } from 'n3';
 import type { Quad } from '@rdfjs/types';
 import {
-  keyFingerprint, packageDigest, sha256Hex, signBytes, signedBytes, verifyBytes, verifyPackage, canonicalLine,
+  attestation, keyFingerprint, packageDigest, sha256Hex, signBytes, signedBytes, verifyBytes, verifyPackage, canonicalLine,
   type SigningKey,
 } from './package-manifest';
 
@@ -70,6 +74,8 @@ export type Revocation = Base & { kind: 'revocation'; reviewerKey: string; reaso
 export type Review = Base & {
   kind: 'review'; packageDigest: string; publisherKey: string; verdict: 'listed' | 'refused';
   reason: string; policyVersion: string; autoChecks: string;
+  /** The reviewer's sentence (package-manifest.ts). Missing on reviews made before 2026-12-30, which no longer count. */
+  attestation?: string;
 };
 export type ListingAction = Base & { kind: 'action'; packageDigest: string; action: 'suspend' | 'reinstate' | 'takedown'; reason: string };
 export type KeyRefusal = Base & { kind: 'key-refusal'; publisherKey: string; reason: string };
@@ -101,7 +107,7 @@ const TYPE: Record<RecordKind, string> = {
 const FIELDS: Record<RecordKind, readonly string[]> = {
   appointment: ['reviewerKey', 'reviewerName', 'alsoPublishesWith'],
   revocation: ['reviewerKey', 'reason'],
-  review: ['packageDigest', 'publisherKey', 'verdict', 'reason', 'policyVersion', 'autoChecks'],
+  review: ['packageDigest', 'publisherKey', 'verdict', 'reason', 'policyVersion', 'autoChecks', 'attestation'],
   action: ['packageDigest', 'action', 'reason'],
   'key-refusal': ['publisherKey', 'reason'],
 };
@@ -132,6 +138,7 @@ function recordQuads(r: Omit<RegistryRecord, 'signature'>): Quad[] {
   ];
   for (const field of FIELDS[r.kind]) {
     const v = (r as unknown as Record<string, string | string[]>)[field];
+    if (v === undefined) continue;
     for (const one of Array.isArray(v) ? v : [v]) out.push(quad(s, nn(pred(field)), lit(String(one))));
   }
   return out;
@@ -251,8 +258,15 @@ export type Discounted =
   | { kind: 'revoked'; seq: number }
   | { kind: 'self-review'; seq: number }
   | { kind: 'publisher-mismatch'; seq: number }
+  /** The package carries no sharer's attestation. */
+  | { kind: 'sharer-not-attested'; seq: number }
+  /** The reviewer did not attest, or attested to another version of the policy than the sharer. */
+  | { kind: 'reviewer-not-attested'; seq: number }
   /** An action whose signer had no standing to take it at that point in the log. */
   | { kind: 'no-standing'; seq: number };
+
+/** Someone who stands behind a listing. The name is what they gave or were appointed under; the key is what is proved (C13). */
+export type Person = { role: 'sharer' | 'reviewer'; name: string; fingerprint: string; policy: string; verdict?: 'listed' | 'refused' };
 
 export type ListingStatus = {
   state: ListingState;
@@ -261,6 +275,8 @@ export type ListingStatus = {
   review?: { seq: number; reviewerName: string; reviewerFingerprint: string; verdict: 'listed' | 'refused'; reason: string; policyVersion: string };
   /** The suspension, takedown or key refusal that holds it, when one does. */
   action?: { seq: number; what: string; reason: string };
+  /** The sharer, then every reviewer whose review counted, in order. */
+  people: Person[];
   /** Reviews and actions about this package that did not count, and why. */
   discounted: Discounted[];
   /** Why the package, the log or the registry is invalid, when it is. */
@@ -280,7 +296,7 @@ export type Trusted = { ownerKey: string; registryId?: string; head?: PinnedHead
  * `files` are the package's files as extracted from its zip.
  */
 export async function listingStatus(reg: Registry, files: Record<string, Uint8Array>, trusted: Trusted): Promise<ListingStatus> {
-  const invalid = (why: string): ListingStatus => ({ state: 'invalid', digest: null, discounted: [], invalidBecause: why });
+  const invalid = (why: string): ListingStatus => ({ state: 'invalid', digest: null, people: [], discounted: [], invalidBecause: why });
   if (reg.ownerKey !== trusted.ownerKey) return invalid('the registry names a different owner key than the one trusted');
   if (trusted.registryId !== undefined && reg.id !== trusted.registryId) return invalid('this is not the registry that is trusted');
   const logProblems = await verifyLog(reg, trusted.head);
@@ -315,6 +331,7 @@ export async function listingStatus(reg: Registry, files: Record<string, Uint8Ar
   };
 
   const discounted: Discounted[] = [];
+  const people: Person[] = pkg.attested ? [{ role: 'sharer', name: pkg.attested.name, fingerprint: pkg.fingerprint!, policy: pkg.attested.policy }] : [];
   let review: ListingStatus['review'];
   let suspension: ListingStatus['action'];
   let takedown: ListingStatus['action'];
@@ -331,6 +348,10 @@ export async function listingStatus(reg: Registry, files: Record<string, Uint8Ar
       if (a.revokedAt !== undefined) { discounted.push({ kind: 'revoked', seq: r.seq }); continue; }
       if (!publisherFps.has(await fp(r.publisherKey))) { discounted.push({ kind: 'publisher-mismatch', seq: r.seq }); continue; }
       if (publisherFps.has(reviewer) || [...publisherFps].some((p) => a.declared.has(p))) { discounted.push({ kind: 'self-review', seq: r.seq }); continue; }
+      if (!pkg.attested) { discounted.push({ kind: 'sharer-not-attested', seq: r.seq }); continue; }
+      if (r.policyVersion !== pkg.attested.policy || r.attestation !== attestation('reviewer', r.policyVersion)) { discounted.push({ kind: 'reviewer-not-attested', seq: r.seq }); continue; }
+      const again = people.findIndex((p) => p.role === 'reviewer' && p.fingerprint === reviewer), person: Person = { role: 'reviewer', name: a.name, fingerprint: reviewer, policy: r.policyVersion, verdict: r.verdict };
+      if (again < 0) people.push(person); else people[again] = person;
       review = { seq: r.seq, reviewerName: a.name, reviewerFingerprint: reviewer, verdict: r.verdict, reason: r.reason, policyVersion: r.policyVersion };
     } else if (r.kind === 'action' && r.packageDigest === digest) {
       const owner = (await fp(r.signer)) === ownerFp;
@@ -347,7 +368,7 @@ export async function listingStatus(reg: Registry, files: Record<string, Uint8Ar
     : suspension ? 'suspended'
     : review ? (review.verdict === 'listed' ? 'listed' : 'refused')
     : 'pending';
-  return { state, digest, review, action: takedown ?? refusal ?? suspension, discounted };
+  return { state, digest, review, action: takedown ?? refusal ?? suspension, people, discounted };
 }
 
 // ── Turtle ────────────────────────────────────────────────────────────────────────────────────
@@ -404,6 +425,7 @@ export function registryFromTurtle(text: string): Registry {
     };
     for (const field of FIELDS[kind]) {
       const vs = val(recIri, pred(field));
+      if (field === 'attestation' && vs.length === 0) continue;
       rec[field] = field === 'alsoPublishesWith' ? vs.sort() : vs[0];
     }
     entries.push({ hash: val(s, P_HASH)[0], record: rec as RegistryRecord });

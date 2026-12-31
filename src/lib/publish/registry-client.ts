@@ -25,6 +25,8 @@ export type IndexPublication = {
   publisherFingerprint: string | null;
   publisherShort: string | null;
   invalidBecause?: string;
+  /** The sharer and every reviewer. An index made before 2026-12-30 has none. */
+  people?: { role: 'sharer' | 'reviewer'; name: string; fingerprint: string; policy: string; verdict?: string }[];
   review?: { verdict: string; reason: string; policyVersion: string };
   action?: { what: string; reason: string };
   discounted?: unknown[];
