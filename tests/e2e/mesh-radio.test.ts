@@ -52,7 +52,7 @@ test('a browser that cannot reach a radio says so, and offers nothing that canno
   // With Bluetooth and no USB, only the way that works is offered.
   await page.goto('/mesh?air');
   await expect(page.getByRole('button', { name: 'Connect by Bluetooth' })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole('button', { name: 'Connect a radio' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Connect by cable' })).toHaveCount(0);
 });
 
 test('two radios: connect, receive, send to everyone and to one, save as a note, lose the cable', async ({ page }, info) => {
@@ -62,7 +62,7 @@ test('two radios: connect, receive, send to everyone and to one, save as a note,
   await clearStorage(page);
   const pull = await plugIn(page, hosts[0]);
   await page.goto('/mesh');
-  await page.getByRole('button', { name: 'Connect a radio' }).click();
+  await page.getByRole('button', { name: 'Connect by cable' }).click();
   await expect(page.getByText(/Connected as Test Radio A/)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(/will not transmit/)).toBeHidden(); // its region is set
 

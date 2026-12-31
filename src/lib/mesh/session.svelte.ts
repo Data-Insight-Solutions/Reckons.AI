@@ -13,6 +13,8 @@ import {
 export type RadioPort = {
   open(options: { baudRate: number }): Promise<void>;
   close(): Promise<void>;
+  /** How long this kind of link may take to tell everything the radio knows; over the air, one message at a time. */
+  answersIn?: number;
   readable: ReadableStream<Uint8Array> | null;
   writable: WritableStream<Uint8Array> | null;
 };
@@ -46,6 +48,7 @@ class MeshSession {
   #nonce = 0;
   #ready: (() => void) | null = null;
   #closing = false;
+  #cancel = () => {};
   #nextText = 0;
 
   async connect(port: RadioPort) {
@@ -53,17 +56,21 @@ class MeshSession {
     this.status = 'connecting'; this.error = ''; this.#closing = false;
     this.nodes.clear(); this.channels = []; this.me = null; this.region = null;
     try {
-      await port.open({ baudRate: 115200 });
+      const canceled = new Promise<never>((_, no) => { this.#cancel = () => no(new Error('')); });
+      canceled.catch(() => {});
       this.#port = port;
+      await Promise.race([port.open({ baudRate: 115200 }), canceled]);
       this.#writer = port.writable!.getWriter();
-      const answered = new Promise<void>((ok, no) => {
-        const timer = setTimeout(() => no(new Error('Nothing on this port answers like a Meshtastic radio. Check that it is the right one, and that no other app is using it.')), ANSWER_MS);
-        this.#ready = () => { clearTimeout(timer); ok(); };
-      });
-      void this.#listen(port);
-      await this.#writer.write(wake());
-      await this.#ask();
-      await answered;
+      let ready!: () => void;
+      const answered = new Promise<void>((ok) => { ready = ok; });
+      this.#ready = ready;
+      const lost = this.#listen(port).then((why) => { throw new Error(why ?? 'The radio stopped answering while it was connecting. Move closer or check the cable, then try again.'); });
+      lost.catch(() => {});
+      await Promise.race([lost, canceled, this.#writer.write(wake()).then(() => this.#ask())]);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      // Only now: until the question is through, the person may still be typing the radio's PIN.
+      const late = new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error('Nothing on this port answers like a Meshtastic radio. Check that it is the right one, and that no other app is using it.')), port.answersIn ?? ANSWER_MS); });
+      await Promise.race([answered, lost, canceled, late]).finally(() => clearTimeout(timer));
       this.status = 'on';
       this.#timer = setInterval(() => void this.#write(heartbeat()).catch(() => {}), HEARTBEAT_MS);
     } catch (e) {
@@ -72,6 +79,9 @@ class MeshSession {
       this.error = e instanceof Error ? e.message : String(e);
     }
   }
+
+  /** Give up on a connection that is taking too long. */
+  cancel() { this.#closing = true; this.#cancel(); void this.#shut(); }
 
   async disconnect() {
     this.#closing = true;
@@ -111,7 +121,9 @@ class MeshSession {
     await this.#writer.write(frame(message));
   }
 
-  async #listen(port: RadioPort) {
+  /** Ends with the reason, when the link gave one a person can use. */
+  async #listen(port: RadioPort): Promise<string | undefined> {
+    let why: string | undefined;
     const unframer = new Unframer();
     const reader = this.#reader = port.readable!.getReader();
     try {
@@ -125,11 +137,12 @@ class MeshSession {
           if (event) this.#take(event);
         }
       }
-    } catch { /* unplugged: said below */ }
-    if (this.#closing || this.#port !== port) return;
+    } catch (e) { if (port.answersIn && e instanceof Error && e.message !== 'gone') why = e.message; /* a cable only ever says it was unplugged: said below */ }
+    if (this.#closing || this.#port !== port) return why;
     const wasOn = this.status === 'on';
     await this.#shut();
     if (wasOn) { this.status = 'lost'; this.error = 'The radio was unplugged or stopped answering. What you received is still here.'; }
+    return why;
   }
 
   #take(e: RadioEvent) {

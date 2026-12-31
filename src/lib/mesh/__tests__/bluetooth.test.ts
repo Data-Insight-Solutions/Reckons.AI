@@ -44,6 +44,16 @@ describe('a radio over Bluetooth', () => {
     expect(s.status).toBe('off'); expect(s.error).toMatch(/PIN/);
     expect(s.error).not.toMatch(/GATT/);
   });
+  it('does not read before it has asked, and can be canceled', async () => {
+    const { device } = radio(), s = new MeshSession(), read = vi.fn(() => new Promise<never>(() => {}));
+    const service = await device.gatt!.getPrimaryService(''), was = service.getCharacteristic;
+    device.gatt!.getPrimaryService = async () => ({ getCharacteristic: async (id) => (id.startsWith('2c55') ? ({ readValue: read } as never) : id.startsWith('f75c') ? ({ writeValueWithResponse: () => new Promise(() => {}) } as never) : was(id)) });
+    const going = s.connect(bluetoothPort(device));
+    await new Promise((ok) => setTimeout(ok, 20));
+    expect(s.status).toBe('connecting'); expect(read).not.toHaveBeenCalled();
+    s.cancel(); await going;
+    expect(s.status).toBe('off'); expect(s.error).toBe('');
+  });
   it('lists only Meshtastic radios', async () => {
     const requestDevice = vi.fn(async () => radio().device);
     await chooseBluetoothRadio({ requestDevice });

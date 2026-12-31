@@ -85,8 +85,9 @@
     <div class="box">
       <p>By cable: use one that carries data; some only charge. By Bluetooth: the radio asks for its PIN, shown on its screen or in the Meshtastic app. A radio talks to one device at a time, so disconnect it from your phone first.</p>
       <div class="row">
-        {#if serial !== null}<button class="primary" onclick={() => connect('cable')} disabled={!serial || mesh.status === 'connecting'}>{mesh.status === 'connecting' ? 'Connecting…' : 'Connect a radio'}</button>{/if}
+        {#if serial !== null}<button class="primary" onclick={() => connect('cable')} disabled={!serial || mesh.status === 'connecting'}>{mesh.status === 'connecting' ? 'Connecting…' : 'Connect by cable'}</button>{/if}
         {#if air}<button onclick={() => connect('bluetooth')} disabled={mesh.status === 'connecting'}>Connect by Bluetooth</button>{/if}
+        {#if mesh.status === 'connecting'}<button onclick={() => mesh.cancel()}>Cancel</button>{/if}
       </div>
     </div>
   {/if}
