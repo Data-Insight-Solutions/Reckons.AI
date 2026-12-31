@@ -13924,9 +13924,44 @@ kb:storybook-outcome rdf:type ktype:Phase ;
     kpred:evidence "2026-12-30, ONE CHARACTER IN 10 SCENES, one invented badger, looked at by OPUS and not yet by a person who does not know which is which. Drawn many times in one picture (Matt's idea): the same badger within a sheet and across two sheets with the same words and seed; a sheet of six takes 31 to 86 seconds. The full description repeated for every scene: also holds well, 21 to 26 seconds a picture. A reference picture given to a second model: keeps the most details, 32 to 61 seconds. In all three most coats have two buttons where the facts say three, and the notch in the ear is missing." ;
     kpred:decided "MATT, 2026-12-30 (chat): 'The consistency might be better achieved within a single generation of a grid of the same character in different poses all in a grid, then cloned and cropped single images.' And: 'Reckons, facilitates the tracking of the appearance of each character, and the environmental attributes for those renders.'" ;
     kpred:progress "2026-12-30, OPUS: a first version at /book, linked from the page where games are made. Three questions, then a book of eight pages. Every word, place and pose can be changed, a drawing of their own can take the place of a picture, and pages can be moved, added and taken out. It reads aloud with the voice of the device or with Shelly, and the sentence being read lights up. It leaves as one web page that works offline, or on paper. One badger, ten poses and nine places come with it. The character is drawn once, and the light of each place is put on it in the browser, so no model runs. A book is statements, kept in this browser." ;
+    kpred:decided "MATT, 2026-12-30 (chat): 'Great book editor so far, I want Shelly chat option for making changes too.'" ;
+    kpred:progress "2026-12-30, OPUS: Shelly changes the book when told to. Place, pose, words, name, cover, one word for another, and adding, moving or taking out pages are read by rule on the device, at once and without a model. A free wish, such as a whole new story, goes to the language model the person chose. It is shown this book only, never their own drawings, and its answer is checked like anything typed. Undo takes back each change. Without a model Shelly says so and changes nothing. The way through a model is proved with written answers, not yet with a real one." ;
+    kpred:has-file "src/lib/book/ask.ts", "src/lib/book/BookChat.svelte" ;
+    kpred:tested-by "src/lib/book/__tests__/ask.test.ts" ;
     kpred:has-file "src/lib/book/kit.ts", "src/lib/book/light.ts", "src/lib/book/plan.ts", "src/lib/book/books.ts", "src/lib/book/picture.ts", "src/lib/book/file.ts", "src/lib/book/voice.ts", "src/lib/book/PagePicture.svelte", "src/lib/book/BookReader.svelte", "src/lib/book/PageEditor.svelte", "src/routes/(app)/book/+page.svelte", "scripts/book/bramble-pictures.py", "scripts/book/bramble.ttl", "static/assets/licenses/book.txt" ;
     kpred:tested-by "src/lib/book/__tests__/book.test.ts", "tests/e2e/book.test.ts" ;
     kpred:remaining "NOT BUILT, 2026-12-30: other characters, other clothes, two characters on one page, pictures from a model for the person's own story, their own recorded voice, a video. NOT TESTED: on Windows, on a phone in the hand, on paper, or by a person who has not made one." .
+
+kb:private-sending rdf:type ktype:Phase ;
+    rdfs:label "F294.14 — send a book or a game to family and friends, without an account or a public list" ;
+    kpred:feature-id "F294.14" ;
+    kpred:part-of kb:outcome-reckoning ;
+    kpred:has-status "scaffolded" ;
+    kpred:priority "high" ;
+    kpred:depends-on kb:storybook-outcome, kb:game-outcome ;
+    kpred:relates-to kb:media-sharing, kb:space-store ;
+    kpred:decided "MATT, 2026-12-30 (chat): '… no public registry, skip the paperwork signing up for selling or any of that, just share with family and friends through a messenging tool …'" ;
+    kpred:description "Two ways. A LINK holds the whole book or game after the # sign, a part that a browser never sends to a website, so nothing is uploaded. A FILE is one web page: a book opens in any browser without the internet, and can be opened here again to change it; a game says how to open it. Both use the messengers of a phone where the browser allows it, and copying or saving everywhere else." ;
+    kpred:constraint "WHOEVER HAS THE LINK HAS THE BOOK. It cannot be taken back, and the messenger that carries it can read it. Drawings of their own do not fit in a link, so such a book goes as a file. A game needs the internet to be opened the first time." ;
+    kpred:principle "WHAT ARRIVES IS NOT TRUSTED. Anybody can write a link, so every part is checked, no address on the web is ever loaded from it, and nothing is kept until the person says so. Notes about what a game should feel like stay with the one who wrote them." ;
+    kpred:has-file "src/lib/send/pack.ts", "src/lib/send/SendIt.svelte", "src/lib/game/maker/file.ts" ;
+    kpred:tested-by "src/lib/book/__tests__/ask.test.ts", "tests/e2e/book.test.ts" ;
+    kpred:remaining "NOT TESTED, 2026-12-30: a real messenger. Which ones let a web page through as a file, and which cut a long link, has to be tried with two phones. Then, if web pages are refused: a PDF of the book." .
+
+kb:picture-maker-everywhere rdf:type ktype:Phase ;
+    rdfs:label "F294.15 — a book from a prompt, with pictures made on Windows, a Mac or Linux" ;
+    kpred:feature-id "F294.15" ;
+    kpred:part-of kb:outcome-reckoning ;
+    kpred:has-status "planned" ;
+    kpred:priority "high" ;
+    kpred:depends-on kb:storybook-outcome ;
+    kpred:relates-to kb:plugin-library, kb:integration-plugin-sdk ;
+    kpred:decided "MATT, 2026-12-30 (chat): 'Can i test on my windows machine generating new books from prompt through asset generations?' And: 'we should attempt windows end to end support for story books soon.' Some setup is acceptable for a technical person." ;
+    kpred:decided "MATT, 2026-12-30 (chat): 'We should look at plugin framework in relevance to OS compatibility for plugins. Maybe 3 different publishers, linux, mac, and windows having different developers and different libraries/languages'" ;
+    kpred:evidence "2026-12-30: the picture service needs Linux, and the browser reaches it through a folder on the same computer. The engine it uses, stable-diffusion.cpp, publishes ready builds with checksums for Windows (24 MB for any graphics card, larger ones for NVIDIA and AMD), for a Mac with Apple silicon and for Linux. The models used here are the same files on every system, about 7 to 11 GB." ;
+    kpred:proposed "OPUS, 2026-12-30, for Matt to correct. (1) ONE COMMAND, npm run pictures, written once in Node: it finds the system and the graphics card, says how much it will download and asks, checks every file against its checksum, draws one test picture, and then answers only this computer and only pages that were given its code. (2) A BOOK FROM A PROMPT: one sentence becomes the character, the places and eight pages; the character is drawn in all poses in one picture, the page cuts it out, and the places are painted empty, as was done by hand for the badger. (3) A computer without a graphics card can use one at home that has one, over a private network, when its owner turns that on." ;
+    kpred:proposed "OPUS, 2026-12-30, for Matt to correct, PLUGINS AND SYSTEMS. One plugin stays one entry in the library, and says what it does and what it is asked. Below that it has a part for each system, and each part names who publishes it, its language, its files with checksums, and who tried it on a real computer and when. So three people can publish the Linux, Mac and Windows parts of one plugin in three languages, and a person sees only the one that fits. A part nobody has tried is offered as untried, never as working. The library already keeps works and untried for each system (src/lib/plugins/requirements.ts); the publisher and the parts are missing." ;
+    kpred:done-test "On a Windows computer with a graphics card, a technical person follows one page, runs one command, types one sentence, and reads a book with a new character that is the same on every page. The time it took is written down." .
 
 kb:creative-media-order rdf:type ktype:Phase ;
     rdfs:label "F294.12 — what can be made after games and storybooks, and in which order" ;

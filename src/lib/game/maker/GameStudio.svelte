@@ -7,9 +7,14 @@
   import { kbUrl } from '$lib/storage/kb-registry';
   import { KINDS, inWords, isEmoji, planRows, type GamePlan } from './plan';
   import { LOOKS } from './looks';
+  import SendIt from '$lib/send/SendIt.svelte';
+  import { tag } from '$lib/send/pack';
+  import { gameFile, gameFileName } from './file';
   import { askFor, firstWords, partsOf } from './pictures';
   let { plan, id, onchange }: { plan: GamePlan; id: string; onchange: () => void } = $props();
   onMount(() => useGenerationJobs());
+  let sending = $state(false);
+  const parcel = $derived({ ...plan, likes: [] }), file = async (l: string) => new File([gameFile(plan, tag('game', l), `${location.origin}/interact`)], gameFileName(plan.name), { type: 'text/html' });
   const P = 'urn:kbase:predicate/photo', view = $derived(plan.view || LOOKS[plan.look].view), can = $derived(gen.available('image'));
   const parts = $derived(partsOf(plan));
   let words = $state<Record<string, string>>({}), open = $state(''), problem = $state(''), copied = $state(false);
@@ -29,9 +34,10 @@
 
 <header style:background-image="linear-gradient(90deg, #0a0f14f0 10%, #0a0f1440), url('{view}')">
   <div><h1>{plan.name}</h1><p>{inWords(plan)}</p>
-    <div class="do"><a class="play" href={kbUrl(id, KINDS[plan.kind].page)}>Play</a><button type="button" onclick={onchange}>Change my answers</button><a class="plain" href={kbUrl(id, '/?story')}>See it as a space, with Shelly</a><a class="plain" href={kbUrl(id, '/studio')}>Studio: its jobs and this computer</a></div></div>
+    <div class="do"><a class="play" href={kbUrl(id, KINDS[plan.kind].page)}>Play</a><button type="button" onclick={onchange}>Change my answers</button><button type="button" aria-expanded={sending} onclick={() => (sending = !sending)}>Send it</button><a class="plain" href={kbUrl(id, '/?story')}>See it as a space, with Shelly</a><a class="plain" href={kbUrl(id, '/studio')}>Studio: its jobs and this computer</a></div></div>
   {#if isEmoji(plan.win.picture)}<span class="win" aria-hidden="true">{plan.win.picture}</span>{:else}<img class="win" src={plan.win.picture} alt="" />{/if}
 </header>
+{#if sending}{#key JSON.stringify(parcel)}<SendIt kind="game" title={plan.name} what={parcel} {file} />{/key}{/if}
 
 <h2>Its pictures</h2>
 <p class="lead">{can ? 'This computer can draw new ones. A new picture is used once you say yes to it.' : 'The game works with these on any device. Drawing new ones needs a computer with a good graphics card, and takes about a minute for each.'}</p>
