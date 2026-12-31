@@ -36,6 +36,6 @@ describe('what can make each type of output', () => {
   });
   it('can be filtered by in the gallery and in the settings, and every type finds something in the gallery', () => {
     const g = galleryItems(DEFAULT_SETTINGS); for (const make of OUTPUT_IDS) if (make !== 'meme') expect(filterFacets(g, { make }).length, make).toBeGreaterThan(0);
-    expect(filterFacets(g, { make: 'model' }).map((i) => i.id).sort()).toEqual(['make-pictures', 'make-splats', 'meshy']); expect(filterFacets(settingsIndex(DEFAULT_SETTINGS), { make: 'model', feature: 'show' }).map((e) => e.id)).toEqual(['s-meshy']); expect(FEATURES.show).toBeTruthy();
+    expect(filterFacets(g, { make: 'model' }).map((i) => i.id).sort()).toEqual(['3d-shops', 'free-objects', 'make-pictures', 'make-splats', 'meshy', 'poly-haven', 'sketchfab']); expect(filterFacets(settingsIndex(DEFAULT_SETTINGS), { make: 'model', feature: 'show' }).map((e) => e.id)).toEqual(['s-meshy', 's-poly-haven', 's-sketchfab', 's-free-objects', 's-3d-shops']); expect(FEATURES.show).toBeTruthy();
   });
 });

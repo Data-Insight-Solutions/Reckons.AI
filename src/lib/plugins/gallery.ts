@@ -50,7 +50,7 @@ export function galleryItems(s: SettingsRecord): GalleryItem[] {
     })),
     ...PLUGINS.map((p): GalleryItem => ({
       id: p.id, name: p.name, summary: p.summary, kind: p.kind, plugin: p, locality: p.locality, features: p.features,
-      providers: p.providers, makes: p.makes, requires: p.requires, gives: p.gives, included: p.included, guide: p.guide, setUp: !!p.integration && !!configured.get(p.integration), words: p.purposes,
+      providers: p.providers, makes: p.makes, requires: p.requires, gives: p.gives, included: p.included, guide: p.guide, setUp: !!p.integration && !!configured.get(p.integration), words: [...p.purposes, p.cost ?? ''],
     })),
   ];
 }

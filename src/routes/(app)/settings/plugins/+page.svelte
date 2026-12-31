@@ -112,6 +112,7 @@
           </div>
           <p class="why">{i.summary}</p>
           {#if sends(i)}<p class="note"><strong>{i.model ? 'Your text goes:' : 'Sends:'}</strong> {sends(i)}</p>{/if}
+          {#if i.plugin?.cost}<p class="note"><strong>Cost:</strong> {i.plugin.cost}</p>{/if}
           {#if i.model}<p class="note"><strong>Made by:</strong> {i.model.maker} <strong>Cost:</strong> {i.model.cost}</p>{/if}
           {#if i.job}<p class="note"><strong>Without it:</strong> {i.job.byHand}</p>{/if}
 
@@ -156,6 +157,7 @@
               <span class="have ok">✓ Added</span>
               {#if i.guide && v?.answer !== 'yes'}<a href={i.guide.href}>{i.guide.label}</a>{/if}
               {#if href}<a href={href}>Its settings</a>{/if}
+              {#if i.plugin?.use}<a href={i.plugin.use.href}>{i.plugin.use.label}</a>{/if}
               {#if removing === i.id}
                 <span role="alert">{r.loses}</span>
                 <button type="button" class="danger" onclick={() => remove(i.id)}>Remove it</button>

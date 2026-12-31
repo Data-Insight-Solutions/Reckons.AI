@@ -17,6 +17,7 @@ export interface OutputKind {
   /** A page with more room for the same thing. */ page?: string;
   /** What makes it when nothing is connected. Without this, one of the ways has to be ready. */ here?: string;
   ways: Way[];
+  /** Its editor offers the connections itself. */ connectsInside?: true;
   /** Fetched when it is opened, so that nobody loads it for nothing. */ editor: () => Promise<{ default: Component<EditorProps> }>;
 }
 export const OUTPUTS = {
@@ -27,7 +28,7 @@ export const OUTPUTS = {
   music: { name: 'Music', says: 'A tune to play behind a story, or a piece from a description.', page: '/sound', here: 'This page makes simple tunes by rule. No AI.', ways: [{ by: ['make-music'], gives: 'up to two minutes from a description' }], editor: () => import('./MusicPanel.svelte') },
   voice: { name: 'Spoken text', says: 'A text read aloud, as a sound file.', page: '/sound', here: 'A small voice inside this browser. It downloads 88 MB once and reads English.', ways: [], editor: () => import('./VoicePanel.svelte') },
   picture: { name: 'Picture', says: 'Drawn from a description, for the selected thing.', fromSelected: true, ways: [{ by: ['make-pictures'], gives: 'a picture from a description' }], editor: () => import('./PicturePanel.svelte') },
-  model: { name: '3D model', says: 'First a picture, then a 3D object made from it.', fromSelected: true, ways: [{ by: ['make-pictures', 'make-splats'], gives: 'an object you can turn around (a Gaussian splat)' }, { by: ['meshy'], gives: 'small models as icons for a type of thing', on: { page: '/settings/entity-types', name: 'Types of thing' } }], editor: () => import('./ModelPanel.svelte') },
+  model: { name: '3D model', says: 'Find a ready-made one, or make one by way of a picture.', connectsInside: true, fromSelected: true, ways: [{ by: ['poly-haven'], gives: 'ready-made realistic objects, free' }, { by: ['sketchfab'], gives: 'ready-made objects by many makers, free' }, { by: ['free-objects'], gives: 'trees and simple shapes that you download, free' }, { by: ['3d-shops'], gives: 'objects that you bought in a shop' }, { by: ['make-pictures', 'make-splats'], gives: 'an object you can turn around (a Gaussian splat)' }, { by: ['meshy'], gives: 'small models as icons for a type of thing', on: { page: '/settings/entity-types', name: 'Types of thing' } }], editor: () => import('./ModelPanel.svelte') },
   video: { name: 'Video', says: 'First a picture, then a short clip in which it moves.', fromSelected: true, ways: [{ by: ['make-pictures', 'make-video'], gives: 'a short clip without sound' }], editor: () => import('./VideoPanel.svelte') },
 } satisfies Record<MakeKey, OutputKind>;
 export type OutputId = keyof typeof OUTPUTS;

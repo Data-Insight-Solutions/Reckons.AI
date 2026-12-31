@@ -23,7 +23,7 @@
     <!-- Kept while the list is open, so that looking at the list loses nothing. -->
     <div class:away={choosing}>
     {#if aboutName && kind.fromSelected}<p class="about">From <b>{aboutName}</b></p>{/if}
-    {#if kind.ways.length}{#if ready}<details class="with"><summary>What makes it</summary><Services k={kind} {id} /></details>{:else}<section class="needs" aria-label="What this needs"><h3>Nothing that makes this is connected yet</h3><Services k={kind} {id} /></section>{/if}{/if}
+    {#if kind.ways.length}{#if ready || kind.connectsInside}<details class="with"><summary>What makes it</summary><Services k={kind} {id} /></details>{:else}<section class="needs" aria-label="What this needs"><h3>Nothing that makes this is connected yet</h3><Services k={kind} {id} /></section>{/if}{/if}
     {#key id}{#await kind.editor()}<p role="status">Opening it…</p>{:then e}<e.default {about} {onclose} />{:catch}<p role="alert">This editor could not be loaded. Check the connection, then close and open it again.</p>{/await}{/key}
     </div>
   </div>

@@ -16,7 +16,7 @@ related:
 
 Reckons.AI connects to external tools and data sources while keeping your graph local. Every integration is optional -- the core app works with zero external dependencies.
 
-<p class="derived">It has 18 parts below.</p>
+<p class="derived">It has 19 parts below.</p>
 
 ## In this section
 
@@ -48,6 +48,7 @@ Reckons.AI connects to external tools and data sources while keeping your graph 
 <a class="card" href="../integrations-tech/cosmos3-nano"><span class="card-title">NVIDIA Cosmos3-Nano (Speculative)</span><span class="card-text">16B-parameter omnimodal world foundation model for Physical AI by NVIDIA.</span></a>
 <a class="card" href="../integrations-tech/nemo-speech"><span class="card-title">NVIDIA NeMo Speech (Planned)</span><span class="card-text">GPU-accelerated STT and TTS via NVIDIA NeMo (Apache 2.0, open source, free).</span></a>
 <a class="card" href="../integrations-tech/ollama"><span class="card-title">Ollama (Local LLM Offload)</span><span class="card-text">Local model server used two ways: as an in-app LLM backend (schema-constrained structured extraction, and prefer-local routing for chat/diff-summary/merge-analysis when reachable), and as an opt-in MCP bridge (kb_local_extract, kb_local_summarize, kb_generate_page) gated by OLLAMA_BASE_URL so the MCP server never depends on a local model unless you configure one.</span></a>
+<a class="card" href="../integrations-tech/object-libraries"><span class="card-title">Ready-made 3D objects, free and paid</span><span class="card-text">Puts a ready-made 3D object on one of your things.</span></a>
 <a class="card" href="#whisper-stt-integrations-tech"><span class="card-title">Whisper STT</span><span class="card-text">Local speech-to-text via @huggingface/transformers using onnx-community/whisper-tiny (42MB quantized).</span></a>
 
 </div>
