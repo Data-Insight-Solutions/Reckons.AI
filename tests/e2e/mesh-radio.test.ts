@@ -40,7 +40,7 @@ async function plugIn(page: Page, host: string) {
 
 test('a browser that cannot reach a radio says so, and offers nothing that cannot work', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'serial', { configurable: true, value: undefined }));
-  await page.addInitScript(() => { if (!location.search.includes('air')) Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: undefined }); });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: location.search.includes('air') ? {} : undefined }));
   await page.goto('/settings/plugins');
   const card = page.getByTestId('plugin-mesh-radio');
   await expect(card).toContainText('Needs a Meshtastic radio');
