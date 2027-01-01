@@ -133,8 +133,8 @@ export const VIEW_PARAMS: readonly ViewParamSpec[] = [
     note: 'Multi-selection (Ctrl/Cmd-click, F309.2); distinct from the single sel=.',
   },
   {
-    name: 'make', control: 'Make', kind: 'enum', values: OUTPUT_IDS, written: true,
-    note: 'The editor open beside the canvas (F58.14): a story step, a link and Reckoning open it the same way. An empty value closes it. The selected entity (sel=) is what it is about.',
+    name: 'make', control: 'url-only', kind: 'enum', values: OUTPUT_IDS, written: true,
+    note: 'The editor open beside the canvas (F58.14): a story step, a link and Reckoning open it the same way, and the filter row has no button for it. An empty value closes it. The selected entity (sel=) is what it is about.',
   },
   {
     name: 'view', control: 'Saved view', kind: 'string', written: true,
