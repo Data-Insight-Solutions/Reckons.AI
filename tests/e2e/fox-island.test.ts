@@ -83,9 +83,10 @@ test('the nose says where to dig, and digging finds something', async ({ page },
 
 test('one fox in two views: into a place from the island, and out again where it stood', async ({ page }) => {
   const errors = await open(page), main = page.locator('main');
-  await walkTo(page, -5.6, 11);
-  const at = await place(page);
   const into = page.getByRole('button', { name: 'Go in' });
+  // Near enough to go in is near enough: a slow machine lets go of a key late and steps past an exact spot for ever (2026-12-31).
+  await walkTo(page, -5.6, 11, () => into.isEnabled());
+  const at = await place(page);
   await expect(into).toBeEnabled();
   await into.click();
   await expect(main).toHaveAttribute('data-view', 'side');
