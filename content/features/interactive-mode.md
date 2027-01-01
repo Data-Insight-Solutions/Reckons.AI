@@ -1,7 +1,7 @@
 ---
 title: "Interactive mode: place the facts, then move among them and act"
 slug: "interactive-mode"
-order: 1035
+order: 1036
 section: "Features"
 parent: "graph3-d"
 template: doc

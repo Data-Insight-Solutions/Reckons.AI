@@ -1,7 +1,7 @@
 ---
 title: "The Your room example space"
 slug: "your-room"
-order: 1072
+order: 1080
 section: "Features"
 parent: "space-background"
 template: doc

@@ -1,7 +1,7 @@
 ---
 title: "Review — where your graph gets smaller and truer"
 slug: "review-system"
-order: 1060
+order: 1065
 section: "Features"
 parent: "what-is-reckons-ai"
 template: doc

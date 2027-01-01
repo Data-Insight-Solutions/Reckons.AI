@@ -1,7 +1,7 @@
 ---
 title: "Make your own game by answering questions"
 slug: "game-maker"
-order: 1041
+order: 1043
 section: "Features"
 parent: "story-system"
 template: doc
@@ -25,10 +25,16 @@ To give your game to somebody, press **Send it**. The link opens it on this site
 
 None of this needs AI. If you have set up picture drawing on your own computer, you can also ask for a new picture. It waits for your yes before the game uses it.
 
-<p class="derived">This is being built now.</p>
+<p class="derived">This is being built now. It has one part below.</p>
 
 ## Why it is this way
 
 **Honest Note**
 
 AS OF 2026-12-30. A made game stays in the browser it was made in; to give it to somebody, press Send it. What you say inspires the game is kept with it and guides pictures drawn later, and changes nothing else. Every made game uses the sounds and music of its kind. Drawing a picture from this page was tested with a stand-in for the drawing program, and the games have not been tried on a real phone.
+
+## In this section
+
+**[The studio: a game, its pictures and the computer that makes them](../features/studio)**
+
+The studio is one page about what you are making.

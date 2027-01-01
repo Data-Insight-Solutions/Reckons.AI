@@ -1,7 +1,7 @@
 ---
 title: "Play a game you downloaded"
 slug: "play-a-downloaded-game"
-order: 1052
+order: 1056
 section: "Features"
 parent: "story-system"
 template: doc

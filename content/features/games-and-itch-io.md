@@ -1,7 +1,7 @@
 ---
 title: "Reckons.AI and itch.io, for people who make games"
 slug: "games-and-itch-io"
-order: 1058
+order: 1063
 section: "Features"
 parent: "story-system"
 template: doc

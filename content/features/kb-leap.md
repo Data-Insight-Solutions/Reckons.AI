@@ -1,7 +1,7 @@
 ---
 title: "Graph Leap"
 slug: "kb-leap"
-order: 1030
+order: 1031
 section: "Features"
 parent: "multi-kb"
 template: doc
