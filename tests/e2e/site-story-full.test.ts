@@ -97,7 +97,7 @@ test("the ring step's jump opens the ring's own space with its story running", a
   await expect(titleOf(page, "Jump into the ring's own space")).toBeVisible();
   await page.getByRole('button', { name: /Jump to “The ring”/ }).click();
   await page.waitForURL((url) => url.pathname === '/' && !url.searchParams.has('example'), { timeout: 30000 });
-  // Now in the ring's space: its own story, at step 1, and the space switched (its contact sheet is a fact here).
+  // Now in the ring's space: its own story, at step 1, and the space switched: this step is only in that story. (A node's label is no proof: it is there only while the node is in view.)
   await expect(page.locator('.story-step-label').first()).toHaveText(/^1 \/ \d+$/, { timeout: 30000 });
-  await expect(page.getByText(/Data Insight Solutions/).first()).toBeAttached();
+  await expect(titleOf(page, 'Film it on a board')).toBeVisible();
 });

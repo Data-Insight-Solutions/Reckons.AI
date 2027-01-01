@@ -13600,9 +13600,14 @@ kb:kanban-table-views rdf:type ktype:Feature ;
 kb:release-0-3-1 rdf:type ktype:Release ;
     rdfs:label "v0.3.1" ;
     kpred:version "0.3.1" ;
-    kpred:has-status "planned" ;
+    kpred:has-status "in-progress" ;
+    kpred:headline kb:game-outcome ;
     kpred:description "The finished-work release after v0.3.0 (scope cut by Matt, 2026-12-18): the built work that was waiting in pull requests (3D library models on the hubs of the public examples, two new examples, the job-plan navigation layer, icons drawn by the local model, hover previews, dependency security fixes) plus two pieces built for it: view levels that hide log-level detail by default (F139.2) and local validation as a pre-configured plugin (F325). The games joined it on 2026-12-30: soccer, candy claw, fox, the game maker, music and voice, and the new Spell Canvas rooms. Public sharing through the registry (F217.2 to F217.4) moved to v0.3.2 the same day." ;
-    kpred:has-part kb:entity-detail-levels, kb:local-space-validation, kb:example-space-review, kb:soccer-diorama, kb:claw-game, kb:fox-exploration, kb:music-and-voice, kb:game-outcome .
+    kpred:has-part kb:entity-detail-levels, kb:local-space-validation, kb:example-space-review, kb:soccer-diorama, kb:claw-game, kb:fox-exploration, kb:music-and-voice, kb:game-outcome,
+        kb:storybook-outcome, kb:meme-with-context, kb:output-editors, kb:model-library-search, kb:interactive-physics, kb:map-basemap, kb:mesh-radio-places, kb:hub-previews,
+        kb:source-first-space, kb:ai-or-by-hand, kb:settings-search, kb:discover-plugins, kb:reference-target-data ;
+    kpred:progress "2026-12-31: cut on dev for staging. Everything merged since v0.3.0 is in it, so the parts above grew to say so. Notes: content/releases/v0-3-1.md." ;
+    kpred:honest-note "2026-12-31: kb:local-space-validation (F325) is listed and NOT built; proposed for v0.3.2, for Matt to decide. 28 features of this version had no documentation page on that day (npx tsx scripts/offline/release-notes.ts --base=origin/staging --head=origin/dev); the check on pull requests into main asks for them." .
 
 kb:release-0-3-2 rdf:type ktype:Release ;
     rdfs:label "v0.3.2" ;
