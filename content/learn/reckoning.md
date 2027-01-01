@@ -17,7 +17,7 @@ generated: "docs-kb"
 
 A reckoning is what this product is named after, and it is the thing you do once you have a graph worth asking. You describe the situation you are in and the outcome you want, and you get back options that are built ONLY from facts you have confirmed — each one showing which of your own facts it stands on. The name is the old sense of the word: to reckon is to work something out from what you have, and to be held to account for the answer.
 
-<p class="derived">This is built, working, and in daily use here.</p>
+<p class="derived">This is built, working, and in daily use here. It has one part below.</p>
 
 <p class="in-sets">Part of Ask it things.</p>
 
@@ -58,3 +58,9 @@ SITUATION: our staging deploys have failed twice this month, both times after a 
 - Reckoning
 - STP
 - Situation-Target-Proposal
+
+## In this section
+
+**[Aim at something by pointing to examples](../features/aim-with-examples)**
+
+It is often easier to say "like this, but" than to describe a goal from nothing.

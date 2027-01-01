@@ -1,7 +1,7 @@
 ---
 title: "Generation tools and setup"
 slug: "generation-setup"
-order: 1026
+order: 1027
 section: "Features"
 parent: "story-system"
 template: doc

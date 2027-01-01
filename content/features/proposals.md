@@ -1,7 +1,7 @@
 ---
 title: "Proposals: decisions that cite their evidence"
 slug: "proposals"
-order: 1056
+order: 1061
 section: "Features"
 parent: "what-is-reckons-ai"
 template: doc

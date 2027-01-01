@@ -1,7 +1,7 @@
 ---
 title: "Ingest"
 slug: "ingest"
-order: 1034
+order: 1035
 section: "Features"
 parent: "what-is-reckons-ai"
 template: doc
@@ -17,7 +17,7 @@ generated: "docs-kb"
 
 Add knowledge from text, URLs, documents, calendars, iCal feeds, Indico events, or Turtle files. An LLM extracts semantic triples (small facts: a subject, a relationship, an object) from unstructured input. Every extracted triple starts as pending for your review.
 
-<p class="derived">This is built, working, and in daily use here. It has 4 parts below, 2 of which are not built yet.</p>
+<p class="derived">This is built, working, and in daily use here. It has 5 parts below, 3 of which are not built yet.</p>
 
 <p class="in-sets">Part of Take it in.</p>
 
@@ -30,6 +30,10 @@ Bulk import from Confluence spaces.
 **[Entity Normalization](../features/entity-normalization)**
 
 Post-extraction normalization that rewrites incoming IRIs to match existing graph entities and predicates using embedding similarity.
+
+**[Simplify with AI, or do it by hand](../features/with-ai-or-by-hand)** — **scaffolded**
+
+You can start with a document and decide later what happens to it.
 
 **[Text Chunking](../features/text-chunking)** — **scaffolded**
 

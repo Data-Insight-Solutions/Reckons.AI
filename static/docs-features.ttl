@@ -701,7 +701,7 @@ feat:ContextRooting
     kpred:video "/video/demos/context-rooting.mp4" ;
     kpred:video-captions "/video/demos/context-rooting.vtt" ;
     kpred:video-poster "/video/demos/context-rooting.webp" ;
-    kpred:relates-to kb:context-rooting ;
+    kpred:relates-to kb:context-rooting, kb:context-rooting-explainer ;
     skos:broader feat:AddMenu ;
     kpred:status-not-applicable "A way to use existing Add, Review and Reckoning capabilities; not a claim that a new model or automatic personalization system has shipped." ;
     skos:definition "A model can know how a resume usually reads. It cannot know which work you did, what you want next or which claims you can support from the request ‘generate my resume’. Context Rooting connects a task to those specifics: your sources, experience, goals and constraints. **Add gives an output its roots.** Start with something you already have; you do not need to describe your whole life." ;
@@ -1081,6 +1081,7 @@ feat:Plugins a ktype:Concept, skos:Concept ;
     kpred:page-section "features" ;
     kpred:page-slug "plugins" ;
     skos:broadMatch kb:ai-jobs-as-plugins ;
+    kpred:relates-to kb:ai-jobs-as-plugins, kb:transparent-sourcing, kb:settings-search, kb:settings-unified-integrations, kb:discover-plugins ;
     skos:definition """Reckons.AI works by itself. You can keep documents and notes, write down what they say, link it, sort it, search it and share it, and no AI takes part in any of that. Everything else is a plugin: something you add because you want it.
 
 The first setting to know is AI on or off, for the space you are in: No AI, or AI where I allow it. With No AI, nothing is read, suggested or summarized for you, and no model is downloaded. You can change your mind at any time, and nothing you made is lost either way.
@@ -1103,6 +1104,7 @@ feat:FilesAndNotes a ktype:Concept, skos:Concept ;
     kpred:page-section "features" ;
     kpred:page-slug "files-and-notes" ;
     skos:exactMatch kb:files-and-notes ;
+    kpred:relates-to kb:files-and-notes ;
     skos:definition """Everything you add is a file or a note first. Open Sources and choose Files to look after them the way you would on your own computer.
 
 Write a note, or add files: one, many, or a whole folder, which keeps its folders. You can also drop them on the page. Text and PDF files work. Anything that cannot be read is named and left out, and so is a file you already have.
@@ -1118,17 +1120,20 @@ feat:MeshRadio a ktype:Concept, skos:Concept ;
     rdfs:label "Mesh radio" ; skos:broader guide:WhatIsReckonsAI ;
     kpred:page-section "features" ;
     kpred:page-slug "mesh-radio" ;
-    skos:exactMatch kb:mesh-radio-plugin ;
+    skos:broadMatch kb:mesh-radio-places ;   # status shown is that of the least finished feature the page covers
+    kpred:relates-to kb:mesh-radio-plugin, kb:mesh-radio-places ;
     skos:definition """Meshtastic radios are small, cheap boxes that pass short texts to each other over long distances, with no internet, no phone network and no bill. If you have one, Reckons.AI can use it.
 
-Open Settings, search for Mesh radio, and open it. Plug the radio in, press Connect a radio, and pick it from the list your browser shows. You see who else is on the mesh, what they write, and whether your own texts arrived.
+Open Settings, search for Mesh radio, and open it. Plug the radio in, press Connect by cable, and pick it from the list your browser shows. Or press Connect by Bluetooth; the radio then asks for its PIN. A radio talks to one device at a time, so disconnect it from your phone first. You see who else is on the mesh, what they write, and whether your own texts arrived.
 
 **What the words under a text mean.** Delivered: the radio it was for confirmed it. Passed on: another radio was heard repeating it. Sent: it went out, and nobody confirmed anything, which is normal for a text to everyone. Not sent comes with the reason.
 
 Messages stay on the page until you close it. Save to Sources keeps them as a note, in a folder of their own, where you can write statements from them like any other note. No AI reads them unless you ask.
 
-**Who can read them.** A text to everyone can be read by anyone in range with the same channel, and every new radio starts on the same public one. A text to one person is encrypted for that person by the radio.""" ;
-    kpred:honest-note "Works in Chrome or Edge on a computer, over a USB cable. It has been tested with Meshtastic's own firmware running in simulation, not yet with a radio in hand. Phones and Bluetooth do not work yet." .
+**Who can read them.** A text to everyone can be read by anyone in range with the same channel, and every new radio starts on the same public one. A text to one person is encrypted for that person by the radio. To talk with a few people only, make a channel with a key of its own in the Meshtastic app and give it to them. Your answer goes to the channel the last message came from, and a channel that anyone can read says public beside its name.
+
+**Where the radios are.** The list shows the position each radio reported, where that position came from, and how far off it may be. Put them on the map shows them with a circle of that size. On a public channel the radios round their position on purpose, often by a few kilometers, so two radios on one table can look far apart. An exact position is something you choose, for a channel only your own people have.""" ;
+    kpred:honest-note "AS OF 2026-12-31. Needs Chrome or Edge on a computer, or Chrome on an Android phone for Bluetooth; iPhones, Firefox and Safari cannot reach a radio. Texts were sent and answered between real radios on a private channel. Reading a position over Bluetooth has not been seen working yet. Messages you do not save are gone when you close the page." .
 
 feat:TripleCheck a ktype:Concept, skos:Concept ;
     rdfs:label "Triple Check" ; skos:broader guide:WhatIsReckonsAI ;
@@ -1574,7 +1579,8 @@ feat:InteractiveMode
     kpred:relates-to    kb:interactive-space ;
     kpred:relates-to    kb:free-layout-positions ;
     kpred:relates-to    kb:interactive-mode-toggle ;
-    kpred:relates-to    kb:interactive-actions .
+    kpred:relates-to    kb:interactive-actions ;
+    kpred:relates-to    kb:interactive-physics .
 
 feat:SignedShareManifest
     rdf:type            ktype:Concept ;
@@ -1584,3 +1590,136 @@ feat:SignedShareManifest
     kpred:honest-note   "ONE SPACE PER PACKAGE, AS OF 2026-12-18. A publication of several spaces released together, and its profile field, are not built; the single-file 'full copy for another device' .ttl and the published website are not signed. The signature result is shown before import and stored on the import's record, but not yet shown in Review. The private key is stored unencrypted in this browser profile: anyone using the profile can sign as it. A signature proves a key, not a person; binding a key to an identity is later work. A lost key cannot sign an update to an old listing — the backup file is the recovery, and it needs its passphrase. Tested with 31 unit tests and 2 browser cases on desktop Chrome as of 2026-12-02; the visual check of the settings page, the space list and the ingest page showed no page errors." ;
     skos:broader        feat:PublishedDocs ;
     kpred:relates-to    kb:signed-share-manifest .
+
+
+## =============================================================================
+## Owed for the v0.3.1 release gate, written 2026-12-31 from each feature's own record in the
+## roadmap and from the words on its screens. Each page relates (kpred:relates-to) to every feature
+## it covers; that link is what the release docs gate counts.
+## =============================================================================
+
+feat:WithAiOrByHand rdf:type ktype:Concept ;
+    rdfs:label "Simplify with AI, or do it by hand" ;
+    kpred:page-slug "with-ai-or-by-hand" ; skos:broader feat:Ingest ;
+    skos:broadMatch kb:chrome-built-in-reader ;   # status shown is that of the least finished feature the page covers
+    kpred:relates-to kb:source-first-space, kb:ai-or-by-hand, kb:by-hand-mode, kb:chrome-built-in-reader ;
+    skos:definition """You can start with a document and decide later what happens to it. Press the + button at the top and add it: text you paste under a title, a text file or a PDF. It is kept as it is. Nothing reads it, and nothing leaves your computer.
+
+Then the document asks what is next, and there are two buttons.
+
+**Simplify with AI** has a model read it and draft short statements from it. They wait in Review until you accept them. The line under the button says which AI would read it and whether your text leaves this computer.
+
+**I'll do it by hand** turns AI off here and opens a form. Select some words in the document and write what they say; your statement keeps those words as its quote. You can turn AI on again at any time, and nothing you wrote is lost.
+
+**No AI yet?** The first button then opens a short guide. It helps you install Ollama, a free program that runs a model on your own computer, asks how much memory you have and suggests a model that fits. If your Chrome brings its own small model, the guide offers that too. When you are done, it leads back to the document you came from.
+
+**See your documents side by side.** In the free layout, every document is on the canvas, up to 200 of them. Drag one where you want it, and it stays there.
+
+With AI off you can still make a PDF, a meme, a picture book or a game. See [Make something new](/docs/features/make-something-new).""" ;
+    kpred:honest-note "AS OF 2026-12-31. The setup steps for macOS and Windows follow Ollama's own instructions and have not been run on those systems. Chrome's own model was tested with a stand-in, never in a real Chrome. How well the smaller models read has not been measured, and the guide says so. Dragging documents to a place works in the flat view only." .
+
+feat:MakeSomethingNew rdf:type ktype:Concept ;
+    rdfs:label "Make something new from what you know" ;
+    kpred:page-slug "make-something-new" ; skos:broader guide:WhatIsReckonsAI ;
+    skos:broadMatch kb:output-editors ;
+    kpred:relates-to kb:output-editors, kb:meme-with-context, kb:model-library-search ;
+    skos:definition """What you collected can become something you can hand to somebody. Open Reckoning and press Make something new. Or select a thing on the canvas first and choose Reckon with these, and the maker starts from that.
+
+There are nine makers: a PDF, a meme, a picture book, a game, music, spoken text, a picture, a 3D model and a video. Each one opens in a panel beside the canvas, so you can still see what you are working from.
+
+**Some work right away.** The PDF, the meme, the book, the game, simple music and spoken text need nothing else. A picture, a video or a new 3D model needs a program on your own computer with a strong graphics card. Until that is connected the maker is gray, and opening it says what to connect.
+
+**A meme that says what you mean.** Pick one of nine drawings or bring your own picture. Write what happened and what you want to say, and drag the words until they fit. Send it as a picture, or as a link or a file: with those two, whoever gets it can also read what you meant. There is no public list of memes.
+
+**A 3D model somebody already made.** Choose 3D model, then Find a ready-made one. Poly Haven is free and is searched right there. Sketchfab is searched there and downloaded on its own site. From other libraries and shops you bring the file yourself. The maker's name, the license and the page it came from are kept with the object, and Take it off again puts back what was there.
+
+For books and games there are longer guides: [make a picture book](/docs/features/picture-books) and [make a game](/docs/features/game-maker).""" ;
+    kpred:honest-note "AS OF 2026-12-31. Books and games do not use the selected thing yet; each is kept on its own. A meme saved as a picture carries no explanation with it. Nobody with legal training has looked at the drawings. Pictures, video and new 3D models were only made on Linux with a 24 GB graphics card. Before you publish an object from a shop, check its license: the app warns you and does not stop you." .
+
+feat:MusicAndVoice rdf:type ktype:Concept ;
+    rdfs:label "Music and a voice" ;
+    kpred:page-slug "music-and-voice" ; skos:broader feat:MakeSomethingNew ;
+    skos:broadMatch kb:music-from-a-model ;
+    kpred:relates-to kb:music-and-voice-page, kb:music-from-a-model ;
+    skos:definition """Choose Music or Spoken text under Make something new, or search the settings for music.
+
+**A simple tune** is made by rule, with no AI and nothing to download. Choose one of five moods and 15, 30 or 60 seconds. It goes round without a gap, so it can play behind a story.
+
+**Read a text aloud** uses the voice that Shelly uses. Paste up to 1500 characters and choose a voice. The first time it downloads about 88 MB, which then stay in your browser. After that it works without the internet.
+
+**Music from a description** is a plugin. You say in words what it should sound like, and a model on your own computer makes it. The plugin's card tells you the license, the size of the download and the memory it needs.
+
+Play the result, download it, or keep it with your other things. A saved sound says how it was made.""" ;
+    kpred:honest-note "AS OF 2026-12-31. The voice reads English only. Music from a description was tried on one Linux computer with a 24 GB graphics card, and on nothing else. One person has listened to three of its tracks; whether a tune is pleasant is for you to judge. Sounds are saved uncompressed, about 3 MB a minute." .
+
+feat:Studio rdf:type ktype:Concept ;
+    rdfs:label "The studio: a game, its pictures and the computer that makes them" ;
+    kpred:page-slug "studio" ; skos:broader feat:GameMaker ;
+    skos:broadMatch kb:studio ;
+    kpred:relates-to kb:studio ;
+    skos:definition """The studio is one page about what you are making. Open it from a game you made, or from the list of everything you have.
+
+At the top you see how much is in it, where it is kept, and whether something waits for your yes or no. For a game there are two buttons: Play, and Change the game.
+
+**The gallery** has one row for each part of the game that has a picture. Ask for 1, 2, 4 or 8 more versions, look at them large, go through them with the arrow keys and choose the one you like. The old one is kept, so you can go back.
+
+**The jobs** are the things you asked your computer to make. You can stop one, or try it again if it failed.
+
+**The computer** part shows its processor, memory and graphics card, and what else waits for them.""" ;
+    kpred:honest-note "AS OF 2026-12-31. The computer part is complete only when the app runs on your own computer; on the public site a browser may tell only a little. The gallery holds pictures, not sounds or 3D models yet. Every version takes 50 to 200 KB, and there is no button yet to delete the ones you do not want." .
+
+feat:MapView rdf:type ktype:Concept ;
+    rdfs:label "See your things on a map" ;
+    kpred:page-slug "map" ; skos:broader feat:Graph3D ;
+    skos:broadMatch kb:map-basemap ;
+    kpred:relates-to kb:map-basemap ;
+    skos:definition """If your things have a latitude and a longitude, choose map as the layout. Each one stands exactly where it is, with north up. What has no place is listed by name beside the map, so nothing goes missing.
+
+Use + and − or your fingers to come closer, and Show all to see everything again. The bar shows the distance in meters and in feet. When a position may be off, as with a [mesh radio](/docs/features/mesh-radio), a circle shows by how much.
+
+**The picture behind it is your choice.** It starts with lines only, and then no map service is asked for anything. Choose Map or Satellite and the pictures come from the US Geological Survey and from NASA. They are free and need no account, and they can see which area you look at.""" ;
+    kpred:honest-note "AS OF 2026-12-31. Close-up pictures exist for the United States only; the rest of the world is coarse. There is no map you can download for use without the internet, but the lines and the positions work without it." .
+
+feat:CanvasAtAGlance rdf:type ktype:Concept ;
+    rdfs:label "Point at a thing to see what it is" ;
+    kpred:page-slug "canvas-at-a-glance" ; skos:broader feat:Graph3D ;
+    skos:broadMatch kb:hub-previews ;
+    kpred:relates-to kb:entity-hover-description, kb:hub-previews ;
+    skos:definition """Rest the pointer on a marker and you see its picture. If it has none, you see its description. Only what you have accepted is shown: a suggestion that still waits in Review is not yet what the thing is.
+
+**Hubs that show how much hangs off them.** Some things lead somewhere else. Such a hub can be drawn as a tree, a reef, a small world or a doorway, moving gently, with one branch, arm, moon or lamp for every place it leads to. [See all four](/hubs) and turn them around.""" ;
+    kpred:honest-note "AS OF 2026-12-31. The four hub looks are a preview. None of our own examples uses one yet, and there is no button to choose one. They appear in the 3D view only, and how smoothly several of them run on a phone has not been measured. Resting the pointer needs a mouse; on a touch screen, tap the thing to open it." .
+
+feat:AimWithExamples rdf:type ktype:Concept ;
+    rdfs:label "Aim at something by pointing to examples" ;
+    kpred:page-slug "aim-with-examples" ; skos:broader feat:Reckoning ;
+    skos:broadMatch kb:reference-target-data ;
+    kpred:relates-to kb:reference-target-data ;
+    skos:definition """It is often easier to say "like this, but" than to describe a goal from nothing. In the target step of a Reckoning you can do both: choose the statements that should become true, and add examples.
+
+For each example you answer a few short questions. Like what? A game, a website, a photo, a building. In which ways? One on each line. What do you not want from it? Where can it be seen?
+
+**How much each one counts.** With two or more examples, give each a percentage. It says what to work on first and which one wins where they disagree. It is not a score: every way you listed still has to be met.
+
+Say, a garden: 60% like the courtyard in a photo, for its shade and its one path; 40% like a neighbor's vegetable beds, for their height; and from the courtyard, not the fountain.
+
+All of this works by hand, with no AI.""" ;
+    kpred:honest-note "AS OF 2026-12-31. The app does not yet mark the ways of an example as met, so a proposal with examples stays open. It does not ask for the license of an example, and the spoken version of Reckoning does not know about examples." .
+
+feat:MeasuredNotGuessed rdf:type ktype:Concept ;
+    rdfs:label "Measured, not guessed: numbers for people who build with us" ;
+    kpred:page-slug "measured-not-guessed" ; skos:broader feat:LocalJobsMCP ;
+    skos:broadMatch kb:review-producer-state ;
+    kpred:relates-to kb:video-frame-sampling, kb:local-compute-share, kb:review-producer-state, kb:space-data-buildout, kb:payload-hostinger-spike ;
+    skos:definition """This page is for developers. None of it is a button in the app. Each tool answers a question with a count, so that nobody has to go by feeling.
+
+**How complete is a collection?** `npm run offline:spaces` counts how many things are named, described, connected or waiting for an answer. It prints numbers and never the contents, so a private one can be measured too.
+
+**How much AI work ran on this computer?** `npm run local:share` prints one table per day: how much text local models and the cloud model read and wrote, and the local part of the total. It counts tokens, the small pieces of text a model works with.
+
+**Is a helper worth listening to?** Programs and local models send suggestions to Review. For each of them we count how many were accepted and how many could be decided at all. After ten decisions, one whose suggestions are accepted less than three times in ten is paused. One with 50 suggestions still waiting is held until somebody looks at them.
+
+**Does a video show what it should?** One sampler takes still pictures from a video at chosen times, and rules look for blank pictures, unwanted margins and pictures that do not change. It needs ffmpeg.
+
+**Will it run on a small web plan?** Before building on Payload, a system for managing websites, we ran it on an ordinary small web plan. It kept its pages through a restart and a new version, and answered again in about two seconds.""" ;
+    kpred:honest-note "AS OF 2026-12-31. Tokens are not effort: the size of a cloud model is not published, so nobody can honestly say which part of the computing was local. The Payload test was made on one plan on one day, and its restart was forced by us, not caused by the web company's own idle stop. Only a person can retire a helper for good." .

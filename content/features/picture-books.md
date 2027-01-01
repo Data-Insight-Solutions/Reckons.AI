@@ -1,7 +1,7 @@
 ---
 title: "Make a picture book"
 slug: "picture-books"
-order: 1040
+order: 1041
 section: "Features"
 parent: "story-system"
 template: doc
