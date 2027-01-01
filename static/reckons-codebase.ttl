@@ -512,6 +512,8 @@ code:integrations  rdf:type     ktype:Concept ;
                    skos:broader code:repo .
 
 code:llm  rdf:type     ktype:Concept ;
+          kpred:has-file "src/lib/integrations/llm/cloud-models.ts" ;
+          kpred:tested-by "src/lib/integrations/llm/__tests__/cloud-models.test.ts" ;
           rdfs:label   "LLM Backends" ;
           skos:definition "Multi-provider LLM integration: Claude, OpenAI, Gemini, Ollama, WASM, OpenRouter, Chrome AI. Includes schema-constrained Ollama structured extraction and prefer-local task routing (offload A/B)." ;
           skos:broader code:integrations ;
