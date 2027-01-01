@@ -3,7 +3,7 @@
    * Mesh radio (F335): text over a Meshtastic radio on a USB cable. A plugin's page, reached from
    * its card; no navigation tab. No AI, no account, no network.
    */
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { mesh, type RadioPort } from '$lib/mesh/session.svelte';
   import { EVERYONE, MAX_TEXT_BYTES, textBytes } from '$lib/mesh/meshtastic';
@@ -24,6 +24,13 @@
   let kept = $state('');
   let list = $state<HTMLElement>();
 
+  /** Answers go where the last message came from, until a person picks: a private message must not be answered in public by accident. */
+  let picked = false;
+  $effect(() => {
+    const last = mesh.texts.filter((t) => !t.mine).at(-1);
+    if (last && !picked && !untrack(() => text.trim())) target = last.to === EVERYONE ? `c${last.channel}` : `n${last.from}`;
+  });
+  const open = $derived(target[0] === 'c' && mesh.channels.find((c) => `c${c.index}` === target)?.open);
   const size = $derived(textBytes(text.trim()));
   const people = $derived([...mesh.nodes.values()].filter((n) => n.num !== mesh.me).sort((a, b) => b.lastHeard - a.lastHeard));
   const unkept = $derived(mesh.texts.filter((t) => !t.kept));
@@ -116,14 +123,14 @@
         </ol>
         {#if on}
           <form onsubmit={(e) => { e.preventDefault(); void send(); }} aria-label="Send a message">
-            <label>To<select bind:value={target}>
-              {#each mesh.channels as c (c.index)}<option value={`c${c.index}`}>Everyone on {c.name}</option>{/each}
+            <label>To<select bind:value={target} onchange={() => (picked = true)}>
+              {#each mesh.channels as c (c.index)}<option value={`c${c.index}`}>Everyone on {c.name}{c.open ? ' (public)' : ''}</option>{/each}
               {#each people as n (n.num)}<option value={`n${n.num}`}>{n.name}</option>{/each}
             </select></label>
             <label class="grow">Message<input type="text" bind:value={text} autocomplete="off" /></label>
             <button type="submit" class="primary" disabled={!size || size > MAX_TEXT_BYTES}>Send</button>
           </form>
-          <p class="quiet" class:bad={size > MAX_TEXT_BYTES}>{size} of {MAX_TEXT_BYTES} bytes. {target[0] === 'c' ? 'Anyone with this channel in range can read it, and other radios pass it on.' : 'Meant for one radio. Others may pass it on.'}</p>
+          <p class="quiet" class:bad={size > MAX_TEXT_BYTES}>{size} of {MAX_TEXT_BYTES} bytes. {open ? 'Public: any Meshtastic radio in range can read it, and others pass it on.' : target[0] === 'c' ? 'Only radios that have this channel can read it. Others may pass it on.' : 'Meant for one radio. Others may pass it on.'}</p>
         {/if}
         {#if error}<p role="alert">{error}</p>{/if}
         {#if mesh.texts.length}

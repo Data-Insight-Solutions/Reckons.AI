@@ -148,8 +148,8 @@ class MeshSession {
   #take(e: RadioEvent) {
     if (e.type === 'me') this.me = e.num;
     else if (e.type === 'node') this.nodes.set(e.node.num, e.node);
-    else if (e.type === 'named') this.#heard(e.num, { name: e.name, short: e.short, ...direct(e.signal) });
-    else if (e.type === 'place') this.#heard(e.num, { place: e.place, ...direct(e.signal) });
+    else if (e.type === 'named') this.#heard(e.num, { name: e.name, short: e.short, ...direct(e.signal) }, e.signal.at);
+    else if (e.type === 'place') this.#heard(e.num, { place: e.place, ...direct(e.signal) }, e.signal.at);
     else if (e.type === 'channel') this.channels = [...this.channels.filter((c) => c.index !== e.index), ...(e.channel ? [e.channel] : [])].sort((a, b) => a.index - b.index);
     else if (e.type === 'region') this.region = e.region;
     else if (e.type === 'ready') { if (e.nonce === this.#nonce) this.#ready?.(); }
@@ -157,8 +157,8 @@ class MeshSession {
     else if (e.type === 'text') {
       // The mesh repeats itself; the same message can arrive by two paths.
       if (this.texts.some((t) => t.id === e.id && t.from === e.from)) return;
-      this.texts.push({ ...e, at: Date.now(), mine: false });
-      this.#heard(e.from, {});
+      this.texts.push({ id: e.id, from: e.from, to: e.to, channel: e.channel, text: e.text, at: e.signal.at ?? Date.now(), mine: false });
+      this.#heard(e.from, direct(e.signal), e.signal.at);
     } else if (e.type === 'routing') {
       // Nobody answers a text to everyone. Its radio only listens for another one repeating it, and
       // silence there says nothing about who read it.
@@ -168,9 +168,9 @@ class MeshSession {
       else this.#mark(e.request, e.from === this.me ? 'relayed' : 'delivered');
     }
   }
-  #heard(num: number, about: Partial<MeshNode>) {
+  #heard(num: number, about: Partial<MeshNode>, at: number | null) {
     const known = this.nodes.get(num) ?? { num, id: nodeId(num), name: nodeId(num), short: '', lastHeard: 0, hops: null };
-    this.nodes.set(num, { ...known, ...about, lastHeard: Date.now() });
+    this.nodes.set(num, { ...known, ...about, lastHeard: Math.max(known.lastHeard, at ?? Date.now()) });
   }
   #mark(id: number, state: MeshText['state'], why?: string) {
     const mine = this.texts.find((t) => t.mine && t.id === id);

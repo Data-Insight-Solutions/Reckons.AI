@@ -13602,19 +13602,20 @@ kb:release-0-3-1 rdf:type ktype:Release ;
     kpred:version "0.3.1" ;
     kpred:has-status "in-progress" ;
     kpred:headline kb:game-outcome ;
-    kpred:description "The finished-work release after v0.3.0 (scope cut by Matt, 2026-12-18): the built work that was waiting in pull requests (3D library models on the hubs of the public examples, two new examples, the job-plan navigation layer, icons drawn by the local model, hover previews, dependency security fixes) plus two pieces built for it: view levels that hide log-level detail by default (F139.2) and local validation as a pre-configured plugin (F325). The games joined it on 2026-12-30: soccer, candy claw, fox, the game maker, music and voice, and the new Spell Canvas rooms. Public sharing through the registry (F217.2 to F217.4) moved to v0.3.2 the same day." ;
-    kpred:has-part kb:entity-detail-levels, kb:local-space-validation, kb:example-space-review, kb:soccer-diorama, kb:claw-game, kb:fox-exploration, kb:music-and-voice, kb:game-outcome,
+    kpred:description "The finished-work release after v0.3.0 (scope cut by Matt, 2026-12-18): the built work that was waiting in pull requests (3D library models on the hubs of the public examples, two new examples, the job-plan navigation layer, icons drawn by the local model, hover previews, dependency security fixes) plus view levels that hide log-level detail by default (F139.2). The games joined it on 2026-12-30: soccer, candy claw, fox, the game maker, music and voice, and the new Spell Canvas rooms. Public sharing through the registry (F217.2 to F217.4) moved to v0.3.2 the same day." ;
+    kpred:has-part kb:entity-detail-levels, kb:example-space-review, kb:soccer-diorama, kb:claw-game, kb:fox-exploration, kb:music-and-voice, kb:game-outcome,
         kb:storybook-outcome, kb:meme-with-context, kb:output-editors, kb:model-library-search, kb:interactive-physics, kb:map-basemap, kb:mesh-radio-places, kb:hub-previews,
         kb:source-first-space, kb:ai-or-by-hand, kb:settings-search, kb:discover-plugins, kb:reference-target-data ;
     kpred:progress "2026-12-31: cut on dev for staging. Everything merged since v0.3.0 is in it, so the parts above grew to say so. Notes: content/releases/v0-3-1.md." ;
-    kpred:honest-note "2026-12-31: kb:local-space-validation (F325) is listed and NOT built; proposed for v0.3.2, for Matt to decide. 28 features of this version had no documentation page on that day (npx tsx scripts/offline/release-notes.ts --base=origin/staging --head=origin/dev); the check on pull requests into main asks for them." .
+    kpred:honest-note "2026-12-31: 28 features of this version had no documentation page on that day (npx tsx scripts/offline/release-notes.ts --base=origin/staging --head=origin/dev); the check on pull requests into main asks for them." .
 
 kb:release-0-3-2 rdf:type ktype:Release ;
     rdfs:label "v0.3.2" ;
     kpred:version "0.3.2" ;
     kpred:has-status "planned" ;
     kpred:description "Collaborative building, the Spell Canvas next pass and rule-checked ingest, moved here from v0.3.1 by Matt on 2026-12-18; the registry (F217.2 to F217.4) left it on 2026-12-28 and came back on 2026-12-30. Scope not yet cut further; see kb:collaborative-space-building." ;
-    kpred:has-part kb:collaborative-space-building, kb:spell-canvas-next-pass, kb:rule-conflicts, kb:registry-listing-policy, kb:registry-root, kb:registry-in-app .
+    kpred:has-part kb:collaborative-space-building, kb:spell-canvas-next-pass, kb:rule-conflicts, kb:registry-listing-policy, kb:registry-root, kb:registry-in-app, kb:local-space-validation ;
+    kpred:decided "MATT, 2026-12-31 (chat): 'yes, move local validation to 0.3.2'. F325 was listed for v0.3.1 and is not built." .
 
 kb:collaborative-space-building rdf:type ktype:Feature ;
     rdfs:label "Collaborative space building — ask another team's space, and receive the answer inside your own graph" ;
@@ -16261,6 +16262,7 @@ kb:mesh-radio-places rdf:type ktype:Phase ;
     kpred:evidence "A CHANNEL CAN ROUND POSITIONS OFF. Meshtastic does this for privacy; at 13 bits a radio is somewhere in a square 5.8 km across. The page works that out from the message and the map draws the circle, so a rounded position does not read as an exact one." ;
     kpred:constraint "A radio with no satellite fix sends zeros, which is a real point in the Gulf of Guinea. Zeros are read as no position." ;
     kpred:principle "WHERE A RADIO IS, IS USUALLY WHERE A PERSON IS. Nothing is saved until the person presses the button, and it stays on the device." ;
+    kpred:progress "2026-12-31: a first text from a real radio on a private channel was received over the cable and decrypted by the radio. The page now dates a message by when the radio got it, since radios keep messages while nothing is connected, and it answers on the channel the last message came from, so a private message is not answered in public by accident. A channel without a key of its own is marked public." ;
     kpred:remaining "Reading a real radio with a fix by Bluetooth. An estimate from signal strength or time of flight for radios with no receiver: needs three or more radios at known places, and time of flight needs a radio chip with ranging." ;
     kpred:evidence "READ FROM A REAL RADIO BY CABLE, 2026-12-31 (firmware 2.7.26): its saved list held positions from satellite receivers, rounded to 13 and 15 bits, and that list leaves out the field that says so. The page would have drawn them as exact. It now sees the rounding in the numbers themselves: both end in the same long run of zeros." ;
     kpred:honest-note "The page connected to a real radio in under 4 seconds and listed its neighbors with their positions, 2026-12-31, with the radio's bytes carried to the page by a test bridge. Not yet seen by us: the browser's own list of ports with that radio in it, and a position over Bluetooth. Chromium installed as a Snap cannot see USB radios; the page says so when no radio is chosen." ;

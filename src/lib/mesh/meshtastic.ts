@@ -20,7 +20,7 @@ export type MeshNode = {
   num: number; id: string; name: string; short: string; lastHeard: number; hops: number | null;
   place?: MeshPlace; /** Of the last message heard without a repeater: signal over noise (dB) and strength (dBm). */ snr?: number | null; rssi?: number | null;
 };
-export type MeshChannel = { index: number; name: string };
+export type MeshChannel = { index: number; name: string; /** No key, or the one every radio is sold with: anybody in range can read it. */ open: boolean };
 
 export type RadioEvent =
   | { type: 'me'; num: number }
@@ -29,13 +29,13 @@ export type RadioEvent =
   | { type: 'region'; region: number }
   | { type: 'ready'; nonce: number }
   | { type: 'rebooted' }
-  | { type: 'text'; id: number; from: number; to: number; channel: number; text: string; snr: number | null; hops: number | null }
+  | { type: 'text'; id: number; from: number; to: number; channel: number; text: string; signal: Signal }
   | { type: 'named'; num: number; name: string; short: string; signal: Signal }
   | { type: 'place'; num: number; place: MeshPlace; signal: Signal }
   | { type: 'routing'; request: number; from: number; error: number };
 
-export type Signal = { snr: number | null; rssi: number | null; hops: number | null };
-const signalOf = (p: Message): Signal => ({ snr: p.has(8) ? p.float(8) : null, rssi: p.has(12) ? p.num(12) : null, hops: p.has(15) ? p.num(15) - p.num(9) : null });
+export type Signal = { snr: number | null; rssi: number | null; hops: number | null; /** When the radio received it, or null if its clock is wrong. It keeps messages while nothing is connected. */ at: number | null };
+const signalOf = (p: Message): Signal => ({ at: p.num(7) > 1.6e9 && p.num(7) * 1000 < Date.now() + 120_000 ? Math.min(p.num(7) * 1000, Date.now()) : null, snr: p.has(8) ? p.float(8) : null, rssi: p.has(12) ? p.num(12) : null, hops: p.has(15) ? p.num(15) - p.num(9) : null });
 
 /**
  * How many bits a rounded position kept, read from the numbers themselves, or 0 if it was not rounded.
@@ -97,7 +97,7 @@ export function readFromRadio(bytes: Uint8Array): RadioEvent | null {
     const c = m.message(10)!;
     const index = c.num(1);
     // Role 0 is a slot nobody uses. The first channel has no name of its own until someone gives it one.
-    return { type: 'channel', index, channel: c.num(3) === 0 ? null : { index, name: c.message(2)?.text(3) || (index === 0 ? 'Main channel' : `Channel ${index}`) } };
+    return { type: 'channel', index, channel: c.num(3) === 0 ? null : { index, name: c.message(2)?.text(3) || (index === 0 ? 'Main channel' : `Channel ${index}`), open: (c.message(2)?.bytes(2)?.length ?? 0) <= 1 } };
   }
   return null;
 }
@@ -108,8 +108,7 @@ function readPacket(p: Message): RadioEvent | null {
   const from = p.num(1);
   switch (data.num(1)) {
     case TEXT_APP: return {
-      type: 'text', id: p.num(6), from, to: p.num(2), channel: p.num(3), text: data.text(2),
-      snr: p.has(8) ? p.float(8) : null, hops: p.has(15) ? p.num(15) - p.num(9) : null,
+      type: 'text', id: p.num(6), from, to: p.num(2), channel: p.num(3), text: data.text(2), signal: signalOf(p),
     };
     case NODEINFO_APP: {
       const user = data.message(2);

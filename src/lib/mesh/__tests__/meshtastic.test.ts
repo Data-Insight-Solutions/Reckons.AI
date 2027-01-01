@@ -85,6 +85,18 @@ describe('a connected radio', () => {
     expect(s.nameOf(9)).toBe('!00000009');
     expect(s.transcript(s.texts as never)).toMatch(/Barn \(Main channel\): gate is open/);
   });
+  it('dates a message by when the radio got it, not by when it was read out', async () => {
+    const { radio, s } = await connected(); const got = Math.floor(Date.now() / 1000) - 7200;
+    const stored = (id: number, when: number) => u8(writeBytes(2, [...writeFixed32(1, 2), ...writeFixed32(2, EVERYONE), ...writeBytes(4, [...writeVarint(1, 1), ...writeBytes(2, utf('waited'))]), ...writeFixed32(6, id), ...writeFixed32(7, when)]));
+    radio.say(stored(80, got)); radio.say(stored(81, 500)); // this clock only counts seconds since it was switched on
+    await vi.waitFor(() => expect(s.texts).toHaveLength(2));
+    expect(s.texts[0].at).toBe(got * 1000); expect(Date.now() - s.texts[1].at).toBeLessThan(5_000);
+  });
+  it('knows a public channel from a private one, and keeps no key', async () => {
+    const channel = (index: number, name: string, key: number[]) => readFromRadio(u8(writeBytes(10, [...writeVarint(1, index), ...writeBytes(2, [...writeBytes(2, key), ...writeBytes(3, utf(name))]), ...writeVarint(3, 2)])));
+    expect(channel(0, '', [1])).toMatchObject({ channel: { open: true } }); expect(channel(2, 'None', [])).toMatchObject({ channel: { open: true } });
+    expect(channel(1, 'Barnyard', Array(32).fill(7))).toEqual({ type: 'channel', index: 1, channel: { index: 1, name: 'Barnyard', open: false } });
+  });
   it('says only what the radio said about delivery, and never takes "delivered" back', async () => {
     const { radio, s } = await connected();
     await s.send('come in', 2);
