@@ -1,7 +1,7 @@
 ---
 title: "Spell Canvas: play and edit the same spaces"
 slug: "spell-canvas"
-order: 1067
+order: 1074
 section: "Features"
 parent: "story-system"
 template: doc

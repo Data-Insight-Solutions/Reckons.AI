@@ -1,7 +1,7 @@
 ---
 title: "Every example story shows something different"
 slug: "story-variety"
-order: 1024
+order: 1025
 section: "Features"
 parent: "guided-walks"
 template: doc

@@ -1,7 +1,7 @@
 ---
 title: "Story System"
 slug: "story-system"
-order: 1068
+order: 1075
 section: "Features"
 parent: "shelly"
 template: doc

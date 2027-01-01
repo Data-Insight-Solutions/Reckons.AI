@@ -16247,8 +16247,8 @@ kb:mesh-radio-plugin rdf:type ktype:Feature ;
     kpred:constraint "A MESSAGE IS TEXT FROM WHOEVER WAS IN RANGE. It is shown as typed, never run, never acted on and never given to an AI by itself. Answering questions by radio stays in kb:async-radio-channel, with its allowlist." ;
     kpred:principle "TEST AGAINST THE REAL THING. npm run test:mesh starts two radios running Meshtastic's own firmware with a simulated antenna, and drives the page in a browser between them. It found what a made-up radio would have hidden: the firmware refuses texts less than two seconds apart, and a text to everyone that nobody repeats was still received." ;
     kpred:progress "2026-12-29 (Opus): firmware 2.8.4, three runs in a row: connect, receive, send to everyone, send an encrypted text to one radio and see it delivered, save as a note, lose the cable." ;
-    kpred:honest-note "Not yet tried with a radio in hand, only with real firmware and a simulated antenna. Chrome and Edge on a computer only. Unsaved messages are gone when the page closes." ;
-    kpred:remaining "A run with a real board. Bluetooth, which would make phones work. Reaching a radio over Wi-Fi, which the app's own security policy blocks today." ;
+    kpred:honest-note "2026-12-31: texts were sent and answered between real radios on a private channel, with the page connected to one of them. Chrome and Edge on a computer, and Chrome on Android for Bluetooth. Unsaved messages are gone when the page closes." ;
+    kpred:remaining "Reaching a radio over Wi-Fi, which the app's own security policy blocks today." ;
     kpred:needs-human-recheck "Connect a real radio and exchange one text." ;
     kpred:has-file "src/lib/mesh/wire.ts", "src/lib/mesh/meshtastic.ts", "src/lib/mesh/session.svelte.ts", "src/routes/(app)/mesh/+page.svelte", "scripts/test-mesh.ts" ;
     kpred:tested-by "src/lib/mesh/__tests__/meshtastic.test.ts", "tests/e2e/mesh-radio.test.ts" .
