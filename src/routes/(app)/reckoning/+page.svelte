@@ -550,6 +550,8 @@ Do NOT include <kb-actions> blocks.`;
   // F336.3: what is being made has versions with pictures, so they are shown beside the examples.
   const versions = $derived(targetEntity ? readVersions(statements(), targetEntity).filter((v) => v.pictures.length > 0) : []);
   let others = $state(false);
+  /** What a new meme, picture or document is about: the target's own thing, or the one that was selected in the view. */
+  const makeAbout = $derived(targetEntity || page.url.searchParams.get('about') || '');
   const compared = $derived(references.filter((r) => !referenceProblem(r)));
 </script>
 
@@ -559,8 +561,8 @@ Do NOT include <kb-actions> blocks.`;
   <p class="sub">Describe your situation and target. Reckons.AI consults your knowledge graph and proposes a traceable path forward.</p>
 
   <!-- F58.14: an answer in words is one kind of output. The others open their own editor beside the canvas, as a story step does. -->
-  <nav class="outputs" aria-label="What should come out?"><span>What should come out?</span><span class="mode-btn active" aria-current="true">A proposal</span><button type="button" class="mode-btn" aria-expanded={others} onclick={() => (others = !others)}>Something else {others ? '▴' : '▾'}</button>
-    {#if others}<div class="kinds"><OutputList href={(o) => `/?make=${o}${targetEntity ? `&sel=${encodeURIComponent(`i:${targetEntity}`)}` : ''}`} /></div>{/if}</nav>
+  <nav class="outputs" aria-label="What should come out?"><span>What should come out?</span><span class="mode-btn active" aria-current="true">A proposal</span><button type="button" class="mode-btn" aria-expanded={others} onclick={() => (others = !others)}>Make something new {others ? '▴' : '▾'}</button>
+    {#if others}<div class="kinds"><OutputList href={(o) => `/?make=${o}${makeAbout ? `&sel=${encodeURIComponent(`i:${makeAbout}`)}` : ''}`} /></div>{/if}</nav>
 
   <div class="mode-toggle">
     <button class="mode-btn" class:active={mode === 'form'}  onclick={() => { mode = 'form';  reset(); }}>form</button>

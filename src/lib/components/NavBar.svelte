@@ -7,8 +7,6 @@
   import type { AnalysisType } from '$lib/integrations/llm/re-analyze';
   import { aiOn } from '$lib/stores/settings.svelte';
   import { installed } from '$lib/stores/plugins.svelte';
-  import { storedDecisions } from '$lib/rdf/reckoning-written';
-  import { statements } from '$lib/stores/kb.svelte';
   import { openFeedback } from '$lib/stores/feedback.svelte';
 
   const items: { href: string; label: string; glyph?: string; svg?: string; img?: string; small?: boolean }[] = [
@@ -19,6 +17,7 @@
     { href: '/', label: 'space' },
     { href: '/ingest', label: 'add', glyph: '＋' },
     { href: '/review', label: 'review', glyph: '◐' },
+    // Stays when AI is off: a meme, a book, a game and a PDF are made there without a model, and saved decisions are settled there (F58.14, F333.1).
     { href: '/reckoning', label: 'reckon', glyph: '⟁' },
     { href: '/kb', label: 'spaces', svg: `<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" width="14" height="14"><line x1="4" y1="4" x2="10" y2="4"/><line x1="4" y1="4" x2="7" y2="10"/><line x1="10" y1="4" x2="7" y2="10"/><circle cx="4" cy="4" r="1.5" fill="currentColor" stroke="none"/><circle cx="10" cy="4" r="1.5" fill="currentColor" stroke="none"/><circle cx="7" cy="10" r="1.5" fill="currentColor" stroke="none"/></svg>` },
   ];
@@ -46,12 +45,7 @@
     page.url.pathname.startsWith('/review') ? REVIEW_ACTIONS : DEFAULT_ACTIONS
   );
 
-  /**
-   * By hand, what needs a model leaves the bar (F333.1): analyze always, reckon unless this space
-   * already holds decisions to settle, which a person does without one.
-   */
   const within = (href: string) => page.url.pathname.startsWith(href);
-  const shown = $derived(aiOn('reckon') ? items : items.filter((it) => it.href !== '/reckoning' || storedDecisions(statements()).length > 0));
 
   const pendingCount = $derived(pendingStatements().length);
   const running = $derived(analysisRunning());
@@ -329,7 +323,7 @@
     <img src="/svg/circlegraph.svg" alt="Reckons.AI" class="wm-logo" />
   </a>
   <div class="divider"></div>
-  {#each shown.slice(1) as it, i}
+  {#each items.slice(1) as it, i}
     {#if it.href === '/ingest'}
       <!-- The add quick menu: one click from anywhere into a specific way of adding. -->
       <button

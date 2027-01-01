@@ -135,7 +135,7 @@ test('by hand turns AI off in the space, everywhere, until it is turned back on'
   await expect(details.getByText('AI is off in this space.')).toBeVisible();
   await expect(details.getByRole('button', { name: 'Simplify with AI' })).toHaveCount(0);
   await expect(nav.getByRole('button', { name: 'Analyze space' })).toHaveCount(0);
-  await expect(nav.getByRole('link', { name: 'reckon', exact: true })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'reckon', exact: true })).toBeVisible(); // a meme or a PDF needs no AI
   await page.screenshot({ path: info.outputPath('by-hand.png') });
 
   // Every other way in keeps a document too, and says nothing about models.

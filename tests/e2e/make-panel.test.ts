@@ -22,7 +22,7 @@ test('a story step opens the meme maker, and the meme is kept in the space with 
 
 test('Reckoning opens the same editor for every kind of output', async ({ page }) => {
   test.setTimeout(150_000); await page.goto('/about?example=make-a-meme'); await page.waitForURL(/\/\?/, { timeout: 60_000 });
-  await page.goto('/reckoning'); const outputs = page.getByRole('navigation', { name: 'What should come out?' }); await outputs.getByRole('button', { name: /Something else/ }).click({ timeout: 40_000 });
+  await page.goto('/reckoning'); const outputs = page.getByRole('navigation', { name: 'What should come out?' }); await outputs.getByRole('button', { name: /Make something new/ }).click({ timeout: 40_000 });
   // Nothing is connected: what needs a plugin is apart, and names it.
   await expect(outputs.locator('[data-ready=true]')).toHaveCount(6); await expect(outputs.locator('[data-type=video][data-ready=false]')).toContainText('Video on this computer, not connected');
   await outputs.getByRole('link', { name: /^Picture book/ }).click();
@@ -56,4 +56,12 @@ test('a type that nothing can make yet says what to connect, and becomes ready w
   const go = maker.getByRole('button', { name: 'Make the clip' }); await expect(go).toBeDisabled({ timeout: 20_000 }); await maker.getByLabel('What should move?').fill('The light turns'); await go.click();
   await expect.poll(async () => (await jobRequests(page)).find((r) => r.stage === 'video')?.prompt, { timeout: 15_000 }).toBe('The light turns');
   await page.goto('/settings/plugins?makes=video'); await expect(page.getByTestId('facet-makes')).toHaveValue('video'); await expect(page.locator('article.plugin')).toHaveCount(2, { timeout: 20_000 });
+});
+
+test('making starts in Reckoning, not among the filters, and keeps the selected thing', async ({ page }) => {
+  test.setTimeout(120_000); await page.goto('/about?example=make-a-meme'); await page.waitForURL(/\/\?/, { timeout: 60_000 });
+  await page.goto('/?make=&sel=i:urn:kbase:concept/coffee-machine'); const reckon = page.getByRole('button', { name: /Reckon with these/ }); await expect(reckon).toBeVisible({ timeout: 40_000 });
+  await expect(page.locator('.overlay-group').first()).toBeAttached(); await expect(page.locator('.overlay-group', { hasText: 'something new' })).toHaveCount(0);
+  await reckon.click(); const outputs = page.getByRole('navigation', { name: 'What should come out?' }); await outputs.getByRole('button', { name: /Make something new/ }).click({ timeout: 40_000 });
+  await outputs.getByRole('link', { name: /^Meme/ }).click(); await expect(page.locator('[data-output=meme]').getByText('From The new coffee machine')).toBeVisible({ timeout: 40_000 });
 });
