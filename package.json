@@ -145,6 +145,7 @@
     "kb:search": "npx tsx tests/bench/run-kb-workflow.ts search",
     "session:tokens": "npx tsx scripts/session-tokens.ts",
     "test:mesh": "tsx scripts/test-mesh.ts",
+    "listen": "tsx scripts/listen.ts",
     "local:share": "npx tsx scripts/local-share.ts",
     "n8n:deploy": "npx tsx scripts/n8n-deploy.ts",
     "n8n:list": "npx tsx scripts/n8n-deploy.ts --list",

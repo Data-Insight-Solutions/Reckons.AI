@@ -16412,3 +16412,33 @@ kb:fox-exploration kpred:decided "MATT, 2026-12-31 (chat): 'Pteradactyle needs t
     kpred:tested-by "tests/e2e/games-up-front.test.ts" .
 kb:release-pipeline kpred:decided "2026-12-31, after Matt asked why dev is slow and whether building locally would save time: a pull request into dev no longer waits for the browser tests. The ones for the change run on the developer's computer first, the full set runs on dev after the merge, and a failure there is fixed before anything else is merged. Staging and main still wait for the full set." ;
     kpred:honest-note "2026-12-31: this trades certainty for speed. A change that breaks something unrelated is seen on dev after the merge instead of before it. Nothing but the rule in AGENTS.md holds back the next merge while dev is red." .
+
+## 2027-01-01 — F343: listeners and actions defined in a space, run by the person's own n8n; F335.3: mesh messaging.
+kb:space-automations rdf:type ktype:Feature ;
+    rdfs:label "F343 — listeners and actions from a space: Reckons.AI hears, your n8n does the work" ;
+    kpred:feature-id "F343" ;
+    kpred:has-status "in-progress" ;
+    kpred:priority "high" ;
+    kpred:relates-to kb:mesh-orchestration, kb:listener-trigger-action, kb:local-system-listeners, kb:condition-triggers, kb:enclosure-monitoring, kb:integration-plugin-sdk ;
+    kpred:decided "MATT, 2027-01-01 (chat): 'we need generic automation route that helps users setup listeners and actions, I think n8n would be the clear replacement for building a full app around this type of automation and integration, so we should only have minimal features, and then have a spot to list and connect a specific space for the definitions.' And: 'I talk to Reckons Claude Code, and have hardly hand built anything in my n8n, it should be within the network space set I believe.'" ;
+    kpred:description "A space says what listens, what it hears and which action gets it. A listener is a small program on an always-on computer. An action names one workflow in the person's own n8n, which receives the event and may return a reply. Deciding, scheduling and reaching other services (Home Assistant, Matrix, email) happen in n8n, often built there by an assistant. Settings has one place to pick the space and see what it defines." ;
+    kpred:principle "KEEP IT SMALL. No rule editor, no schedules, no list of services here. If a wish is about what to do next, it is an n8n step." ;
+    kpred:constraint "THE SPACE GIVES A PATH, NEVER A SERVER. The address of n8n and its key stay in a private file on the computer that listens, so a changed or shared space cannot send messages or the key elsewhere. Only statements a person confirmed can switch something on, and anything unclear is off." ;
+    kpred:constraint "WHAT ARRIVES IS DATA. The listener never runs it and never gives it to an AI. The sender is what the radio claimed and can be forged by anyone holding the channel's key, so an action must not unlock or control anything dangerous on the strength of it." ;
+    kpred:progress "2027-01-01 (Opus): definitions read from a space file, a listener for Meshtastic radios by cable or network, events handed to n8n with a key, replies sent back where allowed, a starter workflow, and the settings panel. Tested with made-up radios and n8n, and between two radios running Meshtastic's real firmware with a simulated antenna." ;
+    kpred:honest-note "2027-01-01: not yet run against a real radio over the air, and the starter workflow has not been run on a real n8n. Definitions are typed as statements; there is no form for them. Mesh radio is the only thing that can be listened to. Nothing notices if the listening computer itself stops." ;
+    kpred:remaining "A run with a real radio and a real n8n. Starting the listener with the computer. Camera events (F115.4) and the watchers of F313 as further kinds of listener, and one rule format shared with F115.4 rather than two." ;
+    kpred:has-file "src/lib/automation/listeners.ts", "scripts/listen.ts", "src/lib/components/settings/AutomationSpace.svelte", "static/n8n/listener-events.workflow.json" ;
+    kpred:tested-by "src/lib/automation/__tests__/listeners.test.ts", "scripts/__tests__/listen.test.ts", "tests/e2e/automation-space.test.ts" .
+
+kb:mesh-messaging rdf:type ktype:Phase ;
+    rdfs:label "F335.3 — mesh messaging: one switch, and the radio answers" ;
+    kpred:feature-id "F335.3" ; kpred:part-of kb:mesh-radio-plugin ; kpred:has-status "in-progress" ; kpred:priority "high" ; kpred:order 3 ;
+    kpred:depends-on kb:space-automations ;
+    kpred:relates-to kb:mesh-orchestration, kb:async-radio-channel, kb:mesh-radio-places ;
+    kpred:decided "MATT, 2027-01-01 (chat): 'I would want an official way to enable mesh messenging mode, and a whole series of features and integrations including meshtastic.' He then agreed to the plan below, with replies off until he turns them on." ;
+    kpred:proposed "BUILD ORDER. (1) The always-on listener (F343). (2) Short texts back: received, place done, a device went quiet. (3) A place survey: send a corner's name, leave the radio there, and it collects readings, drops old ones and ones from another device, and draws the outline. (4) Questions to a space, answered by the local model, only for radios the person approved and never a command. (5) Other services, through n8n. Other mesh systems after that." ;
+    kpred:evidence "SEEN ON REAL RADIOS, 2027-01-01. A radio repeats its last reading when asked, so a position needs the time it was taken, not the time it arrived. A phone connected to a radio replaces the radio's own readings with the phone's, sometimes an hour old. One reading can be 15 meters off with a good view of the sky: a place needs several." ;
+    kpred:honest-note "2027-01-01: step 1 is built and step 2 works when n8n returns a reply. The switch on the plugin's card, the survey and the questions are not built." .
+
+kb:mesh-orchestration kpred:progress "2027-01-01 (Opus): steps 1 to 3 of the build order are written, as part of F343: the expected rhythm on a device, the listener, and one alarm when a device goes silent and one when it is back. Events are written to a private file beside the listener's own sign of life, not to the space's review list, where one position every few minutes would bury everything else. Status stays planned until it has watched real devices." .

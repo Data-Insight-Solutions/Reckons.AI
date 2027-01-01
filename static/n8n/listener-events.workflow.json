@@ -1,0 +1,226 @@
+{
+  "name": "Reckons — Listener Events",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Receives what a Reckons.AI listener heard (a radio message, a position, a device gone silent or back) and may answer a message. The starting point for your own automation."
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## What arrives here\n\nThe Reckons.AI listener (npm run listen) posts one event at a time: kind (message, place, silent or back), who it was from, the channel, and the text or position.\n\nGive this webhook a Header Auth credential, and put the same name and value in ~/.config/reckons/listen.json.\n\n## What you return\n\nReturn { \"reply\": \"...\" } to answer by radio. It is sent only if the action in your space says may-answer yes, never on a channel anybody can read, and is cut to 200 bytes.\n\nThe sender is what the radio claimed. Anyone with the channel's key can pretend to be someone else, so do not unlock doors with this.\n\nAdd your own steps after the switch: this is where the automation lives.",
+        "height": 620,
+        "width": 420
+      },
+      "id": "sticky",
+      "name": "Read me first",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reckons-listener",
+        "responseMode": "responseNode",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "id": "hook",
+      "name": "Event received",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        80,
+        200
+      ],
+      "webhookId": "reckons-listener"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.kind }}",
+                    "rightValue": "message",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "message"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.kind }}",
+                    "rightValue": "place",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "place"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.kind }}",
+                    "rightValue": "silent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "silent"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.kind }}",
+                    "rightValue": "back",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "back"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "which",
+      "name": "What kind?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        300,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ reply: 'Got it: ' + $json.body.text }) }}",
+        "options": {}
+      },
+      "id": "answer",
+      "name": "Answer a message",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {}
+      },
+      "id": "ok",
+      "name": "Nothing to say",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Event received": {
+      "main": [
+        [
+          {
+            "node": "What kind?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What kind?": {
+      "main": [
+        [
+          {
+            "node": "Answer a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing to say",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing to say",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing to say",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

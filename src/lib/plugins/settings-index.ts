@@ -93,7 +93,7 @@ export function settingsIndex(s: SettingsRecord): SettingEntry[] {
     service('s-github', 'github', 'github', configured.get('github')!),
     service('s-google', 'google', 'google', configured.get('google')!, undefined, ['oauth', 'sign in']),
     service('s-indico', 'indico', 'indico', configured.get('indico')!),
-    service('s-n8n', 'n8n', 'n8n', configured.get('n8n')!, undefined, ['webhook', 'server']),
+    service('s-n8n', 'n8n', 'n8n', configured.get('n8n')!, undefined, ['webhook', 'server', 'listener', 'action', 'trigger', 'automation']),
     space('s-refresh', 'refresh', 'Look again at web sources', 'Check pages, repositories and calendars for changes, when this space opens or on a timer.', ['arrivals', 'read'], ['source refresh', 'interval', 'minutes', 'automatic'],
       s.autoRefreshOnOpen || (s.autoRefreshIntervalMinutes ?? 0) > 0 ? 'on' : 'off'),
 

@@ -269,6 +269,8 @@ export type SettingsRecord = {
   n8nBaseUrl?: string;
   /** Explicit local opt-in for Currents delivery; deliberately not imported from graph metadata. */
   n8nCurrentsEnabled?: boolean;
+  /** The space whose listeners and actions Settings shows (F343). Only a choice of what to show: the listener is told its space when it is started. */
+  automationSpaceId?: string;
   /**
    * When set, POST a small summary to the n8n review webhook
    * (/webhook/reckons-review) whenever new facts land for review — so n8n can
@@ -732,6 +734,7 @@ export async function saveSettings(patch: Partial<SettingsRecord>): Promise<void
       showTutorialHints: m.showTutorialHints,
       n8nBaseUrl: m.n8nBaseUrl,
       n8nCurrentsEnabled: m.n8nCurrentsEnabled,
+      automationSpaceId: m.automationSpaceId,
       n8nNotifyOnReview: m.n8nNotifyOnReview,
       turtleSettings: JSON.parse(JSON.stringify(m.turtleSettings))
     };

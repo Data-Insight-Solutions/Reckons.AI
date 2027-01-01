@@ -29,9 +29,9 @@ export type RadioEvent =
   | { type: 'region'; region: number }
   | { type: 'ready'; nonce: number }
   | { type: 'rebooted' }
-  | { type: 'text'; id: number; from: number; to: number; channel: number; text: string; signal: Signal }
+  | { type: 'text'; id: number; from: number; to: number; channel: number; text: string; /** Encrypted for one radio's own key, not with a channel's. */ sealed: boolean; signal: Signal }
   | { type: 'named'; num: number; name: string; short: string; signal: Signal }
-  | { type: 'place'; num: number; place: MeshPlace; signal: Signal }
+  | { type: 'place'; num: number; channel: number; place: MeshPlace; signal: Signal }
   | { type: 'routing'; request: number; from: number; error: number };
 
 export type Signal = { snr: number | null; rssi: number | null; hops: number | null; /** When the radio received it, or null if its clock is wrong. It keeps messages while nothing is connected. */ at: number | null };
@@ -102,19 +102,25 @@ export function readFromRadio(bytes: Uint8Array): RadioEvent | null {
   return null;
 }
 
+/** Who a message came from, whatever it says, even one this radio cannot decrypt: proof that device is alive. */
+export function heardFrom(bytes: Uint8Array): { num: number; signal: Signal } | null {
+  const p = new Message(bytes).message(2);
+  return p?.num(1) ? { num: p.num(1), signal: signalOf(p) } : null;
+}
+
 function readPacket(p: Message): RadioEvent | null {
   const data = p.message(4);
   if (!data) return null; // still encrypted: this radio has no key for it
   const from = p.num(1);
   switch (data.num(1)) {
     case TEXT_APP: return {
-      type: 'text', id: p.num(6), from, to: p.num(2), channel: p.num(3), text: data.text(2), signal: signalOf(p),
+      type: 'text', id: p.num(6), from, to: p.num(2), channel: p.num(3), text: data.text(2), sealed: p.num(17) === 1, signal: signalOf(p),
     };
     case NODEINFO_APP: {
       const user = data.message(2);
       return user ? { type: 'named', num: from, name: user.text(2), short: user.text(3), signal: signalOf(p) } : null;
     }
-    case POSITION_APP: { const place = readPlace(data.message(2)); return place ? { type: 'place', num: from, place, signal: signalOf(p) } : null; }
+    case POSITION_APP: { const place = readPlace(data.message(2)); return place ? { type: 'place', num: from, channel: p.num(3), place, signal: signalOf(p) } : null; }
     case ROUTING_APP: {
       const routing = data.message(2);
       // An acknowledgment is a routing message with no error, and the format leaves zeros out.

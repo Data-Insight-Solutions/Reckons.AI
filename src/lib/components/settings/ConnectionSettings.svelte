@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AutomationSpace from './AutomationSpace.svelte';
   /** One outside service at a time: its key, address or sign-in (F334.4). The settings page lists them. */
   import { settings, updateSettings } from '$lib/stores/settings.svelte';
   import type { SettingsRecord } from '$lib/storage/db';
@@ -200,6 +201,7 @@
       {n8nSaving ? 'saving...' : 'save'}
     </button>
   </div>
+  <AutomationSpace />
 {:else if section === 'go2rtc'}
   <p class="sub">The address of your own go2rtc restreamer on this computer. Camera addresses and passwords stay in go2rtc's config, never here; this app can reach localhost addresses, and a different address needs this build's connect-src policy to allow it.</p>
 
