@@ -1,7 +1,8 @@
 import type { Source, Statement } from './types';
-import { STMT_PREFIX, stmtIdFromIriPart, stmtIdToIriPart } from './types';
+import { PRESENTATION_IMAGE_PREDICATES, STMT_PREFIX, stmtIdFromIriPart, stmtIdToIriPart } from './types';
 import { standingOf, type Standing } from './statement-standing';
 import type { TargetShape } from './proposal';
+import { readReferences, referenceRequirements, writeReferences, type TargetReference } from './reckoning-references';
 
 const STORY_NS = 'urn:reckons:story/';
 
@@ -24,12 +25,14 @@ const LABEL = 'http://www.w3.org/2000/01/rdf-schema#label';
 export const RECKONING_PREDICATES = {
   situationStatement: 'urn:kbase:predicate/situation-statement',
   situationNote: `${P}situation-note`,
-  /** F223.12.2: the question (an open fact) the person wants answered, by its reification IRI. */
+  /** A fact that must hold, by its reification IRI: an open question to answer, one not held yet, or one that must stay. */
   targetStatement: `${P}target-statement`,
   /** F223.12.2: the kind of asset to make (an Image, Video, Model3D or GaussianSplat type IRI). */
   targetAsset: `${P}target-asset`,
   /** F223.12.2: a written outcome, or the generation prompt that goes with an asset target. */
   targetNote: `${P}target-note`,
+  /** F336.1: the entity being made or changed, which is what a reference is compared with. */
+  targetEntity: `${P}target-entity`,
 } as const;
 
 /** Asset kinds a Reckoning can aim to make, in the order the target step offers them. */
@@ -41,11 +44,16 @@ export const TARGET_ASSET_TYPES = [
 ] as const;
 
 /**
- * What the person is aiming at. At most one of statementId / assetType; `note` is free text on its own, or the
- * outcome or generation prompt that goes with the other two. All empty means no target chosen yet.
+ * What the person is aiming at (F336.1): any number of facts that must hold, an asset to make, real things to be
+ * like, or all of them; `note` is a written outcome, or the generation prompt. All empty means no target chosen yet.
  */
-export type ReckoningTarget = { statementId: string | null; assetType: string | null; note: string };
-export const NO_TARGET: ReckoningTarget = { statementId: null, assetType: null, note: '' };
+export type ReckoningTarget = {
+  statementIds: string[]; assetType: string | null; note: string;
+  /** The entity in the situation that is being made or changed. */
+  entity: string | null;
+  references: TargetReference[];
+};
+export const NO_TARGET: ReckoningTarget = { statementIds: [], assetType: null, note: '', entity: null, references: [] };
 
 /** The entity the asset target stands for; it does not exist until the asset is made. */
 export const targetAssetEntity = (id: string) => `urn:kbase:concept/reckoning-${id}-asset`;
@@ -74,21 +82,23 @@ export function reckoningStatements(
   const sourceId = reckoningSourceId(id);
   const unique = [...new Set(statementIds)];
   const rows: Statement[] = [];
-  const add = (key: string, predicate: string, value: string, iri = false) => {
+  const addTo = (key: string, subject: string, predicate: string, value: string, iri = false) => {
     rows.push({
-      id: `${sourceId}-${key}`, s: { kind: 'iri', value: entity }, p: { kind: 'iri', value: predicate },
+      id: `${sourceId}-${key}`, s: { kind: 'iri', value: subject }, p: { kind: 'iri', value: predicate },
       o: { kind: iri ? 'iri' : 'literal', value }, g: { kind: 'iri', value: `urn:kbase:source/${sourceId}` },
       sourceId, status: 'confirmed', confidence: 1, createdAt: at, updatedAt: at,
     });
   };
+  const add = (key: string, predicate: string, value: string, iri = false) => addTo(key, entity, predicate, value, iri);
   add('type', RDF_TYPE, RECKONING_TYPE, true);
   add('label', LABEL, label(note, unique.length));
   if (note.trim()) add('note', RECKONING_PREDICATES.situationNote, note.trim());
   for (const sid of unique) add(`sit-${stmtIdToIriPart(sid)}`, RECKONING_PREDICATES.situationStatement, reckoningStatementIri(sid), true);
-  // Only one of question or asset is kept; the note goes with either, or stands alone.
-  if (target.statementId) add('target-statement', RECKONING_PREDICATES.targetStatement, reckoningStatementIri(target.statementId), true);
-  else if (target.assetType) add('target-asset', RECKONING_PREDICATES.targetAsset, target.assetType, true);
+  for (const sid of new Set(target.statementIds)) add(`target-${stmtIdToIriPart(sid)}`, RECKONING_PREDICATES.targetStatement, reckoningStatementIri(sid), true);
+  if (target.assetType) add('target-asset', RECKONING_PREDICATES.targetAsset, target.assetType, true);
   if (target.note.trim()) add('target-note', RECKONING_PREDICATES.targetNote, target.note.trim());
+  if (target.entity) add('target-entity', RECKONING_PREDICATES.targetEntity, target.entity, true);
+  writeReferences(id, entity, target.references, addTo);
   return rows;
 }
 
@@ -109,9 +119,11 @@ export function readReckoning(all: readonly Statement[], id: string): ReadReckon
     note: own.find((s) => s.p.value === RECKONING_PREDICATES.situationNote)?.o.value ?? '',
     statementIds,
     target: {
-      statementId: statementIdOfIri(own.find((s) => s.p.value === RECKONING_PREDICATES.targetStatement)?.o.value ?? ''),
+      statementIds: own.filter((s) => s.p.value === RECKONING_PREDICATES.targetStatement).map((s) => statementIdOfIri(s.o.value)).filter((v): v is string => v !== null),
       assetType: own.find((s) => s.p.value === RECKONING_PREDICATES.targetAsset)?.o.value ?? null,
       note: own.find((s) => s.p.value === RECKONING_PREDICATES.targetNote)?.o.value ?? '',
+      entity: own.find((s) => s.p.value === RECKONING_PREDICATES.targetEntity)?.o.value ?? null,
+      references: readReferences(all, entity),
     },
   };
 }
@@ -127,7 +139,8 @@ export function isChoosable(st: Statement): boolean {
   // so they are never a situation to reckon with. Quick-Start carries the Compare and Reckoning stories since F300.5,
   // and the picker was offering "quickstart reckoning 3 title ..." and JSON step actions as facts (2026-11-24).
   if (st.p.value.startsWith(STORY_NS)) return false;
-  return st.p.value !== RDF_TYPE;
+  if (PRESENTATION_IMAGE_PREDICATES.has(st.p.value)) return false; // the bytes of a picture are not a circumstance either
+  return st.p.value !== RDF_TYPE && st.p.value !== LABEL; // a name is not a circumstance
 }
 
 export type StandingGroup = { standing: Standing; label: string; rows: Statement[] };
@@ -177,20 +190,44 @@ export function questionTargets(all: readonly Statement[], query: string, labelO
 }
 
 /**
+ * Facts that can be a target, the ones still to be reached first: open questions, then what is written here and not
+ * confirmed, then what holds now and must stay so.
+ */
+export function targetGroups(all: readonly Statement[], query: string, labelOf: (iri: string) => string, chosen: ReadonlySet<string> = new Set()): StandingGroup[] {
+  const names: Partial<Record<Standing, string>> = { question: 'Questions to answer', pending: 'Not true yet', held: 'True now, and must stay true' };
+  return groupByStanding(all, query, labelOf, chosen).reverse().map((g) => ({ ...g, label: names[g.standing] ?? g.label }));
+}
+
+/**
  * The target as a TargetShape for the proposal (proposal.ts), or null when only free text was written (a written
  * outcome has no requirement a rule can check, so it never closes a proposal by itself).
- * Question: the question's subject and predicate must be held with any object, which an answer provides.
+ * Question: its subject and predicate must be held with any object, which an answer provides.
+ * Another fact: exactly that fact must be held.
  * Asset: the asset entity must exist, typed as the chosen kind.
- * Null too when the chosen question is gone from the statements, so a stale choice cannot pass for a target.
+ * Reference: each of its aspects must have been found met.
+ * Null too when a chosen fact is gone, so a stale choice cannot pass for a target that was reached.
  */
 export function targetShapeFor(reckoning: Pick<ReadReckoning, 'id' | 'target'>, all: readonly Statement[]): TargetShape | null {
-  const { statementId, assetType } = reckoning.target;
-  const id = `reckoning-${reckoning.id}-target`;
-  if (statementId) {
-    const q = all.find((st) => st.id === statementId);
-    if (!q || q.s.kind !== 'iri') return null;
-    return { id, requirements: [{ s: q.s.value, p: q.p.value }] };
+  const { statementIds, assetType, references } = reckoning.target;
+  const requirements: TargetShape['requirements'] = [];
+  for (const sid of statementIds) {
+    const st = all.find((x) => x.id === sid);
+    if (!st || st.s.kind !== 'iri') return null;
+    const open = st.needsObject || st.o.value === '?';
+    requirements.push({ s: st.s.value, p: st.p.value, ...(open ? {} : { o: st.o.kind === 'iri' ? st.o.value : { literal: String(st.o.value) } }) });
   }
-  if (assetType) return { id, requirements: [{ s: targetAssetEntity(reckoning.id), p: RDF_TYPE, o: assetType }] };
-  return null;
+  if (assetType) requirements.push({ s: targetAssetEntity(reckoning.id), p: RDF_TYPE, o: assetType });
+  requirements.push(...referenceRequirements(reckoning.id, references));
+  return requirements.length ? { id: `reckoning-${reckoning.id}-target`, requirements } : null;
+}
+
+/** Reckonings with no proposal yet, newest first, so one that was put down can be picked up again. */
+export function startedReckonings(all: readonly Statement[], decided: ReadonlySet<string>): { id: string; label: string }[] {
+  const prefix = reckoningEntity('');
+  return all
+    .filter((s) => s.p.value === RDF_TYPE && s.o.value === RECKONING_TYPE && s.s.value.startsWith(prefix) && s.status !== 'rejected' && s.status !== 'superseded')
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map((s) => s.s.value.slice(prefix.length))
+    .filter((id) => !decided.has(id))
+    .map((id) => ({ id, label: readReckoning(all, id)?.label ?? id }));
 }

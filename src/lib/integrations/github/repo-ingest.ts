@@ -120,7 +120,7 @@ async function ghFetch<T>(path: string, token?: string): Promise<T> {
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     if (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0') {
-      throw new Error('GitHub API rate limit exceeded. Add a token in Settings → Integrations.');
+      throw new Error('GitHub API rate limit exceeded. Add a token in Settings → GitHub.');
     }
     throw new Error(`GitHub API ${res.status}: ${body.slice(0, 200)}`);
   }

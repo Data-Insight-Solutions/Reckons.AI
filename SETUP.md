@@ -118,6 +118,8 @@ API keys are stored only in IndexedDB on your device and sent only to the respec
 
 ### Ollama (fully local, no API key)
 
+In the app, open **Settings → set up AI** (`/settings/local-ai`). It finds what is missing, downloads a model and tries it. The commands below do the same by hand.
+
 Best for privacy and offline use.
 
 ```bash

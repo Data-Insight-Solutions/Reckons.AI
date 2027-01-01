@@ -23,7 +23,7 @@
  * knowledge.decisions.jsonl, and never answers a question that already has a claim.
  *
  *   npx tsx scripts/agent/presettle.ts [--stage=site|graph|all] [--limit=N] [--dry-run] [--model=qwen4:latest]
- *                                      [--workspace=<dir holding knowledge.pending.jsonl>] [--ref=HEAD] [--verifier=mistral-small3.2:24b]
+ *                                      [--workspace=<dir holding knowledge.pending.jsonl>] [--ref=HEAD] [--verifier=qwen4:latest]
  *                                      [--only=<decision id>,…]  re-run named decisions, e.g. after an Opus read of a dry run
  *
  * WEAKNESS: the graph stage is only as good as BM25 recall over the decided statements; a decision
@@ -46,13 +46,20 @@ const DECIDED = 'urn:kbase:predicate/decided';
 const OLLAMA = process.env.OLLAMA_BASE_URL || 'http://localhost:11434';
 export const MAX_CANDIDATES = 8;
 /**
- * The verifier is a DIFFERENT model from the answerer, so their errors are less correlated. Calibrated
- * 2026-10-28 on two known cases (a CodeQL quote that decides its question, a capture quote that is on
- * the topic but does not): qwen3.8, gemma3:27b and phi4:14b all passed the off-topic quote; only
- * mistral-small3.2:24b refused it, and all four passed the true one. Two cases, one run: a choice,
+ * The verifier is meant to be a DIFFERENT model from the answerer, so their errors are less correlated.
+ * Calibrated 2026-10-28 on two known cases (a CodeQL quote that decides its question, a capture quote
+ * that is on the topic but does not): qwen3.8, gemma3:27b and phi4:14b all passed the off-topic quote;
+ * only mistral-small3.2:24b refused it, and all four passed the true one. Two cases, one run: a choice,
  * not a measurement.
+ *
+ * STALE-DEFAULT FIX (2026-12-27): mistral-small3.2:24b was uninstalled on 2026-12-22, so this default
+ * named a missing model. Every verification call failed, the caller's .catch read that as
+ * decides:false, and the graph stage settled nothing (it failed closed). The default is now
+ * qwen4:latest. HONEST WEAKNESS: that is the SAME weights as the default answerer, so the
+ * independence property above is gone until a second family is installed and measured; pass --verifier
+ * explicitly to restore diversity, and see route:verification-1 in static/reckons-jobs.ttl.
  */
-export const DEFAULT_VERIFIER = 'mistral-small3.2:24b';
+export const DEFAULT_VERIFIER = 'qwen4:latest';
 export const MAX_ANSWER = 400;
 
 // ── site stage (script) ─────────────────────────────────────────────────────────────────────────

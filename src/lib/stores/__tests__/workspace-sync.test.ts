@@ -298,6 +298,25 @@ describe('two-way folder sync — pullFromWorkspace', () => {
     expect(res.updated).toHaveLength(0);
   });
 
+  it('a folder linked while startup is still looking for one stays linked', async () => {
+    vi.resetModules();
+    fakeDb.workspace.rows.clear();
+    const mod2 = await import('../workspace.svelte');
+    const looking = mod2.loadWorkspace(); // finds nothing stored, but answers late
+    mod2.__linkHandleForTest(root as any);
+    await looking;
+    expect(mod2.workspaceState()).toBe('connected');
+    expect(mod2.workspaceHandle()).toBe(root);
+  });
+
+  it('with nothing stored and nothing linked, startup says there is no folder', async () => {
+    vi.resetModules();
+    fakeDb.workspace.rows.clear();
+    const mod2 = await import('../workspace.svelte');
+    await mod2.loadWorkspace();
+    expect(mod2.workspaceState()).toBe('none');
+  });
+
   it('keys seen hashes by the resolved graph id rather than a URL name alias', async () => {
     currentKbId = 'kbase_resolved_roadmap';
     window.history.replaceState({}, '', '/?kb=roadmap');

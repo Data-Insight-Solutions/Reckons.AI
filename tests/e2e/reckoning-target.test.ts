@@ -10,7 +10,7 @@ async function seed(page: Page) {
   await page.goto('/ingest');
   await page.getByPlaceholder(/what is this about/i).first().fill('Company Alpha');
   await page.locator('textarea').first().fill('Company Alpha has 50 employees, was founded in 2020 by Jane Doe in Seattle, and makes battery software.');
-  const submit = page.getByRole('button', { name: /extract (facts|statements)/i });
+  const submit = page.getByRole('button', { name: /simplify with ai/i });
   await expect(submit).not.toBeDisabled({ timeout: 5_000 });
   await submit.click();
   await page.waitForURL((u) => !u.pathname.startsWith('/ingest'), { timeout: 30_000 });
@@ -60,8 +60,8 @@ test('choosing an open question as the target is written on the Reckoning entity
   await expect(page).toHaveURL(/[?&]r=/);
   const id = new URL(page.url()).searchParams.get('r')!;
 
-  await page.getByLabel('Answer a question').check();
-  const choice = page.locator('[data-testid="target-picker"] input[type="radio"]').first();
+  await page.getByLabel('Statements that must be true').check();
+  const choice = page.locator('[data-testid="target-picker"] input[type="checkbox"]').first();
   await expect(choice).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('How many offices does Company Alpha run?')).toBeVisible();
   await choice.check();
@@ -86,6 +86,6 @@ test('choosing an open question as the target is written on the Reckoning entity
   expect((await targetRows()).find((r) => r.p.endsWith('/target-statement'))!.o).toContain('urn:kbase:stmt/');
 
   await page.reload();
-  await expect(page.getByLabel('Answer a question')).toBeChecked({ timeout: 10_000 });
-  await expect(page.locator('[data-testid="target-picker"] input[type="radio"]').first()).toBeChecked();
+  await expect(page.getByLabel('Statements that must be true')).toBeChecked({ timeout: 10_000 });
+  await expect(page.locator('[data-testid="target-picker"] input[type="checkbox"]').first()).toBeChecked();
 });

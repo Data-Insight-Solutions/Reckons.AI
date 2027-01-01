@@ -477,7 +477,7 @@ test:KBPage
 test:SettingsPage
     rdf:type            ktype:Concept ;
     rdfs:label          "Settings Page" ;
-    skos:definition     "The /settings page with LLM backend selection, API key inputs, model configuration, and export options." ;
+    skos:definition     "The /settings page: display, source refresh, defaults, backup and identity of one space. Plugins and AI models have pages of their own." ;
     kpred:icon2d        "/tests/visual/screenshots/settings-page.png" ;
     kpred:page          "/settings" ;
     skos:broader        test:PageScreenshots .

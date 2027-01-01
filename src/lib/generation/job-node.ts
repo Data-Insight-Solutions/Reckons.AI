@@ -16,7 +16,7 @@ import { generationEntity, STAGE_LABELS, type GenerationJob, type GenerationRequ
  */
 export const JOB_TYPE = 'urn:kbase:type/Job';
 export const JOB_STATES = ['queued', 'running', 'completed', 'failed', 'cancelled'] as const;
-export type JobOrigin = 'story' | 'shelly';
+export type JobOrigin = 'story' | 'shelly' | 'sound';
 
 const P = 'urn:kbase:predicate/';
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
@@ -65,7 +65,7 @@ export function jobStatements(request: GenerationRequest, origin: JobOrigin, que
   add('prompt', COMMENT, request.prompt);
   add('stage', JOB_PREDICATES.stage, request.stage);
   add('seed', JOB_PREDICATES.seed, String(request.seed));
-  add('requested-by', JOB_PREDICATES.requestedBy, origin === 'shelly' ? 'Shelly, approved by you' : 'Generated assets story');
+  add('requested-by', JOB_PREDICATES.requestedBy, { shelly: 'Shelly, approved by you', sound: 'Music and voice page', story: 'Generated assets story' }[origin]);
   add('queued-at', JOB_PREDICATES.queuedAt, new Date(queuedAt).toISOString());
   if (request.parentId) add('waits-for', JOB_PREDICATES.waitsFor, jobEntity(request.parentId), true);
   add('state', JOB_PREDICATES.state, job?.state ?? 'queued');

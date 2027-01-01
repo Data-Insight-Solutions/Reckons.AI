@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildNodeTimes, timelineRange, undatedCount } from '../timeline-layout';
+import { buildNodeTimes, fineTickInterval, timelineRange, undatedCount } from '../timeline-layout';
 import { termKey, type Statement, type ReviewStatus } from '../types';
 
 const DUE = 'urn:kbase:predicate/due-at';
@@ -57,8 +57,9 @@ describe('buildNodeTimes — event mode', () => {
       'event',
     );
     const range = timelineRange(times)!;
-    expect(range.dataMin).toBe(Date.parse('2027-06-05T00:00:00') || range.dataMin);
-    expect(range.dataMin).toBe(range.dataMax); // one dated node only
+    // One dated node only, so the axis is the day around it and the import date is not on it.
+    expect(range.dataMin + range.dataRange / 2).toBe(Date.parse('2027-06-05T00:00:00'));
+    expect(range.dataRange).toBe(86_400_000);
     expect(times.size).toBe(1);
   });
 
@@ -116,7 +117,21 @@ describe('timelineRange', () => {
   });
 
   it('never returns a zero range, which would divide by zero downstream', () => {
-    expect(timelineRange(new Map([['a', 100]]))!.dataRange).toBe(1);
+    expect(timelineRange(new Map([['a', 100]]))!.dataRange).toBeGreaterThan(0);
+  });
+
+  it('puts a single moment in the middle of the axis, not at its left edge', () => {
+    const r = timelineRange(new Map([['a', 100], ['b', 100]]))!;
+    expect((100 - r.dataMin) / r.dataRange).toBe(0.5);
+  });
+
+  it('marks an axis of seconds or minutes, and leaves longer ones to the hour marks', () => {
+    for (const range of [2_000, 20_000, 9 * 60_000, 2 * 3_600_000]) {
+      const step = fineTickInterval(range)!;
+      expect(range / step).toBeGreaterThanOrEqual(1);
+      expect(range / step).toBeLessThanOrEqual(8);
+    }
+    expect(fineTickInterval(4 * 3_600_000)).toBeNull();
   });
 
   it('spans min to max', () => {

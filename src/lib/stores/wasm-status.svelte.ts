@@ -33,7 +33,7 @@ onWasmFallback((requested, actual, reason) => {
     type: 'warn',
     title: 'Switched to fallback model',
     body: `"${requested.split('/').pop()}" couldn't load — using "${actual.split('/').pop()}" instead. You can change this in Settings.`,
-    action: { label: 'Settings', href: '/settings' },
+    action: { label: 'Settings', href: '/settings#s-wasm' },
   });
 });
 

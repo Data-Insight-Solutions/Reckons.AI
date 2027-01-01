@@ -128,8 +128,7 @@ test('starter and ingest failures are visible, announced, and retryable', async 
   await expect(starterError).toBeFocused();
   await expect(starter).toBeEnabled();
 
-  await page.goto('/ingest');
-  await page.getByRole('button', { name: 'repo', exact: true }).click();
+  await page.goto('/ingest?mode=repo');
   await page.getByPlaceholder(/owner\/repo or/i).fill('not a valid repo');
   await page.getByRole('button', { name: 'preview', exact: true }).click();
   const ingestError = page.getByRole('alert').filter({ hasText: /invalid repo url/i });
@@ -144,7 +143,7 @@ test('starter and ingest failures are visible, announced, and retryable', async 
 });
 
 test('everyday starter honors the saved 3D renderer', async ({ page }) => {
-  await page.goto('/settings');
+  await page.goto('/settings#s-renderer');
   const rendererRow = page.getByText('graph renderer').locator('..').locator('..');
   await rendererRow.getByRole('button', { name: '3D', exact: true }).click();
 
@@ -154,7 +153,7 @@ test('everyday starter honors the saved 3D renderer', async ({ page }) => {
   const graph = page.locator('[data-graph-renderer="3d"][data-graph-ready="true"]');
   await expect(graph).toBeVisible({ timeout: 20_000 });
 
-  await page.goto('/settings');
+  await page.goto('/settings#s-renderer');
   await expect(rendererRow.getByRole('button', { name: '3D', exact: true })).toHaveClass(/active/);
   await expect(rendererRow.getByRole('button', { name: '2D', exact: true })).not.toHaveClass(/active/);
 });
@@ -163,7 +162,7 @@ test('starter graph keeps prose and URL attributes off the canvas topology', asy
   test.skip(testInfo.project.name !== 'desktop-chrome', '3D label integration regression');
   // This assertion needs 2D's complete label callback rather than the camera-visible 3D subset,
   // so select 2D explicitly instead of relying on the starter to contradict Settings.
-  await page.goto('/settings');
+  await page.goto('/settings#s-renderer');
   const rendererRow = page.getByText('graph renderer').locator('..').locator('..');
   await rendererRow.getByRole('button', { name: '2D', exact: true }).click();
   await page.goto('/');
@@ -560,9 +559,9 @@ test('mobile document and status surfaces reserve navigation clearance', async (
 
   await page.goto('/settings');
   const navBox = await expectReservedShell();
-  const saveBox = await page.locator('.autosave-indicator').boundingBox();
-  expect(saveBox?.y ?? 0).toBeGreaterThan(0);
-  expect((saveBox?.y ?? 0) + (saveBox?.height ?? 0)).toBeLessThanOrEqual(navBox?.y ?? 0);
+  const searchBox = await page.getByRole('searchbox', { name: 'Search settings' }).boundingBox();
+  expect(searchBox?.y ?? 0).toBeGreaterThan(0);
+  expect((searchBox?.y ?? 0) + (searchBox?.height ?? 0)).toBeLessThanOrEqual(navBox?.y ?? 0);
 
   await page.goto('/kb');
   const kbNavBox = await expectReservedShell();

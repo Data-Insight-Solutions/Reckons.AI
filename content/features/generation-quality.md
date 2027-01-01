@@ -1,7 +1,7 @@
 ---
 title: "Generated media: checks, retries, settings and what it costs"
 slug: "generation-quality"
-order: 1024
+order: 1025
 section: "Features"
 parent: "generation-setup"
 template: doc

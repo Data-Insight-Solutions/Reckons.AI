@@ -68,6 +68,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      # F93.1: tests/visual/vision-frames.test.ts skips itself without ffmpeg/ffprobe (9 of its 19 tests
+      # skipped in CI on 2026-11-06), which would leave the asset-checks motion regression unrun.
+      - name: Install ffmpeg for the frame-sampling tests
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: npm run test:run
       # F107.5: fail if a provider secret is set to inline into the public bundle at build.
       - run: npm run secret:scan
@@ -207,10 +211,25 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  e2e:
-    name: E2E (Desktop Chrome)
+  # Three machines side by side. One took 50 to 95 minutes (2026-12-31), a third of it in the spell
+  # game, whose rounds run in real time. Together the three parts are every test, each one once.
+  e2e-part:
+    name: E2E part (${{ matrix.part }})
     runs-on: ubuntu-latest
     needs: check
+    # A pull request into dev does not wait for these: whoever merges ran the ones for the change on
+    # their own computer (AGENTS.md, 2026-12-31). The full set runs on dev after the merge, and before staging and main.
+    if: github.event_name != 'pull_request' || github.base_ref != 'dev'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: spells
+            which: spell-canvas
+          - part: first half
+            which: --grep-invert=spell-canvas --shard=1/2
+          - part: second half
+            which: --grep-invert=spell-canvas --shard=2/2
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -219,13 +238,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- ${{ matrix.which }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ strategy.job-index }}
           path: playwright-report/
           retention-days: 7
+
+  # The one name that branch rules and people look for. Green only when every part is green.
+  e2e:
+    name: E2E (Desktop Chrome)
+    runs-on: ubuntu-latest
+    needs: e2e-part
+    if: always() && (github.event_name != 'pull_request' || github.base_ref != 'dev')
+    steps:
+      - run: test "${{ needs.e2e-part.result }}" = success
 
   smoke:
     name: Deploy Gate — Graph Render Smoke (Production Build)

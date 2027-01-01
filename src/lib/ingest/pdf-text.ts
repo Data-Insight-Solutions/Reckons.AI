@@ -32,7 +32,7 @@ export type PdfReaders = {
 
 export const SCANNED_NEEDS_OCR =
   'This PDF has no text layer (it looks scanned), so there is no text to read on this device. ' +
-  'Reading scanned pages needs OCR: add a Mistral key in Settings → Integrations.';
+  'Reading scanned pages needs OCR: add a Mistral key in Settings → Mistral.';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -90,5 +90,5 @@ export function appPdfReaders(mistralKey: string | undefined): PdfReaders {
 export function unreadPagesNotice(r: PdfReadResult): string | null {
   if (r.unreadPages <= 0) return null;
   return `${r.unreadPages} of ${r.pages} pages have no text layer (they look scanned) and were not read. ` +
-    'Reading them needs OCR: add a Mistral key in Settings → Integrations.';
+    'Reading them needs OCR: add a Mistral key in Settings → Mistral.';
 }

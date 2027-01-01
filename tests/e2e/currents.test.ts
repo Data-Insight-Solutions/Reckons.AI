@@ -4,7 +4,7 @@ test('opt-in Currents delivers pending facts and preserves dismissal after reloa
   test.setTimeout(60_000);
   const registrations: Array<{ enabled: boolean; graphStableId: string; slug: string }> = [];
   let reads = 0;
-  await page.route('http://localhost:5188/**', async (route) => {
+  await page.route('http://localhost:5678/**', async (route) => {
     const url = new URL(route.request().url());
     if (route.request().method() === 'OPTIONS') {
       await route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' } });
@@ -30,9 +30,9 @@ test('opt-in Currents delivers pending facts and preserves dismissal after reloa
   await currents.getByRole('button', { name: 'save currents', exact: true }).click();
   await expect(currents.getByRole('button', { name: 'save currents', exact: true })).toBeEnabled();
 
-  await page.goto('/settings/integrations');
+  await page.goto('/settings#s-n8n');
   const integration = page.locator('#s-n8n');
-  await integration.getByRole('textbox').fill('http://localhost:5188');
+  await integration.getByRole('textbox').fill('http://localhost:5678');
   await integration.getByRole('button', { name: 'save', exact: true }).click();
   await expect(integration.getByRole('button', { name: 'save', exact: true })).toBeEnabled();
   expect(registrations).toHaveLength(0);

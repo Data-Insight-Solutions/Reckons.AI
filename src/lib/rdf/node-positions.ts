@@ -70,3 +70,6 @@ export function positionWrites(iri: string, x: number, y: number, statements: re
   }
   return { updates, adds };
 }
+
+/** True for the two placement facts: how a view is arranged, never knowledge a document contributed. */
+export const isPlacement = (st: Statement) => st.p.value === NAV_X || st.p.value === NAV_Y;

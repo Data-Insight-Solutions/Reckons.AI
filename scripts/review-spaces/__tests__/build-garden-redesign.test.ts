@@ -51,7 +51,7 @@ describe('garden redesign review space', () => {
     const r = await buildGarden(dir());
     const [a, b] = S.RECKONINGS.map((k) => readReckoning(r.statements, k.id)!);
     expect(a.statementIds).toHaveLength(4);
-    expect(a.target.statementId).toBe(r.statements.find((s) => s.needsObject)!.id);
+    expect(a.target.statementIds).toEqual([r.statements.find((s) => s.needsObject)!.id]);
     expect(b.target.assetType).toBe('urn:kbase:type/Image');
     for (const id of [...a.statementIds, ...b.statementIds]) expect(r.statements.some((s) => s.id === id)).toBe(true);
   });

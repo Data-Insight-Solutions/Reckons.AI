@@ -17,7 +17,7 @@
   import { computeDiff, type Diff } from '$lib/rdf/diff';
   import { semanticEnrichDiff } from '$lib/rdf/semantic-diff';
   import { generateDiffSummary, type DiffSummary } from '$lib/rdf/diff-summary';
-  import { settings } from '$lib/stores/settings.svelte';
+  import { aiOn, settings } from '$lib/stores/settings.svelte';
   import KnowledgeGraph2D from '$lib/3d/KnowledgeGraph2D.svelte';
   import { decideContradiction, knownDisagreements, type ContradictionChoice } from '$lib/rdf/compare-decide';
   import type { Statement } from '$lib/rdf/types';
@@ -278,7 +278,7 @@
         <div class="summary-card conflict-card"><h3 class="summary-heading mono">conflicts &amp; refinements</h3><p>{diffSummary.conflictingSummary}</p></div>
       {/if}
     </div>
-  {:else}
+  {:else if aiOn('summarize')}
     <div class="summary-trigger">
       <button class="ghost" onclick={loadSummary} disabled={summaryLoading || diff.entries.length === 0}>
         {summaryLoading ? 'summarizing…' : 'summarize differences'}

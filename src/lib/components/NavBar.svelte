@@ -5,6 +5,8 @@
   import { pendingStatements } from '$lib/stores/kb.svelte';
   import { analysisRunning, runAndStoreAnalysis } from '$lib/stores/auto-analyze.svelte';
   import type { AnalysisType } from '$lib/integrations/llm/re-analyze';
+  import { aiOn } from '$lib/stores/settings.svelte';
+  import { installed } from '$lib/stores/plugins.svelte';
   import { openFeedback } from '$lib/stores/feedback.svelte';
 
   const items: { href: string; label: string; glyph?: string; svg?: string; img?: string; small?: boolean }[] = [
@@ -15,6 +17,7 @@
     { href: '/', label: 'space' },
     { href: '/ingest', label: 'add', glyph: '＋' },
     { href: '/review', label: 'review', glyph: '◐' },
+    // Stays when AI is off: a meme, a book, a game and a PDF are made there without a model, and saved decisions are settled there (F58.14, F333.1).
     { href: '/reckoning', label: 'reckon', glyph: '⟁' },
     { href: '/kb', label: 'spaces', svg: `<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" width="14" height="14"><line x1="4" y1="4" x2="10" y2="4"/><line x1="4" y1="4" x2="7" y2="10"/><line x1="10" y1="4" x2="7" y2="10"/><circle cx="4" cy="4" r="1.5" fill="currentColor" stroke="none"/><circle cx="10" cy="4" r="1.5" fill="currentColor" stroke="none"/><circle cx="7" cy="10" r="1.5" fill="currentColor" stroke="none"/></svg>` },
   ];
@@ -42,6 +45,8 @@
     page.url.pathname.startsWith('/review') ? REVIEW_ACTIONS : DEFAULT_ACTIONS
   );
 
+  const within = (href: string) => page.url.pathname.startsWith(href);
+
   const pendingCount = $derived(pendingStatements().length);
   const running = $derived(analysisRunning());
 
@@ -65,11 +70,11 @@
    * any page. Labels are the user register: "link" not "url", "space file" not "kb".
    */
   type AddAction = { href: string; label: string; glyph: string; hint: string };
-  const addGroups: { name: string; actions: AddAction[] }[] = [
+  const addGroups: { name: string; actions: AddAction[] }[] = $derived([
     {
       name: 'new',
       actions: [
-        { href: '/ingest?mode=document', label: 'source', glyph: '▤', hint: 'a whole document — its facts are read for review' },
+        { href: '/?add=source', label: 'source', glyph: '▤', hint: 'a document or text, kept as it is; no AI needed' },
         { href: '/ingest?mode=triples', label: 'statement', glyph: '⟶', hint: 'a fact, written by hand' },
         { href: '/?add=set', label: 'collection', glyph: '⬡', hint: 'group nodes you select in your space' },
         { href: '/kb?new=space', label: 'space', glyph: '◯', hint: 'a new, empty space' },
@@ -81,13 +86,13 @@
         { href: '/ingest?mode=note', label: 'note', glyph: '✎', hint: 'write or dictate' },
         { href: '/ingest?mode=url', label: 'link', glyph: '↗', hint: 'a web page' },
         { href: '/ingest?mode=folder', label: 'folder', glyph: '▭', hint: 'many files at once' },
-        { href: '/ingest?mode=repo', label: 'repository', glyph: '⑂', hint: 'a code repository' },
+        ...(installed('github') ? [{ href: '/ingest?mode=repo', label: 'repository', glyph: '⑂', hint: 'a code repository' }] : []),
         { href: '/ingest?mode=calendar', label: 'calendar', glyph: '▦', hint: 'events' },
         { href: '/ingest?mode=reminder', label: 'reminder', glyph: '◷', hint: 'something due' },
         { href: '/ingest?mode=kb', label: 'space file', glyph: '⬢', hint: 'a .ttl another space was exported to' },
       ],
     },
-  ];
+  ]);
 
   const triggerFor = (kind: typeof activePopup) => (kind === 'analyze' ? analyzeTrigger : kind === 'more' ? moreTrigger : kind === 'add' ? addTrigger : null);
 
@@ -294,7 +299,7 @@
       <a
         href={it.href}
         class="mobile-more-item"
-        class:active={page.url.pathname === it.href || page.url.pathname.startsWith(it.href)}
+        class:active={page.url.pathname === it.href || within(it.href)}
         role="menuitem"
         onclick={() => { moreOpen = false; }}
       >
@@ -340,7 +345,7 @@
       href={it.href}
       aria-label={it.label}
       class:active={page.url.pathname === it.href ||
-        (it.href !== '/' && page.url.pathname.startsWith(it.href))}
+        (it.href !== '/' && within(it.href))}
     >
       <span class="glyph-wrap">
         {#if it.svg}
@@ -357,7 +362,7 @@
       <span class="label">{it.label}</span>
     </a>
     {/if}
-    {#if i === 1}
+    {#if i === 1 && aiOn('improve')}
       <!-- Analyze popup button sits between review and reckon -->
       <button
         bind:this={analyzeTrigger}
@@ -391,7 +396,7 @@
         href={it.href}
         class="nav-pair-item"
         class:active={page.url.pathname === it.href ||
-          (it.href !== '/' && page.url.pathname.startsWith(it.href))}
+          (it.href !== '/' && within(it.href))}
         title={it.label}
         aria-label={it.label}
       >
@@ -421,7 +426,7 @@
   <button
     bind:this={moreTrigger}
     class="nav-more"
-    class:active={moreOpen || smallItems.some((it) => page.url.pathname.startsWith(it.href))}
+    class:active={moreOpen || smallItems.some((it) => within(it.href))}
     title="more"
     aria-label="More"
     aria-haspopup="menu"

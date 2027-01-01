@@ -91,6 +91,8 @@ fi
 # answer "set OLLAMA_BASE_URL" when it is unset. Default it to the local Ollama port so a session asked
 # to use the local tier can (Matt, 2026-10-13). If Ollama is not running, the tools say so.
 export OLLAMA_BASE_URL="${OLLAMA_BASE_URL:-http://localhost:11434}"
+# gemma3:27b is the measured leader at reading prose, which is what these tools do.
+export OLLAMA_MODEL="${OLLAMA_MODEL:-gemma3:27b}"
 
 if [ -z "$KB" ] && [ -z "${RECKONS_QUEUE_WORKSPACE:-}" ] && [ -d reckons-workspace ]; then
   export RECKONS_QUEUE_WORKSPACE="$PWD/reckons-workspace"

@@ -16,6 +16,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { sampleFrames, meanAbsDiff } from '../../tests/visual/vision-frames';
 
 export interface Check {
   pass: boolean;
@@ -83,26 +84,47 @@ export function judgeVideo(s: VideoStats, expect?: { frames?: number }): Check {
   };
 }
 
-function grayFrame(file: string, select: string): Buffer {
-  return execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', `${select},scale=64:64,format=gray`,
-    '-frames:v', '1', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 20 });
-}
-
+// Frame reads run on the shared sampler (tests/visual/vision-frames.ts, F93.1): the same 64x64
+// greyscale frames, but one that also serves the visual suite, so the two can never drift apart in
+// what a frame at a named time is. The numbers must stay identical to the old select=eq(n,…) reads
+// (pinned in tests/visual/vision-frames.test.ts: carved-turtle 0.2061, lighthouse-island 0.0543).
 export function checkVideo(file: string, expect?: { frames?: number }): Check {
   try {
     const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0',
       '-show_entries', 'stream=width,height,nb_read_frames:format=duration', '-of', 'json', file], { encoding: 'utf8' }));
     const st = probe.streams?.[0] ?? {};
     const frames = Number(st.nb_read_frames ?? 0);
-    const first = grayFrame(file, 'select=eq(n\\,0)');
-    const last = grayFrame(file, `select=eq(n\\,${Math.max(0, frames - 1)})`);
-    let sum = 0;
-    for (let i = 0; i < Math.min(first.length, last.length); i++) sum += Math.abs(first[i] - last[i]);
-    const motion = first.length ? sum / first.length / 255 : 0;
-    return judgeVideo({ width: Number(st.width ?? 0), height: Number(st.height ?? 0), frames, durationS: Number(probe.format?.duration ?? 0), motion }, expect);
+    const durationS = Number(probe.format?.duration ?? 0);
+    // 0 and the duration: the duration lands in the gap after the last frame's timestamp, and the
+    // sampler's clamp re-seeks to the last frame — the same two frames the old first/last reads took.
+    const [first, last] = sampleFrames(file, [0, Math.round(durationS * 1000)], { width: 64, height: 64 });
+    const motion = meanAbsDiff(first, last);
+    return judgeVideo({ width: Number(st.width ?? 0), height: Number(st.height ?? 0), frames, durationS, motion }, expect);
   } catch (e) {
     return { pass: false, problems: [`not a decodable video: ${(e as Error).message.split('\n')[0]}`], notes: [], measured: {} };
   }
+}
+
+// ── Music (F337.2) ───────────────────────────────────────────────────────────
+export interface MusicStats { seconds: number; channels: number; meanDb: number; peakDb: number; longestQuiet: number }
+/** Is it the asked length, and a sound all the way through? Whether it is good, only a person can say. */
+export function judgeMusic(s: MusicStats, expect?: { seconds?: number }): Check {
+  const problems: string[] = [], notes: string[] = [];
+  if (!(s.seconds > 1)) problems.push('no duration');
+  if (expect?.seconds && Math.abs(s.seconds - expect.seconds) > 0.5) problems.push(`${s.seconds.toFixed(1)} s long, asked for ${expect.seconds} s`);
+  if (!(s.meanDb > -40)) problems.push(`nearly silent: ${s.meanDb} dB on average`);
+  if (s.longestQuiet > 3) problems.push(`silent for ${s.longestQuiet.toFixed(1)} s`);
+  if (s.channels < 2) notes.push('one channel only');
+  if (s.peakDb > -0.1) notes.push('at full level: it may crackle');
+  return { pass: problems.length === 0, problems, notes, measured: { seconds: Number(s.seconds.toFixed(2)), channels: s.channels, meanDb: s.meanDb, peakDb: s.peakDb, longestQuietS: Number(s.longestQuiet.toFixed(2)) } };
+}
+export function checkMusic(file: string, expect?: { seconds?: number }): Check {
+  try {
+    const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=channels:format=duration', '-of', 'json', file], { encoding: 'utf8' }));
+    const said = execFileSync('sh', ['-c', 'ffmpeg -hide_banner -nostats -i "$0" -af silencedetect=n=-50dB:d=0.5,volumedetect -f null - 2>&1', file], { encoding: 'utf8' });
+    const db = (k: string) => Number(new RegExp(`${k}: (\\S+) dB`).exec(said)?.[1] ?? NaN), quiet = [...said.matchAll(/silence_duration: (\S+)/g)].map((m) => Number(m[1]));
+    return judgeMusic({ seconds: Number(probe.format?.duration ?? 0), channels: Number(probe.streams?.[0]?.channels ?? 0), meanDb: db('mean_volume'), peakDb: db('max_volume'), longestQuiet: Math.max(0, ...quiet) }, expect);
+  } catch (e) { return { pass: false, problems: [`not a playable sound: ${(e as Error).message.split('\n')[0]}`], notes: [], measured: {} }; }
 }
 
 // ── Gaussian splat (PLY) ─────────────────────────────────────────────────────

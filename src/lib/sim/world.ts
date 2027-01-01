@@ -31,7 +31,7 @@ export interface SimResult {
 export class SimRefusal extends Error {}
 
 let rapierPromise: Promise<typeof import('@dimforge/rapier3d-compat').default> | null = null;
-async function loadRapier() {
+export async function loadRapier() {
   if (!rapierPromise) {
     rapierPromise = import('@dimforge/rapier3d-compat').then(async (m) => {
       await m.default.init();

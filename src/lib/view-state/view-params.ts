@@ -26,6 +26,7 @@
  */
 
 import { GRAPH_FILTERS } from '../types/turtle-chat.js';
+import { OUTPUT_IDS } from '../outputs/kinds.js';
 
 /** How a parameter's value is encoded in the URL and validated on the way in. */
 export type ViewParamKind = 'enum' | 'list' | 'string' | 'flag';
@@ -82,6 +83,7 @@ export const VIEW_PARAMS: readonly ViewParamSpec[] = [
     note: "These ten are LAYOUTS' values in order (+page.svelte:696-719). The page's old hand-maintained whitelist (+page.svelte:467) was missing the tenth, 'map' (offered since it was added to LAYOUTS; enabled when GPS coordinates exist), so a shared link to the map layout opened the force layout on load; the council ruled this a bug, not a product decision, and this registry accepts all ten.",
   },
   { name: 'interactive', control: 'Interactive', kind: 'flag', written: true },
+  { name: 'physics', control: 'Physics', kind: 'flag', written: true, note: 'F285.4. Only in interactive mode; ignored from a link when the device asks for reduced motion.' },
   {
     name: 'a', control: 'Compare', kind: 'string', written: true,
     note: 'First compared provenance; read and written only while layout=compare (F306.2).',
@@ -129,6 +131,10 @@ export const VIEW_PARAMS: readonly ViewParamSpec[] = [
   {
     name: 'sels', control: 'url-only', kind: 'list', written: true,
     note: 'Multi-selection (Ctrl/Cmd-click, F309.2); distinct from the single sel=.',
+  },
+  {
+    name: 'make', control: 'url-only', kind: 'enum', values: OUTPUT_IDS, written: true,
+    note: 'The editor open beside the canvas (F58.14): a story step, a link and Reckoning open it the same way, and the filter row has no button for it. An empty value closes it. The selected entity (sel=) is what it is about.',
   },
   {
     name: 'view', control: 'Saved view', kind: 'string', written: true,

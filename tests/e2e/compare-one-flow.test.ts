@@ -18,7 +18,7 @@ async function addNote(page: Page, title: string, text: string) {
   await page.goto('/ingest');
   await page.getByPlaceholder(/what is this about/i).first().fill(title);
   await page.locator('textarea').first().fill(text);
-  const submit = page.getByRole('button', { name: /extract statements/i });
+  const submit = page.getByRole('button', { name: /simplify with ai/i });
   await expect(submit).not.toBeDisabled({ timeout: 5_000 });
   await submit.click();
   await page.waitForURL((url) => url.pathname === '/review' && url.searchParams.get('view') === 'compare', { timeout: 30_000 });
@@ -64,7 +64,7 @@ test('extracting a note opens compare in Review and labels exactly four kinds; a
   await expect(chips).toContainText('1 new');
   // Wording: statements, not facts.
   await expect(flow.getByRole('button', { name: /accept new only \(1\)/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /extract facts/i })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /simplify with ai|extract facts/i })).toHaveCount(0);
 
   await flow.getByRole('button', { name: /accept new only/ }).click();
   await expect(flow.locator('.diff-entry')).toHaveCount(3, { timeout: 8_000 });

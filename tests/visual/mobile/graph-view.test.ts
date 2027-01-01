@@ -333,8 +333,8 @@ test.describe('Mobile — element visibility', () => {
     );
     expect(overflows).toBe(false);
 
-    // Check for key UI text — "system configuration" is the h1, "backends" is a nav link
-    const text = await analyzeText(page, ['configuration', 'backends']);
+    // "Settings" is the h1, "Backup and sync" one of the groups
+    const text = await analyzeText(page, ['settings', 'backup and sync']);
     expect(text.expectedMissing).toHaveLength(0);
   });
 

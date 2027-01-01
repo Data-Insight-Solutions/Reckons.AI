@@ -41,6 +41,9 @@
    * node type gets a distinct low-poly 3D icon.
    */
   import { T, useTask } from '@threlte/core';
+  import ModelLight from '$lib/3d/ModelLight.svelte';
+  import HubShape from '$lib/3d/hub/HubShape.svelte';
+  import type { HubLook } from '$lib/3d/hub/names';
   import { Color } from 'three';
   import type { Mesh, Group, Vector3 as Vec3 } from 'three';
   import { GEOMETRY_ARGS, UNKNOWN_TYPE, type EntityTypeDef, type GeometryName } from '$lib/rdf/entity-types';
@@ -64,6 +67,7 @@
     colorOverride = null,
     tripleRank = null,
     isLeapNode = false,
+    hub = null,
     hideShape = false,
     standing = null,
     onclick = () => {},
@@ -87,6 +91,8 @@
     tripleRank?: number | null;
     /** True when this node bridges to another KB. Renders an orbiting ring. */
     isLeapNode?: boolean;
+    /** F342: a moving object with one part for each leap, drawn in place of the marker or model. */
+    hub?: { look: HubLook; parts: number } | null;
     /**
      * The node is drawn by something else (a loaded Gaussian splat, F58.9.2), so its marker shape
      * is not drawn. The mesh stays, unseen, as the pick target: clicking and hovering the node work
@@ -151,14 +157,17 @@
 
   let meshRef: Mesh | undefined = $state();
   let iconRef: Group | undefined = $state();
+  let hubRef: Group | undefined = $state();
+  let hubDrawn = $state(false);
   let ringRef: Mesh | undefined = $state();
 
   useTask(() => {
     if (meshRef) meshRef.position.copy(node.pos);
     if (iconRef) { iconRef.position.copy(node.pos); iconRef.position.y += scale * 0.55; }
+    if (hubRef) hubRef.position.copy(node.pos);
     if (ringRef) {
       ringRef.position.copy(node.pos);
-      ringRef.scale.setScalar(scale * 1.6);
+      ringRef.scale.setScalar(scale * 0.55); // just outside the marker, whose own radius is about 0.3
       ringRef.rotation.z += 0.006;
       const mat = ringRef.material as import('three').MeshBasicMaterial;
       mat.opacity = 0.35 + 0.25 * Math.sin(Date.now() * 0.0018);
@@ -230,17 +239,26 @@
   });
 </script>
 
-{#if gltfScene}
+{#if hub}
+  <T.Group bind:ref={hubRef} scale={scale * 0.8}
+    onclick={(e: any) => onclick({ stopPropagation: () => e.stopPropagation(), ctrlKey: e.ctrlKey })}
+    onpointerenter={() => onhover(node.key)}
+    onpointerleave={() => onhover(null)}>
+    <HubShape look={hub.look} parts={hub.parts} quiet={focusDimmed || (dimMode && !highlighted)} onready={(d) => (hubDrawn = d)} />
+  </T.Group>
+{/if}
+
+{#if gltfScene && !hubDrawn}
   <!-- Cloned GLB scene — each instance owns its own Object3D clone -->
   <T.Group bind:ref={iconRef} scale={scale * 0.8}
     onclick={(e: any) => onclick({ stopPropagation: () => e.stopPropagation(), ctrlKey: e.ctrlKey })}
     onpointerenter={() => onhover(node.key)}
     onpointerleave={() => onhover(null)}>
-    <T is={gltfScene} />
+    <T is={gltfScene} /><ModelLight model={gltfScene} />
   </T.Group>
 {/if}
 
-<T.Mesh bind:ref={meshRef} scale={gltfScene ? 0.001 : scale} {onclick}
+<T.Mesh bind:ref={meshRef} scale={gltfScene || hubDrawn ? 0.001 : scale} {onclick}
   onpointerenter={() => onhover(node.key)}
   onpointerleave={() => onhover(null)}
   rotation.x={geometry === 'tetrahedron-inv' ? Math.PI : 0}>

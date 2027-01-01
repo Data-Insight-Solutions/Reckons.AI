@@ -1,0 +1,7 @@
+Pictures for the game maker (static/assets/maker/*.webp)
+
+The places, prizes and winning pictures were drawn by an image model, Z-Image Turbo (Apache-2.0,
+https://huggingface.co/Tongyi-MAI/Z-Image-Turbo), on our own computer. The words and seeds are in
+scripts/game/maker-pictures.py. They are our own: no film, game or brand is shown or named.
+
+The four play-*.webp covers are pictures of our own games, taken from the running game.

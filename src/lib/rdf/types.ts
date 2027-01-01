@@ -40,6 +40,8 @@ export type Source = {
   title: string;
   /** url:// file:// note:// */
   uri: string;
+  /** Where the person filed it in Sources, as a path like "Harbor/2026" (F334.3). A label, not a place on disk. */
+  folder?: string;
   /** When the source was ingested */
   ingestedAt: number;
   /** Optional checksum of source content for change detection */
@@ -533,6 +535,12 @@ export const CAD_PARAM_PREDICATES = [
   'part-kind', 'origin-label', 'volume-mm3', 'spec-sha256',
   'param-width-mm', 'param-height-mm', 'param-depth-mm', 'param-thickness-mm', 'param-hole-diameter-mm',
   'param-hole-count', 'param-fillet-mm', 'param-wall-mm', 'param-corner-radius-mm', 'param-lip-height-mm',
+  // F299.5 ring (kb:cad-ring): the shank, face plate, stones and side-panel inscription dimensions.
+  'param-inner-diameter-mm', 'param-band-thickness-mm', 'param-band-width-mm',
+  'param-face-width-mm', 'param-face-height-mm', 'param-face-depth-mm', 'param-face-embed-mm',
+  'param-center-stone-width-mm', 'param-center-stone-height-mm', 'param-center-stone-length-mm',
+  'param-stone-embed-mm', 'param-border-stone-size-mm', 'param-border-stone-length-mm', 'param-border-stone-gap-mm',
+  'param-engrave-depth-mm', 'param-engrave-font-size-mm',
 ].map((n) => `urn:kbase:predicate/${n}`);
 
 /** F166.1.2: what a Job entity records about itself. Attributes in the detail panel, never value
@@ -555,6 +563,7 @@ export const PRESENTATION_IMAGE_PREDICATES = new Set([
   'urn:kbase:predicate/icon2d',
   'urn:kbase:predicate/photo',
   'urn:kbase:predicate/video',
+  'urn:kbase:predicate/audio',
   // A node's Gaussian splat file (F58.9.2): a picture of the thing, never an edge to a literal node.
   'urn:kbase:predicate/splat',
   // F115 (kb:camera-wall): the go2rtc stream name of a camera entity, shown as its live picture.
@@ -562,10 +571,14 @@ export const PRESENTATION_IMAGE_PREDICATES = new Set([
   // F115.4 (kb:listener-trigger-action): a trigger rule's conditions and action are attributes of the
   // rule entity, read in its details panel; as edges they would draw "chicken" or "22:00-06:00" as markers.
   ...['object', 'camera', 'zone', 'hours', 'home', 'label', 'action', 'channel', 'priority'].map((n) => `urn:kbase:predicate/rule-${n}`),
+  // F161: what a meme needs to be edited again, and where its picture came from. What it is about stays visible in the graph.
+  'urn:kbase:predicate/meme-picture', 'urn:kbase:predicate/meme-layout', 'urn:kbase:predicate/meme-picture-from',
   // Provenance ABOUT a photo — who made it, where to check the licence. Belongs in the detail
   // panel beside the image, never as an edge to a literal node holding a credit line or a URL.
   'urn:kbase:predicate/photo-credit',
   'urn:kbase:predicate/photo-source',
+  // F307.1: the same about a 3D object from a library.
+  ...['model-name', 'model-credit', 'model-license', 'model-license-url', 'model-page'].map((n) => `urn:kbase:predicate/${n}`),
   // F58.9.5: how a generated asset was made, and what a License is. These are ATTRIBUTES of the
   // node (read by the detail panel through its type's schemaPredicates), never edges to value
   // nodes: a bare "42" or "49" in the graph meant nothing (Matt, 2026-10-14: "whats the 49, 42,
@@ -615,6 +628,8 @@ export function isMetaPredicate(predicateIri: string): boolean {
   // Entity-type presentation config (geometry name, hex colour, …) is not a fact about anything.
   if (TYPE_PRESENTATION_PREDICATES.has(predicateIri)) return true;
   if (STORY_OFFER_PREDICATES.has(predicateIri)) return true;
+  // How a preview moves when physics is on (F285.4, rdf/physics-behavior.ts): how it looks, not what it is.
+  if (predicateIri === 'urn:kbase:predicate/physics') return true;
   // nav:order and nav:layer are node metadata, not graph edges
   if (predicateIri === `${NAV_PREFIX}order` || predicateIri === `${NAV_PREFIX}layer`) return true;
   // nav:x and nav:y are where a person placed an entity in the free layout (rdf/node-positions.ts)
@@ -640,7 +655,7 @@ export function displayLiteralLabel(value: string): string {
   if (value.startsWith('data:')) {
     const semi = value.indexOf(';');
     const mime = value.slice(5, semi > 0 ? semi : 5);
-    return mime.startsWith('image/') ? '🖼 image' : '📎 data';
+    return mime.startsWith('image/') ? '🖼 image' : mime.startsWith('audio/') ? '♪ sound' : '📎 data';
   }
   if (/^https?:\/\//i.test(value)) {
     try { return '🔗 ' + new URL(value).hostname.replace(/^www\./, ''); } catch { /* fall through */ }

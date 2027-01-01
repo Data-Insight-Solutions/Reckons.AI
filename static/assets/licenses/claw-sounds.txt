@@ -1,0 +1,43 @@
+Recorded sounds of the claw game (static/sound/claw)
+
+Each is cut from a recording that its author gave to everybody under Creative Commons Zero (CC0). CC0 asks for no credit;
+it is given here gladly. The recordings come from FSD50K (Fonseca and others, 2020, https://zenodo.org/records/4060432),
+which lists the license of each clip. They were cut, made higher or lower, and mixed by scripts/game/claw-sounds.ts.
+
+tune.mp3 is not a recording. ACE-Step 1.5 (MIT, https://github.com/ACE-Step/ACE-Step-1.5) made it on our own computer from
+these words: "Playful candy-colored arcade tune, bouncy marimba, light drums, happy, instrumental", seed 7. It was cut so that it goes round.
+
+motor.mp3 — the claw going down
+  "31.wav" by adcbicycle, https://freesound.org/s/14118/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 4d4f75c78b02aed02e3f3bf41e2f3e7f1df573c3a2abf9bb00cf504fe0535e8a
+
+grab.mp3 — the claw closing
+  "Leg vise - Clang" by ldezem, https://freesound.org/s/386196/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 0d51ca45236c874d5ebd3acb35900abc143be17460050dd563795489730c5a77
+
+pop.mp3 — a sweet let go, or slipping
+  "punch_plastic_out_2.wav" by StarTowerStudio, https://freesound.org/s/431448/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 4827c1f930314792baea4ad3bd5721691b5b258c3b828225309fe6198163d8ab
+
+chute.mp3 — a sweet going down the chute
+  "Plastic Drawers Opening.m4a" by Clurky, https://freesound.org/s/426266/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 550f79e893d343a8e95bc7ad09c5b42012e49387cf69b3517ec8979dcdf71911
+
+ding.mp3 — one more try, or the coin coming out
+  "Ding.wav" by LanooskiProductions, https://freesound.org/s/394795/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 8602a2a582a53286316d62afbc64645d82f1b6ed2b8a1b328a85be9ee7e0d296
+
+won.mp3 — the gold coin
+  "Cash Register Purchase" by Zott820, https://freesound.org/s/209578/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 570cba7d0a207a3025f1f73718cce98887223448e5d070e8584fb8272469ee82
+
+won.mp3 — the gold coin
+  "BerlinGameScene.com Crowd Cheer 2" by BerlinGameScene, https://freesound.org/s/267248/
+  http://creativecommons.org/publicdomain/zero/1.0/
+  sha256 of the recording: 2aec045ab52b8e943c6926b642bdd0a66310bdb1298aefef1840ed4a58845e23

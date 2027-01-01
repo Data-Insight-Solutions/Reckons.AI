@@ -1,16 +1,19 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
+  import { installed } from '$lib/stores/plugins.svelte';
+  import { beforeNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import { untrack } from 'svelte';
-  import { ingest, buildIngestionPrompt, type IngestInput, type IngestProgress } from '$lib/stores/ingest.svelte';
+  import { ingest, buildIngestionPrompt, type IngestDone, type IngestInput, type IngestProgress } from '$lib/stores/ingest.svelte';
   import { sources, statements } from '$lib/stores/kb.svelte';
   import TwoSourceCompare from '$lib/components/TwoSourceCompare.svelte';
   import { commitPrecomputedIngest } from '$lib/ingest/precomputed';
   import type { Source, ShareSignature } from '$lib/rdf/types';
-  import { settings, updateSettings } from '$lib/stores/settings.svelte';
+  import AiOffNote from '$lib/components/AiOffNote.svelte';
+  import { aiOn, settings, updateSettings } from '$lib/stores/settings.svelte';
   import { requestManualLLM } from '$lib/stores/manual-llm.svelte';
   import { parseTriplesJSON, triplesToStatements } from '$lib/integrations/llm/extractor';
   import { computeDiff } from '$lib/rdf/diff';
+  import { sourceNodeKey } from '$lib/rdf/provenance-view';
   import { onWasmProgress } from '$lib/integrations/llm/wasm';
   import { ensureAuth, isSignedIn } from '$lib/integrations/google/auth';
   import { listTurtleFiles, downloadFile, type DriveFile } from '$lib/integrations/google/drive';
@@ -325,7 +328,24 @@
     if (!title) title = file.name.replace(/\.[^.]+$/, '');
   }
 
-  async function submit() {
+  /**
+   * Someone who chose "Set up AI" in the download question is on the way out while the ingest
+   * finishes, and must not be pulled back (F333). The address changes only once the next page has
+   * loaded, so the departure is what has to be noticed.
+   */
+  let leaving = false;
+  beforeNavigate(({ to }) => { leaving = !!to && to.url.pathname !== '/ingest'; });
+
+  /** Review has something to show only when statements were made. An unread source opens in Sources. */
+  function openResult(done: IngestDone) {
+    if (leaving) return;
+    void goto(done.unread
+      ? `/?perspective=sources&layout=force&sel=${encodeURIComponent(sourceNodeKey(done.source.id))}`
+      : `/review?view=compare&source=${done.source.id}`);
+  }
+
+  /** read = false keeps the source as it is, with no model (F332). */
+  async function submit(read = true) {
     error = null;
     busy = true;
     cancelling = false;
@@ -349,13 +369,13 @@
         (p: IngestProgress) => {
           phase = p.phase;
         },
-        { signal: controller.signal },
+        { signal: controller.signal, extract: read },
       );
       // A cancelled run keeps the draft: the whole point of cancelling is to change something and
       // try again, and clearing the form would throw away the text the user was about to edit.
       if (result.phase === 'cancelled') return;
       clearDraft(); // extraction succeeded — the note is safely in the graph now
-      goto(`/review?view=compare&source=${result.source.id}`);
+      openResult(result);
     } catch (e) {
       // An aborted fetch surfaces as AbortError. That is the user's own instruction carried out,
       // not a fault, so it must never be shown in the error banner.
@@ -726,7 +746,7 @@
       };
       const result = await ingest(input, (p) => { phase = p.phase; });
       if (result.phase === 'cancelled') return;
-      goto(`/review?view=compare&source=${result.source.id}`);
+      openResult(result);
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -970,14 +990,15 @@
         item.wikilinks = wikilinks;
 
         // Prepend wikilink hints for better entity extraction
-        if (wikilinks.length > 0) {
+        // By hand the file is kept word for word; these hints are for a model.
+        if (wikilinks.length > 0 && aiOn('read')) {
           text = `[Entities mentioned in this note: ${wikilinks.join(', ')}]\n\n${text}`;
         }
 
         // Strip YAML frontmatter — pass as context hint instead
         const fmMatch = text.match(/^---\n([\s\S]*?)\n---\n/);
         const fmText = fmMatch ? `[Frontmatter: ${fmMatch[1].replace(/\n/g, ' | ')}]\n\n` : '';
-        if (fmMatch) text = fmText + text.slice(fmMatch[0].length);
+        if (fmMatch && aiOn('read')) text = fmText + text.slice(fmMatch[0].length);
 
         item.status = 'extracting';
         vaultQueue = [...vaultQueue];
@@ -1138,7 +1159,7 @@
       );
       if (result.phase === 'cancelled') return;
       repoDone = true;
-      goto(`/review?view=compare&source=${result.source.id}`);
+      openResult(result);
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -1158,8 +1179,7 @@
   <p class="kicker mono">add</p>
   <h1>add to your space.</h1>
   <p class="sub">
-    a single document, note, url or reminder. it will be parsed into atomic
-    facts for you to review.
+    a single document, note, url or reminder. {!aiOn('read') ? 'it is kept as it is, and you write what you take from it.' : 'keep it as it is, or let AI draft facts from it for you to review.'}
   </p>
 </header>
 
@@ -1168,19 +1188,21 @@
     <button class:active={mode === t.k} onclick={() => (mode = t.k as Mode)}>{t.l}</button>
   {/each}
   <button class:active={mode === 'kb'} onclick={() => (mode = 'kb')}><svg class="tab-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="4" y1="4" x2="10" y2="4"/><line x1="4" y1="4" x2="7" y2="10"/><line x1="10" y1="4" x2="7" y2="10"/><circle cx="4" cy="4" r="1.5" fill="currentColor" stroke="none"/><circle cx="10" cy="4" r="1.5" fill="currentColor" stroke="none"/><circle cx="7" cy="10" r="1.5" fill="currentColor" stroke="none"/></svg> graph</button>
-  <button
+  <!-- A channel that belongs to a plugin has its tab once the plugin is added, or when a link opens it. -->
+  {#if installed('google') || mode === 'drive'}<button
     class:active={mode === 'drive'}
     onclick={() => { mode = 'drive'; loadDriveFiles(); }}
     title={googleReady ? 'Import from Google Drive' : 'Set a Google Client ID in Settings first'}
-  >drive</button>
+  >drive</button>{/if}
   <button
     class:active={mode === 'calendar'}
     onclick={() => { mode = 'calendar'; loadCalendars(); }}
     title={googleReady ? 'Import from Google Calendar' : 'Set a Google Client ID in Settings first'}
   >calendar</button>
   <button class:active={mode === 'folder'} onclick={() => (mode = 'folder')}>folder</button>
-  <button class:active={mode === 'repo'} onclick={() => (mode = 'repo')}>repo</button>
-  <button class:active={mode === 'compare'} data-testid="tab-compare" onclick={() => (mode = 'compare')}>compare two</button>
+  {#if installed('github') || mode === 'repo'}<button class:active={mode === 'repo'} onclick={() => (mode = 'repo')}>repo</button>{/if}
+  {#if installed('two-source-compare') || mode === 'compare'}<button class:active={mode === 'compare'} data-testid="tab-compare" onclick={() => (mode = 'compare')}>compare two</button>{/if}
+  <a class="more" href="/settings/plugins?for=read">more ways…</a>
 </div>
 
 {#if mode === 'compare'}
@@ -1203,7 +1225,7 @@
       <span class="lbl mono">upload file</span>
       <input type="file" accept=".txt,.md,.markdown,.json,.csv,.pdf,text/*,image/*,application/pdf" onchange={onFile} />
       {#if !settings().mistralApiKey}
-        <p class="hint">PDFs and images are read <strong>on this device</strong>, with no key. A scanned PDF (pictures of pages, no text in them) needs a Mistral API key: add it in <a href="/settings/integrations">Settings → Integrations</a>.</p>
+        <p class="hint">PDFs and images are read <strong>on this device</strong>, with no key. A scanned PDF (pictures of pages, no text in them) needs a Mistral API key: add it in <a href="/settings#s-mistral">Settings</a>.</p>
       {/if}
     </label>
     {#if docText}
@@ -1250,7 +1272,7 @@
                 <span class="vault-error">{item.error}</span>
               {/if}
               {#if item.sourceId}
-                <a class="vault-review" href="/review?view=compare&source={item.sourceId}">review →</a>
+                <a class="vault-review" href={!aiOn('read') ? `/?perspective=sources&layout=force&sel=${encodeURIComponent(sourceNodeKey(item.sourceId))}` : `/review?view=compare&source=${item.sourceId}`}>{!aiOn('read') ? 'open' : 'review'} →</a>
               {/if}
             </div>
             <span class="vault-status mono">{item.status}</span>
@@ -1268,7 +1290,7 @@
           <span class="hint mono">processing… do not close this tab</span>
         {/if}
         {#if !vaultRunning && vaultDone === vaultQueue.length && vaultDone > 0}
-          <a href="/review" class="btn-primary">Review all →</a>
+          <a href={!aiOn('read') ? '/?perspective=sources&layout=force' : '/review'} class="btn-primary">{!aiOn('read') ? 'See your sources' : 'Review all'} →</a>
         {/if}
         <button class="btn-secondary" onclick={clearVault}>clear</button>
       </div>
@@ -1308,7 +1330,7 @@
       </div>
     </label>
     {#if !settings().githubToken}
-      <p class="hint">For private repos and higher rate limits, add a GitHub token in <a href="/settings/integrations">Settings → Integrations</a>.</p>
+      <p class="hint">For private repos and higher rate limits, add a GitHub token in <a href="/settings#s-github">Settings</a>.</p>
     {/if}
     {#if repoMeta}
       {@const existing = findExistingRepoSource(repoMeta.owner, repoMeta.repo)}
@@ -1335,7 +1357,7 @@
     </label>
     <label>
       <span class="lbl mono">body</span>
-      <textarea bind:value={body} rows="9" data-testid="ingest-text" placeholder="write a note in your own words. it will be decomposed into facts."></textarea>
+      <textarea bind:value={body} rows="9" data-testid="ingest-text" placeholder="write a note in your own words."></textarea>
     </label>
   {:else if mode === 'triples'}
     <p class="hint" style="margin-bottom: 0.25rem;">Add facts directly — no AI needed. Great for structured notes.</p>
@@ -1387,6 +1409,11 @@
     </div>
   {:else}
     <div class="row">
+      {#if !aiOn('read')}<span></span>
+      <div class="action-group">
+        <button class="primary" data-testid="ingest-keep" onclick={() => submit(false)} disabled={!canSubmit}>{busy ? 'saving…' : 'Add source →'}</button>
+      </div>
+      {:else}
       <span class="backend mono">ingest: <strong>{settings().ingestBackend ?? settings().preferredBackend}</strong></span>
       <div class="action-group">
         <button
@@ -1395,8 +1422,10 @@
           disabled={!canCopyPrompt}
           title="Build the prompt and paste the response from any LLM — no API key needed"
         >use any LLM</button>
-        <button class="primary" data-testid="ingest-submit" onclick={submit} disabled={!canSubmit}>
-          {busy ? 'extracting…' : 'extract statements →'}
+        <button class="paste-btn mono" data-testid="ingest-keep" onclick={() => { void updateSettings({ byHandMode: true }); void submit(false); }} disabled={!canSubmit}
+          title="Keep the source as it is and write the statements yourself. Turns AI off in this space until you turn it back on.">I’ll do it by hand</button>
+        <button class="primary" data-testid="ingest-submit" onclick={() => submit()} disabled={!canSubmit}>
+          {busy ? 'reading…' : 'Simplify with AI →'}
         </button>
         {#if busy}
           <button class="btn-cancel mono" onclick={cancelIngest} disabled={cancelling}>
@@ -1404,9 +1433,11 @@
           </button>
         {/if}
       </div>
+      {/if}
     </div>
+    {#if !aiOn('read')}<AiOffNote feature="read" />{/if}
 
-    {#if busy}
+    {#if busy && aiOn('read')}
       <div class="ingest-progress" role="status" aria-live="polite">
         <div
           class="ingest-progress-bar"
@@ -1549,7 +1580,7 @@
 {#if mode === 'drive'}
   <div class="card gcard">
     {#if !googleReady}
-      <p class="hint">set a Google OAuth client ID in <a href="/settings">settings</a> first.</p>
+      <p class="hint">set a Google OAuth client ID in <a href="/settings#s-google">Settings</a> first.</p>
     {:else if driveLoading}
       <p class="hint mono">loading files…</p>
     {:else if driveFiles.length === 0}
@@ -1591,7 +1622,7 @@
 
     {#if calSource === 'google'}
       {#if !googleReady}
-        <p class="hint">set a Google OAuth client ID in <a href="/settings">settings</a> first.</p>
+        <p class="hint">set a Google OAuth client ID in <a href="/settings#s-google">Settings</a> first.</p>
       {:else if calLoading}
         <p class="hint mono">loading calendars…</p>
       {:else}
@@ -1645,7 +1676,7 @@
       <p class="sub" style="margin-bottom: 0.75rem;">
         Fetch community events from your Indico server.
         {#if !settings().indicoServerUrl}
-          <a href="/settings">Configure server in Settings →</a>
+          <a href="/settings#s-indico">Set up the server →</a>
         {/if}
       </p>
       {#if settings().indicoServerUrl}
@@ -1663,7 +1694,7 @@
           <p class="hint mono ok">{indicoImportResult}</p>
         {/if}
       {:else}
-        <p class="hint">No Indico server configured. Add your server URL in <a href="/settings">Settings</a>.</p>
+        <p class="hint">No Indico server configured. Add its address in <a href="/settings#s-indico">Settings</a>.</p>
       {/if}
       {#if indicoError}<p class="err indico-err">{indicoError}</p>{/if}
 
@@ -1718,6 +1749,7 @@
     align-items: center;
     gap: 0.3rem;
   }
+  .tabs .more { align-self: center; padding: 0.3rem 0.4rem; font-size: 0.75rem; color: var(--accent); }
   .tabs button.active {
     background: var(--accent);
     color: #0a0a0b;
@@ -2125,6 +2157,7 @@
        (they were ~28px tall — under the touch minimum). Matches the NavBar/Sheet
        min-height:44px convention. */
     .tabs button { padding: 0.35rem 0.65rem; font-size: 0.68rem; min-height: 44px; }
+    .tabs .more { display: inline-flex; align-items: center; min-height: 44px; }
     .triple-entry { grid-template-columns: 1fr; }
     .row { flex-direction: column; align-items: stretch; gap: 0.5rem; }
     .action-group { justify-content: stretch; }

@@ -13,13 +13,15 @@
   import { confirmedStatements, statements, sources, addStatements, addSource, updateStatement, setStatus } from '$lib/stores/kb.svelte';
   import { typeMap } from '$lib/stores/entity-types.svelte';
   import { ONBOARDING_TEMPLATES, BLANK_TEMPLATE } from '$lib/onboarding/templates';
-  import { settings, updateSettings } from '$lib/stores/settings.svelte';
+  import { aiOn, settings, updateSettings } from '$lib/stores/settings.svelte';
+  import AiOffNote from './AiOffNote.svelte';
+  import AiPermission from './AiPermission.svelte';
   import { offerApplied, type StoryOffer } from '$lib/rdf/story-offers';
   import { openFeedback } from '$lib/stores/feedback.svelte';
   import { RDF_TYPE } from '$lib/rdf/entity-types';
   import { GRAPH_FILTERS, type GraphFilter, type TurtleChatMessage, type KBAction, type KBContext } from '$lib/types/turtle-chat';
   import { buildKBContext as buildKBContextShared } from '$lib/rdf/kb-context';
-  import { turtleChat, resolveChatProvider as _resolveProvider, type TurtleChatProvider } from '$lib/integrations/llm/turtle-chat';
+  import { needsAiPermission, turtleChat, resolveChatProvider as _resolveProvider, type TurtleChatProvider } from '$lib/integrations/llm/turtle-chat';
   import type { Statement, Source } from '$lib/rdf/types';
   import { v4 as uuid } from 'uuid';
   import { applyShellyViewAdjust, activeStoryId, stopStory, storyAutoPlayRequested, clearStoryAutoPlay, storyStartStepRequested } from '$lib/stores/shelly-bridge.svelte';
@@ -85,7 +87,7 @@
         : raw.includes('Failed to fetch') || raw.includes('NetworkError') ? 'network error'
         : raw.length > 80 ? raw.slice(0, 70) + '…' : raw;
       errorMsg = `No AI backend available (local: ${short}). Add an API key or install Ollama.`;
-      errorLink = { label: 'Settings', href: '/settings#s-backends' };
+      errorLink = { label: 'Settings', href: '/settings?for=ai' };
     } else if (provider === 'ollama') {
       // Pass through the CORS-aware message from chatOllama
       errorMsg = raw;
@@ -431,21 +433,19 @@
 
   /** True when a model call right now would be refused for lack of consent. */
   function modelNeedsConsent(): boolean {
+    if (!aiOn('chat')) return true;
     const p: string = resolveChatProvider().provider; // widened: the gate below also names mock and manual
-    return p !== 'mock' && p !== 'manual' && aiConsent !== 'granted';
+    return needsAiPermission(p, aiConsent);
   }
 
   /** The person asked for a model-backed answer: surface the ask (once) instead of an error. */
   function askConsentFirst(): boolean {
     if (!modelNeedsConsent()) return false;
-    consentWanted = true;
+    consentWanted = aiOn('chat'); // by hand there is nothing to ask; the tab says so
     return true;
   }
 
-  async function grantAiConsent(granted: boolean) {
-    await updateSettings({ aiUsageConsent: granted ? 'granted' : 'declined' });
-    if (!granted) return;
-
+  async function afterConsent() {
     /*
      * SAYING YES HAS TO DO SOMETHING. Granting consent used to leave the refusal on screen —
      * "Shelly needs permission before showing your notes to a language model" — because errorMsg
@@ -1368,7 +1368,7 @@
       <img src="/svg/head1.svg" alt="" class="turtle-icon" />
       <Tabs.List class="tcp-tab-list">
         <Tabs.Trigger value="tutorial" class="tcp-tab">learn</Tabs.Trigger>
-        <Tabs.Trigger value="chat" class="tcp-tab">chat</Tabs.Trigger>
+        {#if aiOn('chat')}<Tabs.Trigger value="chat" class="tcp-tab">chat</Tabs.Trigger>{/if}
         <Tabs.Trigger value="explore" class={!exploreTried && tab !== 'explore' ? 'tcp-tab tcp-tab-pulse' : 'tcp-tab'}>explore</Tabs.Trigger>
       </Tabs.List>
       <button class="close" onclick={onclose} aria-label="close">✕</button>
@@ -1389,22 +1389,10 @@
     the model is shown. Naming WHERE it runs matters more than the word "AI": "runs on this device"
     and "sends to openai" are different promises, and only one of them needs thinking about.
   -->
-  {#if aiConsent === undefined && consentWanted}
-    <div class="ai-consent" role="group" aria-label="Allow Shelly to use a model">
-      <p class="ai-consent-q">Shelly answers by sending the relevant parts of your graph to a language model.</p>
-      <p class="ai-consent-where mono">{isWasmProvider ? 'runs on this device — nothing leaves it' : `sends to ${chatProvider}`}</p>
-      <div class="ai-consent-actions">
-        <button class="primary" onclick={() => grantAiConsent(true)}>Allow</button>
-        <button onclick={() => grantAiConsent(false)}>Not now</button>
-      </div>
-    </div>
-  {:else if aiConsent === 'declined' && consentWanted}
-    <div class="ai-consent">
-      <p class="ai-consent-q">Shelly's model is off, so answers are unavailable. Everything that needs no model still works.</p>
-      <div class="ai-consent-actions">
-        <button class="primary" onclick={() => grantAiConsent(true)}>Turn it on</button>
-      </div>
-    </div>
+  {#if !aiOn('chat')}
+    {#if tab !== 'tutorial' && !currentStory}<div class="ai-consent"><AiOffNote feature="chat" what="Shelly’s guides and stories still work; her answers need AI." /></div>{/if}
+  {:else if consentWanted}
+    <AiPermission ongranted={afterConsent} />
   {/if}
 
   {#if tab !== 'tutorial' && !alphaNoteDismissed}
@@ -1499,7 +1487,7 @@
           {/if}
           {#if !isLastStep}
             <button class="primary" onclick={() => (tutorialStep += 1)}>next →</button>
-          {:else}
+          {:else if aiOn('chat')}
             <button class="primary" onclick={() => (tab = 'chat')}>start chatting →</button>
           {/if}
         </div>
@@ -1703,7 +1691,7 @@
         {#if !voiceEnabled}
           <button
             class="mic-btn voice-off"
-            onclick={() => goto('/settings/turtle')}
+            onclick={() => goto('/settings?for=shelly')}
             title="Voice is off by default — enable it in Shelly settings"
             aria-label="Voice is off; open voice settings"
           >🎤×</button>
@@ -1714,12 +1702,13 @@
             {@const ShellyVoice = voiceModule.default}
             <ShellyVoice
               onclose={() => {}}
+              onneedspermission={askConsentFirst}
               onmessage={handleVoiceMessage}
               oninterim={(t) => { interimText = t; tick().then(() => { if (msgListRef) msgListRef.scrollTop = msgListRef.scrollHeight; }); }}
               onvolume={(v) => { voiceVolume = v; }}
             />
           {:catch}
-            <a class="voice-error-link mono" href="/settings/turtle">voice unavailable</a>
+            <a class="voice-error-link mono" href="/settings?for=shelly">voice unavailable</a>
           {/await}
         {:else}
           <button
@@ -1820,7 +1809,7 @@
                 <button class="story-btn story-voice-blocked mono" onclick={() => { voiceBlocked = false; speakText(blockedText || (currentStory?.steps[storyStepIdx] ? `${currentStory.steps[storyStepIdx].title}. ${currentStory.steps[storyStepIdx].content}` : '')); }}
                   title="Your browser holds sound back until you click the page once" aria-label="Tap to hear Shelly">▶ tap to hear</button>
               {:else if ttsBroken}
-                <a href="/settings/turtle" class="tts-broken-hint mono">try Hume.AI voice</a>
+                <a href="/settings?for=shelly" class="tts-broken-hint mono">try Hume.AI voice</a>
               {:else if turtleSettings().voiceEnabled && !kokoroReady}
                 <span class="tts-loading mono" title="Downloading Kokoro voice model — first time only">{kokoroPhase === 'init' ? 'starting voice…' : kokoroLoadPct > 0 ? `voice ${kokoroLoadPct}%` : 'loading voice…'}</span>
               {:else}
@@ -2138,6 +2127,21 @@
     border-color: var(--accent);
     color: var(--accent);
   }
+  /*
+   * THE PANEL BODY IS A COLUMN, SO A TAB FILLS WHAT THE CONSENT BOX LEAVES. SnapPanel's content box
+   * is a plain block, so the active tab took the panel's whole height and then started below the
+   * consent prompt: with a tour message on screen the explore footer (the input, "next stop" and the
+   * link to Review) sat below the panel's bottom edge. Found by tests/visual/first-visit-surfaces
+   * on 2026-10-09 (the link painted at y=935 in a 900px window). Scoped with :has() to the box that
+   * holds these tabs, so no other panel changes.
+   */
+  :global(.snap-content:has(> .tcp-tab-content)) {
+    display: flex;
+    flex-direction: column;
+  }
+  :global(.snap-content:has(> .tcp-tab-content) > :not(.tcp-tab-content)) {
+    flex-shrink: 0;
+  }
   :global(.tcp-tab-content) {
     display: flex;
     flex-direction: column;
@@ -2188,21 +2192,6 @@
     border-bottom: 1px solid var(--surface-3, #2a3a4d);
     background: var(--surface-2, #131c26);
   }
-  .ai-consent-q { font-size: 0.85rem; margin: 0 0 0.35rem; color: var(--ink-2); line-height: 1.45; }
-  .ai-consent-where { font-size: 0.72rem; color: var(--muted); margin: 0 0 0.7rem; }
-  .ai-consent-actions { display: flex; gap: 0.5rem; }
-  .ai-consent-actions button {
-    min-height: 44px;
-    padding: 0 1rem;
-    border-radius: var(--rad, 8px);
-    border: 1px solid var(--surface-3, #2a3a4d);
-    background: var(--surface-3, #1b2734);
-    color: var(--ink-2);
-    cursor: pointer;
-    font-size: 0.85rem;
-  }
-  .ai-consent-actions button.primary { background: var(--accent); border-color: var(--accent); color: #05231f; font-weight: 600; }
-
   /* Help block on the learn tab — quiet, at the end, found by someone looking for it. */
   .help-block {
     flex: 0 0 auto;

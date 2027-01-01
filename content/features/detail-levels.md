@@ -1,7 +1,7 @@
 ---
 title: "Detail levels: show the main entities first, the evidence last"
 slug: "detail-levels"
-order: 1018
+order: 1019
 section: "Features"
 parent: "graph3-d"
 template: doc

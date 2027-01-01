@@ -106,6 +106,8 @@ export interface EnvironmentObject {
   destination?: string; label?: string; yaw?: number; contents?: { iri: string; kind: ObjectKind };
 }
 /** Addressable solid props come from the scene space, ready for Accio and future object-conjuring games. */
+/** Where things stood before the rooms were furnished (2026-12-30). A room saved earlier, and never rearranged, follows its furniture. */
+const FURNISHED: Record<string, [before: string, now: string]> = { 'room-potion': ['-2.65 2.95 -2.7', '-3.3 1.14 -3.1'], 'room-book': ['-1.9 2.95 -2.7', '-2.5 1.2 -3.15'], 'room-lantern': ['2.5 2.95 -2.7', '2.75 1.29 -3.3'], 'room-chest': ['-2.7 0.5 1', '-6.3 0.27 -2.5'], 'room-plant': ['3 0.7 -1', '5.3 0.38 -3.1'], 'workshop-potion': ['-2.65 2.95 -2.7', '-2.5 1.27 -3.8'], 'workshop-book': ['-1.9 2.95 -2.7', '-1.6 1.33 -3.8'], 'workshop-lantern': ['2.5 2.95 -2.7', '0.5 1.29 -3.8'], 'workshop-barrel': ['-2.8 0.5 0', '5 0.38 -2'], 'workshop-chest': ['2.8 0.5 1', '-6.2 0.27 -1.8'], 'grove-potion': ['-2.65 2.95 -2.7', '-3.1 1.22 -3'], 'grove-book': ['-1.9 2.95 -2.7', '-2.3 1.28 -3'], 'grove-lantern': ['2.5 2.95 -2.7', '2.4 1.41 -3'], 'grove-chest': ['-2.7 0.5 1', '-4.6 0.23 -1.6'], 'grove-rock': ['2.8 0.5 1', '4 0.15 0'], 'grove-flowers': ['-2.8 0.5 1', '-4 0.24 0.8'], 'grove-plant': ['3 0.7 -1', '3.6 0.34 -2.6'] };
 export function readEnvironment(facts: readonly Fact[]): EnvironmentObject[] {
   const latest = [...facts].reverse();
   const subjects = new Set<string>(), ids = new Set<string>();
@@ -118,7 +120,7 @@ export function readEnvironment(facts: readonly Fact[]): EnvironmentObject[] {
     ids.add(f.object);
     const value = (predicate: string) => latest.find(v => v.subject === f.subject && v.predicate === PREDICATE + predicate)?.object ?? '';
     const kind = value('object-kind');
-    const position = value('position').split(/\s+/).map(Number);
+    const said = value('position').trim(), position = (FURNISHED[f.object]?.[0] === said ? FURNISHED[f.object][1] : said).split(/\s+/).map(Number);
     if (!Object.hasOwn(OBJECTS, kind) || position.length !== 3 || position.some(n => !Number.isFinite(n) || Math.abs(n) > 10)) {
       throw new Error(`Invalid space object: ${f.object}`);
     }

@@ -58,6 +58,12 @@ describe('view parameters (one test per registered parameter)', () => {
     expect(writeViewParams({ layout: 'map' }).get('layout')).toBe('map'); // a real value, so it writes
   });
 
+  it('physics', () => {
+    expect(parseViewParams(q('interactive=1&physics=1')).physics).toBe(true);
+    expect(parseViewParams(q('')).physics).toBe(false); // absent collapses to false
+    expect(writeViewParams({ physics: true }).get('physics')).toBe('1');
+    expect(writeViewParams({ physics: false }, q('physics=1')).get('physics')).toBeNull();
+  });
   it('interactive', () => {
     expect(parseViewParams(q('interactive=1')).interactive).toBe(true);
     expect(parseViewParams(q('interactive=0')).interactive).toBe(false);
@@ -182,6 +188,13 @@ describe('view parameters (one test per registered parameter)', () => {
     expect(parsed.sel).toBe('i:c');
     expect(writeViewParams({ sels: ['i:a', 'i:b'] }).get('sels')).toBe('i:a,i:b');
     expect(writeViewParams({ sels: [] }).get('sels')).toBeNull();
+  });
+
+  it('make', () => {
+    expect(parseViewParams(new URLSearchParams('make=meme')).make).toBe('meme');
+    expect(parseViewParams(new URLSearchParams('make=nope')).make).toBeUndefined();
+    expect(writeViewParams({ make: 'book' }).get('make')).toBe('book');
+    expect(writeViewParams({}, new URLSearchParams('make=book')).has('make')).toBe(false);
   });
 
   it('view', () => {

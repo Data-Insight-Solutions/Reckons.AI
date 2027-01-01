@@ -37,14 +37,14 @@ export function integrations(s: Partial<SettingsRecord>): IntegrationView[] {
     { id: 'openrouter', name: 'OpenRouter', kind: 'model', configured: set(s.openrouterApiKey), detail: 'API key', href: '/settings#s-openrouter' },
     // Ollama always has a base URL (it has a default), so "configured" means something is routed to it.
     { id: 'ollama', name: 'Ollama', kind: 'model', configured: backends.has('ollama') || !!s.preferLocal, detail: backends.has('ollama') ? 'used as a backend' : s.preferLocal ? 'prefer-local routing on' : 'not used by any task', href: '/settings#s-ollama' },
-    { id: 'n8n', name: 'n8n', kind: 'service', configured: set(s.n8nBaseUrl), detail: host(s.n8nBaseUrl) ?? 'automation webhooks', href: '/settings/integrations' },
+    { id: 'n8n', name: 'n8n', kind: 'service', configured: set(s.n8nBaseUrl), detail: host(s.n8nBaseUrl) ?? 'automation webhooks', href: '/settings#s-n8n' },
     { id: 'google', name: 'Google Workspace', kind: 'service', configured: set(s.googleClientId), detail: 'OAuth client ID', href: '/settings#s-google' },
-    { id: 'github', name: 'GitHub', kind: 'service', configured: set(s.githubToken), detail: 'repo ingest token', href: '/settings/integrations' },
+    { id: 'github', name: 'GitHub', kind: 'service', configured: set(s.githubToken), detail: 'repo ingest token', href: '/settings#s-github' },
     { id: 'mistral', name: 'Mistral OCR', kind: 'service', configured: set(s.mistralApiKey), detail: 'document parsing', href: '/settings#s-mistral' },
     { id: 'meshy', name: 'Meshy', kind: 'service', configured: set(s.meshyApiKey), detail: '3D model generation', href: '/settings#s-meshy' },
-    { id: 'firecrawl', name: 'Firecrawl', kind: 'service', configured: set(s.firecrawlApiKey), detail: 'web scraping', href: '/settings/integrations' },
-    { id: 'tavily', name: 'Tavily', kind: 'service', configured: set(s.tavilyApiKey), detail: 'web search', href: '/settings/integrations' },
-    { id: 'hume', name: 'Hume', kind: 'service', configured: set(s.humeAiApiKey), detail: 'voice', href: '/settings/integrations' },
-    { id: 'indico', name: 'Indico', kind: 'service', configured: set(s.indicoServerUrl), detail: host(s.indicoServerUrl) ?? 'event import', href: '/settings/integrations' },
+    { id: 'firecrawl', name: 'Firecrawl', kind: 'service', configured: set(s.firecrawlApiKey), detail: 'web scraping', href: '/settings#s-firecrawl' },
+    { id: 'tavily', name: 'Tavily', kind: 'service', configured: set(s.tavilyApiKey), detail: 'web search', href: '/settings#s-tavily' },
+    { id: 'hume', name: 'Hume', kind: 'service', configured: set(s.humeAiApiKey), detail: 'voice', href: '/settings?for=shelly' },
+    { id: 'indico', name: 'Indico', kind: 'service', configured: set(s.indicoServerUrl), detail: host(s.indicoServerUrl) ?? 'event import', href: '/settings#s-indico' },
   ];
 }

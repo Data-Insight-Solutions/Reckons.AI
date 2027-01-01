@@ -17,6 +17,8 @@
   import type KnowledgeGraph from '$lib/3d/KnowledgeGraph.svelte';
   import type KnowledgeGraph2D from '$lib/3d/KnowledgeGraph2D.svelte';
   import GraphLabels from '$lib/components/GraphLabels.svelte';
+  import PhysicsField from '$lib/components/PhysicsField.svelte';
+  import { declaredBehaviors, PHYSICS_PRED, type Behavior } from '$lib/rdf/physics-behavior';
   import OptionDecision from '$lib/components/OptionDecision.svelte';
   import ReviewVerdict from '$lib/components/ReviewVerdict.svelte';
   import { copyText } from '$lib/utils/clipboard';
@@ -38,6 +40,7 @@
   import BackgroundSettingsControls from '$lib/components/BackgroundSettingsControls.svelte';
   import PlacementBar from '$lib/components/PlacementBar.svelte';
   import { placement as placementMode, stopPlacing } from '$lib/stores/placement-mode.svelte';
+  import { audioMapFrom } from '$lib/sound/sounds';
   import { splatMapFrom, backgroundSplatFrom, splatOrientationFor, SPACE_SUBJECT, BACKGROUND_SPLAT_PREDICATE } from '$lib/3d/splat';
   import { focusOnMount } from '$lib/actions/focus-on-mount';
   import StatementCard from '$lib/components/StatementCard.svelte';
@@ -45,7 +48,7 @@
   import SourcesPanel from '$lib/components/SourcesPanel.svelte';
   import SourcesExplorer from '$lib/components/SourcesExplorer.svelte';
   import { officialKbActive } from '$lib/stores/official-kb.svelte';
-  import { buildProvenanceIndex, createProvenanceControls, type projectProvenance } from '$lib/rdf/provenance-view';
+  import { buildProvenanceIndex, createProvenanceControls, sourcePlaces, sourceRecordIri, type projectProvenance } from '$lib/rdf/provenance-view';
   import RelationBuilder from '$lib/components/RelationBuilder.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import Tooltip from '$lib/components/ui/Tooltip.svelte';
@@ -57,10 +60,12 @@
     pendingStatements,
     updateStatement,
     addStatements,
+    loaded,
     setStatus
   } from '$lib/stores/kb.svelte';
   import { termKey, iriFromNodeKey, looksLikeTermKey, type Statement, type Source } from '$lib/rdf/types';
   import { positionsFrom, positionWrites } from '$lib/rdf/node-positions';
+  import { playPath } from '$lib/game/spells/navigation';
   import { declaredInteractions, interactionFor } from '$lib/rdf/interactions';
   import { SKOS_ALT_LABEL, buildAliasStatements, entityAnswersTo } from '$lib/rdf/merge-aliases';
   import MergeReview from '$lib/components/MergeReview.svelte';
@@ -87,6 +92,8 @@
   import { isIRI, isLit } from '$lib/rdf/types';
   import { requestShellyChat, setShellyChatOpen, shellyChatOpen, openShellyOn, shellyTabParam, shellyViewAdjust, clearShellyViewAdjust, shellySpotlight, setSpotlightKeys, activeStoryId, exploreOpen, startExplore, stopExplore } from '$lib/stores/shelly-bridge.svelte';
   import AdaptivePanel from '$lib/components/AdaptivePanel.svelte';
+  import OutputPanel from '$lib/outputs/OutputPanel.svelte';
+  import { isOutput, type OutputId } from '$lib/outputs/kinds';
   import { entityProtection } from '$lib/rdf/protected-entities';
   import { buildEntitySet, defaultSetName, isEntitySet, setMembers } from '$lib/rdf/entity-sets';
   import { isCompact } from '$lib/stores/viewport.svelte';
@@ -95,7 +102,7 @@
   import { onMount, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
-  import { settings, updateSettings } from '$lib/stores/settings.svelte';
+  import { aiOn, settings, updateSettings } from '$lib/stores/settings.svelte';
   import { page } from '$app/state';
   import type { GraphFilter } from '$lib/types/turtle-chat';
   import { parseViewParams, writeViewParams, type ViewParamValues } from '$lib/view-state/view-params';
@@ -103,6 +110,7 @@
   import { standingOf } from '$lib/rdf/statement-standing';
   import { passesStandingFilters, statementNodeKeys, focusOption, type OptionFocus } from '$lib/rdf/standing-filter';
   import { getSettings, saveSettings } from '$lib/storage/db';
+  import { entityDescription, hoverDetail } from '$lib/rdf/entity-description';
   import { previewModeFrom, legacyFlagsFor, PREVIEW_MODES, PREVIEW_MODE_LABELS, PREVIEW_MODE_HINTS } from '$lib/storage/preview-mode';
   import { shouldSuggest2D, dismissPerfSuggestion, resetPerfMonitor, currentFps } from '$lib/stores/perf-monitor.svelte';
   import { pushNotification, dismissNotification, notificationStackHeight, setNotificationsSuppressed } from '$lib/stores/notifications.svelte';
@@ -154,12 +162,14 @@
 
 
   let provenanceControls = $state(createProvenanceControls());
+  /** F332: the add form in the Sources view. */
+  let addingSource = $state(false);
   let sourceScene = $state<ReturnType<typeof projectProvenance> | null>(null);
   const canvasMode = $derived(perspective === 'statements' || provenanceControls.presentation === 'graph');
   const sourceLabels = $derived(perspective === 'sources' && sourceScene
     ? new Set([...sourceScene.nodes].filter(([, node]) => node.kind !== 'entity').map(([key]) => key)) : null);
-  const sceneSources = $derived(perspective === 'sources' ? sourceScene?.sources.map((item) => item.source ??
-    { id: item.id, title: item.title, uri: '', kind: 'note' as const, ingestedAt: 0 }) ?? [] : sources());
+  const sceneSources = $derived(perspective === 'sources' ? sourceScene && [...sourceScene.sources, ...sourceScene.shelved].map((item) => item.source ??
+    { id: item.id, title: item.title, uri: '', kind: 'note' as const, ingestedAt: 0 }) || [] : sources());
   let statementsLayout = 'force';
   let sourcesLayout = 'source';
   /** A node picked in the graph, from either renderer. Ctrl/Cmd adds to the multi-selection in Statements. */
@@ -169,6 +179,8 @@
    * thing the step pointed at (Matt, 2026-11-25: "heavily test mobile and desktop for full story"; F292.5).
    */
   let storySelection = $state(false);
+  /** What is being made beside the canvas (F58.14), or null. While it is open the selected thing is what it is about, and its details wait. */
+  let making = $state<OutputId | null>(null);
   function handleGraphSelect(k: string | null, ctrlKey?: boolean) {
     storySelection = false;
     if (!autoExpandAssets) collapseAsset(); // manual mode: a graph click collapses; auto mode: the effect re-syncs
@@ -243,8 +255,12 @@
     gifPointerY = e.clientY;
   }
 
-  /** Hover content tooltip — shows full text for literal nodes and skos:definition for IRI nodes. */
-  const SKOS_DEFINITION = 'http://www.w3.org/2004/02/skos/core#definition';
+  /**
+   * Hover content tooltip — full text for a literal; for an entity, its description (F322).
+   * Matt, 2026-12-03 (his words on kb:entity-hover-description): with no visual preview, the description is the hover detail.
+   * So an entity with a preview image shows the image (below), and one without shows its description, read from
+   * skos:definition, kpred:description, rdfs:comment or schema.org/description (entity-description.ts).
+   */
   const hoverContent = $derived.by(() => {
     const key = hoverTarget;
     if (!key) return null;
@@ -254,15 +270,10 @@
       if (val.length <= 48) return null; // already fully visible in label
       return val.length > 300 ? val.slice(0, 297) + '...' : val;
     }
-    // IRI nodes: look for skos:definition
     const iri = iriFromNodeKey(key);
     if (!iri) return null;
-    const defStmt = confirmedStatements().find(
-      s => s.s.kind === 'iri' && s.s.value === iri && s.p.value === SKOS_DEFINITION && s.o.kind === 'literal'
-    );
-    if (!defStmt) return null;
-    const def = defStmt.o.value;
-    return def.length > 300 ? def.slice(0, 297) + '...' : def;
+    const detail = hoverDetail({ hasVisualPreview: previewUrlFor(iri) != null, description: entityDescription(confirmedStatements(), iri) });
+    return detail?.kind === 'description' ? detail.text : null;
   });
 
   /** Metadata fields for the currently hovered entity (for hover overlay). */
@@ -307,21 +318,15 @@
     }, 350);
   });
 
-  /** Definition text for the selected entity (shown in node panel — essential on touch devices). */
+  /** Description of the selected entity (shown in the node panel; essential on touch devices, which have no hover). */
   const selectedContent = $derived.by(() => {
     if (!selected) return null;
     if (selected.startsWith('l:')) {
       const val = selected.slice(2);
       return val.length <= 48 ? null : (val.length > 500 ? val.slice(0, 497) + '...' : val);
     }
-    const iri = iriFromNodeKey(selected);
-    if (!iri) return null;
-    const defStmt = confirmedStatements().find(
-      s => s.s.kind === 'iri' && s.s.value === iri && s.p.value === SKOS_DEFINITION && s.o.kind === 'literal'
-    );
-    if (!defStmt) return null;
-    const def = defStmt.o.value;
-    return def.length > 500 ? def.slice(0, 497) + '...' : def;
+    // The same resolver as the hover (F322): on a touch device, tapping is the only way to reach the description.
+    return entityDescription(confirmedStatements(), iriFromNodeKey(selected), 500);
   });
 
   // ── Schema metadata fields (for selected entity) ──────────────────────────
@@ -423,6 +428,8 @@
   let layout = $state<GraphLayout>('force');
   /** F285.1: interactive mode, a single on/off switch over the free layout (Matt, 2026-11-07). */
   let interactive = $state(false);
+  /** F285.4: in interactive mode, the previews are solid things that fall, float, swing and can be thrown. */
+  let physics = $state(false);
   /** F306.2: the two provenances the compare layout draws, from ?layout=compare&a=<id>&b=<id> or the pickers. */
   let compareA = $state<string | null>(null);
   let compareB = $state<string | null>(null);
@@ -437,6 +444,8 @@
   const formatTimelineZoom = (z: number) => `${z < 1 ? z.toFixed(2).replace(/0$/, '') : z < 10 ? z.toFixed(1).replace(/\.0$/, '') : z.toFixed(0)}x`;
   let timelineCenter = $state<number | null>(null);
   let timelineTimeSource = $state<'event' | 'ingested'>('event');
+  /** Sources carry the day they were added and no event date, so their time layout can only use that (F332). */
+  const drawnTimeSource = $derived(perspective === 'sources' ? 'ingested' : timelineTimeSource);
 
   // Keep labelFontSize and renderer in sync with settings (e.g. changed from settings page).
   // Only react to a REAL renderer-preference change. Re-running the expensive WebGL probe because
@@ -473,11 +482,14 @@
     // gone; what stays is each side effect's condition, exactly as it was.
     const v = parseViewParams(params);
     if (v.perspective === 'sources') switchPerspective('sources');
+    if (params.has('make')) making = isOutput(v.make) ? v.make : null;
     if (typeof v.layout === 'string') layout = v.layout as typeof layout;
     // The old gate was PRESENCE, not value: a story step that names no interactive leaves the
     // toggle as it is. parseViewParams collapses an absent flag to false, so the presence check
     // stays on the raw params.
     if (params.has('interactive')) interactive = v.interactive === true;
+    // Someone who asked their device for less motion is not surprised by it from a link; the switch still works.
+    if (params.has('physics')) physics = v.physics === true && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (v.layout === 'compare') { compareA = (v.a as string | undefined) ?? null; compareB = (v.b as string | undefined) ?? null; }
     // shelly=learn|chat|explore opens Shelly on that tab (Matt, 2026-11-25: "auto open Shelly"); an open panel is left
     // where the reader has it.
@@ -539,8 +551,8 @@
         type: 'info',
         oneTime: true,
         title: 'Meet Shelly',
-        body: 'Ask questions, add knowledge, or take a guided tour of your graph.',
-        action: { label: 'Open Shelly chat', onclick: () => setShellyChatOpen(true) }
+        body: !aiOn('chat') ? 'Guides and stories for finding your way around.' : 'Ask questions, add knowledge, or take a guided tour of your graph.',
+        action: { label: !aiOn('chat') ? 'Open Shelly' : 'Open Shelly chat', onclick: () => setShellyChatOpen(true) }
       });
     });
   });
@@ -616,6 +628,7 @@
       perspective,
       layout,
       interactive: interactiveOn,
+      physics: physicsOn,
       // The compare layout's two provenances travel in the URL (F306.2), and only while it is
       // on — and only together: the old writer deleted both unless BOTH were present.
       a: layout === 'compare' && compareA && compareB ? compareA : undefined,
@@ -629,6 +642,7 @@
       detail: detailLevel,
       lit: litKeys.length > 0 ? litKeys : undefined,
       sels: multiSelected.size > 0 ? [...multiSelected] : undefined,
+      make: making ?? undefined,
     };
     const graphPerspective = perspective;
     // view= lives outside this effect (the Saved view select writes it; the saved-view state reads it);
@@ -729,7 +743,7 @@
     { value: 'compare', label: 'compare', title: 'A comparison as a venn diagram: only the first on the left, only the second on the right, what both hold in the middle',
       available: () => perspective === 'statements',
       blocked: () => (compareSources.length < 2 ? `needs two documents (only ${compareSources.length} here)` : null) },
-    { value: 'map', label: 'map', title: 'Place nodes by GPS coordinates; anything without a location goes to a lane below',
+    { value: 'map', label: 'map', title: 'On a map, by latitude and longitude. What has no place is listed beside it.',
       available: () => statedCoordinates(statements()).size > 0 },
   ];
   const availableLayouts = $derived(LAYOUTS.filter((l) => l.available?.() ?? true));
@@ -776,14 +790,21 @@
   const compareView = $derived.by((): CompareView | null => compareReady && compareModel
     ? { model: compareModel, colors: resolveCompareColors(settings().compareColors), titleA: sourceTitle(compareA), titleB: sourceTitle(compareB) } : null);
   /** The layout the renderers draw: 'compare' only once there is something to draw, otherwise the free layout. */
-  const drawnLayout = $derived(layout === 'compare' && !compareView ? 'force' : layout);
+  /** A link or a story can ask for the map where nothing has a place; an empty map would be a blank screen, so the free layout is drawn. */
+  const onMap = $derived(layout === 'map' && statedCoordinates(statements()).size > 0);
+  /** A map is flat: the 3D view has no map, so choosing one always draws it in 2D (the person's own 2D/3D choice is kept). */
+  const flat = $derived(use2D || !webglAvailable || onMap || (interactive && layout === 'force' && perspective === 'statements'));
+  /** There is no 3D map, so asking for 3D leaves it. */
+  function leaveFlat() { use2D = false; interactive = false; if (layout === 'map') layout = 'force'; void updateSettings({ prefer2D: false }); }
+  const drawnLayout = $derived((layout === 'compare' && !compareView) || (layout === 'map' && !onMap) ? 'force' : layout);
   /**
    * F285.1: interactive mode is a view of the free layout, in the 2D view, over the facts (not the
    * provenance view). It enters from the free layout and stays in it: toggling it changes what is
-   * shown, never where anything is.
+   * shown, never where anything is. From the 3D view, turning it on draws in 2D; turning it off goes back.
    */
-  const interactiveAvailable = $derived(drawnLayout === 'force' && perspective === 'statements' && (use2D || !webglAvailable));
+  const interactiveAvailable = $derived(drawnLayout === 'force' && perspective === 'statements');
   const interactiveOn = $derived(interactive && interactiveAvailable);
+  const physicsOn = $derived(physics && interactiveOn);
   const compareLegendRows = $derived(compareView ? compareLegend(compareView.model, { a: compareView.titleA, b: compareView.titleB }, compareView.colors) : []);
   // Chip + popover, matching the previews control. Matt, 2026-08-28: "I like the previews dropdown
   // styling much better than the new ones on graph view." A bare <select> inherits the browser's
@@ -878,7 +899,7 @@
   // notification cannot be about anything they did. Deferred while it shows — see the note on
   // setNotificationsSuppressed — and released the moment there is a graph.
   $effect(() => {
-    setNotificationsSuppressed(showingLanding);
+    setNotificationsSuppressed(showingLanding || making !== null);
   });
 
   // Run before the graph branch updates, so a 3D graph does not mount a throwaway 2D canvas first.
@@ -1614,6 +1635,27 @@
     for (const m of [previewUrlMap, gifOverrides(), glbModelMap, videoMap, liveStreamMap, declaredActions]) for (const iri of m.keys()) keys.add('i:' + iri);
     return keys;
   });
+  const behaviors = $derived(declaredBehaviors(statements()));
+  /** F285.4: where the graph drew each preview at the moment physics was turned on. The graph itself never moves. */
+  let physicsStart = $state.raw<{ key: string; label: string; x: number; y: number }[] | null>(null);
+  $effect(() => {
+    if (!physicsOn) { physicsStart = null; return; }
+    if (untrack(() => physicsStart) || !graphSettled || !interactableKeys) return;
+    const shown = nodeLabels.filter((n) => interactableKeys.has(n.key));
+    // The label stands above its marker, and the picture above the label.
+    if (shown.length) physicsStart = shown.map((n) => ({ key: n.key, label: n.label, x: n.x, y: n.y - nodePreviewSize / 2 - 12 }));
+  });
+  const physicsItems = $derived(physicsStart?.map((n) => { const b = behaviors.get(iriFromNodeKey(n.key) ?? ''); return { ...n, behavior: b?.behavior ?? ('fall' as Behavior), from: b?.from ? 'i:' + b.from : null }; }) ?? null);
+  const NOTHING_DRAWN = new Set<string>();
+  /** How a thing moves is a fact about it, written when the person picks it, as a place is when they drop a marker. */
+  async function setBehavior(key: string, behavior: Behavior) {
+    const iri = iriFromNodeKey(key);
+    if (!iri) return;
+    const held = statements().filter((st) => st.s.value === iri && st.p.value === PHYSICS_PRED && st.status !== 'rejected' && st.status !== 'superseded').sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))[0];
+    if (held) { await updateStatement(held.id, { o: { kind: 'literal', value: behavior } }); return; }
+    const { v4: uuid } = await import('uuid'), now = Date.now();
+    await addStatements([{ id: uuid(), s: { kind: 'iri', value: iri }, p: { kind: 'iri', value: PHYSICS_PRED }, o: { kind: 'literal', value: behavior }, g: { kind: 'iri', value: 'urn:kbase:source/manual' }, sourceId: 'manual', confidence: 1, status: 'confirmed', createdAt: now, updatedAt: now }]);
+  }
   /**
    * F285.2: a click in interactive mode runs the entity's action. Leap goes where the entity links
    * (another knowledge base, a page, a website); open shows the preview large, or the entity's panel when
@@ -1679,6 +1721,7 @@
     }
     return m;
   });
+  const audioMap = $derived(audioMapFrom(statements()));
   // Gaussian splats (F58.9.2) and the space's background splat (F58.9.3).
   const splatMap = $derived(splatMapFrom(statements()));
   const backgroundSplat = $derived(backgroundSplatFrom(statements()));
@@ -1711,7 +1754,7 @@
   // still frame and the opened asset plays live. For 'camera' the asset url is the stream NAME.
   const liveStreamMap = $derived(liveStreamMapFrom(statements()));
   const go2rtcBase = $derived(settings().go2rtcBaseUrl || DEFAULT_GO2RTC_BASE);
-  type NodeAsset = { kind: 'image' | 'video' | 'glb' | 'splat' | 'three' | 'camera'; url: string };
+  type NodeAsset = { kind: 'image' | 'video' | 'audio' | 'glb' | 'splat' | 'three' | 'camera'; url: string };
   function nodeAssetFor(iri: string | null): NodeAsset | null {
     if (!iri) return null;
     const stream = liveStreamMap.get(iri); if (stream) return { kind: 'camera', url: stream };
@@ -1719,6 +1762,7 @@
     const glb = glbModelMap.get(iri); if (glb) return { kind: 'glb', url: glb };
     const splat = splatMap.get(iri); if (splat) return { kind: 'splat', url: splat };
     const vid = videoMap.get(iri);   if (vid) return { kind: 'video', url: vid };
+    const sound = audioMap.get(iri); if (sound) return { kind: 'audio', url: sound };
     const img = previewUrlFor(iri);  if (img) return { kind: 'image', url: img };
     return null;
   }
@@ -1760,9 +1804,12 @@
     const measure = () => {
       const midX = window.innerWidth / 2;
       let left = 0, right = 0;
-      for (const el of document.querySelectorAll('.snap-panel')) {
+      // The Sources panel is not a SnapPanel, so the camera did not know it was there and drew the
+      // first source underneath it (F332). On a phone it spans the width, and is not a gutter.
+      for (const el of document.querySelectorAll('.snap-panel, .graph-mode .source-picker')) {
         const r = el.getBoundingClientRect();
         if (r.width === 0 || r.height === 0) continue;
+        if (el.classList.contains('source-picker') && r.width > midX) continue;
         // Assign by which half the panel's CENTRE is in, so a wide panel straddling the middle
         // does not claim a gutter on both sides and squeeze the image to nothing.
         if ((r.left + r.right) / 2 < midX) left = Math.max(left, r.right);
@@ -2122,6 +2169,7 @@
   // F285.0: where a person placed entities in the free layout, read from the loaded facts.
   const pinnedPositions = $derived.by(() => {
     const out = new Map<string, { x: number; y: number }>();
+    if (perspective === 'sources') return sourcePlaces(positionsFrom(statements()));
     for (const [iri, p] of positionsFrom(statements())) out.set(termKey({ kind: 'iri', value: iri }), p);
     return out;
   });
@@ -2132,7 +2180,9 @@
    * label edit. A literal is not a thing with a place, so only entities are kept.
    */
   async function pinNode(key: string, x: number, y: number) {
-    const iri = iriFromNodeKey(key);
+    // In the Sources view only a source has a place of its own: a set is a summary of the moment, and
+    // moving an entity here must not rearrange the Statements view.
+    const iri = perspective === 'sources' ? sourceRecordIri(key) : iriFromNodeKey(key);
     if (!iri) return;
     const all = statements();
     const { updates, adds } = positionWrites(iri, x, y, all);
@@ -2308,6 +2358,29 @@
   // ── Ctrl+click multi-select ──────────────────────────────────────────────
   let multiSelected = $state(new Set<string>());
 
+  // F332: START FROM SOURCES. /?add=source opens the Sources view with its add form, on the free canvas.
+  $effect(() => {
+    if (page.url.searchParams.get('add') !== 'source') return;
+    untrack(() => {
+      switchPerspective('sources');
+      layout = 'force';
+      addingSource = true;
+      // Used up: left in the address, a reload would open the form again.
+      void updateQuery((params) => { params.delete('add'); return params; }, () => ({ ...page.state }));
+    });
+  });
+  // A space that holds sources and no statements yet opens on its sources, not on the landing page.
+  let openedOnSources = false;
+  $effect(() => {
+    if (openedOnSources || !loaded()) return;
+    openedOnSources = true;
+    untrack(() => {
+      if (showWelcome || perspective !== 'statements' || statements().length > 0 || sources().length === 0) return;
+      switchPerspective('sources');
+      layout = 'force';
+    });
+  });
+
   // Opened from the nav's add quick menu (/?add=set). A set is made from nodes chosen here, so
   // there is no form to open — say how, once, where the nodes are.
   $effect(() => {
@@ -2358,7 +2431,8 @@
       pushNotification({ id: 'reckon-failed', type: 'warn', title: 'Reckoning not saved', body: e instanceof Error ? e.message : String(e) });
       return;
     }
-    await goto(`/reckoning?r=${id}`);
+    // One selected thing stays selected for whatever Reckoning makes from it (F58.14).
+    await goto(`/reckoning?r=${id}${iris.length === 1 ? `&about=${encodeURIComponent(iris[0])}` : ''}`);
   }
 
   // Batch-select several nodes → group them into a reusable "set" (F65). The set
@@ -2472,6 +2546,7 @@
   const graphHighlighted = $derived([...highlightedSet]);
   const graphProps2d: ComponentProps<typeof KnowledgeGraph2D> = {
     get statements() { return visible; },
+    get leaps() { return leapKeys; },
     get topologyStatements() { return drawn; },
     get flooredStatementIds() { return graphView.hidden.statementIds; },
     get selected() { return selected; },
@@ -2479,7 +2554,7 @@
     get compare() { return compareView; },
     get timelineZoom() { return timelineZoom; },
     get timelineCenter() { return timelineCenter; },
-    get timelineTimeSource() { return timelineTimeSource; },
+    get timelineTimeSource() { return drawnTimeSource; },
     get sources() { return sceneSources; },
     get labelPriorityKeys() { return labelPriority; },
     get viewportInsets() { return assetGutters; },
@@ -2489,13 +2564,13 @@
     onselect: (k, ctrl) => { if (interactiveOn && k && !ctrl) void runInteraction(k); else handleGraphSelect(k, ctrl); },
     onhover: (k) => (hoverTarget = k),
     onlabelsmove: setNodeLabels,
-    onmarkersmove: (m) => { markerLabels = perspective === 'sources' ? [] : m; },
+    onmarkersmove: (m) => { markerLabels = perspective === 'sources' && layout !== 'timeline' ? [] : m; },
     onsettledchange: (settled) => { graphSettled = settled; },
     ontimelinepan: (c) => { timelineCenter = c; },
     get nodeOrder() { return nodeOrder; },
     onreorder: (order) => { nodeOrder = order; },
     get pinnedPositions() { return pinnedPositions; },
-    get interactiveKeys() { return interactableKeys; },
+    get interactiveKeys() { return physicsStart ? NOTHING_DRAWN : interactableKeys; },
     onnodepin: (key, x, y) => { void pinNode(key, x, y); },
     get highlighted() { return graphHighlighted; },
     get dimMode() { return perspective === 'statements' && dimMode; },
@@ -2511,6 +2586,7 @@
   const graphProps3d: ComponentProps<typeof KnowledgeGraph> = {
     get cameraSpec() { return cameraSpec; },
     get statements() { return visible; },
+    get leaps() { return leapKeys; },
     get topologyStatements() { return drawn; },
     get flooredStatementIds() { return graphView.hidden.statementIds; },
     get selected() { return selected; },
@@ -2518,7 +2594,7 @@
     get compare() { return compareView; },
     get timelineZoom() { return timelineZoom; },
     get timelineCenter() { return timelineCenter; },
-    get timelineTimeSource() { return timelineTimeSource; },
+    get timelineTimeSource() { return drawnTimeSource; },
     get previewKeys() { return previewNodeKeys; },
     get previewSizePx() { return nodePreviewSize; },
     get sources() { return sceneSources; },
@@ -2528,7 +2604,7 @@
     onselect: handleGraphSelect,
     onhover: (k) => (hoverTarget = k),
     onlabelsmove: setNodeLabels,
-    onmarkersmove: (m) => { markerLabels = perspective === 'sources' ? [] : m; },
+    onmarkersmove: (m) => { markerLabels = perspective === 'sources' && layout !== 'timeline' ? [] : m; },
     onsettledchange: (settled) => { graphSettled = settled; },
     ontimelinepan: (c) => { timelineCenter = c; },
     onready: () => (graph3DReady = true),
@@ -2550,8 +2626,9 @@
 {/if}
 
 {#snippet graphTools()}
-  {#if confirmedStatements().some(s => s.p.value === 'urn:reckons:leap' && s.o.value === '/interact')}
-    <div class="overlay-group"><a class="chip" href={kbUrl(getCurrentKbId(), '/interact')}>Enter interactive view</a></div>
+  {@const game = playPath(confirmedStatements())}
+  {#if game}
+    <div class="overlay-group"><a class="chip" href={kbUrl(getCurrentKbId(), game)}>{game === '/spells' ? 'Enter interactive view' : 'Play'}</a></div>
   {/if}
   <!-- FORCE -->
   <div class="overlay-group">
@@ -2597,6 +2674,13 @@
           onclick={() => (interactive = !interactive)}>
           <span class="lbl mono">interactive</span>
         </button>
+        {#if interactiveOn && interactableKeys?.size}
+          <button class="chip" class:active={physicsOn} aria-pressed={physicsOn} data-testid="physics-toggle" data-view-param="physics"
+            title={physicsOn ? 'Stop, and put everything back where it was' : 'Physics: the previews fall, float and swing, and can be picked up and thrown'}
+            onclick={() => (physics = !physics)}>
+            <span class="lbl mono">physics</span>
+          </button>
+        {/if}
         {#if interactiveOn && interactableKeys?.size === 0}
           <span class="muted mono interactive-empty" data-testid="interactive-empty">nothing here has a preview yet</span>
         {/if}
@@ -2763,6 +2847,9 @@
         />
         <span class="timeline-value mono">{formatTimelineZoom(timelineZoom)}</span>
       </div>
+      {#if perspective === 'sources'}
+        <p class="muted mono">by the day each source was added</p>
+      {:else}
       <div class="timeline-row">
         <span class="timeline-label mono">show</span>
         <div class="chip-row">
@@ -2778,6 +2865,7 @@
           ><span class="lbl mono">ingested</span></button>
         </div>
       </div>
+      {/if}
       {#if timelineCenter !== null}
       <div class="timeline-row">
         <button
@@ -2791,8 +2879,8 @@
   {/if}
 
   <div class="chip-row" role="group" aria-label="Graph renderer">
-    <button class="chip" aria-pressed={use2D || !webglAvailable} onclick={() => { use2D = true; updateSettings({ prefer2D: true }); }}>2D</button>
-    <button class="chip" aria-pressed={!use2D && webglAvailable} onclick={() => { use2D = false; updateSettings({ prefer2D: false }); }}>3D</button>
+    <button class="chip" aria-pressed={flat} onclick={() => { use2D = true; updateSettings({ prefer2D: true }); }}>2D</button>
+    <button class="chip" aria-pressed={!flat} onclick={leaveFlat}>3D</button>
   </div>
 {/snippet}
 
@@ -2808,7 +2896,8 @@
      which is where somebody picks their first source. -->
 {#if perspective === 'sources' && !showingLanding}
   <SourcesExplorer statements={statements()} sources={sources()} bind:controls={provenanceControls} bind:selected
-    onscene={(scene) => sourceScene = scene} {graphTools} assetFor={nodeAssetFor}
+    bind:adding={addingSource}
+    showAll={layout === 'force' || layout === 'timeline'} onscene={(scene) => sourceScene = scene} {graphTools} assetFor={nodeAssetFor}
     onentity={(key) => { switchPerspective('statements'); selected = key; }} />
 {/if}
 {#if canvasMode}
@@ -2818,7 +2907,7 @@
     aria-label={perspective === 'sources' ? 'Sources graph' : showingLanding ? 'Getting started' : 'Knowledge graph'}
     onpointermove={onGraphPointerMove}
     class:graph-landing={showingLanding}
-    data-graph-renderer={showingLanding ? 'landing' : use2D || !webglAvailable ? '2d' : '3d'}
+    data-graph-renderer={showingLanding ? 'landing' : flat ? '2d' : '3d'}
     data-graph-ready={graph3DReady}
     data-graph-perspective={perspective}
     data-provenance-nodes={perspective === 'sources' ? sourceScene?.nodes.size : undefined}
@@ -2835,12 +2924,17 @@
     {/key}
   {/if}
   {#if showingSourcesEmpty}
-    <div class="sources-empty"><h2>Select sources to explore</h2><p>Choose up to five sources from the source picker.</p></div>
+    {#if sources().length === 0 && statements().length === 0}
+      <div class="sources-empty"><h2>Start with a source</h2><p>Add a document, a note or a link. Then write statements from it.</p>
+        {#if !addingSource}<button class="cta" onclick={() => (addingSource = true)}>Add a source</button>{/if}</div>
+    {:else}
+      <div class="sources-empty"><h2>Select sources to explore</h2><p>Choose up to five sources from the source picker.</p></div>
+    {/if}
   {:else if showingLanding}
     <LandingPage />
   {:else}
     <GraphCanvas
-      renderer={use2D || !webglAvailable ? '2d' : '3d'}
+      renderer={flat ? '2d' : '3d'}
       props2d={graphProps2d}
       props3d={graphProps3d}
     >
@@ -3052,7 +3146,7 @@
   statements={perspective === 'sources' ? [...visible, ...statements()] : statements()}
   onselectnode={selectGraphNode}
   onselectstatement={(_, subjectKey) => selectGraphNode(subjectKey)}
-  onshellyquery={(q) => requestShellyChat(q)}
+  onshellyquery={!aiOn('chat') ? null : (q) => requestShellyChat(q)}
   onshellyopen={() => setShellyChatOpen(true)}
 />
 {/if}
@@ -3095,7 +3189,32 @@
 <!-- transition:fade handles distance-culling enter/exit; dim-hidden handles dimMode + selected -->
 <!-- Always-visible node labels — shared GraphLabels overlay (F92). The asset thumbnail and leap
      badge are page-specific, passed as snippets so this page keeps them and their styling. -->
-{#if canvasMode}
+{#snippet assetFace(a: NodeAsset)}
+  {#if a.kind === 'image'}
+    <img src={a.url} alt="" loading="lazy" />
+  {:else if a.kind === 'camera'}
+    <CameraStill base={go2rtcBase} name={a.url} />
+  {:else if a.kind === 'video'}
+    <video src={a.url} muted loop autoplay playsinline></video>
+  {:else if a.kind === 'audio'}
+    ♪ Sound
+  {:else if a.kind === 'three'}
+    ◈ Three.js
+  {:else if a.kind === 'splat'}
+    ✦ Splat
+  {:else}
+    ◈ 3D
+  {/if}
+{/snippet}
+{#if physicsItems && canvasMode}
+  <PhysicsField items={physicsItems} gutters={assetGutters} action={(n) => interactionLabel(n.key, n.label)} onopen={(k) => void runInteraction(k)} onbehavior={(k, b) => void setBehavior(k, b)}>
+    {#snippet face(n)}
+      {@const a = nodeAssetFor(iriFromNodeKey(n.key))}
+      {#if a}<span class="physics-face" class:words={a.kind === 'glb' || a.kind === 'splat' || a.kind === 'three' || a.kind === 'audio'} style="--side: {nodePreviewSize}px">{@render assetFace(a)}</span>{/if}
+    {/snippet}
+  </PhysicsField>
+{/if}
+{#if canvasMode && !physicsItems}
 <GraphLabels labels={nodeLabels} {selected} {hoverTarget} dimMode={perspective === 'statements' && dimMode} {highlightedSet} {labelFontSize}>
   {#snippet preview(n)}
     {@const sourceNode = perspective === 'sources' ? sourceScene?.nodes.get(n.key) : undefined}
@@ -3124,19 +3243,7 @@
           data-testid={`asset-open-${(iriFromNodeKey(n.key) ?? n.key).split(/[/#:]/).pop()}`}
           onclick={(e) => { e.stopPropagation(); if (interactiveOn) void runInteraction(n.key); else openNodeFromThumb(n.key); }}
         >
-          {#if a.kind === 'image'}
-            <img src={a.url} alt="" loading="lazy" />
-          {:else if a.kind === 'camera'}
-            <CameraStill base={go2rtcBase} name={a.url} />
-          {:else if a.kind === 'video'}
-            <video src={a.url} muted loop autoplay playsinline></video>
-          {:else if a.kind === 'three'}
-            ◈ Three.js
-          {:else if a.kind === 'splat'}
-            ✦ Splat
-          {:else}
-            ◈ 3D
-          {/if}
+          {@render assetFace(a)}
         </button>
       {/if}
     {/if}
@@ -3168,7 +3275,7 @@
 {/each}
 {/if}
 
-<!-- Hover content tooltip — shows full text for literal nodes, skos:definition for IRI nodes -->
+<!-- Hover content tooltip — full text for literal nodes; an entity's description when it has no preview image (F322) -->
 {#if hoverContent && !gifActiveKey}
   <div
     class="hover-content-tooltip"
@@ -3196,6 +3303,10 @@
       {/if}
       {#if activeMeta}
         <div class="hover-meta-card">
+          {#if !gifSrc && hoverContent}
+            <!-- F322: the type card replaces the tooltip after the hover delay, so the description rides inside it -->
+            <p class="hover-meta-desc">{hoverContent}</p>
+          {/if}
           <span class="hover-meta-type mono">{activeMeta.typeDef.icon2d ?? ''} {activeMeta.typeDef.label}</span>
           {#each activeMeta.fields as f}
             <div class="hover-meta-row">
@@ -3233,6 +3344,8 @@
            a fake empty captions track would be more misleading than documenting that limitation. -->
       <!-- svelte-ignore a11y_media_has_caption -->
       <video class="asset-media" data-testid="asset-video" src={expandedAsset.url} controls preload="metadata" playsinline></video>
+    {:else if expandedAsset.kind === 'audio'}
+      <audio class="asset-audio" data-testid="asset-audio" src={expandedAsset.url} controls preload="metadata"></audio>
     {:else if expandedAsset.kind === 'camera'}
       <!-- Live only while open: closing the asset unmounts the player and ends the WebRTC session. -->
       <div class="asset-camera" data-testid="asset-camera">
@@ -3301,6 +3414,8 @@
     {:else if expandedAsset.kind === 'video'}
       <!-- svelte-ignore a11y_media_has_caption -->
       <video class="asset-fs-media" src={expandedAsset.url} controls preload="metadata" playsinline></video>
+    {:else if expandedAsset.kind === 'audio'}
+      <audio class="asset-audio" src={expandedAsset.url} controls preload="metadata"></audio>
     {:else if expandedAsset.kind === 'camera'}
       <div class="asset-camera asset-camera-fs" data-testid="asset-camera">
         {#key expandedAsset.url}<CameraPlayer base={go2rtcBase} name={expandedAsset.url} maxHeight="94vh" />{/key}
@@ -3349,7 +3464,11 @@
     <span class="story-sel-name">{nodeDetails.label}</span> · details ↑
   </button>
 {/if}
-{#if perspective === 'statements' && selected && nodeDetails && !(isCompact() && assetFullscreen && (expandedAsset?.kind === 'three' || expandedAsset?.kind === 'camera')) && !(isCompact() && storySelection && activeStoryId() !== null)}
+{#if making}
+  {@const iri = selected ? iriFromNodeKey(selected) : null}
+  <OutputPanel id={making} about={iri ?? ''} aboutName={iri ? (nodeDetails?.label ?? '') : ''} onpick={(id) => (making = id)} onclose={() => (making = null)} />
+{/if}
+{#if perspective === 'statements' && !making && selected && nodeDetails && !(isCompact() && assetFullscreen && (expandedAsset?.kind === 'three' || expandedAsset?.kind === 'camera')) && !(isCompact() && storySelection && activeStoryId() !== null)}
   {@const info = nodeDetails}
   <AdaptivePanel corner="bottom-right" width={320} minWidth={240} maxWidth={800} zIndex={300} title={info.label} open={true} onOpenChange={(o) => { if (!o) { selected = null; editingLabel = false; showMergeUI = false; showRelationUI = false; showMergeReview = false; } }} extraStyle="max-height: calc(100vh - {132 + notificationStackHeight.get()}px)">
     {#snippet header()}
@@ -3494,6 +3613,11 @@
           <p class="np-preview-text">{selectedContent}</p>
         {/if}
       </div>
+    {/if}
+
+    {#if selected?.startsWith('i:') && audioMap.get(iriFromNodeKey(selected) ?? '')}
+      <!-- F337: on a phone this sheet covers the node, so its sound plays from here. -->
+      <audio class="sound-detail" data-testid="sound-detail" src={audioMap.get(iriFromNodeKey(selected)!)} controls preload="metadata"></audio>
     {/if}
 
     {#if nodeSources.length > 0}
@@ -4969,6 +5093,9 @@
     cursor: zoom-in;
     transition: transform 0.12s ease, box-shadow 0.12s ease;
   }
+  .physics-face { display: block; width: var(--side); height: var(--side); border-radius: 7px; overflow: hidden; pointer-events: none; }
+  .physics-face.words { width: auto; height: auto; padding: 0.4rem 0.6rem; font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); }
+  .physics-face > :global(img), .physics-face > :global(video) { display: block; width: 100%; height: 100%; object-fit: cover; }
   .node-preview-thumb > img,
   .node-preview-thumb > video {
     display: block;
@@ -5038,6 +5165,8 @@
   }
   .asset-expand-control img { display: block; }
   .asset-media { display: block; }
+  .asset-audio { width: min(30rem, 80vw); }
+  .sound-detail { width: 100%; margin: 0.5rem 0; }
   /* GLB canvas needs explicit dimensions (threlte fills its container). */
   .asset-glb {
     /* Needs explicit dimensions (threlte fills its container), but bounded by the same
@@ -5337,6 +5466,7 @@
     flex-direction: column;
     gap: 0.25rem;
   }
+  .hover-meta-desc { margin: 0 0 6px; font-size: 0.8rem; line-height: 1.4; color: var(--text, inherit); max-width: 32ch; }
   .hover-meta-type {
     font-size: 0.62rem;
     text-transform: uppercase;

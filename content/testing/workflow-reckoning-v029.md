@@ -51,7 +51,7 @@ Where: the Reckoning page (`/reckoning`).
 
 ### 3. Choose the target: a question to answer
 
-Choose Answer a question. The questions you still have open are listed; pick "What does Data Pipeline v2 still need?". The target is kept as a link to that statement, not as a copy of its words. Choosing an asset to make is the other option, and the page then shows the assets you have.
+Choose Statements that must be true. The questions you still have open are listed first; pick "What does Data Pipeline v2 still need?". The target is kept as a link to that statement, not as a copy of its words. Choosing an asset to make is the other option, and the page then shows the assets you have.
 
 Where: the Reckoning page (`/reckoning`).
 

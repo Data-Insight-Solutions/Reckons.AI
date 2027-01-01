@@ -65,7 +65,7 @@ async function startIngest(page: Page, title = 'First Run Co', body = 'First Run
   await gotoRetry(page, '/ingest');
   await page.getByPlaceholder(/what is this about/i).first().fill(title);
   await page.locator('textarea').first().fill(body);
-  const submit = page.getByRole('button', { name: /extract statements/i });
+  const submit = page.getByRole('button', { name: /simplify with ai/i });
   await expect(submit).not.toBeDisabled({ timeout: 10_000 });
   await submit.click();
 }
@@ -133,7 +133,8 @@ test.describe('first run — the model-download consent gate', () => {
     await expect
       .poll(async () => {
         if (!(await consentDialog(page).isVisible().catch(() => false))) return 'gone';
-        return (await page.locator('.consent-body').textContent())?.trim() ?? '';
+        // It can close between these two lines; an unbounded read would then wait out the test.
+        return (await page.locator('.consent-body').textContent({ timeout: 500 }).catch(() => null))?.trim() ?? 'gone';
       }, { timeout: 15_000 })
       .not.toBe(firstModel);
   });
@@ -235,13 +236,13 @@ test.describe('first run on a memory-constrained device (iOS)', () => {
     await expect(page.getByText(/switched to the tiny model/i).first()).toBeVisible({ timeout: 10_000 });
   });
 
-  test('"connect Ollama" routes to the integrations settings', async ({ page }) => {
+  test('"connect Ollama" opens the setup guide', async ({ page }) => {
     await firstRun(page);
     await startIngest(page);
     await expect(consentDialog(page)).toBeVisible({ timeout: 30_000 });
 
     await page.getByRole('button', { name: /ollama/i }).click();
-    await page.waitForURL(/\/settings\/integrations/, { timeout: 15_000 });
+    await page.waitForURL(/\/settings\/local-ai/, { timeout: 15_000 });
   });
 
   test('"add an API key" routes to settings', async ({ page }) => {

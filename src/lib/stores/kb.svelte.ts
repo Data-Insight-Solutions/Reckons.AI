@@ -184,10 +184,15 @@ export function onAfterAddSource(cb: (src: Source) => void) {
   _afterAddSourceHooks.push(cb);
 }
 
+/** The list with this source in it once: put() replaces a stored record, so the list must too (F333). */
+function withSource(src: Source): Source[] {
+  return _sources.some((s) => s.id === src.id) ? _sources.map((s) => (s.id === src.id ? src : s)) : [src, ..._sources];
+}
+
 export async function addSource(src: Source) {
   if (isReadOnly()) return;
   await db.sources.put(src);
-  _sources = [src, ..._sources];
+  _sources = withSource(src);
   for (const hook of _afterAddSourceHooks) hook(src);
 }
 
@@ -199,6 +204,67 @@ export async function deleteSource(id: string) {
   });
   _sources = _sources.filter((s) => s.id !== id);
   _statements = _statements.filter((s) => s.sourceId !== id);
+}
+
+/**
+ * Replace several source records at once (rename, file in a folder, new text), and save the space.
+ * addSource does not schedule a save, because ingest follows it with statements that do.
+ */
+export async function updateSources(changed: Source[]) {
+  if (isReadOnly() || changed.length === 0) return;
+  const plain = JSON.parse(JSON.stringify(changed)) as Source[];
+  await db.sources.bulkPut(plain);
+  const byId = new Map(plain.map((s) => [s.id, s]));
+  _sources = _sources.map((s) => byId.get(s.id) ?? s);
+  saveSpaceSoon();
+}
+
+/** What a deletion took away, so it can be put back exactly. */
+export type RemovedSources = { sources: Source[]; statements: Statement[] };
+
+/** Delete sources and every statement that came from them. Returns what went, for undo. */
+export async function deleteSources(ids: string[]): Promise<RemovedSources> {
+  const gone = new Set(ids);
+  if (isReadOnly() || gone.size === 0) return { sources: [], statements: [] };
+  const removed = JSON.parse(JSON.stringify({
+    sources: _sources.filter((s) => gone.has(s.id)),
+    statements: _statements.filter((s) => gone.has(s.sourceId)),
+  })) as RemovedSources;
+  await db.transaction('rw', db.sources, db.statements, async () => {
+    await db.sources.bulkDelete(ids);
+    await db.statements.where('sourceId').anyOf(ids).delete();
+  });
+  _sources = _sources.filter((s) => !gone.has(s.id));
+  _statements = _statements.filter((s) => !gone.has(s.sourceId));
+  for (const s of removed.sources) {
+    await logChange({ action: 'delete', sourceId: s.id, before: JSON.stringify({ title: s.title, uri: s.uri }),
+      note: `source deleted with ${removed.statements.filter((st) => st.sourceId === s.id).length} statement(s)` });
+  }
+  saveSpaceSoon();
+  return removed;
+}
+
+/** Undo deleteSources. The statements were already admitted once, so they return as they were. */
+export async function restoreSources(taken: RemovedSources) {
+  if (isReadOnly()) return;
+  const removed = JSON.parse(JSON.stringify(taken)) as RemovedSources; // a component's state proxy cannot be stored
+  await db.transaction('rw', db.sources, db.statements, async () => {
+    await db.sources.bulkPut(removed.sources);
+    await db.statements.bulkPut(removed.statements);
+  });
+  const sourceIds = new Set(removed.sources.map((s) => s.id));
+  const statementIds = new Set(removed.statements.map((s) => s.id));
+  _sources = [...removed.sources, ..._sources.filter((s) => !sourceIds.has(s.id))];
+  _statements = [..._statements.filter((s) => !statementIds.has(s.id)), ...removed.statements];
+  for (const s of removed.sources) await logChange({ action: 'add', sourceId: s.id, note: 'source deletion undone' });
+  saveSpaceSoon();
+}
+
+/** Write the space to wherever it is saved (browser file, linked folder, Drive), after a source-only change. */
+export function saveSpaceSoon() {
+  scheduleAutoSave();
+  scheduleWorkspaceTtlExport();
+  scheduleDrivePush();
 }
 
 export async function setSourceTrust(id: string, trustLevel: 'trusted' | 'review') {
@@ -597,7 +663,7 @@ export async function persistIngestBatch(
     await writeStatementChangeLog(plan, source.id);
   });
 
-  _sources = [source, ..._sources];
+  _sources = withSource(source);
   for (const hook of _afterAddSourceHooks) {
     try {
       hook(source);

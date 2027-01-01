@@ -92,6 +92,7 @@ graph:catalog a dcat:Catalog ;
         graph:review-0-2-8 ,
         graph:review-0-2-9 ,
         graph:review-0-3-0 ,
+        graph:review-0-3-1 ,
         graph:reckons-jobs ,
         graph:reckons-production ,
         graph:reckons-roadmap ,
@@ -102,6 +103,7 @@ graph:catalog a dcat:Catalog ;
         graph:reckons-terminology ,
         graph:reckons-vocabulary ,
         graph:starter-assets ,
+        graph:starter-community-calendar ,
         graph:starter-everyday ,
         graph:starter-everyday-reviewed ,
         graph:starter-generated-assets ,
@@ -115,6 +117,7 @@ graph:catalog a dcat:Catalog ;
         graph:starter-triple-check-reference ,
         graph:starter-turtles ,
         graph:starter-visual-review ,
+        graph:starter-fox-adventure ,
         graph:starter-your-room ,
         graph:starter-data-insight-solutions ,
         graph:website ,
@@ -295,6 +298,12 @@ graph:review-0-3-0 a void:Dataset ;
     dcterms:source "static/review-0.3.0.ttl" ;
     prov:wasGeneratedBy <urn:reckons:script/scripts/offline/release-review-space.ts> .
 
+graph:review-0-3-1 a void:Dataset ;
+    dcterms:title "Release review: v0.3.1" ;
+    dcterms:type role:starter ;
+    dcterms:source "static/review-0.3.1.ttl" ;
+    prov:wasGeneratedBy <urn:reckons:script/scripts/offline/release-review-space.ts> .
+
 graph:starter-assets a void:Dataset ;
     dcterms:title "Starter: assets" ;
     dcterms:type role:starter ;
@@ -320,6 +329,11 @@ graph:starter-triple-check-reference a void:Dataset ;
     dcterms:type role:starter ;
     dcterms:source "static/starter-triple-check-reference.ttl" .
 
+graph:starter-make-a-meme a void:Dataset ;
+    dcterms:title "Starter: Make a meme, a guided story in an invented office (F161, F58.14)" ;
+    dcterms:type role:starter ;
+    dcterms:source "static/starter-make-a-meme.ttl" .
+
 graph:starter-generated-assets a void:Dataset ;
     dcterms:title "Starter: generated assets" ;
     dcterms:type role:starter ;
@@ -334,6 +348,12 @@ graph:starter-matthew-roe a void:Dataset ;
     dcterms:title "Starter: Matthew Roe (unlisted personal showcase, F304; only what Matt chose to be public)" ;
     dcterms:type role:starter ;
     dcterms:source "static/starter-matthew-roe.ttl" .
+
+graph:starter-community-calendar a void:Dataset ;
+    dcterms:title "Starter: community calendar (unlisted; two fictional sample sources make the compare Venn overlap)" ;
+    dcterms:type role:starter ;
+    dcterms:source "static/starter-community-calendar.ttl" ;
+    prov:wasGeneratedBy <urn:reckons:script/scripts/starter/build-community-calendar.ts> .
 
 graph:starter-matthew-roe-personal a void:Dataset ;
     dcterms:title "Starter: Matthew Roe — personal space (unlisted, F304.2; only the facts Matt named)" ;
@@ -433,3 +453,9 @@ graph:starter-spell-workshop a void:Dataset ; dcterms:title "Spell Canvas: spell
 
 graph:starter-spell-grove a void:Dataset ; dcterms:title "Spell Canvas: spell-grove" ;
     dcterms:type role:starter ; dcterms:source "static/starter-spell-grove.ttl" .
+
+graph:starter-airframe-designs a void:Dataset ; dcterms:title "Starter: airframe designs (tethered-balloon / wing-VTOL / aerostat fork, hand-kept)" ;
+    dcterms:type role:starter ; dcterms:source "static/starter-airframe-designs.ttl" .
+
+graph:starter-fox-adventure a void:Dataset ; dcterms:title "Starter: fox adventure (the fox game as facts, built from its code, with a Reckoning about it)" ;
+    dcterms:type role:starter ; dcterms:source "static/starter-fox-adventure.ttl" .

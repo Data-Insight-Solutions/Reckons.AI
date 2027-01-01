@@ -90,7 +90,7 @@
       <summary>What works now, and what needs setup?</summary>
       <p><strong>Included:</strong> explore the example images, videos, GLB models and splats; view and import your own assets. No generation model is bundled.</p>
       <p><strong>With local setup:</strong> create an image from a prompt, then a video or Gaussian splat from that image. GLB mesh generation and other derivations are not available in this story yet.</p>
-      <p><a href="/docs/features/generation-setup" target="_blank" rel="noopener noreferrer">Generation tools and setup guide</a> · <a href="/settings/integrations" target="_blank" rel="noopener noreferrer">Integrations settings</a></p>
+      <p><a href="/docs/features/generation-setup" target="_blank" rel="noopener noreferrer">Generation tools and setup guide</a> · <a href="/settings?for=show" target="_blank" rel="noopener noreferrer">Picture and 3D settings</a></p>
       <p><strong>Warning — agent device control:</strong> an external agent with terminal or SSH access can change files, install software and modify services with the permissions you give it. Use a limited account, review its install plan, and keep credentials outside your space. This story does not grant that access.</p>
       <a href="/docs/features/agent-setup" target="_blank" rel="noopener noreferrer">Agent setup and installation permissions</a>
     </details>

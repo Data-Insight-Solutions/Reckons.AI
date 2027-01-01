@@ -182,7 +182,7 @@
       <button class="pkg-chip" disabled={busy || driveBusy()} onclick={linkDrive}>☁ sync to Google Drive</button>
     {/if}
   {:else}
-    <a class="pkg-note pkg-link mono" href="/settings/integrations">☁ set a Google client ID to sync to Drive →</a>
+    <a class="pkg-note pkg-link mono" href="/settings#s-google">☁ set a Google client ID to sync to Drive →</a>
   {/if}
   {#if msg}<span class="pkg-note pkg-msg mono">{msg}</span>{/if}
 </div>
