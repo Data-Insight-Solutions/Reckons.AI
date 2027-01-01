@@ -78,7 +78,7 @@
     try {
       const { provider, apiKey, model, ollamaBaseUrl, reckonsBaseUrl } = getProvider();
       const resp = await turtleChat({
-        provider, apiKey, model, ollamaBaseUrl, reckonsBaseUrl,
+        provider, apiKey, model, ollamaBaseUrl, reckonsBaseUrl, consent: settings().aiUsageConsent,
         messages: llmMessages,
         kbContext: buildKBContext(),
         exploreMode: true

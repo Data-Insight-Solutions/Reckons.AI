@@ -1267,9 +1267,18 @@ function renderBody(
 
   if (e.definition) { lines.push(escapeMdText(e.definition), ''); }
 
-  // F275.22: a workflow's narrated video plays here, and on every page the workflow documents.
+  // Concept explainers use the same validated assets as workflow videos, without fake test steps.
+  const directVideo = e.literalProps.get(`${KPRED}video`)?.[0];
+  if (directVideo) {
+    lines.push(videoBlock({
+      iri: e.iri, video: directVideo,
+      videoCaptions: e.literalProps.get(`${KPRED}video-captions`)?.[0] ?? null,
+      videoPoster: e.literalProps.get(`${KPRED}video-poster`)?.[0] ?? null,
+    }, (p) => existsSync(join(STATIC_DIR, p.replace(/^\/+/, '')))), '');
+  }
+  // F275.22: a workflow's narrated video also plays on every page the workflow documents.
   for (const w of WORKFLOWS.values()) {
-    if (w.video && (w.iri === e.iri || w.relatesTo.includes(e.iri))) {
+    if (w.video && (!directVideo || w.iri !== e.iri) && (w.iri === e.iri || w.relatesTo.includes(e.iri))) {
       lines.push(videoBlock(w, (p) => existsSync(join(STATIC_DIR, p.replace(/^\/+/, '')))), '');
     }
   }

@@ -11,19 +11,26 @@
    *   voice — minimal input, conversational refinement (mobile/voice-first)
    */
 
-  import { settings } from '$lib/stores/settings.svelte';
+  import OutputList from '$lib/outputs/OutputList.svelte';
+  import AiOffNote from '$lib/components/AiOffNote.svelte';
+  import AiPermission from '$lib/components/AiPermission.svelte';
+  import { aiOn, settings } from '$lib/stores/settings.svelte';
   import { confirmedStatements, statements, sources } from '$lib/stores/kb.svelte';
   import { allTypes } from '$lib/stores/entity-types.svelte';
-  import { turtleChat, resolveChatProvider, type TurtleChatProvider } from '$lib/integrations/llm/turtle-chat';
+  import { needsAiPermission, turtleChat, resolveChatProvider, type TurtleChatProvider } from '$lib/integrations/llm/turtle-chat';
   import type { KBContext } from '$lib/types/turtle-chat';
   import { RDF_TYPE } from '$lib/rdf/entity-types';
   import { fade } from 'svelte/transition';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { loaded } from '$lib/stores/kb.svelte';
-  import { groupByStanding, newReckoningId, readReckoning, questionTargets, TARGET_ASSET_TYPES, type ReckoningTarget } from '$lib/rdf/reckoning-entity';
+  import { groupByStanding, newReckoningId, readReckoning, startedReckonings, targetGroups, TARGET_ASSET_TYPES, type ReckoningTarget } from '$lib/rdf/reckoning-entity';
+  import { cleanAspects, describeReferences, referenceProblem, type TargetReference } from '$lib/rdf/reckoning-references';
+  import ReferencePicker from '$lib/components/ReferencePicker.svelte';
   import { labelFromIRI } from '$lib/rdf/semantic-diff';
-  import { saveReckoning, saveProposal } from '$lib/stores/reckoning.svelte';
+  import TrackRecord from '$lib/components/TrackRecord.svelte';
+  import { readVersions } from '$lib/rdf/track-record';
+  import { judgeVersion, saveReckoning, saveProposal } from '$lib/stores/reckoning.svelte';
   import { onMount } from 'svelte';
   import { useGenerationJobs } from '$lib/stores/generation-jobs.svelte';
   import OptionDecision from '$lib/components/OptionDecision.svelte';
@@ -49,11 +56,13 @@
   let saveNote = $state<string | null>(null);
   let restoredFor: string | null = null;
 
-  // F223.12.2: the target is a question to answer, an asset to make, or free text. Kept on the same entity.
-  type TargetKind = 'question' | 'asset' | 'text';
-  let targetKind = $state<TargetKind>('text');
-  let targetStatementId = $state<string | null>(null);
+  // F336.1: the target is any of these together, and each part is optional: facts that must hold, an asset to
+  // make, real examples to be like, and a written outcome. Kept on the same entity.
+  let wants = $state({ statements: false, asset: false, references: false });
+  let targetIds = $state<string[]>([]);
   let targetAssetType = $state<string | null>(null);
+  let targetEntity = $state<string | null>(null);
+  let references = $state<TargetReference[]>([]);
   let targetSearch = $state('');
   let target = $state('');
 
@@ -75,26 +84,43 @@
     [...chosenRows.map((st) => `- ${describe(st)}`), situation.trim()].filter(Boolean).join('\n')
   );
 
-  const questions = $derived(questionTargets(statements(), targetSearch, labelOf));
-  const targetQuestion = $derived(targetStatementId ? statements().find((st) => st.id === targetStatementId) ?? null : null);
-  const assetLabel = $derived(TARGET_ASSET_TYPES.find((a) => a.iri === targetAssetType)?.label ?? '');
-  /** What is saved on the Reckoning entity: only the kind the person is on counts. */
-  const targetChoice = $derived<ReckoningTarget>({
-    statementId: targetKind === 'question' ? targetStatementId : null,
-    assetType: targetKind === 'asset' ? targetAssetType : null,
-    note: target.trim(),
+  const targetPicks = $derived(targetGroups(statements(), targetSearch, labelOf, new Set(targetIds)));
+  const targetRows = $derived(wants.statements ? targetIds.map((id) => statements().find((st) => st.id === id)).filter((st) => !!st) : []);
+  const assetLabel = $derived(wants.asset ? (TARGET_ASSET_TYPES.find((a) => a.iri === targetAssetType)?.label ?? '') : '');
+  /** What the situation is about: one of these is what gets made or changed. */
+  const situationEntities = $derived([...new Set(chosenRows.filter((st) => st.s.kind === 'iri').map((st) => st.s.value))].map((iri) => ({ iri, label: labelOf(iri) })));
+  /** Names here that a real example can be linked to: documents first, then entities. */
+  const knownNames = $derived.by(() => {
+    const m = new Map<string, string>();
+    for (const x of sources()) if (!x.id.startsWith('reckoning-') && !m.has(x.title)) m.set(x.title, `urn:kbase:source/${x.id}`);
+    for (const [iri, name] of entityLabels) if (!iri.startsWith('urn:kbase:concept/reckoning-') && !m.has(name)) m.set(name, iri);
+    return m;
   });
-  const targetReady = $derived(
-    targetKind === 'question' ? !!targetQuestion : targetKind === 'asset' ? !!targetAssetType : target.trim().length >= 10
-  );
+  const targetChoice = $derived<ReckoningTarget>({
+    statementIds: wants.statements ? targetIds : [],
+    assetType: wants.asset ? targetAssetType : null,
+    note: target.trim(),
+    entity: wants.references ? targetEntity : null,
+    references: wants.references ? references.map((x) => ({ ...x, aspects: cleanAspects(x.aspects) })) : [],
+  });
+  const targetReady = $derived.by(() => {
+    const has = [targetRows.length > 0, !!assetLabel, wants.references && references.length > 0, target.trim().length >= 10];
+    return has.some(Boolean) && !(wants.references && references.some(referenceProblem));
+  });
   /** The target as the proposal prompt reads it. */
   const targetText = $derived(
     [
-      targetKind === 'question' && targetQuestion ? `Answer this open question: ${targetQuestion.question ?? describe(targetQuestion)}` : '',
-      targetKind === 'asset' && assetLabel ? `Make this asset: ${assetLabel}` : '',
+      ...targetRows.map((st) => st.needsObject ? `Answer this open question: ${st.question ?? describe(st)}` : `This must be true: ${describe(st)}`),
+      assetLabel ? `Make this asset: ${assetLabel}` : '',
+      targetChoice.entity ? `This is about: ${labelOf(targetChoice.entity)}` : '',
+      describeReferences(targetChoice.references),
       target.trim(),
     ].filter(Boolean).join('\n')
   );
+  const pickTarget = (id: string) => { targetIds = targetIds.includes(id) ? targetIds.filter((x) => x !== id) : [...targetIds, id]; };
+  function openReferences(on: boolean) {
+    if (on && !targetEntity && situationEntities.length === 1) targetEntity = situationEntities[0].iri;
+  }
 
   function toggle(id: string) {
     chosen = chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id];
@@ -144,17 +170,19 @@
     chosen = found.statementIds.filter((sid) => statements().some((st) => st.id === sid));
     situation = found.note;
     target = found.target.note;
-    targetStatementId = found.target.statementId;
+    targetIds = found.target.statementIds.filter((sid) => statements().some((st) => st.id === sid));
     targetAssetType = found.target.assetType;
-    targetKind = found.target.statementId ? 'question' : found.target.assetType ? 'asset' : 'text';
-    if (found.target.statementId || found.target.assetType || found.target.note) step = 'target';
+    targetEntity = found.target.entity;
+    references = found.target.references;
+    wants = { statements: targetIds.length > 0, asset: !!targetAssetType, references: references.length > 0 };
+    if (wants.statements || wants.asset || wants.references || found.target.note) step = 'target';
     // F312: a Reckoning that already holds a proposal (written by a generator or an earlier session) shows it.
     const options = writtenOptions(statements(), id, icon2dOverrides());
     if (options.length > 0) {
       written = { options, blocked: [], warnings: [], rows: 0 };
       step = 'done';
     }
-    const missing = found.statementIds.length - chosen.length;
+    const missing = found.statementIds.length - chosen.length + found.target.statementIds.length - targetIds.length;
     if (missing > 0) saveNote = `${missing} chosen statement${missing === 1 ? ' is' : 's are'} no longer here.`;
   });
   // Accepting an option may queue jobs: find the local runner while this page is open.
@@ -162,6 +190,8 @@
   let proposal = $state('');
   /** F312: the decisions of this knowledge base that already hold a proposal, offered before a new Reckoning is started. */
   const openDecisions = $derived(storedDecisions(statements()));
+  /** Started here or on the canvas, and not yet proposed on. */
+  const started = $derived(startedReckonings(statements(), new Set(openDecisions.map((d) => d.id))));
   /**
    * F312: move between decisions in ONE tab (Matt, 2026-11-26: "could not navigate between them. So, I right click
    * open in new tab all of the different proposals ... my Ubuntu went OOM"). Settled = accepted (active) or completed.
@@ -304,16 +334,29 @@ After proposing, ask: "Does that work for you, or should I adjust?"`;
     };
   }
 
-  function getProvider(): { provider: TurtleChatProvider; apiKey: string; model?: string; ollamaBaseUrl?: string; reckonsBaseUrl?: string } {
+  function getProvider(): { provider: TurtleChatProvider; apiKey: string; model?: string; ollamaBaseUrl?: string; reckonsBaseUrl?: string; consent: 'granted' | 'declined' | undefined } {
     const s = settings();
     return {
       ...resolveChatProvider(s),
       ollamaBaseUrl: s.ollamaBaseUrl,
       reckonsBaseUrl: s.reckonsBaseUrl,
+      consent: s.aiUsageConsent,
     };
   }
 
+  // What the person asked for while no model may see their facts yet. The question shows where they asked, and yes carries on.
+  let waiting = $state<(() => void) | null>(null);
+  function askFirst(then: () => void): boolean {
+    const p = getProvider();
+    if (!needsAiPermission(p.provider, p.consent)) return false;
+    error = null;
+    waiting = then;
+    return true;
+  }
+  function carryOn() { const go = waiting; waiting = null; go?.(); }
+
   async function generateProposal() {
+    if (askFirst(generateProposal)) return;
     busy = true;
     error = null;
     proposal = '';
@@ -388,6 +431,7 @@ After proposing, ask: "Does that work for you, or should I adjust?"`;
   }
 
   async function generateTechnicalDetail() {
+    if (askFirst(generateTechnicalDetail)) return;
     busy = true;
     error = null;
     step = 'technical';
@@ -437,6 +481,7 @@ Do NOT include <kb-actions> blocks.`;
   async function sendVoiceMessage() {
     const text = voiceInput.trim();
     if (!text) return;
+    if (askFirst(sendVoiceMessage)) return;
     voiceInput = '';
     conversation = [...conversation, { role: 'user', text }];
 
@@ -479,13 +524,16 @@ Do NOT include <kb-actions> blocks.`;
   }
 
   function reset() {
+    waiting = null;
     situation = '';
     chosen = [];
     reckoningId = null;
     target = '';
-    targetKind = 'text';
-    targetStatementId = null;
+    wants = { statements: false, asset: false, references: false };
+    targetIds = [];
     targetAssetType = null;
+    targetEntity = null;
+    references = [];
     proposal = '';
     written = null;
     proseReason = null;
@@ -499,6 +547,12 @@ Do NOT include <kb-actions> blocks.`;
 
   const kbSize = $derived(confirmedStatements().length);
   const hasKB = $derived(kbSize > 0);
+  // F336.3: what is being made has versions with pictures, so they are shown beside the examples.
+  const versions = $derived(targetEntity ? readVersions(statements(), targetEntity).filter((v) => v.pictures.length > 0) : []);
+  let others = $state(false);
+  /** What a new meme, picture or document is about: the target's own thing, or the one that was selected in the view. */
+  const makeAbout = $derived(targetEntity || page.url.searchParams.get('about') || '');
+  const compared = $derived(references.filter((r) => !referenceProblem(r)));
 </script>
 
 <header class="head">
@@ -506,9 +560,13 @@ Do NOT include <kb-actions> blocks.`;
   <h1>A Reckoning</h1>
   <p class="sub">Describe your situation and target. Reckons.AI consults your knowledge graph and proposes a traceable path forward.</p>
 
+  <!-- F58.14: an answer in words is one kind of output. The others open their own editor beside the canvas, as a story step does. -->
+  <nav class="outputs" aria-label="What should come out?"><span>What should come out?</span><span class="mode-btn active" aria-current="true">A proposal</span><button type="button" class="mode-btn" aria-expanded={others} onclick={() => (others = !others)}>Make something new {others ? '▴' : '▾'}</button>
+    {#if others}<div class="kinds"><OutputList href={(o) => `/?make=${o}${makeAbout ? `&sel=${encodeURIComponent(`i:${makeAbout}`)}` : ''}`} /></div>{/if}</nav>
+
   <div class="mode-toggle">
     <button class="mode-btn" class:active={mode === 'form'}  onclick={() => { mode = 'form';  reset(); }}>form</button>
-    <button class="mode-btn" class:active={mode === 'voice'} onclick={() => { mode = 'voice'; reset(); }}>voice / chat</button>
+    {#if aiOn('reckon')}<button class="mode-btn" class:active={mode === 'voice'} onclick={() => { mode = 'voice'; reset(); }}>voice / chat</button>{/if}
   </div>
 </header>
 
@@ -529,6 +587,14 @@ Do NOT include <kb-actions> blocks.`;
     {/each}
   </div>
 
+  {#if reckoningId && targetEntity && versions.length > 0 && compared.length > 0}
+    <section class="card">
+      <h3>How close is it?</h3>
+      <p class="stp-desc track-desc">Every version beside the real example it should be like. What the checks read and what you say are kept apart, and only what you say counts.</p>
+      <TrackRecord reckoning={reckoningId} references={compared} {versions} onjudge={(v, aspect, verdict) => judgeVersion(reckoningId!, targetEntity!, v.iri, aspect, verdict)} />
+    </section>
+  {/if}
+
   {#if step === 'situation' && !reckoningId && openDecisions.length > 0}
     <section class="card" data-testid="open-decisions">
       <div class="stp-header">
@@ -542,6 +608,15 @@ Do NOT include <kb-actions> blocks.`;
         {#each openDecisions as d (d.id)}
           <li><a data-testid="open-decision" href={`?r=${encodeURIComponent(d.id)}`}>{d.label}</a> <span class="mono">{d.status.replace(/^.*\//, '')}</span></li>
         {/each}
+      </ul>
+    </section>
+  {/if}
+
+  {#if step === 'situation' && !reckoningId && started.length > 0}
+    <section class="card" data-testid="started-reckonings">
+      <h3>Started here, with no proposal yet</h3>
+      <ul class="pick-list">
+        {#each started.slice(0, 8) as d (d.id)}<li class="pick-row"><a href={`?r=${encodeURIComponent(d.id)}`}>{d.label}</a></li>{/each}
       </ul>
     </section>
   {/if}
@@ -601,47 +676,50 @@ Do NOT include <kb-actions> blocks.`;
         <span class="stp-num mono">02</span>
         <div>
           <h3>Target</h3>
-          <p class="stp-desc">What outcome are you trying to reach?</p>
+          <p class="stp-desc">What should be true when this is done? Choose as many as you need. The more that can be checked, the better.</p>
         </div>
       </div>
       {#if step === 'target'}
-        <div class="kind-row" role="radiogroup" aria-label="Kind of target">
-          <label><input type="radio" name="target-kind" value="question" bind:group={targetKind} /> Answer a question</label>
-          <label><input type="radio" name="target-kind" value="asset" bind:group={targetKind} /> Make an asset</label>
-          <label><input type="radio" name="target-kind" value="text" bind:group={targetKind} /> Write the outcome</label>
+        <div class="kind-row" role="group" aria-label="Parts of the target">
+          <label><input type="checkbox" bind:checked={wants.statements} /> Statements that must be true</label>
+          <label><input type="checkbox" bind:checked={wants.references} onchange={(e) => openReferences(e.currentTarget.checked)} /> Be like something real</label>
+          <label><input type="checkbox" bind:checked={wants.asset} /> Make an asset</label>
         </div>
-        {#if targetKind === 'question'}
+        {#if wants.statements}
           <div class="pick" data-testid="target-picker">
-            <input class="pick-search" type="search" placeholder="Search questions…" aria-label="Search questions" bind:value={targetSearch} />
-            <ul class="pick-list">
-              {#each questions.slice(0, 40) as st (st.id)}
-                <li>
-                  <label class="pick-row">
-                    <input type="radio" name="target-question" checked={targetStatementId === st.id} onchange={() => (targetStatementId = st.id)} />
-                    <span>{st.question ?? describe(st)}</span>
-                  </label>
-                </li>
-              {/each}
-            </ul>
-            {#if questions.length === 0}<p class="stp-desc">No open questions match.</p>{/if}
-            {#if questions.length > 40}<p class="stp-desc">Showing 40 of {questions.length}. Search to narrow them.</p>{/if}
+            <input class="pick-search" type="search" placeholder="Search questions and statements…" aria-label="Search the target" bind:value={targetSearch} />
+            {#each targetPicks as g (g.standing)}
+              <h4 class="pick-head mono">{g.label} ({g.rows.length})</h4>
+              <ul class="pick-list">
+                {#each g.rows.slice(0, 40) as st (st.id)}
+                  <li>
+                    <label class="pick-row">
+                      <input type="checkbox" checked={targetIds.includes(st.id)} onchange={() => pickTarget(st.id)} />
+                      <span>{st.needsObject ? (st.question ?? describe(st)) : describe(st)}</span>
+                    </label>
+                  </li>
+                {/each}
+              </ul>
+              {#if g.rows.length > 40}<p class="stp-desc">Showing 40 of {g.rows.length}. Search to narrow them.</p>{/if}
+            {/each}
+            {#if targetPicks.length === 0}<p class="stp-desc">Nothing matches.</p>{/if}
           </div>
-        {:else if targetKind === 'asset'}
+          <p class="stp-desc hint-line">Something that is not here yet? <a href="/ingest?mode=triples">Write it as a statement</a> and leave it unconfirmed: it counts as reached once you confirm it.</p>
+        {/if}
+        {#if wants.references}<ReferencePicker bind:references bind:entity={targetEntity} known={knownNames} entities={situationEntities} />{/if}
+        {#if wants.asset}
           <div class="kind-row" role="radiogroup" aria-label="Kind of asset">
             {#each TARGET_ASSET_TYPES as a (a.iri)}
               <label><input type="radio" name="target-asset" value={a.iri} bind:group={targetAssetType} /> {a.label}</label>
             {/each}
           </div>
         {/if}
-      {:else if targetKind === 'question' && targetQuestion}
-        <p class="stp-desc">Answer: {targetQuestion.question ?? describe(targetQuestion)}</p>
-      {:else if targetKind === 'asset' && assetLabel}
-        <p class="stp-desc">Make: {assetLabel}</p>
       {/if}
       <textarea
         class="stp-input"
         bind:value={target}
-        placeholder={targetKind === 'asset' ? 'Describe what it should show (this becomes the generation prompt).' : targetKind === 'question' ? 'Anything that helps answer it (optional).' : 'e.g. Choose the framework that minimises engineering risk while giving us the best long-term scalability for 10M+ users.'}
+        aria-label="The outcome, in your own words"
+        placeholder={wants.asset ? 'Describe what it should show (this becomes the generation prompt).' : wants.statements || wants.references ? 'Anything else, in your own words (optional).' : 'e.g. Choose the framework that minimizes engineering risk while giving us the best fit for our team.'}
         rows="3"
         disabled={step === 'confirm'}
       ></textarea>
@@ -669,11 +747,11 @@ Do NOT include <kb-actions> blocks.`;
       <div class="confirm-preview">
         <div class="confirm-row">
           <span class="confirm-label mono">situation</span>
-          <p>{situationText}</p>
+          <p class="lines">{situationText}</p>
         </div>
         <div class="confirm-row">
           <span class="confirm-label mono">target</span>
-          <p>{targetText}</p>
+          <p class="lines">{targetText}</p>
         </div>
         <div class="confirm-row">
           <span class="confirm-label mono">graph context</span>
@@ -684,12 +762,15 @@ Do NOT include <kb-actions> blocks.`;
       {#if error}
         <p class="error-msg">{error}</p>
       {/if}
+      {#if waiting && aiOn('reckon')}<div class="ask"><AiPermission who="A proposal is written" allowLabel="Allow and generate" ongranted={carryOn} /></div>{/if}
+
+      {#if !aiOn('reckon')}<AiOffNote feature="reckon" what="A proposal is written by AI, from your facts." />{/if}
 
       <div class="btn-row">
-        <button class="btn-back" onclick={() => step = 'target'}>← Edit</button>
-        <button class="btn-reckon" data-testid="generate-proposal" disabled={busy} onclick={generateProposal}>
+        <button class="btn-back" onclick={() => { waiting = null; step = 'target'; }}>← Edit</button>
+        {#if aiOn('reckon') && !waiting}<button class="btn-reckon" data-testid="generate-proposal" disabled={busy} onclick={generateProposal}>
           {busy ? 'Consulting graph…' : 'Generate Proposal'}
-        </button>
+        </button>{/if}
       </div>
     </section>
   {/if}
@@ -801,6 +882,7 @@ Do NOT include <kb-actions> blocks.`;
         <button class="btn-back" onclick={reset}>New Reckoning</button>
         {#if !technicalDetail && !busy}
           <button class="btn-technical" onclick={generateTechnicalDetail}>Show technical details</button>
+          {#if waiting}<AiPermission who="The details are written" ongranted={carryOn} />{/if}
         {/if}
         <button class="btn-next" onclick={() => { step = 'confirm'; proposal = ''; technicalDetail = ''; }}>Refine inputs →</button>
       </div>
@@ -841,6 +923,7 @@ Do NOT include <kb-actions> blocks.`;
     {#if error}
       <p class="error-msg">{error}</p>
     {/if}
+    {#if waiting}<AiPermission who="Reckons.AI answers" ongranted={carryOn} />{/if}
 
     <div class="voice-input-row">
       <textarea
@@ -860,10 +943,14 @@ Do NOT include <kb-actions> blocks.`;
 {/if}
 
 <style>
+  .outputs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0 1rem; } .outputs > span:first-child { flex-basis: 100%; color: var(--ink-2); } .kinds { flex-basis: 100%; min-width: 0; } .outputs .mode-btn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 20px; text-decoration: none; }
   .pick { max-height: 18rem; overflow: auto; border: 1px solid var(--line); border-radius: var(--rad-sm); padding: 0.6rem; margin-bottom: 0.6rem; background: var(--surface-2); }
   .pick-search { width: 100%; box-sizing: border-box; padding: 0.4rem 0.6rem; margin-bottom: 0.4rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad-sm); color: var(--ink); }
   .kind-row { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-bottom: 0.6rem; font-size: 0.85rem; color: var(--ink); }
   .kind-row label { display: flex; gap: 0.35rem; align-items: center; cursor: pointer; }
+  .hint-line { margin-bottom: 0.8rem; }
+  .hint-line a { color: var(--accent); }
+  .lines { white-space: pre-line; }
   .pick-head { font-size: 0.75rem; text-transform: uppercase; color: var(--accent); margin: 0.6rem 0 0.2rem; }
   .pick-list { list-style: none; margin: 0 0 0.6rem; padding: 0; }
   .pick-row { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.2rem 0; font-size: 0.85rem; color: var(--ink); cursor: pointer; }
@@ -932,6 +1019,7 @@ Do NOT include <kb-actions> blocks.`;
     margin-bottom: 1rem;
   }
 
+  .stp-desc.track-desc { margin-bottom: 0.9rem; }
   .stp-header { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 0.8rem; }
   .stp-num { font-size: 1.6rem; color: var(--muted); line-height: 1; flex-shrink: 0; }
   .stp-num.accent { color: var(--accent); }
@@ -1022,6 +1110,7 @@ Do NOT include <kb-actions> blocks.`;
   .proposal-detail  { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); margin: 0; line-height: 1.5; }
   .proposal-text    { font-size: 0.88rem; color: var(--ink-2); margin: 0; line-height: 1.6; }
 
+  .ask { margin-bottom: 1rem; }
   .btn-technical {
     background: var(--surface-2);
     color: var(--muted);

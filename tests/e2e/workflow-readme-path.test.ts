@@ -77,8 +77,8 @@ let factsBefore = 0;
  *     name (they carry no test id), and settling claims is a loop until none is left waiting.
  *   - see-in-space: the current space's card is found by class, and its fact count is compared with the count before
  *     any claim was confirmed, a number read at run time.
- *   - reckoning: the situation is typed and sent by the story; the target's kind ("Write the outcome") is a radio found
- *     by its label and the outcome sentence a textarea found by its placeholder, neither with a test id.
+ *   - reckoning: the situation is typed and sent by the story; the outcome is a text box found
+ *     by its placeholder, because it has no test id.
  */
 const exceptions: Record<string, StepException> = {
   'add-source': {
@@ -140,9 +140,8 @@ const exceptions: Record<string, StepException> = {
   },
 
   reckoning: {
-    why: 'the target kind is a radio found by its label and the outcome a textarea found by its placeholder',
+    why: 'the outcome is a textarea found by its placeholder',
     perform: async (page) => {
-      await page.getByLabel('Write the outcome').check();
       await page.getByPlaceholder(/choose|achieve|minimis/i).first().fill('Pick the campground that keeps two nights inside the $60 budget.');
       await expect(page.getByTestId('target-next')).toBeEnabled({ timeout: 5_000 });
       await page.getByTestId('target-next').click();

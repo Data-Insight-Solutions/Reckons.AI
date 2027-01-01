@@ -156,7 +156,7 @@ describe('the mock provider and the structured prompt', () => {
     const { turtleChat, assembleSystemPrompt } = await import('../../integrations/llm/turtle-chat');
     const { PROPOSAL_SYSTEM_PROMPT } = await import('../reckoning-proposal');
     const kbContext = { statementCount: 0, sourceCount: 0, typesPresent: [], untypedEntityCount: 0, manualStatementCount: 0, sampleEntities: [] };
-    const r = await turtleChat({ provider: 'mock', apiKey: '', messages: [{ role: 'user', content: '{{st-1}} a\n{{st-2}} b' }], kbContext, customPrompt: PROPOSAL_SYSTEM_PROMPT, purpose: 'structured' });
+    const r = await turtleChat({ provider: 'mock', consent: undefined, apiKey: '', messages: [{ role: 'user', content: '{{st-1}} a\n{{st-2}} b' }], kbContext, customPrompt: PROPOSAL_SYSTEM_PROMPT, purpose: 'structured' });
     const parsed = parseProposalReply(r.message, ids);
     expect(parsed.ok).toBe(true);
     // structured output is data validated downstream, so the remote prompt omits the preamble; converse keeps it

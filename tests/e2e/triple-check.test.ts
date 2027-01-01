@@ -9,7 +9,7 @@ async function openViewSettings(page: Page) {
 for (const width of [1280, 390]) {
   test(`Triple Check persists settings and adds what it finds to Review at ${width}px`, async ({ page }, testInfo) => {
     test.setTimeout(90_000); await page.setViewportSize({ width, height: 900 });
-    await page.goto('/settings/triple-check');
+    await page.goto('/settings#triple-check');
     const enable = page.getByRole('checkbox', { name: 'Keep Triple Check on for this space' });
     await expect(enable).toBeVisible({ timeout: 30000 }); await expect(enable).not.toBeChecked();
     await page.evaluate(async () => {

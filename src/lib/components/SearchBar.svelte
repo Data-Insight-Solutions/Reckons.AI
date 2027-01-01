@@ -3,6 +3,8 @@
   import type { Statement } from '$lib/rdf/types';
   import { officialKbActive } from '$lib/stores/official-kb.svelte';
 
+  const RDFS_LABEL = 'http://www.w3.org/2000/01/rdf-schema#label';
+
   let {
     statements = [],
     onselectnode = () => {},
@@ -52,6 +54,8 @@
     const degreeMap = new Map<string, number>();
     const nodeMap = new Map<string, NodeResult>();
     const stmtResults: StmtResult[] = [];
+    // An entity is listed by its name. The name alone, as a value, is a dead end, so it gets no row of its own.
+    const names = new Map<string, string>(), usedAsName = new Set<string>(), usedOtherwise = new Set<string>();
 
     for (const st of statements) {
       if (st.status === 'rejected' || st.status === 'superseded') continue;
@@ -61,7 +65,14 @@
       degreeMap.set(sKey, (degreeMap.get(sKey) ?? 0) + 1);
       degreeMap.set(oKey, (degreeMap.get(oKey) ?? 0) + 1);
 
-      for (const term of [st.s, st.o]) {
+      if (isLit(st.o)) {
+        if (st.p.value === RDFS_LABEL && isIRI(st.s)) { if (!names.has(sKey)) names.set(sKey, st.o.value.slice(0, 60)); usedAsName.add(oKey); }
+        else usedOtherwise.add(oKey);
+      }
+
+      // The data of a kept picture or sound is not text anyone searches for.
+      const embedded = isLit(st.o) && st.o.value.startsWith('data:');
+      for (const term of embedded ? [st.s] : [st.s, st.o]) {
         const k = termKey(term);
         if (!nodeMap.has(k)) {
           const label = isIRI(term)
@@ -84,7 +95,7 @@
       const pLabel = st.p.value.split('/').pop() ?? st.p.value;
       const oLabel = isIRI(st.o)
         ? (st.o.value.split('/').pop() ?? st.o.value)
-        : isLit(st.o) ? st.o.value : st.o.value;
+        : embedded ? '' : st.o.value;
       const gloss = st.gloss ?? '';
       const haystack = `${sLabel} ${pLabel} ${oLabel} ${gloss}`.toLowerCase();
 
@@ -107,6 +118,8 @@
       const n = nodeMap.get(k);
       if (n) n.degree = deg;
     }
+    for (const [k, name] of names) { const n = nodeMap.get(k); if (n) n.label = name; }
+    for (const k of usedAsName) if (!usedOtherwise.has(k)) nodeMap.delete(k);
 
     // Node results: filter + rank
     const nodeResults = [...nodeMap.values()].filter(n =>
@@ -114,9 +127,8 @@
     );
 
     nodeResults.sort((a, b) => {
-      const score = (n: NodeResult) =>
-        n.label.toLowerCase() === q ? 0
-        : n.label.toLowerCase().startsWith(q) ? 1 : 2;
+      const rank = (v: string) => (v === q ? 0 : v.startsWith(q) ? 1 : 2);
+      const score = (n: NodeResult) => Math.min(rank(n.label.toLowerCase()), rank(n.iri.split('/').pop()!.toLowerCase()));
       const ds = score(a) - score(b);
       return ds !== 0 ? ds : b.degree - a.degree;
     });

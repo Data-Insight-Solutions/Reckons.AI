@@ -2,7 +2,7 @@
  * Store-level entry points for the source corpus (F221): pick the linked workspace folder, or OPFS
  * when none is linked, and delegate to the shared module. Retention failure is reported, never thrown.
  */
-import { retainSource, readRetainedText, readFoldedCorpora, adoptPassages, type AdoptReport, type RetainInput, type RetainResult, type CorpusRoot } from '../ingest/source-corpus';
+import { retainSource, readRetainedText, readRetainedOriginal, readFoldedCorpora, adoptPassages, type AdoptReport, type RetainInput, type RetainResult, type CorpusRoot } from '../ingest/source-corpus';
 import { corporaFromImported, type FoldedCorpus } from '../ingest/source-chunks';
 import { fsCorpusRoot, opfsCorpusRoot } from '../storage/source-corpus-fs';
 import { workspaceHandle } from './workspace.svelte';
@@ -23,6 +23,12 @@ export async function readRetainedSourceText(hash: string | undefined): Promise<
   if (!hash) return null;
   const root = await currentRoot();
   return root ? readRetainedText(root, hash) : null;
+}
+
+/** The added file itself (by Source.hash), or null when only its text was kept. */
+export async function readRetainedSourceOriginal(hash: string | undefined): Promise<{ name: string; bytes: Uint8Array } | null> {
+  const root = hash ? await currentRoot() : null;
+  return root && hash ? readRetainedOriginal(root, hash) : null;
 }
 
 /** Passages are immutable per document version (its hash), so a save never re-reads a document it has read. */

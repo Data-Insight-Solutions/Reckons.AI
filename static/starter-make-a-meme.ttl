@@ -1,0 +1,55 @@
+@prefix kb: <urn:kbase:concept/> .
+@prefix kpred: <urn:kbase:predicate/> .
+@prefix ktype: <urn:kbase:type/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix story: <urn:reckons:story/> .
+
+# F161, F58.14: a small invented office, and a guided story whose steps open the meme maker beside the space.
+
+kb:coffee-machine rdf:type ktype:Thing ;
+    rdfs:label "The new coffee machine" ;
+    kpred:description "The office got a new coffee machine. Its manual has 60 pages." ;
+    kpred:replaces kb:old-kettle ;
+    kpred:stands-in kb:office-kitchen .
+kb:old-kettle rdf:type ktype:Thing ;
+    rdfs:label "The old kettle" ;
+    kpred:description "It had one button and never needed a manual." .
+kb:office-kitchen rdf:type ktype:Place ;
+    rdfs:label "The office kitchen" .
+kb:monday-meeting rdf:type ktype:Event ;
+    rdfs:label "The Monday meeting" ;
+    kpred:description "It started late, because nobody could make coffee." ;
+    kpred:caused-by kb:coffee-machine .
+
+kb:make-a-meme rdf:type story:Story ;
+    rdfs:label "Make a meme, and say what you mean by it" ;
+    story:description "Four short steps. The maker opens beside the space, and what you make stays in it." ;
+    story:autoplay "false" .
+kb:make-a-meme-1 rdf:type story:Step ;
+    story:partOf kb:make-a-meme ;
+    story:order "1"^^xsd:integer ;
+    story:title "Something happened" ;
+    story:content "An invented office got a new coffee machine with a manual of 60 pages. That is what your meme will be about, so it is selected." ;
+    story:highlight kb:coffee-machine ;
+    story:view "make=&sel=i:urn:kbase:concept/coffee-machine" .
+kb:make-a-meme-2 rdf:type story:Step ;
+    story:partOf kb:make-a-meme ;
+    story:order "2"^^xsd:integer ;
+    story:title "Pick a picture, and say what it is about" ;
+    story:content "The maker is open beside the space. Pick a drawing or bring a picture of your own. Under \"What happened?\" you can press what this space already says about the machine. Then write what you want to say with it, and press \"Make the meme\"." ;
+    story:highlight kb:coffee-machine ;
+    story:view "make=meme&sel=i:urn:kbase:concept/coffee-machine" .
+kb:make-a-meme-3 rdf:type story:Step ;
+    story:partOf kb:make-a-meme ;
+    story:order "3"^^xsd:integer ;
+    story:title "Now change the words" ;
+    story:content "The first words come from what you typed. Drag them on the picture, change them, or try another idea from the list. They stay words until you save or send the picture." ;
+    story:view "make=meme&sel=i:urn:kbase:concept/coffee-machine" .
+kb:make-a-meme-4 rdf:type story:Step ;
+    story:partOf kb:make-a-meme ;
+    story:order "4"^^xsd:integer ;
+    story:title "Keep it, or send it" ;
+    story:content "\"Keep it in this space\" adds the meme here, connected to the coffee machine, with what you meant by it. \"Send it with what it is about\" gives you a link or a file: the other person sees the picture first, and what you meant is one tap away. You can do the same from any space: choose Meme in Reckoning." ;
+    story:view "make=meme&sel=i:urn:kbase:concept/coffee-machine" .

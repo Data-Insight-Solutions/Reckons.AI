@@ -19,7 +19,7 @@
   // for users who never use voice. The ~300KB chunk fetches only when connect() is called.
   import { settings } from '$lib/stores/settings.svelte';
   import { turtleSettings } from '$lib/stores/turtle-settings.svelte';
-  import { turtleChat, resolveChatProvider, type TurtleChatProvider } from '$lib/integrations/llm/turtle-chat';
+  import { needsAiPermission, turtleChat, resolveChatProvider, type TurtleChatProvider } from '$lib/integrations/llm/turtle-chat';
   import { confirmedStatements, statements, sources, addStatements, addSource, setStatus } from '$lib/stores/kb.svelte';
   import { typeMap } from '$lib/stores/entity-types.svelte';
   import { applyShellyViewAdjust } from '$lib/stores/shelly-bridge.svelte';
@@ -35,6 +35,7 @@
     onmessage = undefined,
     oninterim = undefined,
     onvolume = undefined,
+    onneedspermission = undefined,
   } = $props<{
     onclose?: () => void;
     /** Completed turn: push into the chat message list. */
@@ -43,6 +44,8 @@
     oninterim?: (text: string) => void;
     /** Mic volume 0–1, ~30 fps, drive panel pulsing. */
     onvolume?: (level: number) => void;
+    /** Called instead of connecting when no model may see the facts yet, so the panel can ask. */
+    onneedspermission?: () => void;
   }>();
 
   type VoiceState = 'setup' | 'idle' | 'requesting' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'error';
@@ -149,7 +152,7 @@
 
     try {
       const result = await turtleChat({
-        provider, apiKey, model, ollamaBaseUrl: s.ollamaBaseUrl, reckonsBaseUrl: s.reckonsBaseUrl,
+        provider, apiKey, model, consent: s.aiUsageConsent, ollamaBaseUrl: s.ollamaBaseUrl, reckonsBaseUrl: s.reckonsBaseUrl,
         messages: history.slice(-10).map(m => ({ role: m.role, content: m.content })),
         kbContext: buildKBContext(), voiceMode: true, customPrompt: turtleSettings().systemPrompt || s.shellyCustomPrompt
       });
@@ -224,6 +227,8 @@
 
   async function connect() {
     if (!voiceOptedIn || !isConfigured) { voiceState = 'setup'; return; }
+    // Ask before the microphone opens: every answer needs a model, and one refused mid-conversation cannot be allowed by voice.
+    if (needsAiPermission(resolveChatProvider(settings()).provider, settings().aiUsageConsent)) { onneedspermission?.(); return; }
     const attempt = ++connectionAttempt;
     voiceState = 'requesting';
     errorMsg = '';
@@ -408,7 +413,7 @@
   class:error={voiceState === 'error'}
   style:--orb-color={stateColor[voiceState]}
   onclick={() => {
-    if (voiceState === 'setup') { window.location.href = '/settings/turtle'; return; }
+    if (voiceState === 'setup') { window.location.href = '/settings?for=shelly'; return; }
     if (isActive()) disconnect(); else connect();
   }}
   aria-label={isActive() ? 'Stop voice' : 'Start voice'}

@@ -20,7 +20,7 @@ import { clearStorage, waitForApp } from './helpers';
 
 /** Configure an Indico server through the real settings UI and return to the ingest panel. */
 async function configureIndico(page: import('@playwright/test').Page, serverUrl: string) {
-  await page.goto('/settings/integrations');
+  await page.goto('/settings#s-indico');
   const section = page.locator('#s-indico');
   await section.locator('input[type="url"]').fill(serverUrl);
   await section.getByRole('button', { name: /^save$/ }).click();

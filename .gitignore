@@ -90,6 +90,9 @@ reckons-workspace/knowledge.ttl
 reckons-workspace/knowledge.pending.jsonl
 reckons-workspace/knowledge.pending.quarantine.jsonl
 reckons-workspace/knowledge.answers.jsonl
+# Generated assets (e.g. job:svg-icon-gen output) — derived, workspace-local;
+# a human copies accepted ones into static/svg/ on review.
+reckons-workspace/generated/
 # Verdicts journalled by `reckons review` / kb_review_decide (F199). Local decisions awaiting the
 # app's next drain — a person's judgment about THEIR graph, not a fact about this repository.
 reckons-workspace/knowledge.decisions.jsonl
@@ -212,3 +215,8 @@ static/bench-generation
 
 # F300.3: the story recorder's output (npm run demo:story): video, audio, captions, posters. Never committed; Matt reviews scripts before anything ships (F300.5).
 /demo-out/
+__pycache__/
+*.pyc
+
+# F294.16: the games as single files, made by every build (scripts/game/standalone.ts)
+/static/play/

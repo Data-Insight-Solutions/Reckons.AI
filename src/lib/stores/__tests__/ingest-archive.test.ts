@@ -34,6 +34,8 @@ const extractWithClaude = vi.fn();
 const extractWithWasm = vi.fn();
 const extractWithOllama = vi.fn();
 const extractMock = vi.fn(() => [{ subject: 'acme', predicate: 'has-name', object: 'Acme' }]);
+const addSource = vi.fn(async (_source: Record<string, unknown>) => {});
+const retainSourceCorpus = vi.fn(async (_input: unknown) => ({ status: 'retained', dir: '', files: [] }));
 let currentSettings: Record<string, unknown> = { ingestBackend: 'mock', preferredBackend: 'mock' };
 
 vi.mock('uuid', () => ({ v4: () => 'source-id' }));
@@ -64,6 +66,8 @@ vi.mock('../../rdf/semantic-diff', () => ({
   labelFromIRI: (value: string) => value,
 }));
 vi.mock('../kb.svelte', () => ({
+  addSource,
+  saveSpaceSoon: vi.fn(),
   prepareStatementsForWrite,
   persistIngestBatch,
   statements: allStatements,
@@ -74,6 +78,8 @@ vi.mock('../kb.svelte', () => ({
 vi.mock('../settings.svelte', () => ({
   settings: () => currentSettings,
 }));
+vi.mock('../source-corpus', () => ({ retainSourceCorpus }));
+vi.mock('../official-kb.svelte', () => ({ officialKbActive: () => false }));
 vi.mock('../disambiguation.svelte', () => ({ addSuggestion: vi.fn() }));
 vi.mock('../notifications.svelte', () => ({ pushNotification: vi.fn() }));
 vi.mock('../../storage/extraction-runs', () => ({ saveExtractionRun }));
@@ -140,11 +146,12 @@ describe('ingest archive decision boundary (F97.3)', () => {
 
     expect(normalizeEntities).toHaveBeenCalledWith([
       expect.objectContaining({ ...rawStatement, extractionRunId: 'source-id' }),
-    ], existingBefore);
+    ], existingBefore, { onlyIfModelReady: false });
     expect(computeDiff).toHaveBeenCalledWith([remappedStatement], existingAfter);
     expect(semanticEnrichDiff).toHaveBeenCalledWith(
       expect.objectContaining({ toAdd: [remappedStatement] }),
       existingAfter,
+      { onlyIfModelReady: false },
     );
     expect(prepareStatementsForWrite).toHaveBeenCalledWith([remappedStatement], 'source-id');
     expect(persistIngestBatch).toHaveBeenCalledWith(
@@ -194,26 +201,45 @@ describe('ingest archive decision boundary (F97.3)', () => {
     );
   });
 
-  it('keeps the failed WASM primary and actual placeholder producer distinct', async () => {
+  it('keeps the source and invents no statements when the in-browser model cannot run (F332)', async () => {
     currentSettings = { ingestBackend: 'wasm', preferredBackend: 'wasm', wasmModel: 'small-local-model' };
-    extractWithWasm.mockRejectedValue(new Error('ONNX unavailable'));
-    normalizeEntities.mockImplementation(async (incoming: Statement[]) => ({
-      statements: incoming, subjectRemaps: 0, predicateRemaps: 0, remaps: [],
-    }));
-    resolveArchiveReferencesForIngest.mockResolvedValue({
-      decision: 'proceed', statements: [rawStatement], references: [], restoredEntities: [],
-    });
+    extractWithWasm.mockRejectedValue(new Error('Download declined'));
 
-    await ingest({ kind: 'note', title: 'Import', body: 'Acme update' });
+    const result = await ingest({ kind: 'note', title: 'Import', body: 'Acme update' });
 
-    expect(persistIngestBatch).toHaveBeenCalledWith(expect.objectContaining({
-      extractionBackend: 'mock', extractionModel: 'placeholder-extractor-v1',
-    }), expect.anything(), expect.anything());
-    const terminalRun = persistIngestBatch.mock.calls.at(-1)![2] as any;
-    expect(terminalRun.route.attempts).toEqual([
+    expect(result).toMatchObject({ phase: 'done', unread: true, statements: [] });
+    expect(extractMock).not.toHaveBeenCalled();
+    expect(prepareStatementsForWrite).not.toHaveBeenCalled();
+    expect(persistIngestBatch).not.toHaveBeenCalled();
+    expect(addSource).toHaveBeenCalledTimes(1);
+    expect(addSource.mock.calls[0][0]).toMatchObject({ title: 'Import' });
+    expect(addSource.mock.calls[0][0]).not.toHaveProperty('extractionBackend');
+    expect(retainSourceCorpus).toHaveBeenCalledWith(expect.objectContaining({ text: 'Acme update' }));
+    const run = saveExtractionRun.mock.calls.at(-1)![0] as any;
+    expect(run.status).toBe('failed');
+    expect(run.route.attempts).toEqual([
       expect.objectContaining({ backend: 'wasm', model: 'small-local-model', status: 'failed' }),
-      expect.objectContaining({ backend: 'mock', model: 'placeholder-extractor-v1', status: 'succeeded' }),
     ]);
+  });
+
+  it('still reports a failure from a chosen service instead of keeping a silent copy', async () => {
+    currentSettings = { ingestBackend: 'claude', preferredBackend: 'claude', claudeApiKey: 'test' };
+    extractWithClaude.mockRejectedValue(new Error('quota'));
+    await expect(ingest({ kind: 'note', title: 'Import', body: 'Acme update' })).rejects.toThrow('quota');
+    expect(addSource).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['asked not to read', { ingestBackend: 'claude', preferredBackend: 'claude', claudeApiKey: 'test' }, { extract: false }],
+    ['no extractor chosen', { preferredBackend: 'manual' }, {}],
+  ])('runs no model and records no run when %s', async (_name, chosen, opts) => {
+    currentSettings = chosen;
+    const result = await ingest({ kind: 'note', title: 'Kept', body: 'Acme update' }, undefined, opts);
+    expect(result).toMatchObject({ phase: 'done', unread: true, statements: [] });
+    for (const model of [extractWithClaude, extractWithWasm, extractWithOllama, extractMock]) expect(model).not.toHaveBeenCalled();
+    expect(normalizeEntities).not.toHaveBeenCalled();
+    expect(saveExtractionRun).not.toHaveBeenCalled();
+    expect(addSource).toHaveBeenCalledTimes(1);
   });
 
   /*

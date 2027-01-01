@@ -5,6 +5,7 @@
   import { openExampleSpace, exampleLanding, storeSpaceFromTurtle } from '$lib/storage/example-space';
   import { parseGithubFileRef, fetchGithubTurtle, githubPageUrl, githubSpaceIdentity, type GithubFileRef } from '$lib/integrations/github/open-space';
   import { switchToKb } from '$lib/storage/kb-registry';
+  import GamesHighlight from '$lib/components/GamesHighlight.svelte';
   import { EXAMPLE_KBS, listedExampleKbs, findExampleKb, type ExampleKb } from '$lib/storage/example-kbs';
   import { addStatements, addSource } from '$lib/stores/kb.svelte';
   import { activateOfficialKb, officialKbActive } from '$lib/stores/official-kb.svelte';
@@ -281,6 +282,8 @@
       </div>
       <div class="hero-ctas">
         <a href="/" class="btn-primary">Open Graph →</a>
+        <a href="#play" class="btn-secondary">Play or make a game</a>
+        <a href="#examples" class="btn-secondary">Examples</a>
         <a href="/ingest" class="btn-secondary">Add your first source</a>
         <!--
           THE DOCS HAD NO WAY IN. 142 published pages and, before this, the only link to /docs
@@ -319,6 +322,69 @@
       <div class="bubble b1"></div>
       <div class="bubble b2"></div>
       <div class="bubble b3"></div>
+    </div>
+  </section>
+
+  <GamesHighlight />
+
+  <!-- ── Getting Started ────────────────────────────────────────────────── -->
+  <section class="section starter-section starter-hero" id="examples">
+    <h2>Open an <em>example space</em></h2>
+    <p class="section-sub">
+      Each one shows something different. Look around, change it, or follow its story with Shelly.
+      <a href="/settings#triple-check">Check any example with Triple Check</a>
+    </p>
+
+    {#if loadError}
+      <div class="starter-error">{loadError}</div>
+    {/if}
+
+    <div class="starter-grid">
+      <button
+        class="starter-card official-card"
+        onclick={switchToOfficialKb}
+        disabled={switchingToOfficial || officialKbActive()}
+      >
+        <span class="starter-icon">📖</span>
+        <div class="starter-info">
+          <strong>Reckons.AI Documentation</strong>
+          <p>Philosophy, triple architecture, RDF/Turtle syntax, language models, personal empowerment, all features, integrations, tips, security — plus a guided story walkthrough.</p>
+          <div class="starter-stats mono">
+            <span class="official-badge">read-only</span>
+          </div>
+        </div>
+        {#if switchingToOfficial}
+          <span class="starter-loading mono">loading...</span>
+        {:else if officialKbActive()}
+          <span class="starter-action mono">active</span>
+        {:else}
+          <span class="starter-action mono">open docs →</span>
+        {/if}
+      </button>
+      {#each listedExampleKbs() as kb (kb.id)}
+        <button
+          class="starter-card"
+          data-testid="starter-card-{kb.id}"
+          onclick={() => importStarterKB(kb)}
+          disabled={loadingKb !== null}
+        >
+          <span class="starter-icon">{kb.icon}</span>
+          <div class="starter-info">
+            <strong>{kb.title}</strong>
+            {#if kb.label}<span class="starter-label mono">{kb.label}</span>{/if}
+            <p>{kb.body}</p>
+            <div class="starter-stats mono">
+              <span>{kb.entities} entities</span>
+              <span>{kb.triples} facts</span>
+            </div>
+          </div>
+          {#if loadingKb === kb.id}
+            <span class="starter-loading mono">importing...</span>
+          {:else}
+            <span class="starter-action mono">{kb.href ? 'play →' : kb.space ? 'open as a space →' : 'import →'}</span>
+          {/if}
+        </button>
+      {/each}
     </div>
   </section>
 
@@ -896,76 +962,6 @@
     </div>
   </section>
 
-  <!-- ── Getting Started ────────────────────────────────────────────────── -->
-  <section class="section starter-section starter-hero">
-    <p class="section-kicker mono">getting started</p>
-    <h2>Explore the <em>documentation graph</em></h2>
-    <p class="section-sub">
-      The documentation is itself a knowledge graph. Browse it in 3D, talk to Shelly,
-      play the guided story — then switch back to your own graph when you're ready to build.
-    </p>
-
-    {#if loadError}
-      <div class="starter-error">{loadError}</div>
-    {/if}
-
-    <button
-      class="starter-card official-card"
-      onclick={switchToOfficialKb}
-      disabled={switchingToOfficial || officialKbActive()}
-    >
-      <span class="starter-icon">📖</span>
-      <div class="starter-info">
-        <strong>Reckons.AI Documentation</strong>
-        <p>Philosophy, triple architecture, RDF/Turtle syntax, language models, personal empowerment, all features, integrations, tips, security — plus a guided story walkthrough.</p>
-        <div class="starter-stats mono">
-          <span class="official-badge">read-only</span>
-        </div>
-      </div>
-      {#if switchingToOfficial}
-        <span class="starter-loading mono">loading...</span>
-      {:else if officialKbActive()}
-        <span class="starter-action mono">active</span>
-      {:else}
-        <span class="starter-action mono">open docs →</span>
-      {/if}
-    </button>
-
-    <p class="starter-sub-heading mono">example data</p>
-    <p class="starter-sub-desc">
-      Explore generic example facts designed for learning Reckons.AI.
-      <a href="/settings/triple-check">Check any example with Triple Check →</a>
-    </p>
-
-    <div class="starter-grid">
-      {#each listedExampleKbs() as kb (kb.id)}
-        <button
-          class="starter-card"
-          data-testid="starter-card-{kb.id}"
-          onclick={() => importStarterKB(kb)}
-          disabled={loadingKb !== null}
-        >
-          <span class="starter-icon">{kb.icon}</span>
-          <div class="starter-info">
-            <strong>{kb.title}</strong>
-            {#if kb.label}<span class="starter-label mono">{kb.label}</span>{/if}
-            <p>{kb.body}</p>
-            <div class="starter-stats mono">
-              <span>{kb.entities} entities</span>
-              <span>{kb.triples} facts</span>
-            </div>
-          </div>
-          {#if loadingKb === kb.id}
-            <span class="starter-loading mono">importing...</span>
-          {:else}
-            <span class="starter-action mono">{kb.href ? 'play →' : kb.space ? 'open as a space →' : 'import →'}</span>
-          {/if}
-        </button>
-      {/each}
-    </div>
-  </section>
-
-
   <!-- ── Quick Reference ──────────────────────────────────────────────────── -->
   <section class="section ref-section" aria-label="Quick reference">
     <p class="section-kicker mono">quick reference</p>
@@ -1013,7 +1009,7 @@
     <div class="cta-buttons">
       <a href="/ingest" class="btn-primary">Add your first source →</a>
       <a href="/" class="btn-secondary">Explore the graph</a>
-      <a href="/settings" class="btn-secondary">Configure a backend</a>
+      <a href="/settings/plugins" class="btn-secondary">Choose your plugins</a>
       <a href="/docs" class="btn-secondary">Read the docs</a>
     </div>
 
@@ -1083,7 +1079,7 @@
 
   <section class="contact-section" id="contact">
     <h2 class="contact-h">Get in touch</h2>
-    <p class="contact-sub mono">Questions, ideas, or want to self-host? Send a note. With an n8n instance linked (Settings → Integrations) this posts straight to your automation workflow; otherwise it opens your email client.</p>
+    <p class="contact-sub mono">Questions, ideas, or want to self-host? Send a note. With an n8n instance linked (Settings → n8n automation) this posts straight to your automation workflow; otherwise it opens your email client.</p>
     <ContactForm source="about" subject="Reckons.AI contact" />
   </section>
 
@@ -2426,10 +2422,9 @@
   .starter-section { text-align: center; }
 
   .starter-grid {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
     gap: 1rem;
-    max-width: 640px;
     margin: 2rem auto 0;
   }
 
@@ -2501,21 +2496,6 @@
     border-color: var(--accent);
     background: rgba(26, 155, 142, 0.08);
   }
-  .starter-sub-heading {
-    font-size: 0.78rem;
-    color: var(--accent);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    margin-top: 2.5rem;
-    margin-bottom: 0.3rem;
-  }
-  .starter-sub-desc {
-    font-size: 0.82rem;
-    color: var(--muted);
-    margin-bottom: 1rem;
-    max-width: 520px;
-  }
-
   .starter-action {
     font-size: 0.78rem;
     color: var(--accent);
@@ -2528,6 +2508,12 @@
     white-space: nowrap;
     flex-shrink: 0;
     animation: pulse 1s infinite;
+  }
+
+  @media (max-width: 640px) {
+    .starter-card { flex-wrap: wrap; gap: 0.5rem 0.9rem; padding: 1rem; }
+    .starter-info { flex: 1 1 calc(100% - 4rem); }
+    .starter-action, .starter-loading { margin-left: auto; }
   }
 
   .starter-error {

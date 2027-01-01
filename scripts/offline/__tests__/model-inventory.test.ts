@@ -17,6 +17,16 @@ describe('model inventory', () => {
     ]);
   });
 
+  it('does not read a device-capability term as a model', () => {
+    const line = "{ id: 'x', label: 'Turn dimensions into a CAD model', needs: [{ term: 'tool:cad' }, { term: 'os:windows' }] },";
+    expect(defaultsInSource('p.ts', line)).toEqual([]);
+  });
+
+  it('reads the routing table rungs', () => {
+    expect(flagsInConfig('j.ttl', 'route:x kpred:route-kind kind:y ;\n    kpred:model "gemma3:27b" ;\n    kpred:evidence "gone" .'))
+      .toEqual([{ model: 'gemma3:27b', where: 'j.ttl:2' }]);
+  });
+
   it('reads --model and --models flags from config, adding :latest', () => {
     expect(flagsInConfig('s.ttl', 'kpred:command "x --models=gemma3:27b,qwen3.8" ;\n"--model=nuextract"'))
       .toEqual([

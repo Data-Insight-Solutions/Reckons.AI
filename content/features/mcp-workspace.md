@@ -1,7 +1,7 @@
 ---
 title: "MCP Workspace"
 slug: "mcp-workspace"
-order: 1040
+order: 1045
 section: "Features"
 parent: "what-is-reckons-ai"
 template: doc

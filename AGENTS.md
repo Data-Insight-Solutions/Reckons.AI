@@ -133,6 +133,11 @@ The alignment score is a composite of 4 dimensions (30% coverage, 30% status ali
 1. Feature branch (`fix/…`, `feat/…`, `chore/…`) or agent worktree branch
 2. Push the branch, open a PR (`gh pr create`)
 3. CI green (unit tests, build, md-align; visual smoke once available) before merge
+   **Into `dev`** (Matt, 2026-12-31): CI does not run the browser tests on the pull request. Run the ones for
+   what you changed on your own computer first (`npx playwright test <files> --project=desktop-chrome`, Node 24),
+   and name them in the PR with the count and the date. CI runs the full set on `dev` after the merge; a failure
+   there is fixed before anything else is merged.
+   **Into `staging` and `main`** the full set runs on the pull request, and must be green.
 4. The user merges, or explicitly approves a merge
 
 Production deploys from `main` on every push — an unreviewed push is an unreviewed deploy.
@@ -214,14 +219,16 @@ qwen3-coder flagged `restoreSnapshot` for trusting its input unvalidated (accept
 graph-wipe path, now guarded and tested), while two other findings on the same file misread
 deliberate design and were rejected.
 
-Local models installed here (2026-11-13, after Matt uninstalled command-r:35b, devstral-small-2, phi4:14b,
-lfm2.5 and llama3.2:3b; **2026-12-06, after Matt uninstalled every qwen3.8 variant and installed qwen4**):
-`qwen4` (56.4B Q4_K_M, 37 GB, native context 1,048,576, vision+tools+thinking; + the `qwen4-160k` alias, the
-deputy until the deputy benchmark decides), `qwen3-coder` for code, `mistral-small3.2:24b` general, `gemma3:27b`
-prose, `qwen2.5vl:7b` visual, `nuextract` extraction, `nomic-embed-text` embeddings. `qwen3.6` and `qwen3.8` are
-NOT installed. Pick by job kind, not by name: the table is data in `static/reckons-jobs.ttl` (`ktype:ModelRoute`)
-and `scripts/agent/model-routing.ts` applies it with a per-model RAM gate. No small general model remains (the
-smallest is 15.2 GB). **Gate consequence, measured 2026-12-06, decided the same day (Matt):** qwen4 at 37 GB
+Local models installed here (checked against `/api/tags` 2026-12-28; Matt removed
+`mistral-small3.2:24b` and `nuextract` on 2026-12-22): `qwen4` (56.4B Q4_K_M, 37 GB, native context 1,048,576,
+vision+tools+thinking; `qwen4-160k`, the deputy, is the same weights), `gemma3:27b` (17 GB) for extraction
+and prose, `qwen3-coder` (18.6 GB) for code, `qwen2.5vl:7b` visual, `nomic-embed-text` embeddings, `muse-glimmer:30b-q8_0`
+(31 GB, not yet measured here) and `mistral-5-nano` (53 GB, larger than this host's VRAM or RAM, so nothing routes
+to it). `npm run models:check` says whether every model a job names is installed; trust it over this paragraph.
+Pick by job kind, not by name: the table is data in `static/reckons-jobs.ttl` (`ktype:ModelRoute`)
+and `scripts/agent/model-routing.ts` applies it with a per-model room gate. **Do not swap the
+extraction model without a bench:** `gemma3:27b` measured 72% strict recall and `qwen3-coder` 39% (2026-09-04), and Matt
+had `gemma3:27b` put back for that reason. **Gate consequence, measured 2026-12-06, decided the same day (Matt):** qwen4 at 37 GB
 exceeds this host's 31 GiB of system RAM, so the size-based gate can never pass a routed job naming qwen4 on the
 system-RAM path — the gate now counts free VRAM (nvidia-smi, summed over GPUs) as well, so the deputy enters
 only through GPU memory and can never become a system-RAM-only load (the 2026-11-04 OOM class). Short VRAM

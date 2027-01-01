@@ -5,6 +5,7 @@ import {
   type ExtractedTriple
 } from './extractor';
 import type { ChatMessage } from './providers';
+import { assertAiOn } from '../../ai-setup/ai-switch';
 
 /**
  * Local extraction backend running entirely in the browser via Transformers.js.
@@ -124,6 +125,7 @@ function call<T>(msg: WorkerMsgPayload): Promise<T> {
 const WASM_INIT_TIMEOUT_MS = 90_000;
 
 export async function ensureWasmReady(model = DEFAULT_MODEL): Promise<void> {
+  assertAiOn(); // before the download question, not after it
   // Ask user before downloading a large model they haven't approved yet
   if (consentHandler && !consentGranted.has(model)) {
     const cached = await isModelCached(model);

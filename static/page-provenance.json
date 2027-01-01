@@ -1,5 +1,5 @@
 {
-  "built": 221,
+  "built": 238,
   "pages": [
     {
       "path": "architecture/claude-md-minimal",
@@ -500,19 +500,19 @@
       "path": "features/add-menu",
       "entity": "urn:reckons:feature/AddMenu",
       "graph": "docs-features.ttl",
-      "factHash": "55f776935b6b145b",
-      "factCount": 2,
+      "factHash": "2a8dcfe8d064ec7c",
+      "factCount": 3,
       "floor": "evidence",
-      "pageHash": "041c4a76ac3b5dd9"
+      "pageHash": "0035b401dfd22a68"
     },
     {
       "path": "features/agent-setup",
       "entity": "urn:reckons:feature/AgentSetup",
       "graph": "docs-features.ttl",
-      "factHash": "0e0701f120a05bf8",
+      "factHash": "42c4ec3a907d7e8b",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "db8f1a0d11a8f099"
+      "pageHash": "e5c3f115144db428"
     },
     {
       "path": "features/agent-trust-checks",
@@ -521,7 +521,16 @@
       "factHash": "6f6558b79e598689",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "9624707b560d4ad4"
+      "pageHash": "ea16bf3c65408ce1"
+    },
+    {
+      "path": "features/aim-with-examples",
+      "entity": "urn:reckons:feature/AimWithExamples",
+      "graph": "docs-features.ttl",
+      "factHash": "9d37ed8db4bd7905",
+      "factCount": 4,
+      "floor": "evidence",
+      "pageHash": "ea3ee60e0cee8a28"
     },
     {
       "path": "features/cameras-in-a-space",
@@ -530,7 +539,16 @@
       "factHash": "f01e1da869b948b5",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "354a98c80c76f17e"
+      "pageHash": "1e702cfd60bf8f4b"
+    },
+    {
+      "path": "features/canvas-at-a-glance",
+      "entity": "urn:reckons:feature/CanvasAtAGlance",
+      "graph": "docs-features.ttl",
+      "factHash": "d83d29073659075f",
+      "factCount": 4,
+      "floor": "evidence",
+      "pageHash": "43656f6cde31dcb8"
     },
     {
       "path": "features/compare",
@@ -539,7 +557,7 @@
       "factHash": "f5cd9fc072cf1d91",
       "factCount": 10,
       "floor": "evidence",
-      "pageHash": "e8315a9d8428a1f6"
+      "pageHash": "dbbe51fd3ebd7890"
     },
     {
       "path": "features/compare-two-documents",
@@ -548,7 +566,7 @@
       "factHash": "30d3d502b350f5ef",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "175b2f00c691228f"
+      "pageHash": "1ddcd960088cff47"
     },
     {
       "path": "features/confluence-migration",
@@ -557,7 +575,7 @@
       "factHash": "6825436a7a3c00a8",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "57e4dac0ab4eb15f"
+      "pageHash": "9c4b92d1daa94157"
     },
     {
       "path": "features/content-safety-features",
@@ -566,7 +584,7 @@
       "factHash": "8864e8485e60cd0d",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "d00f24e0a54787c7"
+      "pageHash": "9403f13d66c36181"
     },
     {
       "path": "features/context-compression-features",
@@ -575,7 +593,16 @@
       "factHash": "f1d29c766b723688",
       "factCount": 6,
       "floor": "evidence",
-      "pageHash": "9aacad0d8d5f5c9b"
+      "pageHash": "1489a4a0f403a6a5"
+    },
+    {
+      "path": "features/context-rooting",
+      "entity": "urn:reckons:feature/ContextRooting",
+      "graph": "docs-features.ttl",
+      "factHash": "c051b2bc6bf2c5c7",
+      "factCount": 7,
+      "floor": "evidence",
+      "pageHash": "33a2fcb48134a23a"
     },
     {
       "path": "features/currents",
@@ -584,7 +611,7 @@
       "factHash": "3705d78a5b264ee1",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "4fa2d5b932bf6362"
+      "pageHash": "fb11e2a183a6253c"
     },
     {
       "path": "features/demo-videos",
@@ -593,7 +620,7 @@
       "factHash": "ca4d76f098af667c",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "461ac368ba40d97d"
+      "pageHash": "42505988fd280553"
     },
     {
       "path": "features/detail-levels",
@@ -602,7 +629,7 @@
       "factHash": "9f10f6ad77d96802",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "45ac32dd0686bd3b"
+      "pageHash": "87131e754e3f4bb9"
     },
     {
       "path": "features/entity-normalization",
@@ -611,7 +638,34 @@
       "factHash": "81b1bc0dcf6fad53",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "010a1c4b460fb8a8"
+      "pageHash": "d2559dd10020af2d"
+    },
+    {
+      "path": "features/files-and-notes",
+      "entity": "urn:reckons:feature/FilesAndNotes",
+      "graph": "docs-features.ttl",
+      "factHash": "5ca34c0acb89cf83",
+      "factCount": 5,
+      "floor": "evidence",
+      "pageHash": "f76bee1ad15b4bbd"
+    },
+    {
+      "path": "features/game-maker",
+      "entity": "urn:reckons:feature/GameMaker",
+      "graph": "docs-features.ttl",
+      "factHash": "2af8a56ba2cf3467",
+      "factCount": 4,
+      "floor": "evidence",
+      "pageHash": "8e079536f40e6660"
+    },
+    {
+      "path": "features/games-and-itch-io",
+      "entity": "urn:reckons:feature/GamesAndItch",
+      "graph": "docs-features.ttl",
+      "factHash": "d69d6a5c36fa2f06",
+      "factCount": 4,
+      "floor": "evidence",
+      "pageHash": "49827862a64776c5"
     },
     {
       "path": "features/generation-quality",
@@ -620,16 +674,16 @@
       "factHash": "44243121d2729914",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "2c361521b10f5828"
+      "pageHash": "c5cd63fefd41291f"
     },
     {
       "path": "features/generation-setup",
       "entity": "urn:reckons:feature/GenerationSetup",
       "graph": "docs-features.ttl",
-      "factHash": "84f8311d6cf6c7a5",
+      "factHash": "b19c0bafa4901ca4",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "129c69cf24a556f7"
+      "pageHash": "e257a59e9a9b990d"
     },
     {
       "path": "features/git-analysis-features",
@@ -638,7 +692,7 @@
       "factHash": "21eb340da27155d8",
       "factCount": 4,
       "floor": "evidence",
-      "pageHash": "105c56d64322c45b"
+      "pageHash": "77e2e9af4685accd"
     },
     {
       "path": "features/graph3-d",
@@ -647,7 +701,7 @@
       "factHash": "17c18ea496929e86",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "108291759354725a"
+      "pageHash": "c3047fbf66ba6370"
     },
     {
       "path": "features/guided-walks",
@@ -656,7 +710,7 @@
       "factHash": "090c5163536b7efd",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "73825a5d324058fe"
+      "pageHash": "92a4965d88e67baa"
     },
     {
       "path": "features/human-recheck",
@@ -674,16 +728,16 @@
       "factHash": "465581c742fbaec0",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "f75814821428fa5e"
+      "pageHash": "3728db60d5952b82"
     },
     {
       "path": "features/interactive-mode",
       "entity": "urn:reckons:feature/InteractiveMode",
       "graph": "docs-features.ttl",
-      "factHash": "615c6befee94bc1e",
-      "factCount": 3,
+      "factHash": "94bf065cc276c4ea",
+      "factCount": 4,
       "floor": "evidence",
-      "pageHash": "204c9679a69f67a9"
+      "pageHash": "b011f0fd7460017c"
     },
     {
       "path": "features/kb-leap",
@@ -692,7 +746,7 @@
       "factHash": "26d2975f30496e90",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "ddf6320e605cd5a5"
+      "pageHash": "10d0827b80d423b7"
     },
     {
       "path": "features/llm-backends",
@@ -701,7 +755,7 @@
       "factHash": "44b5418ac77aa8f1",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "56772fa1213edb3f"
+      "pageHash": "bdfec0374be97bf1"
     },
     {
       "path": "features/local-jobs-mcp",
@@ -710,7 +764,7 @@
       "factHash": "939a8a1e87f10625",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "8855a8cddd92b309"
+      "pageHash": "496c3899d1754fa3"
     },
     {
       "path": "features/local-jobs-on-this-device",
@@ -719,7 +773,16 @@
       "factHash": "743fd69ceaabdfa1",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "23669795940ac242"
+      "pageHash": "2b166813e499b40b"
+    },
+    {
+      "path": "features/make-something-new",
+      "entity": "urn:reckons:feature/MakeSomethingNew",
+      "graph": "docs-features.ttl",
+      "factHash": "24fc5fd2b13e9bb9",
+      "factCount": 4,
+      "floor": "evidence",
+      "pageHash": "f94f9a1208989e6c"
     },
     {
       "path": "features/making-assets",
@@ -728,7 +791,16 @@
       "factHash": "1984a9267a48c5f2",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "4fb3333ceec3eec5"
+      "pageHash": "13aaa3073a16aeb7"
+    },
+    {
+      "path": "features/map",
+      "entity": "urn:reckons:feature/MapView",
+      "graph": "docs-features.ttl",
+      "factHash": "a1887a4cd6ea1c28",
+      "factCount": 4,
+      "floor": "evidence",
+      "pageHash": "2e5bc244c5a9db2b"
     },
     {
       "path": "features/mcp-workspace",
@@ -737,7 +809,25 @@
       "factHash": "b0d43d673c1331e6",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "d2b075d9d4c1e2bb"
+      "pageHash": "4ed344fe1272e891"
+    },
+    {
+      "path": "features/measured-not-guessed",
+      "entity": "urn:reckons:feature/MeasuredNotGuessed",
+      "graph": "docs-features.ttl",
+      "factHash": "58e354a370290e82",
+      "factCount": 4,
+      "floor": "evidence",
+      "pageHash": "0ccc10e6850364f2"
+    },
+    {
+      "path": "features/mesh-radio",
+      "entity": "urn:reckons:feature/MeshRadio",
+      "graph": "docs-features.ttl",
+      "factHash": "7fe8cb8ff4062647",
+      "factCount": 5,
+      "floor": "evidence",
+      "pageHash": "05a8458c4fe54321"
     },
     {
       "path": "features/multi-kb",
@@ -746,7 +836,16 @@
       "factHash": "c9cf93810fcba2ca",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "559cfadc8b38c18d"
+      "pageHash": "fc6874138837ae3a"
+    },
+    {
+      "path": "features/music-and-voice",
+      "entity": "urn:reckons:feature/MusicAndVoice",
+      "graph": "docs-features.ttl",
+      "factHash": "5d96ee74384dfcf0",
+      "factCount": 4,
+      "floor": "evidence",
+      "pageHash": "7ddad05eaeef859e"
     },
     {
       "path": "features/node-sources",
@@ -755,7 +854,7 @@
       "factHash": "1b7e729ec7434ee5",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "8a54826f6a1c7e33"
+      "pageHash": "ea713dcb43b9c73b"
     },
     {
       "path": "features/open-from-github",
@@ -764,7 +863,7 @@
       "factHash": "047f9a5c8b5e3535",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "a3a8a6bc57423baa"
+      "pageHash": "32d031cf0c7af6eb"
     },
     {
       "path": "features/open-in-source",
@@ -773,7 +872,7 @@
       "factHash": "52683461601a8e0f",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "1ac28e26b596ae6a"
+      "pageHash": "e40304098bd54fe2"
     },
     {
       "path": "features/passage-grounding",
@@ -782,7 +881,7 @@
       "factHash": "d505068e4efd1090",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "ba97d2cce9b5bf75"
+      "pageHash": "f28a17b63d83fa95"
     },
     {
       "path": "features/physical-scene-simulator",
@@ -791,7 +890,34 @@
       "factHash": "81cf4041f76dca8e",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "61b98af75b8e20b4"
+      "pageHash": "1e7632b96a6bf922"
+    },
+    {
+      "path": "features/picture-books",
+      "entity": "urn:reckons:feature/BookMaker",
+      "graph": "docs-features.ttl",
+      "factHash": "d223ec28fd9d0ccc",
+      "factCount": 4,
+      "floor": "evidence",
+      "pageHash": "2f1708c0b10a44ad"
+    },
+    {
+      "path": "features/play-a-downloaded-game",
+      "entity": "urn:reckons:feature/PlayGameFile",
+      "graph": "docs-features.ttl",
+      "factHash": "f98f334943b21d20",
+      "factCount": 4,
+      "floor": "evidence",
+      "pageHash": "5c41c22c810fa4d9"
+    },
+    {
+      "path": "features/plugins",
+      "entity": "urn:reckons:feature/Plugins",
+      "graph": "docs-features.ttl",
+      "factHash": "af1bead98e098b79",
+      "factCount": 5,
+      "floor": "evidence",
+      "pageHash": "12d87654abf135d2"
     },
     {
       "path": "features/pod-view",
@@ -800,7 +926,7 @@
       "factHash": "44fa9a8f91722fe6",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "2bc5fcf0229c63a0"
+      "pageHash": "56cd1d772f74c70d"
     },
     {
       "path": "features/prefer-local",
@@ -809,7 +935,7 @@
       "factHash": "cd3c8fce000a8bae",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "fe448aa60c5c4d48"
+      "pageHash": "b8c367040724db83"
     },
     {
       "path": "features/proposals",
@@ -818,7 +944,7 @@
       "factHash": "f5d268d7ae20bcb4",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "55166e9600f8ac28"
+      "pageHash": "84fd3c04a80e0e57"
     },
     {
       "path": "features/published-docs",
@@ -827,7 +953,7 @@
       "factHash": "59ce634b4e121abf",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "0c40347435a5e5de"
+      "pageHash": "61b5f6c2d67389cc"
     },
     {
       "path": "features/question-presettle",
@@ -836,7 +962,7 @@
       "factHash": "4d516eeec2b131ac",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "2b421b31de22ef45"
+      "pageHash": "7f9d6cb1f36eebbc"
     },
     {
       "path": "features/reckoning-simulator",
@@ -845,7 +971,7 @@
       "factHash": "590d782e12de88d8",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "a96580f71de67a5a"
+      "pageHash": "5271cb96e9f7d37b"
     },
     {
       "path": "features/review-row-lanes",
@@ -854,7 +980,7 @@
       "factHash": "af285a97577ad8fb",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "87adf19da98d4801"
+      "pageHash": "c5bc47cd72459024"
     },
     {
       "path": "features/review-system",
@@ -863,7 +989,7 @@
       "factHash": "97e2d75b4c9ee768",
       "factCount": 8,
       "floor": "evidence",
-      "pageHash": "64dc9f0bc386ce8e"
+      "pageHash": "19c01b4c4590daff"
     },
     {
       "path": "features/review-workbench",
@@ -872,7 +998,7 @@
       "factHash": "56028d3c8e0a96e8",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "86b0a02e3cec5cf0"
+      "pageHash": "68d37371cf213976"
     },
     {
       "path": "features/room-scan",
@@ -881,7 +1007,7 @@
       "factHash": "33d530c7b9161261",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "d1821eb9078b806a"
+      "pageHash": "d2a5ef3c50ae7b48"
     },
     {
       "path": "features/scan-real-objects",
@@ -890,7 +1016,7 @@
       "factHash": "c6016081367c8c54",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "6d06ad168d9aa6a0"
+      "pageHash": "27b7ba2ee5d88677"
     },
     {
       "path": "features/shelly",
@@ -899,7 +1025,7 @@
       "factHash": "9ce7701798b1640b",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "0e2b8b808891edcb"
+      "pageHash": "ade7897d9843a567"
     },
     {
       "path": "features/showcase-example",
@@ -926,7 +1052,7 @@
       "factHash": "0ce1853888d9bbab",
       "factCount": 4,
       "floor": "evidence",
-      "pageHash": "a74d12ec5726eb9d"
+      "pageHash": "c52a39375dede768"
     },
     {
       "path": "features/source-refresh",
@@ -935,7 +1061,7 @@
       "factHash": "7c2f9667eaeaf25a",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "bc564f5436f1de6a"
+      "pageHash": "40a5cbbfd1f018ee"
     },
     {
       "path": "features/space-background",
@@ -959,10 +1085,10 @@
       "path": "features/spell-canvas",
       "entity": "urn:reckons:feature/SpellCanvas",
       "graph": "docs-features.ttl",
-      "factHash": "9728462aec9a2edd",
+      "factHash": "10dc686ed0ca39fa",
       "factCount": 4,
       "floor": "evidence",
-      "pageHash": "584d04014e8d1a59"
+      "pageHash": "04856982332cc3a2"
     },
     {
       "path": "features/splats",
@@ -980,7 +1106,7 @@
       "factHash": "c18cf3a022acc0ba",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "e490086a47c9935a"
+      "pageHash": "b7470ee7c1a69d0b"
     },
     {
       "path": "features/starter-reviewed",
@@ -989,7 +1115,7 @@
       "factHash": "f48817b2179270b0",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "98453ba733fe0f58"
+      "pageHash": "8e82ff88ae40d8d6"
     },
     {
       "path": "features/story-system",
@@ -998,7 +1124,7 @@
       "factHash": "5979162acdaddff2",
       "factCount": 4,
       "floor": "evidence",
-      "pageHash": "02d6c03825117d55"
+      "pageHash": "6945d31c5206e5e9"
     },
     {
       "path": "features/story-variety",
@@ -1007,7 +1133,16 @@
       "factHash": "036d044dd731229e",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "062d9bef4b074cea"
+      "pageHash": "01176f9432a018d6"
+    },
+    {
+      "path": "features/studio",
+      "entity": "urn:reckons:feature/Studio",
+      "graph": "docs-features.ttl",
+      "factHash": "4a9ee21061f6a7f3",
+      "factCount": 4,
+      "floor": "evidence",
+      "pageHash": "d27acda4f4d3fc9f"
     },
     {
       "path": "features/text-chunking",
@@ -1016,7 +1151,7 @@
       "factHash": "cbb1c67122d6a9f6",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "a2bf4d53777f14e3"
+      "pageHash": "16427c2e2cf89060"
     },
     {
       "path": "features/threejs-examples",
@@ -1025,16 +1160,16 @@
       "factHash": "4f7c66244d33d12f",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "d27a29ccae8f34d6"
+      "pageHash": "11a471ca28cf068e"
     },
     {
       "path": "features/triple-check",
       "entity": "urn:reckons:feature/TripleCheck",
       "graph": "docs-features.ttl",
-      "factHash": "be3ef735790510fb",
+      "factHash": "2a8d3800c1718b95",
       "factCount": 6,
       "floor": "evidence",
-      "pageHash": "d6fbceedda359f1f"
+      "pageHash": "91ce6e31619883bc"
     },
     {
       "path": "features/triple-check-local-search",
@@ -1043,7 +1178,7 @@
       "factHash": "05a704b1b2b1dbb9",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "129d922cee47a8f1"
+      "pageHash": "af781297642f49f3"
     },
     {
       "path": "features/ttl-export",
@@ -1052,7 +1187,16 @@
       "factHash": "6c90aecf25a1fd5a",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "74eb7ac3947c74ea"
+      "pageHash": "a16379b1adf161ee"
+    },
+    {
+      "path": "features/with-ai-or-by-hand",
+      "entity": "urn:reckons:feature/WithAiOrByHand",
+      "graph": "docs-features.ttl",
+      "factHash": "2a24260cba6db2fd",
+      "factCount": 4,
+      "floor": "evidence",
+      "pageHash": "013e8c30bd86616f"
     },
     {
       "path": "features/your-room",
@@ -1061,7 +1205,7 @@
       "factHash": "6c58358b0db864a8",
       "factCount": 3,
       "floor": "evidence",
-      "pageHash": "86cfe309fb6a1fdf"
+      "pageHash": "c4ed5f73e9e03482"
     },
     {
       "path": "guide/getting-started",
@@ -1085,10 +1229,10 @@
       "path": "guide/what-is-reckons-ai",
       "entity": "urn:reckons:guide/WhatIsReckonsAI",
       "graph": "starter-guide.ttl",
-      "factHash": "e6132748e97861b7",
-      "factCount": 2,
+      "factHash": "5ed0b11c43405c28",
+      "factCount": 3,
       "floor": "evidence",
-      "pageHash": "9aa168683ebf86e8"
+      "pageHash": "5878977ea3850004"
     },
     {
       "path": "guide/who-makes-this",
@@ -1106,7 +1250,7 @@
       "factHash": "ad7975c3836d34c9",
       "factCount": 1,
       "floor": "evidence",
-      "pageHash": "8ca02ed0f99edc36"
+      "pageHash": "29eba94fa04f3f8d"
     },
     {
       "path": "integrations-tech/cosmos3-nano",
@@ -1124,7 +1268,7 @@
       "factHash": "6aeb3dcf6dcdbb15",
       "factCount": 2,
       "floor": "evidence",
-      "pageHash": "eb6f03cc877f9534"
+      "pageHash": "31d9c8c0bd57113c"
     },
     {
       "path": "integrations-tech/mcp-server",
@@ -1169,7 +1313,7 @@
       "factHash": "1285085c3071c907",
       "factCount": 1,
       "floor": "evidence",
-      "pageHash": "7a09c006a7631db7"
+      "pageHash": "d13652dd27b28034"
     },
     {
       "path": "integrations-tech/n8n-sync-hub",
@@ -1188,6 +1332,15 @@
       "factCount": 1,
       "floor": "evidence",
       "pageHash": "68659b9c53d78cd8"
+    },
+    {
+      "path": "integrations-tech/object-libraries",
+      "entity": "urn:reckons:integration/ObjectLibraries",
+      "graph": "docs-integrations-tech.ttl",
+      "factHash": "8607c747f363999e",
+      "factCount": 1,
+      "floor": "evidence",
+      "pageHash": "156fd9d87970c390"
     },
     {
       "path": "integrations-tech/ollama",
@@ -1220,10 +1373,10 @@
       "path": "learn/reckoning",
       "entity": "urn:reckons:feature/Reckoning",
       "graph": "docs-features.ttl",
-      "factHash": "9306863d17837f5b",
+      "factHash": "b19ddba75252f001",
       "factCount": 15,
       "floor": "evidence",
-      "pageHash": "95f74feb74d0e549"
+      "pageHash": "5a2776ca4567b0ce"
     },
     {
       "path": "learn/start-here",
@@ -1256,10 +1409,10 @@
       "path": "llm/local-models",
       "entity": "urn:reckons:llm/LocalModels",
       "graph": "docs-llm.ttl",
-      "factHash": "1b39a45862c6595c",
-      "factCount": 3,
+      "factHash": "2e3bdd5d0d606f07",
+      "factCount": 4,
       "floor": "evidence",
-      "pageHash": "f59187a727341f28"
+      "pageHash": "d314c812f337741c"
     },
     {
       "path": "llm/retrieval-augmented",
@@ -1313,7 +1466,7 @@
       "factHash": "009c37c94770182f",
       "factCount": 5,
       "floor": "evidence",
-      "pageHash": "58f7742c92ee8908"
+      "pageHash": "5225268013d0727f"
     },
     {
       "path": "project/where-it-is-going",
@@ -1349,7 +1502,7 @@
       "factHash": "d9600c88557cd268",
       "factCount": 1,
       "floor": "evidence",
-      "pageHash": "a98f1181d164ba51"
+      "pageHash": "a30248f0ec041873"
     },
     {
       "path": "testing/release-review-spaces",
@@ -1457,7 +1610,7 @@
       "factHash": "75085b63a11b0ca7",
       "factCount": 7,
       "floor": "evidence",
-      "pageHash": "f3c4cb6f3e8ce30c"
+      "pageHash": "ff4aaaa36b45495e"
     },
     {
       "path": "timeline-ecosystem/semantic-web-organizations",

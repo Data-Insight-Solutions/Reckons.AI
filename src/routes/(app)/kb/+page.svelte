@@ -52,6 +52,7 @@
   } from '$lib/storage/kb-registry';
   import { createNamedKb, renameKb } from '$lib/storage/kb-naming';
   import { isGameSpace } from '$lib/game/spells/navigation';
+  import { isMadeGame } from '$lib/game/maker/games';
   import { groupGraphsWithArchives, groupRows } from '$lib/storage/archive-gallery';
   import { bucketIntoSets, findDuplicateGraphs } from '$lib/storage/graph-sets';
   import { sweepArchiveByAge } from '$lib/storage/archive-store';
@@ -1190,8 +1191,12 @@
           </div>
         </div>
         <div class="kb-entry-actions">
+          {#if isMadeGame(kb.stableId)}
+            <a class="sm-link" href={kbUrl(kb.id, '/interact')} aria-label={`Play or change · ${kb.name}`}>Play or change</a>
+          {/if}
+          <a class="sm-link" href={kbUrl(kb.id, '/studio')} aria-label={`Studio · ${kb.name}`}>Studio</a>
           {#if isGameSpace(kb.stableId)}
-            <a class="sm-link" href={kbUrl(kb.id, '/interact')} aria-label={`Enter interactive view · ${kb.name}`}>Enter interactive view</a>
+            <a class="sm-link" href={kbUrl(kb.id, '/spells')} aria-label={`Enter interactive view · ${kb.name}`}>Enter interactive view</a>
           {/if}
           {#if isCurrent}
             <span class="current-badge mono">current</span>
@@ -1377,7 +1382,7 @@
           {driveLoading ? 'loading…' : driveLoaded ? 'refresh' : 'browse drive'}
         </button>
       {:else}
-        <a href="/settings" class="hint-link mono">connect Google →</a>
+        <a href="/settings#s-google" class="hint-link mono">connect Google →</a>
       {/if}
     </div>
 
@@ -1641,7 +1646,7 @@
   </div>
   {#if showCurrents}
     <div class="currents-editor">
-      <p class="section-hint">recurring streams bring new arrivals into this space through your n8n Currents Monitor. <a href="/settings/integrations#s-n8n">connect currents in integrations</a> to receive them while this app is open. arrivals land as pending facts — review them in the pod view or review queue. automatic ranking and full-text extraction are not connected yet.</p>
+      <p class="section-hint">recurring streams bring new arrivals into this space through your n8n Currents Monitor. <a href="/settings#s-n8n">connect currents in Settings</a> to receive them while this app is open. arrivals land as pending facts — review them in the pod view or review queue. automatic ranking and full-text extraction are not connected yet.</p>
 
       <div class="currents-field">
         <label class="pod-toggle-row" for="pod-view-toggle">
@@ -1757,7 +1762,7 @@
       {:else if connected}
         {n} current{n !== 1 ? 's' : ''} configured, delivered through your n8n server while this app is open.
       {:else}
-        {n} current{n !== 1 ? 's' : ''} configured, but nothing will arrive yet: currents run on your own n8n server. <a href="/settings/integrations#s-n8n">connect it in integrations</a>.
+        {n} current{n !== 1 ? 's' : ''} configured, but nothing will arrive yet: currents run on your own n8n server. <a href="/settings#s-n8n">connect it in Settings</a>.
       {/if}
     </p>
   {/if}

@@ -48,13 +48,13 @@
   // controls before this browser has loaded its own IndexedDB state.
   let clientReady = $state(false);
   $effect(() => {
-    if (!clientReady || !settingsLoaded() || officialKbActive() || !tripleCheckSettings().tripleCheckEnabled) return;
+    if (!clientReady || !settingsLoaded() || officialKbActive() || !tripleCheckSettings().tripleCheckEnabled || tripleCheckSettings().byHandMode) return;
     return startTripleCheck();
   });
 
   // Document/form routes scroll inside a viewport that ends above the fixed
   // mobile nav. Full-bleed graph/workspace routes keep owning the viewport.
-  const reservedNavRoutes = ['/notes', '/ingest', '/kb', '/settings', '/reckoning', '/analyze', '/compare', '/about'];
+  const reservedNavRoutes = ['/notes', '/ingest', '/kb', '/settings', '/reckoning', '/analyze', '/compare', '/about', '/interact', '/book', '/meme', '/studio'];
   const usesReservedNavShell = $derived(
     reservedNavRoutes.some((route) => page.url.pathname === route || page.url.pathname.startsWith(`${route}/`))
   );
@@ -83,7 +83,7 @@
       report: (error) => pushNotification({
         id: 'currents-delivery-error', type: 'warn', title: 'Currents could not sync',
         body: `${error instanceof Error ? error.message : String(error)} Check the n8n workflow, server access and this build's connection policy in Integrations. Retrying in a few minutes.`,
-        action: { label: 'Integrations', href: '/settings/integrations#s-n8n' },
+        action: { label: 'Set up n8n', href: '/settings#s-n8n' },
       }),
     });
   });
@@ -130,7 +130,8 @@
       const { setEmbeddingModel } = await import('$lib/embed');
       const s = settings();
       if (s.embeddingModel) setEmbeddingModel(s.embeddingModel);
-      if (s.chatBackend === 'wasm' || (!s.chatBackend && s.preferredBackend === 'wasm')) {
+      if (s.byHandMode) { /* nothing to warm: no model runs in this space (F333.1) */ }
+      else if (s.chatBackend === 'wasm' || (!s.chatBackend && s.preferredBackend === 'wasm')) {
         // Only warm eagerly when the model is ALREADY cached (instant, no prompt).
         // On a fresh origin the model isn't cached, so warming here would pop a
         // large-model download modal on the landing page. Defer that download to
@@ -145,7 +146,7 @@
       }
       // Prefer-local routing: warm the Ollama reachability cache so the first
       // sync provider resolution (chat) already knows whether to redirect.
-      if (s.preferLocal) {
+      if (s.preferLocal && !s.byHandMode) {
         const { ollamaReachable } = await import('$lib/integrations/llm/prefer-local');
         void ollamaReachable(s.ollamaBaseUrl);
       }
@@ -168,6 +169,20 @@
             `[graph] no graph named "${requested}" in this browser — showing the default graph. ` +
             `Link the workspace folder and sync first, then reopen the link.`,
           );
+          // THE CONSOLE WARNING WAS NOT ENOUGH (Matt, 2026-12-27: "These spaces aren't opening on
+          // localhost...?"). A link that lands on a different graph than it names is the one failure
+          // a person cannot diagnose from the page in front of them: nothing looks broken. Say it on
+          // the page, with the action that fixes it. One notification per requested name, so a
+          // bookmark shared between two unresolved graphs does not overwrite its own message.
+          pushNotification({
+            id: `unresolved-kb-${requested}`,
+            type: 'warn',
+            title: `No space named "${requested}" in this browser`,
+            body: 'Your default space is showing instead. To open the one this link names, link the workspace folder that '
+              + 'holds it, let it sync, then open the link again. Each browser, and each web address, keeps its own list.',
+            action: { label: 'Link a folder', href: '/kb#local-folder-sync' },
+            oneTime: true,
+          });
         }
         // Ensure THIS graph is in the registry. The previous call was createKb(), which mints a
         // fresh `kbase_<timestamp>` id instead of registering dbName — so opening `?kb=roadmap`

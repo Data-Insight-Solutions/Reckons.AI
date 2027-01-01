@@ -63,6 +63,10 @@ code:generation
     kpred:has-file "scripts/agent/gen-watch-core.ts" ;
     kpred:has-file "scripts/agent/gen-watch.ts" ;
     kpred:has-file "scripts/content/generation-runner.ts" ;
+    kpred:has-file "scripts/content/gen-svg.ts" ;
+    kpred:has-file "scripts/content/gen-music.ts" ;
+    kpred:has-file "scripts/content/gen-setup-music.sh" ;
+    kpred:tested-by "scripts/content/__tests__/gen-music.test.ts" ;
     kpred:has-file "scripts/content/hub-assets.ts" ;
     kpred:has-file "scripts/content/gen-hub-assets.ts" ;
     kpred:tested-by "scripts/content/__tests__/hub-assets.test.ts" ;
@@ -127,6 +131,8 @@ code:rdf  rdf:type     ktype:Concept ;
           kpred:has-file "src/lib/rdf/diff-summary.ts" ;
           kpred:has-file "src/lib/rdf/semantic-diff.ts" ;
           kpred:has-file "src/lib/rdf/entity-types.ts" ;
+          kpred:has-file "src/lib/rdf/entity-description.ts" ;
+          kpred:tested-by "src/lib/rdf/__tests__/entity-description.test.ts" ;
           kpred:has-file "src/lib/rdf/normalize-entities.ts" ;
           kpred:has-file "src/lib/rdf/hierarchy.ts" ;
           kpred:has-file "src/lib/rdf/ghost-graph.ts" ;
@@ -346,6 +352,8 @@ code:components  rdf:type     ktype:Concept ;
                  kpred:has-file "src/lib/components/GraphNode.svelte" ;
                  kpred:has-file "src/lib/components/SnapPanel.svelte" ;
                  kpred:has-file "src/lib/components/StatementCard.svelte" ;
+                 kpred:has-file "src/lib/svg/svg-object.ts" ;
+                 kpred:has-file "src/lib/svg/__tests__/svg-object.test.ts" ;
                  kpred:has-file "src/lib/components/DiffEntry.svelte" ;
                  kpred:has-file "src/lib/components/MergeReview.svelte" ;
                  kpred:has-file "src/lib/components/TurtleChatPanel.svelte" ;
@@ -488,6 +496,7 @@ code:threed  rdf:type     ktype:Concept ;
              skos:definition "Three.js and Threlte graph renderers: 2D canvas, 3D WebGL, AR/VR shells." ;
              skos:broader code:repo ;
              kpred:has-file "src/lib/3d/KnowledgeGraph.svelte" ;
+             kpred:has-file "src/lib/3d/auto-spin.ts" ;
              kpred:has-file "src/lib/3d/KnowledgeGraph2D.svelte" ;
              kpred:has-file "src/lib/3d/__tests__/ply-fixture.ts" ;
              kpred:has-file "src/lib/3d/ar/ARShell.svelte" ;
@@ -538,6 +547,8 @@ code:llm  rdf:type     ktype:Concept ;
           kpred:has-file "src/lib/integrations/llm/device-select.ts" ;
           kpred:has-file "src/lib/integrations/llm/extract-critic.ts" ;
           kpred:has-file "src/lib/integrations/llm/model-for-task.ts" ;
+          kpred:has-file "src/lib/integrations/llm/cloud-models.ts" ;
+          kpred:tested-by "src/lib/integrations/llm/__tests__/cloud-models.test.ts" ;
           kpred:has-file "src/lib/stores/ollama-model-notice.ts" ;
           kpred:has-file "src/lib/stores/__tests__/ollama-model-notice.test.ts" ;
           kpred:has-file "src/lib/integrations/llm/voice-catalog.ts" ;
@@ -719,7 +730,7 @@ code:docs-site  rdf:type     ktype:Concept ;
                 kpred:has-file "src/routes/docs/_content/docs.ts" ;
                 kpred:has-file "src/routes/docs/[...slug]/+page.svelte" ;
                 kpred:has-file "src/routes/docs/[...slug]/+page.ts" ;
-                kpred:has-file "scripts/docs-pages.ts" ;
+                kpred:has-file "scripts/docs-pages.ts", "scripts/docs/context-rooting-demo.ts" ;
                 kpred:has-file "scripts/md-align.ts" ;
                 kpred:has-file "static/admin/index.html" ;
                 kpred:has-file "static/admin/config.yml" ;
@@ -775,6 +786,8 @@ code:mcp-server  rdf:type     ktype:Concept ;
                  kpred:has-file "mcp-server/src/page-markdown.ts" ;
                  kpred:has-file "mcp-server/src/entity-markdown.ts" ;
                  kpred:has-file "mcp-server/src/generate-page.ts" ;
+                 kpred:has-file "mcp-server/src/generate-svg.ts" ;
+                 kpred:tested-by "mcp-server/src/__tests__/generate-svg.test.ts" ;
                  kpred:has-file "mcp-server/src/ethics-preamble.ts" ;
                  kpred:has-file "mcp-server/src/local-jobs.ts" ;
                  kpred:tested-by "mcp-server/src/__tests__/local-jobs.test.ts" ;
@@ -901,6 +914,8 @@ code:test-visual  rdf:type     ktype:Concept ;
                   kpred:has-file "scripts/offline/example-space-inventory.ts" ;
                   kpred:has-file "scripts/offline/lib/example-space-inventory.ts" ;
                   kpred:has-file "scripts/offline/__tests__/example-space-inventory.test.ts" ;
+                  kpred:has-file "scripts/offline/space-nav-layer.ts" ;
+                  kpred:tested-by "scripts/offline/__tests__/space-nav-layer.test.ts" ;
                   kpred:has-file "tests/visual/kb-seed.ts" ;
                   kpred:has-file "tests/visual/fixtures/golden-visual.ts" ;
                   kpred:has-file "tests/visual/stories.test.ts" ;
@@ -931,10 +946,13 @@ code:test-bench  rdf:type     ktype:Concept ;
                  kpred:has-file "tests/bench/run-landing-page-e2e.ts" ;
                  kpred:has-file "tests/bench/run-tts-bench.ts" ;
                  kpred:has-file "tests/bench/run-narration-bench.ts" ;
+                 kpred:has-file "tests/bench/run-source-types-bench.ts" ;
+                 kpred:has-file "tests/bench/run-browser-reader-bench.ts" ;
+                 kpred:has-file "tests/bench/__tests__/source-types-bench.test.ts" ;
                  kpred:has-file "tests/bench/narration-bench-lib.ts" ;
                  kpred:has-file "tests/bench/tada_synth.py" ;
                  kpred:has-file "tests/bench/__tests__/narration-bench-lib.test.ts" ;
-                 kpred:has-file "tests/bench/run-stt-bench.ts" ;
+                 kpred:has-file "tests/bench/run-stt-bench.ts", "tests/bench/spoken.ts", "tests/bench/run-sound-check.ts" ;
                  kpred:has-file "tests/bench/run-compression-bench.ts" ;
                  kpred:has-file "tests/bench/run-docs-bench.ts" ;
                  kpred:has-file "tests/bench/run-kb-workflow.ts" ;
@@ -1028,7 +1046,9 @@ code:scripts  rdf:type     ktype:Concept ;
               kpred:has-file "scripts/__tests__/visual-evidence-contract.test.ts" ;
               kpred:has-file "scripts/sveltia-auth-secrets.sh" ;
               kpred:has-file "scripts/offline/lib/import-graph.ts" ;
-              kpred:has-file "scripts/offline/__tests__/import-graph.test.ts" .
+              kpred:has-file "scripts/offline/__tests__/import-graph.test.ts" ;
+              kpred:has-file "scripts/offline/__tests__/graph-lint-pending.test.ts" ;
+              kpred:has-file "scripts/offline/hub-degree-report.ts" .
 
 code:sample-kgs  rdf:type     ktype:Concept ;
                  rdfs:label   "Sample Knowledge Graphs" ;
@@ -1281,7 +1301,7 @@ code:components kpred:has-file "src/lib/components/PurposeAnalysis.svelte" .
 code:routes kpred:has-file "src/routes/(app)/settings/triple-check/+page.svelte", "src/routes/(app)/compare/repositories/+page.svelte" .
 code:routes kpred:has-file "src/routes/(app)/settings/plugins/+page.svelte" .
 code:integrations kpred:has-file "src/lib/plugins/library.ts" .
-code:scripts kpred:has-file "scripts/research/github-stars.ts", "scripts/starter/build-research.ts", "scripts/starter/research-fixture.ts", "scripts/starter/triple-check-walkthrough.ts" .
+code:scripts kpred:has-file "scripts/research/github-stars.ts", "scripts/starter/build-research.ts", "scripts/starter/research-fixture.ts", "scripts/starter/triple-check-walkthrough.ts", "scripts/starter/build-community-calendar.ts" .
 code:test-bench kpred:has-file "tests/bench/run-statement-comparison-bench.ts" .
 code:static kpred:has-file "static/starter-triple-check.ttl", "static/starter-triple-check-reference.ttl" .
 code:rdf kpred:tested-by "src/lib/rdf/__tests__/research-validation.test.ts" .
@@ -1290,7 +1310,7 @@ code:search kpred:tested-by "src/lib/integrations/search/__tests__/searxng.test.
 code:storage kpred:tested-by "src/lib/storage/__tests__/triple-check-local-only.test.ts" .
 code:llm kpred:has-file "src/lib/integrations/loopback.ts" .
 # Review and settings polish, and the build-and-change workflow (2026-10-27).
-code:components kpred:has-file "src/lib/components/SettingsHeader.svelte" .
+code:components kpred:has-file "src/lib/components/SettingsHeader.svelte", "src/lib/components/FacetBar.svelte", "src/lib/components/MovedSettings.svelte", "src/lib/components/settings/SpaceSettings.svelte", "src/lib/components/settings/ConnectionSettings.svelte", "src/lib/components/settings/ModelSettings.svelte", "src/lib/components/settings/ShellySettings.svelte", "src/lib/components/settings/PublishingSettings.svelte", "src/lib/components/settings/TripleCheckSettings.svelte", "src/lib/components/settings/AiMode.svelte", "src/lib/components/settings/AiJob.svelte" .
 code:llm kpred:has-file "src/lib/integrations/llm/corpus-fixture.ts" ;
     kpred:tested-by "src/lib/integrations/llm/__tests__/corpus-fixture.test.ts" .
 code:scripts kpred:has-file "scripts/content/gen-assets-walk.ttl" ;
@@ -1329,7 +1349,7 @@ code:test-e2e kpred:has-file "tests/e2e/two-source-ingest.test.ts", "playwright.
 
 # F304 — Matt's personal showcase (2026-11-24, branch feat/f304-showcase): the two unlisted spaces,
 # the measured Claude-share script and its tests, the example entries, and the walk e2e.
-code:static kpred:has-file "static/starter-matthew-roe.ttl", "static/starter-matthew-roe-personal.ttl" .
+code:static kpred:has-file "static/starter-matthew-roe.ttl", "static/starter-matthew-roe-personal.ttl", "static/starter-community-calendar.ttl" .
 code:scripts kpred:has-file "scripts/showcase/claude-share.ts", "scripts/showcase/__tests__/claude-share.test.ts", "scripts/showcase/__tests__/showcase-content.test.ts" .
 code:storage kpred:has-file "src/lib/storage/example-kbs.ts", "src/lib/storage/__tests__/example-kbs.test.ts" .
 code:test-e2e kpred:has-file "tests/e2e/showcase-walk.test.ts" .
@@ -1346,18 +1366,18 @@ code:test-e2e kpred:has-file "tests/e2e/review-follow-panel.test.ts" .
 
 code:spell-canvas rdf:type ktype:Concept ;
     rdfs:label "Spell Canvas game spaces (F314)" ;
-    skos:definition "2026-11-29 local draft: /interact with /spells redirect, lazy three.js/Rapier, 24 effects and three graph-defined rooms. Moon Study has bundled 2K CC0 PBR maps, HDRI, an enclosing shell, side doors, a standing-height perspective camera and parallax. Workshop/Grove use their earlier procedural detail. Scenery has no collider or highlight before a successful spell. Spellbook facts define lessons, unlock levels, separate tap/manual achievement records and five non-star power-ups. Custom mode edits counts, types, treasure pools and story. Moonwatcher uses Lumos to illuminate a werewolf under an outdoor willow; it is original game fiction. Moon Study has real WebXR entry, controller/gaze casting and in-headset controls; physical headset validation is outstanding. The editor and gallery link back into the interactive view. Spell selection readies without casting; optional auto-cast triggers on compatible object selection. Success and failure offer Choose Lesson, Try Again and Explore. Arrows/OK/Back provide conventional remote navigation; physical webOS is unverified. See the dated handoff for validation and Dev delivery. Asset/video job output is independent of this integration; no queued asset result was imported here." ;
-    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/spells/objectives.ts", "src/lib/game/spells/owl.ts", "src/lib/game/spells/settings.ts", "src/lib/game/spells/spaces.ts", "src/lib/game/spells/scenes.ts", "src/lib/game/spells/presets.ts", "src/lib/game/engine/spell-poc.ts", "src/routes/interact/+page.svelte", "src/routes/spells/+page.svelte", "src/routes/spells/+page.ts", "static/starter-spellbook.ttl", "static/starter-spell-room.ttl", "static/starter-spell-workshop.ttl", "static/starter-spell-grove.ttl", "scripts/game/assets.ts", "scripts/game/demos.ts", "vite.config.ts" ;
+    skos:definition "2026-11-29 local draft: /spells (at /interact until 2026-12-30), lazy three.js/Rapier, 24 effects and three graph-defined rooms. Moon Study has bundled 2K CC0 PBR maps, HDRI, an enclosing shell, side doors, a standing-height perspective camera and parallax. Workshop/Grove use their earlier procedural detail. Scenery has no collider or highlight before a successful spell. Spellbook facts define lessons, unlock levels, separate tap/manual achievement records and five non-star power-ups. Custom mode edits counts, types, treasure pools and story. Moonwatcher uses Lumos to illuminate a werewolf under an outdoor willow; it is original game fiction. Moon Study has real WebXR entry, controller/gaze casting and in-headset controls; physical headset validation is outstanding. The editor and gallery link back into the interactive view. Spell selection readies without casting; optional auto-cast triggers on compatible object selection. Success and failure offer Choose Lesson, Try Again and Explore. Arrows/OK/Back provide conventional remote navigation; physical webOS is unverified. See the dated handoff for validation and Dev delivery. Asset/video job output is independent of this integration; no queued asset result was imported here." ;
+    kpred:has-file "src/lib/game/spells/registry.ts", "src/lib/game/spells/objectives.ts", "src/lib/game/spells/owl.ts", "src/lib/game/spells/settings.ts", "src/lib/game/spells/spaces.ts", "src/lib/game/spells/scenes.ts", "src/lib/game/spells/presets.ts", "src/lib/game/engine/spell-poc.ts", "src/routes/spells/+page.svelte", "static/starter-spellbook.ttl", "static/starter-spell-room.ttl", "static/starter-spell-workshop.ttl", "static/starter-spell-grove.ttl", "scripts/game/assets.ts", "scripts/game/demos.ts", "vite.config.ts" ;
     kpred:tested-by "src/lib/game/spells/__tests__/registry.test.ts", "src/lib/game/spells/__tests__/objectives.test.ts", "src/lib/game/spells/__tests__/owl.test.ts", "src/lib/game/spells/__tests__/settings.test.ts", "src/lib/game/spells/__tests__/scenes.test.ts", "src/lib/game/spells/__tests__/presets.test.ts", "tests/e2e/spell-canvas.test.ts" .
 
-code:spell-canvas kpred:has-file "src/lib/game/spells/SpellGlyph.svelte", "src/lib/game/spells/bundled-assets.ts", "scripts/game/vendor-assets.py", "static/assets/environments/spell-sky.hdr", "static/assets/licenses/kenney-furniture-kit.txt", "static/assets/licenses/kenney-nature-kit.txt", "static/assets/licenses/kenney-pirate-kit.txt", "static/assets/models/spell-barrel.glb", "static/assets/models/spell-bookcase.glb", "static/assets/models/spell-books.glb", "static/assets/models/spell-bottle.glb", "static/assets/models/spell-chair.glb", "static/assets/models/spell-chest.glb", "static/assets/models/spell-crate.glb", "static/assets/models/spell-flowers.glb", "static/assets/models/spell-oak.glb", "static/assets/models/spell-pine.glb", "static/assets/models/spell-plant.glb", "static/assets/models/spell-rock.glb", "static/assets/models/spell-table.glb" ;
+code:spell-canvas kpred:has-file "src/lib/game/spells/SpellGlyph.svelte", "src/lib/game/spells/bundled-assets.ts", "scripts/game/vendor-assets.py", "static/assets/environments/spell-sky.hdr", "static/assets/licenses/kenney-furniture-kit.txt", "static/assets/licenses/kenney-nature-kit.txt", "static/assets/models/spell-barrel.glb", "static/assets/models/spell-bookcase.glb", "static/assets/models/spell-books.glb", "static/assets/models/spell-bottle.glb", "static/assets/models/spell-chair.glb", "static/assets/models/spell-chest.glb", "static/assets/models/spell-crate.glb", "static/assets/models/spell-flowers.glb", "static/assets/models/spell-oak.glb", "static/assets/models/spell-pine.glb", "static/assets/models/spell-plant.glb", "static/assets/models/spell-rock.glb", "static/assets/models/spell-table.glb" ;
     kpred:tested-by "src/lib/game/spells/__tests__/assets.test.ts" .
 code:spell-canvas kpred:has-file "scripts/content/gen-assets.ts" ; kpred:tested-by "scripts/content/__tests__/gen-bench.test.ts" .
-code:spell-canvas kpred:has-file "src/lib/game/engine/spell-study.ts", "src/lib/game/engine/spell-moon.ts", "src/lib/game/engine/spell-xr.ts",
+code:spell-canvas kpred:has-file "src/lib/game/engine/spell-moon.ts", "src/lib/game/engine/spell-xr.ts",
     "src/lib/game/spells/progression.ts", "src/lib/game/spells/treasures.ts", "src/lib/game/spells/navigation.ts",
-    "scripts/game/vendor-materials.py", "tests/e2e/fixtures/spell-xr.ts",
-    "static/assets/materials/spell-brick-color.webp", "static/assets/materials/spell-brick-normal.webp", "static/assets/materials/spell-brick-arm.webp",
-    "static/assets/materials/spell-wood-color.webp", "static/assets/materials/spell-wood-normal.webp", "static/assets/materials/spell-wood-arm.webp" ;
+    "tests/e2e/fixtures/spell-xr.ts" ;
+    kpred:has-file "src/lib/game/engine/spell-rooms.ts", "src/lib/game/engine/scene-detail.ts", "src/lib/game/engine/balloon.ts", "src/lib/game/spells/scanned-assets.ts", "src/lib/game/spells/data-url.ts", "scripts/game/spell-props.py", "scripts/game/spell-pictures.py", "static/assets/licenses/spells.txt", "static/assets/models/spell-aloe.glb", "static/assets/models/spell-boulder.glb", "static/assets/models/spell-gazania.glb", "static/assets/models/spell-lamp.glb", "static/assets/spells/cabinet.glb", "static/assets/spells/candelabra.glb", "static/assets/spells/candles.glb", "static/assets/spells/clock.glb", "static/assets/spells/fern.glb", "static/assets/spells/gate.glb", "static/assets/spells/goblets.glb", "static/assets/spells/grove-floor-arm.webp", "static/assets/spells/grove-floor-color.webp", "static/assets/spells/grove-floor-normal.webp", "static/assets/spells/grove-ground-arm.webp", "static/assets/spells/grove-ground-color.webp", "static/assets/spells/grove-ground-normal.webp", "static/assets/spells/grove-view.webp", "static/assets/spells/grove-wall-arm.webp", "static/assets/spells/grove-wall-color.webp", "static/assets/spells/grove-wall-normal.webp", "static/assets/spells/hammer.glb", "static/assets/spells/hanging.glb", "static/assets/spells/pit.glb", "static/assets/spells/pot.glb", "static/assets/spells/rocks.glb", "static/assets/spells/shield.glb", "static/assets/spells/statue.glb", "static/assets/spells/study-floor-arm.webp", "static/assets/spells/study-floor-color.webp", "static/assets/spells/study-floor-normal.webp", "static/assets/spells/study-view.webp", "static/assets/spells/study-wall-arm.webp", "static/assets/spells/study-wall-color.webp", "static/assets/spells/study-wall-normal.webp", "static/assets/spells/stump.glb", "static/assets/spells/workshop-floor-arm.webp", "static/assets/spells/workshop-floor-color.webp", "static/assets/spells/workshop-floor-normal.webp", "static/assets/spells/workshop-view.webp", "static/assets/spells/workshop-wall-arm.webp", "static/assets/spells/workshop-wall-color.webp", "static/assets/spells/workshop-wall-normal.webp" ;
+    kpred:tested-by "src/lib/game/engine/__tests__/scene-detail.test.ts" ;
     kpred:tested-by "src/lib/game/spells/__tests__/progression.test.ts", "src/lib/game/engine/__tests__/spell-moon.test.ts" .
 
 code:spell-canvas kpred:tested-by "tests/e2e/spell-space-binding.test.ts" ;
@@ -1386,3 +1406,50 @@ code:view-state rdf:type ktype:Concept ;
     kpred:description "VIEW_PARAMS in src/lib/view-state/view-params.ts lists every query parameter the main page reads (perspective, layout, filters, provenance filter, types, detail, selection, spotlight, the two compared provenances, focus, saved view). parseViewParams and writeViewParams are the only parser and writer: the page's applyViewParams and its URL-writer effect call them. view-params-check (script tier, blocking) scans the page's markup and fails when a control that changes a parameter carries no data-view-param, so a new control cannot ship without a link that reopens it." ;
     kpred:has-file "src/lib/view-state/view-params.ts", "src/lib/view-state/url-writer.ts", "scripts/offline/view-params-check.ts", "scripts/offline/lib/view-params-scan.ts" ;
     kpred:tested-by "src/lib/view-state/__tests__/view-params.test.ts", "src/lib/view-state/__tests__/url-writer.test.ts", "scripts/offline/__tests__/view-params-check.test.ts", "tests/e2e/view-url-roundtrip.test.ts" .
+
+# Draft mini-games on branch agent/local-games-drafts (2026-12-19/20, local deputy): fox
+# exploration (side-scroll platformer + top-down bird view, pressure-plate sequence puzzle),
+# soccer shootout (five levels), claw arcade (physics). Engines are pure TypeScript with unit
+# tests; the routes are lazy three.js scenes. Status: drafts, not user-facing until Matt merges.
+code:games rdf:type ktype:Concept ;
+    rdfs:label "Draft mini-games: fox, soccer shootout, claw" ;
+    kpred:description "Three game drafts built on the agent/local-games-drafts branch. src/lib/game/fox/world.ts is the deterministic fox engine (five clearings joined by a path graph, platforming, bird-mode map, pressure-plate sequence puzzle gating a one-way stone gate); src/lib/game/soccer/shootout.ts is the shootout engine (aim, timed power, moving keeper, wind from level 2); stadium.ts draws it, keeper.ts picks the keeper's picture, hands.ts reads mouse and finger; src/lib/game/claw/machine.ts is the candy claw (moving carts, swinging claw, chute, five levels); arcade.ts draws the machine and sweets.ts the candy. Each route (+page.svelte) is a lazy three.js renderer. Every engine has a unit test file; nothing here is user-facing until the branch merges. src/lib/game/objects/ is the shared low-poly object library: nature.ts loads the CC0 Kenney nature-kit GLBs already bundled as data URLs by the spell canvas (pine/oak/rock/plant/flowers, normalized to unit height) and instances them with per-scene flat-shaded Lambert materials; fox-sprite.ts swaps the side-view fox for Matt's own generated sprite sheet (static/img/fox/gallop-sheet.png, extracted from his Gemini / Nano-Banana-3 gallop GIF by scripts/game/extract-fox-sprites.ts, with the procedural fox kept as fallback)." ;
+    kpred:has-file "src/lib/game/fox/world.ts", "src/lib/game/fox/voices.ts", "src/lib/game/fox/recorded.ts", "scripts/game/fox-sounds.ts", "src/lib/game/fox/heard.ts", "src/lib/game/fox/speaker.ts", "src/lib/game/fox/sound.worker.ts", "src/lib/game/fox/walk.ts", "src/lib/game/fox/keys.ts", "src/lib/game/fox/finger.ts", "src/lib/game/fox/finale.ts", "src/lib/game/fox/finale-scene.ts", "src/lib/game/fox/map-check.ts", "src/lib/game/fox/light.ts", "src/lib/game/fox/landmarks.ts", "src/lib/game/fox/island.ts", "src/lib/game/fox/island-scene.ts", "src/lib/game/fox/IslandPage.svelte", "src/routes/fox/+page.svelte", "src/routes/fox/island/+page.ts", "src/lib/game/fox/game.ts", "src/lib/game/fox/side-scene.ts", "src/lib/game/fox/fox-model.ts", "src/lib/game/fox/kit.ts", "src/lib/game/soccer/shootout.ts", "src/lib/game/soccer/hands.ts", "src/lib/game/soccer/keeper.ts", "src/lib/game/soccer/stadium.ts", "src/lib/game/clips.ts", "scripts/game/soccer-pictures.py", "scripts/game/soccer-sounds.ts", "scripts/game/cut-sounds.ts", "src/routes/soccer/+page.svelte", "src/lib/game/claw/machine.ts", "src/lib/game/claw/arcade.ts", "src/lib/game/claw/sweets.ts", "scripts/game/claw-pictures.py", "scripts/game/claw-sounds.ts", "src/routes/claw/+page.svelte", "src/lib/game/objects/nature.ts", "src/lib/game/objects/fox-sprite.ts", "scripts/game/extract-fox-sprites.ts" ;
+    kpred:tested-by "src/lib/game/fox/__tests__/world.test.ts", "src/lib/game/fox/__tests__/heard.test.ts", "src/lib/game/soccer/__tests__/shootout.test.ts", "src/lib/game/soccer/__tests__/hands.test.ts", "src/lib/game/soccer/__tests__/keeper.test.ts", "tests/e2e/soccer.test.ts", "src/lib/game/claw/__tests__/machine.test.ts", "tests/e2e/claw.test.ts", "src/lib/game/objects/__tests__/nature.test.ts", "src/lib/game/objects/__tests__/fox-sprite.test.ts" .
+code:test-e2e kpred:has-file "tests/e2e/two-source-ingest.test.ts" .
+
+# F139.2 detail-level refinement (kb:entity-detail-levels): the agent-tier job.
+code:detail-levels-job rdf:type ktype:Concept ;
+    rdfs:label "Detail-level proposal job (F139.2)" ;
+    skos:definition "detail-levels.ts reads a workspace file with the app's own importer, computes each entity's derived level with the app's own entityDetailLevels, and selects the two classes whose derived level a rule cannot settle: judgment resting purely on unclassified-predicate defaults, and subjects of reviewed supports links (a decision is never a candidate — it has no rung above it and is never lowered). A local panel proposes the rung each candidate truly belongs on; unanimous (or majority with --accept=majority) verdicts whose level differs from the derived one become kpred:detail-level suggestions in the app's review queue. --hub re-parents a broader-hub's children by the reviewed claims they support: exactly one claim is a proposal, zero or many is a question. A clean file's statements are treated as confirmed to match the app's example import; annotated files keep their recovered statuses. Proposals only — the person reviewing accepts or rejects each." ;
+    kpred:has-file "scripts/offline/detail-levels.ts" ;
+    kpred:tested-by "scripts/offline/__tests__/detail-levels.test.ts" .
+
+# 2026-12-28 dev batch: files that arrived with their branches unlinked.
+code:mcp-server kpred:has-file "mcp-server/src/review-open.ts" ;
+    kpred:tested-by "mcp-server/src/__tests__/review-open.test.ts" .
+code:scripts kpred:has-file "scripts/agent/lib/deputy-bench-score.ts", "scripts/content/scan-state.ts", "scripts/offline/queue-compact.ts",
+        "scripts/offline/worktree-hygiene.ts", "scripts/offline/lib/worktree-hygiene.ts" ;
+    kpred:tested-by "scripts/agent/lib/__tests__/deputy-bench-score.test.ts", "scripts/content/__tests__/scan-state.test.ts",
+        "scripts/offline/__tests__/queue-compact.test.ts", "scripts/offline/__tests__/worktree-hygiene.test.ts" .
+
+code:publish kpred:tested-by "scripts/registry/__tests__/listing-policy.test.ts" .
+
+code:publish kpred:tested-by "tests/e2e/registry-panel.test.ts" .
+
+code:integrations kpred:has-file "src/lib/sound/compose.ts", "src/lib/sound/wav.ts", "src/lib/sound/speak.ts", "src/lib/sound/sounds.ts" .
+code:routes kpred:has-file "src/routes/(app)/sound/+page.svelte" .
+
+code:game-maker rdf:type ktype:Concept ;
+    rdfs:label "Game maker: a game made from answers (F294.9)" ;
+    kpred:description "/interact asks what kind of game (questions.ts, GameQuiz.svelte), keeps the answers as facts in a new space (plan.ts, games.ts), and turns those facts into the levels, words and pictures the claw and soccer pages play (kit.ts, looks.ts, MadeGame.svelte). GameStudio.svelte changes answers and asks a connected runner for new pictures. src/lib/quiz is the question screen on its own, with Shelly asking." ;
+    kpred:has-file "src/lib/game/maker/looks.ts", "src/lib/game/maker/plan.ts", "src/lib/game/maker/kit.ts", "src/lib/game/maker/games.ts", "src/lib/game/maker/questions.ts", "src/lib/game/maker/ThingField.svelte", "src/lib/game/maker/GameQuiz.svelte", "src/lib/game/maker/GameStudio.svelte", "src/lib/game/maker/MadeGame.svelte", "src/lib/game/picture.ts", "src/lib/quiz/quiz.ts", "src/lib/quiz/ShellyAsks.svelte", "src/routes/(app)/interact/+page.svelte", "scripts/game/maker-pictures.py", "static/assets/licenses/maker.txt" ;
+    kpred:tested-by "src/lib/game/maker/__tests__/plan.test.ts", "tests/e2e/game-maker.test.ts" .
+code:test-e2e kpred:has-file "tests/e2e/game-maker.test.ts" .
+
+code:studio rdf:type ktype:Concept ;
+    rdfs:label "Studio: one page about the open knowledge base, its pictures, its jobs and the computer (F294.10)" ;
+    kpred:description "/studio. studio.ts counts facts and orders jobs; gallery.ts puts every version of a picture on one row and works out what changes when one is chosen; both are plain functions with unit tests. The three panels draw them. bridge.ts asks the local server about the computer, and only on this computer." ;
+    kpred:has-file "src/routes/(app)/studio/+page.svelte", "src/lib/studio/studio.ts", "src/lib/studio/gallery.ts", "src/lib/studio/HardwarePanel.svelte", "src/lib/studio/JobsPanel.svelte", "src/lib/studio/GalleryPanel.svelte", "src/lib/device/bridge.ts", "src/lib/game/maker/pictures.ts" ;
+    kpred:tested-by "src/lib/studio/__tests__/studio.test.ts", "src/lib/studio/__tests__/gallery.test.ts", "tests/e2e/studio.test.ts" .
+code:test-e2e kpred:has-file "tests/e2e/studio.test.ts" .

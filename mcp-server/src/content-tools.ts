@@ -32,7 +32,7 @@ export interface ContentToolResult { ok: boolean; text: string }
 const PRED = 'urn:kbase:predicate/';
 
 export interface GraphPartSpec {
-  kind: 'bracket' | 'enclosure';
+  kind: 'bracket' | 'enclosure' | 'ring';
   name: string;
   params: Record<string, number>;
 }
@@ -47,8 +47,8 @@ export function specFromTriples(iri: string, triples: Triple[]): GraphPartSpec {
   const own = triples.filter((t) => t.subject === iri && t.objectIsLiteral);
   const val = (pred: string) => own.find((t) => t.predicate === PRED + pred)?.object;
   const kind = val('part-kind');
-  if (kind !== 'bracket' && kind !== 'enclosure') {
-    throw new Error(`${iri} has no p:part-kind — a part spec needs p:part-kind "bracket" or "enclosure" (F299 format)`);
+  if (kind !== 'bracket' && kind !== 'enclosure' && kind !== 'ring') {
+    throw new Error(`${iri} has no p:part-kind — a part spec needs p:part-kind "bracket", "enclosure" or "ring" (F299 format)`);
   }
   const params: Record<string, number> = {};
   for (const t of own) {

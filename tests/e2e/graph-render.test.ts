@@ -28,7 +28,9 @@ async function verifyProductionProvenance(page: Page, testInfo: TestInfo, render
   const graph = page.getByRole('region', { name: 'Sources graph' });
   await expect(graph).toHaveAttribute('data-graph-renderer', renderer);
   if (renderer === '3d') await expect(graph).toHaveAttribute('data-graph-ready', 'true');
-  await expect(graph).toHaveAttribute('data-graph-settled', 'true', { timeout: 20_000 });
+  // Settling takes about 130 frames, however long a frame is. A machine with no graphics card draws the 3D view at
+  // some 5 frames a second, so 20 s was too short on a slow runner. Speed is measured in settle-probe.test.ts, not here.
+  await expect(graph).toHaveAttribute('data-graph-settled', 'true', { timeout: 50_000 });
   const frame = await graph.locator('canvas').screenshot();
   const pixels = await analyzePixels(frame);
   expect(pixels.isBlank, pixels.anomalyDetails.join('; ')).toBe(false);
@@ -47,6 +49,7 @@ async function verifyProductionProvenance(page: Page, testInfo: TestInfo, render
 }
 
 test('documentation graph renders nodes without a WebGL/renderer crash', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   page.on('pageerror', (err) => pageErrors.push(err.message + '\n' + (err.stack ?? '')));

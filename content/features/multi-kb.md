@@ -1,7 +1,7 @@
 ---
 title: "Multi-Graph Management"
 slug: "multi-kb"
-order: 1042
+order: 1048
 section: "Features"
 parent: "what-is-reckons-ai"
 template: doc

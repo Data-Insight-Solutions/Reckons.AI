@@ -1,13 +1,8 @@
-import { DEFAULT_GEMINI_MODEL } from '$lib/integrations/llm/cloud-models';
 import { v4 as uuid } from 'uuid';
-import { ollamaModelFor } from '../integrations/llm/model-for-task';
-import { installedOllamaModels, ollamaReachable } from '../integrations/llm/prefer-local';
 import type { Source, Statement } from '../rdf/types';
-import { extractWithClaude } from '../integrations/llm/claude';
-import { extractWithWasm } from '../integrations/llm/wasm';
-import { extractWithOllama } from '../integrations/llm/ollama-extract';
-import { chatOpenAI, chatGemini, chatOpenRouter, chatChromeAI, chatReckons } from '../integrations/llm/providers';
-import { triplesToStatements, extractMock, parseTriplesJSONWithReport, validateExtractedTriples, EXTRACTION_SYSTEM_PROMPT, buildExtractionUserPrompt, type ExtractedTriple } from '../integrations/llm/extractor';
+import { extractorFor, type ExtractorId } from '../integrations/llm/extractors';
+import { hashSourceText } from '../ingest/source-hash';
+import { triplesToStatements, validateExtractedTriples, EXTRACTION_SYSTEM_PROMPT, buildExtractionUserPrompt, type ExtractedTriple } from '../integrations/llm/extractor';
 import { deriveSets, derivedSetStatements } from '../rdf/set-derive';
 import { computeDiff, type Diff } from '../rdf/diff';
 import { rejectCollapsedTriples } from '../rdf/triple-shape';
@@ -30,6 +25,7 @@ import { settings } from './settings.svelte';
 import { addSuggestion } from './disambiguation.svelte';
 import { pushNotification } from './notifications.svelte';
 import { coverageNotice, extractionCoverage } from '../ingest/source-chunks';
+import { aiFeatureOn } from '../ai-setup/ai-switch';
 import {
   cancelExtractionRun,
   completeExtractionRun,
@@ -40,7 +36,6 @@ import {
   finishExtractionStage,
   recordExtractionOutput,
   startExtractionAttempt,
-  startExtractionFallbackAttempt,
   startExtractionStage,
 } from '../ingest/extraction-run';
 import { saveExtractionRun } from '../storage/extraction-runs';
@@ -57,13 +52,17 @@ export type IngestInput =
   | { kind: 'document'; title: string; text: string; filename?: string; original?: { bytes: Uint8Array; filename?: string; mediaType?: string } }
   | { kind: 'note'; title: string; body: string }
   | { kind: 'reminder'; title: string; body: string; dueAt?: number }
-  | { kind: 'repository'; repoUrl: string; token?: string };
+  | { kind: 'repository'; repoUrl: string; token?: string }
+  /** A source already in the space, read now with a model. Its record is updated, never copied (F333). */
+  | { kind: 'kept'; source: Source; text: string };
 
 export type IngestDone = {
   phase: 'done';
   source: Source;
   statements: Statement[];
   diff: Diff;
+  /** The source was saved and nothing read it: by choice, or because the reader could not run (F332). */
+  unread?: true;
 };
 
 export type IngestCancelled = {
@@ -73,7 +72,7 @@ export type IngestCancelled = {
 
 export type IngestProgress =
   | { phase: 'fetching' }
-  | { phase: 'extracting'; backend: 'claude' | 'openai' | 'gemini' | 'ollama' | 'wasm' | 'mock' | 'openrouter' | 'chrome-ai' | 'reckons' }
+  | { phase: 'extracting'; backend: ExtractorId }
   | { phase: 'normalizing' }
   | { phase: 'archive-check' }
   | { phase: 'awaiting-archive-decision' }
@@ -106,7 +105,8 @@ async function fetchReadable(url: string): Promise<{ title: string; text: string
 export async function ingest(
   input: IngestInput,
   onProgress?: (p: IngestProgress) => void,
-  opts: { signal?: AbortSignal } = {}
+  /** extract: false keeps the source and its text and runs no model (F332). */
+  opts: { signal?: AbortSignal; extract?: boolean } = {}
 ): Promise<IngestResult> {
   /*
    * CANCELLING AN INGEST (Matt, 2026-09-04). Two things have to be true for a cancel to be honest,
@@ -125,7 +125,7 @@ export async function ingest(
     return c;
   };
   const stopped = () => signal?.aborted === true;
-  const id = uuid();
+  const id = input.kind === 'kept' ? input.source.id : uuid();
   let title: string;
   let text: string;
   let uri: string;
@@ -139,7 +139,10 @@ export async function ingest(
   // pending facts, skipping LLM extraction entirely (F72 kb:ttl-aware-ingest).
   let turtleStatements: Statement[] | null = null;
 
-  if (input.kind === 'url') {
+  if (input.kind === 'kept') {
+    ({ title, uri, kind } = input.source);
+    text = input.text;
+  } else if (input.kind === 'url') {
     onProgress?.({ phase: 'fetching' });
     const ttl = await fetchTurtleFromUrl(input.url);
     if (ttl) {
@@ -188,13 +191,13 @@ export async function ingest(
     kind = 'reminder';
   }
 
-  const source: Source = {
+  const source: Source = input.kind === 'kept' ? { ...input.source } : {
     id,
     title,
     uri,
     ingestedAt: Date.now(),
     kind,
-    hash: await sha256(text),
+    hash: await hashSourceText(text),
     ...(repoMeta ? {
       repoOwner: repoMeta.owner,
       repoName: repoMeta.repo,
@@ -209,14 +212,27 @@ export async function ingest(
   // Smart fallback: if a cloud backend is selected but no key is configured,
   // drop to WASM so the app still works without any setup.
   const chosen = s.ingestBackend ?? s.preferredBackend;
-  const hasKey =
-    chosen === 'claude'      ? !!s.claudeApiKey :
-    chosen === 'openai'      ? !!s.openaiApiKey :
-    chosen === 'gemini'      ? !!s.geminiApiKey :
-    chosen === 'openrouter'  ? !!s.openrouterApiKey :
-    chosen === 'reckons'     ? !!s.reckonsApiKey :
-    true; // ollama, wasm, mock, manual, chrome-ai need no key
-  const backend = hasKey ? chosen : 'wasm';
+  const chosenExtractor = extractorFor(chosen);
+  /** Save the source and its text with no statements; a person writes them in the Sources view. */
+  const keepOnly = async (): Promise<IngestDone> => {
+    const { saveUnreadSource } = await import('../ingest/keep-source');
+    const kept = await saveUnreadSource(source, text, originalBytes);
+    if (kept === 'failed' || kept === 'blocked') {
+      pushNotification({
+        id: `text-not-kept-${id}`, type: 'warn', title: 'Source added, text not kept', important: true,
+        body: 'The source is in your space, but its text could not be stored, so its passages cannot be shown.',
+      });
+    }
+    const done: IngestDone = { phase: 'done', source, statements: [], diff: computeDiff([], []), unread: true };
+    onProgress?.(done);
+    return done;
+  };
+  // 'manual', or a name no extractor is registered under, means a person writes the statements.
+  // By hand, every way of adding a source keeps it as a document (F333.1).
+  if (!turtleStatements && (opts.extract === false || !aiFeatureOn('read') || !chosenExtractor)) return keepOnly();
+  const hasKey = chosenExtractor?.ready(s) ?? false;
+  const extractor = hasKey && chosenExtractor ? chosenExtractor : extractorFor('wasm')!;
+  const backend = extractor.id;
   onProgress?.({ phase: 'extracting', backend });
 
   // A cut is never silent (F221). Every backend reads at most EXTRACTION_TEXT_LIMIT characters;
@@ -231,26 +247,7 @@ export async function ingest(
   // introduce retries or alter the old fallback; it makes the existing choice and its locality
   // inspectable. Direct Turtle import is an explicit manual path, not a pretend model run.
   const executionBackend = turtleStatements ? 'manual' : backend;
-  // Ollama resolves against the models the server has: the recorded model below IS the model
-  // that will run (a bare name resolved to the installed tag), so the ledger stays truthful.
-  // Nothing configured, or a chosen name not installed, picks the best installed model instead
-  // of a name the server cannot serve.
-  let ollamaModel: string | undefined;
-  if (!turtleStatements && backend === 'ollama') {
-    const base = s.ollamaBaseUrl || 'http://localhost:11434';
-    await ollamaReachable(base); // refreshes the probe, which caches the installed names
-    ollamaModel = ollamaModelFor('ingest', s, installedOllamaModels(base));
-  }
-  const executionModel = turtleStatements ? 'turtle-import' :
-    backend === 'claude'     ? (s.claudeModel     ?? 'claude-opus-5-5')                        :
-    backend === 'openai'     ? (s.openaiModel     ?? 'gpt-4o-mini')                            :
-    backend === 'gemini'     ? (s.geminiModel     ?? DEFAULT_GEMINI_MODEL)                       :
-    backend === 'ollama'     ? (ollamaModel ?? ollamaModelFor('ingest', s) ?? 'ollama (automatic)') :
-    backend === 'wasm'       ? (s.wasmIngestModel || s.wasmModel || 'onnx-community/Qwen2.5-0.5B-Instruct') :
-    backend === 'openrouter' ? (s.openrouterModel ?? 'meta-llama/llama-3.2-3b-instruct:free')  :
-    backend === 'reckons'    ? (s.reckonsModel    ?? '@cf/meta/llama-3.1-8b-instruct')         :
-    backend === 'chrome-ai'  ? 'chrome-ai'                                                      :
-    'mock';
+  const executionModel = turtleStatements ? 'turtle-import' : await extractor.model(s);
   const routeReason = turtleStatements
     ? 'direct Turtle import'
     : hasKey
@@ -263,7 +260,7 @@ export async function ingest(
     model: executionModel,
     locality: extractionLocalityForBackend(executionBackend),
     reason: routeReason,
-    schemaId: backend === 'ollama' && s.ollamaStructuredExtraction !== false ? 'extracted-triple-json-schema-v1' : undefined,
+    schemaId: extractor.schemaId?.(s),
   });
   source.extractionBackend = executionBackend;
   source.extractionModel = executionModel;
@@ -343,125 +340,13 @@ export async function ingest(
       // empty on a first ingest, like the two sections before it.
       const claimsCtx = selectKnownClaims(groundingStatements, structCtx.anchors);
       const graphContext = `${buildVocabularySection(vocabCtx)}${buildStructuralSection(structCtx)}${buildClaimsSection(claimsCtx)}`;
-      if (backend === 'openai') {
-        const raw = await chatOpenAI(
-          [{ role: 'user', content: buildExtractionUserPrompt(text, title, graphContext) }],
-          systemPrompt,
-          s.openaiApiKey!,
-          s.openaiModel,
-          undefined,
-          signal
-        );
-        const parsed = parseTriplesJSONWithReport(raw);
-        triples = parsed.triples;
-        parsedCandidateCount = parsed.candidateCount;
-        parserRejectedCount = parsed.parserRejectedCount;
-      } else if (backend === 'gemini') {
-        const raw = await chatGemini(
-          [{ role: 'user', content: buildExtractionUserPrompt(text, title, graphContext) }],
-          systemPrompt,
-          s.geminiApiKey!,
-          s.geminiModel,
-          undefined,
-          signal
-        );
-        const parsed = parseTriplesJSONWithReport(raw);
-        triples = parsed.triples;
-        parsedCandidateCount = parsed.candidateCount;
-        parserRejectedCount = parsed.parserRejectedCount;
-      } else if (backend === 'claude') {
-        triples = await extractWithClaude(text, title, {
-          apiKey: s.claudeApiKey!, model: s.claudeModel, systemPrompt, graphContext, signal,
-        });
-      } else if (backend === 'openrouter') {
-        const raw = await chatOpenRouter(
-          [{ role: 'user', content: buildExtractionUserPrompt(text, title, graphContext) }],
-          systemPrompt,
-          s.openrouterApiKey!,
-          s.openrouterModel,
-          undefined,
-          signal
-        );
-        const parsed = parseTriplesJSONWithReport(raw);
-        triples = parsed.triples;
-        parsedCandidateCount = parsed.candidateCount;
-        parserRejectedCount = parsed.parserRejectedCount;
-      } else if (backend === 'ollama') {
-        // Repository sources already compose a specialised (code-aware) system
-        // prompt above — pass it through as an override so small-model prompt
-        // selection doesn't replace it.
-        triples = await extractWithOllama(text, title, {
-          model: ollamaModel ?? ollamaModelFor('ingest', s), // undefined = resolved against the server
-          baseUrl: s.ollamaBaseUrl,
-          systemPromptOverride: kind === 'repository' ? systemPrompt : undefined,
-          promptMode: s.ollamaPromptMode,
-          structured: s.ollamaStructuredExtraction !== false,
-          graphContext,
-          signal,
-          // Opt-in second pass (F146 extract-then-critic). Off unless the user asks: measured at
-          // 63% vs 74% single-pass on 2026-09-04, so it costs a second generation for a benefit
-          // that has not been demonstrated.
-          thinking: s.ollamaThinkingMode === true,
-        });
-      } else if (backend === 'reckons') {
-        const raw = await chatReckons(
-          [{ role: 'user', content: buildExtractionUserPrompt(text, title, graphContext) }],
-          systemPrompt,
-          s.reckonsApiKey!,
-          s.reckonsBaseUrl,
-          s.reckonsModel,
-          undefined,
-          signal
-        );
-        const parsed = parseTriplesJSONWithReport(raw);
-        triples = parsed.triples;
-        parsedCandidateCount = parsed.candidateCount;
-        parserRejectedCount = parsed.parserRejectedCount;
-      } else if (backend === 'chrome-ai') {
-        const raw = await chatChromeAI(
-          [{ role: 'user', content: buildExtractionUserPrompt(text, title, graphContext) }],
-          systemPrompt
-        );
-        const parsed = parseTriplesJSONWithReport(raw);
-        triples = parsed.triples;
-        parsedCandidateCount = parsed.candidateCount;
-        parserRejectedCount = parsed.parserRejectedCount;
-      } else if (backend === 'wasm') {
-        try {
-          triples = await extractWithWasm(text, title, s.wasmIngestModel || s.wasmModel, graphContext);
-        } catch (wasmErr) {
-          console.warn('[fallback] WASM extraction failed, using mock:', wasmErr);
-          const errMsg = wasmErr instanceof Error ? wasmErr.message : String(wasmErr);
-          // Existing behavior falls back to placeholder extraction. Record both attempts so a
-          // completed run never falsely reads as a clean WASM success.
-          run = finishExtractionAttempt(run, 'failed', errMsg);
-          run = startExtractionFallbackAttempt(run, {
-            backend: 'mock',
-            model: 'placeholder-extractor-v1',
-            locality: 'browser',
-          });
-          // Source metadata names the extractor that actually produced the persisted facts;
-          // the run keeps WASM as the selected primary and preserves its failed attempt.
-          source.extractionBackend = 'mock';
-          source.extractionModel = 'placeholder-extractor-v1';
-          await saveExtractionRun(run);
-          const isOnnx = /registerBackend|ONNX runtime/i.test(errMsg);
-          pushNotification({
-            id: 'wasm-fallback',
-            type: 'warn',
-            title: 'Local AI unavailable — used placeholder extraction',
-            body: isOnnx
-              ? 'ONNX runtime is not supported in this browser. Facts were placeholder-extracted. Try Ollama, Chrome AI, or a cloud backend in Settings.'
-              : 'The WASM model could not load. Facts were placeholder-extracted and need careful review. Switch to a cloud backend in Settings for better quality.',
-            action: { label: 'Settings', href: '/settings' },
-          });
-          triples = extractMock(text, title);
-        }
-      } else {
-        // A corpus note (F183.3) gets its hand-checked facts, so a browser test can build a space and change it.
-        const { corpusFixtureTriples } = await import('../integrations/llm/corpus-fixture');
-        triples = (await corpusFixtureTriples(text)) ?? extractMock(text, title);
-      }
+      const output = await extractor.extract({
+        text, title, systemPrompt, graphContext, settings: s, model: executionModel,
+        isRepository: kind === 'repository', signal,
+      });
+      triples = output.triples;
+      parsedCandidateCount = output.candidateCount;
+      parserRejectedCount = output.parserRejectedCount ?? 0;
       run = finishExtractionAttempt(run, 'succeeded');
       run = finishExtractionStage(run, 'extract');
     }
@@ -589,7 +474,9 @@ export async function ingest(
       console.info(`[ingest] Vocabulary reconcile — ${reconcileSummary(reconciled)}`);
     }
 
-    const normResult = await normalizeEntities(newStatements, existingStmts);
+    // An imported graph used no model, so matching its names must not ask for one (F332).
+    const quiet = { onlyIfModelReady: !!turtleStatements };
+    const normResult = await normalizeEntities(newStatements, existingStmts, quiet);
 
     // A fold produced a synonym; keep it rather than letting it become a conflict.
     //
@@ -748,7 +635,7 @@ export async function ingest(
     const structuralDiff = computeDiff(newStatements, existingStmts);
 
     onProgress?.({ phase: 'semantic' });
-    const diff = await semanticEnrichDiff(structuralDiff, existingStmts);
+    const diff = await semanticEnrichDiff(structuralDiff, existingStmts, quiet);
     run = finishExtractionStage(run, activeRunStage);
     await saveExtractionRun(run);
 
@@ -855,6 +742,23 @@ export async function ingest(
     if (activeRunStage === 'extract') run = finishExtractionAttempt(run, 'failed', error instanceof Error ? error.message : String(error));
     run = failExtractionRun(run, activeRunStage, error);
     await saveExtractionRun(run);
+    // The in-browser model could not load, or its download was declined. Until 2026-12-29 this saved
+    // three placeholder statements as if the source had been read. Nothing was read, so nothing is
+    // claimed: the source is kept, the failed run stays on its record, and the person is told (F332).
+    if (activeRunStage === 'extract' && extractor.id === 'wasm') {
+      delete source.extractionBackend;
+      delete source.extractionModel;
+      console.warn('[ingest] in-browser model unavailable; source kept unread:', error);
+      const done = await keepOnly();
+      pushNotification({
+        id: 'wasm-fallback',
+        type: 'info',
+        title: 'Source added. No model read it.',
+        body: 'It is in the Sources view. Write statements from it yourself, or set up AI and choose “Simplify with AI” on it.',
+        action: { label: 'Set up AI', href: '/settings/local-ai' },
+      });
+      return done;
+    }
     throw error;
   }
 }
@@ -884,6 +788,9 @@ export async function buildIngestionPrompt(input: IngestInput): Promise<{ prompt
   } else if (input.kind === 'note') {
     title = input.title;
     text = input.body;
+  } else if (input.kind === 'kept') {
+    title = input.source.title;
+    text = input.text;
   } else {
     title = input.title;
     text = `Reminder: ${input.title}\n${input.body}${input.dueAt ? `\nDue: ${new Date(input.dueAt).toISOString()}` : ''}`;
@@ -897,34 +804,4 @@ export async function buildIngestionPrompt(input: IngestInput): Promise<{ prompt
     buildStructuralSection(selectStructuralContext(groundingStatements, { sourceText: text }));
   const prompt = `${EXTRACTION_SYSTEM_PROMPT}\n\n${buildExtractionUserPrompt(text, title, graphContext)}`;
   return { prompt, title };
-}
-
-async function sha256(text: string): Promise<string> {
-  const buf = new TextEncoder().encode(text);
-  // crypto.subtle is unavailable in insecure contexts (HTTP, some mobile browsers).
-  // Fall back to a simple FNV-1a-based hash — not cryptographic, but sufficient
-  // for content deduplication.
-  if (typeof crypto === 'undefined' || !crypto.subtle) {
-    return fnv1aFallback(buf);
-  }
-  try {
-    const hash = await crypto.subtle.digest('SHA-256', buf);
-    return Array.from(new Uint8Array(hash))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-  } catch {
-    return fnv1aFallback(buf);
-  }
-}
-
-/** FNV-1a 128-bit fallback when crypto.subtle is unavailable. */
-function fnv1aFallback(data: Uint8Array): string {
-  let h1 = 0x811c9dc5 >>> 0;
-  let h2 = 0xc4ceb9fe >>> 0;
-  for (let i = 0; i < data.length; i++) {
-    h1 ^= data[i]; h1 = Math.imul(h1, 0x01000193) >>> 0;
-    h2 ^= data[i]; h2 = Math.imul(h2, 0x01000193) >>> 0;
-    h2 ^= (h1 >>> 16);
-  }
-  return (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).repeat(2);
 }

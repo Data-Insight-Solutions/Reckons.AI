@@ -64,7 +64,7 @@ export function standInTts() {
   return {
     async *stream(text: string, opts: { split_pattern?: RegExp } = {}) {
       for (const sentence of text.split(opts.split_pattern ?? /(?<=[.!?;:])\s+/).filter(Boolean)) {
-        yield { text: sentence, audio: { toBlob: () => silentWav() } };
+        yield { text: sentence, audio: { audio: new Float32Array(2880), sampling_rate: 24000, toBlob: () => silentWav() } };
       }
     },
     async generate() { return { toBlob: () => silentWav() }; },

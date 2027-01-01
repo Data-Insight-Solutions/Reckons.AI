@@ -10,12 +10,13 @@
    *   hub    — high-degree hubs at center, leaves at periphery
    */
   import { T, useTask, useThrelte } from '@threlte/core';
+  import { untrack } from 'svelte';
   import { interactivity, OrbitControls } from '@threlte/extras';
   import * as THREE from 'three';
   import type { Statement } from '$lib/rdf/types';
   import { termKey, isIRI, isLit, isMetaPredicate, displayLiteralLabel } from '$lib/rdf/types';
   import { parseGraphDate, EVENT_DATE_PREDICATES } from '$lib/rdf/parse-date';
-  import { buildNodeTimes, timelineRange, undatedCount } from '$lib/rdf/timeline-layout';
+  import { buildNodeTimes, fineTickInterval, fineTickLabel, timelineRange, undatedCount } from '$lib/rdf/timeline-layout';
   import { cameraPosition, CAMERA_PRESETS, type CameraSpec } from './camera-presets';
   import { resolveOverlaps, previewWorldRadius, SELECTED_NODE_SCALE, markerWorldRadius, glbWorldRadius, focusRingRadius } from './preview-collage';
   import GraphNode, { loadGltfTemplate } from '$lib/components/GraphNode.svelte';
@@ -26,6 +27,7 @@
   import { glbOverrides } from '$lib/stores/glb-overrides.svelte';
   import { recordFrame } from '$lib/stores/perf-monitor.svelte';
   import { leapNodeKeys } from '$lib/rdf/kb-leap';
+  import { hubLooksFrom, hubParts, type HubLook } from '$lib/3d/hub/names';
   import { hopDistances, adjacencyFromPairs } from '$lib/rdf/n-hop';
   import { buildHierarchyParentMaps, NAV_ORDER, NAV_LAYER } from '$lib/rdf/hierarchy';
   import SplatLayer, { type SplatItem } from './SplatLayer.svelte';
@@ -35,11 +37,19 @@
   import { roomView, focalPick } from './room-view';
   import { roomCentreWorld } from './room-focus';
   import { layoutSpread, formatSpread } from './layout-metrics';
+  import { currentSpinRate } from './auto-spin';
+
+  // F328 (Matt, 2026-12-27): "stop the automatic and relentless rotation of the gaussian splats."
+  // These two were 0.35 (every splat node) and 0.02 (the background). Both are 0 now, and become
+  // whatever `?spin=<rate>` asks for. SplatLayer still honours prefers-reduced-motion on top.
+  const nodeSpin = currentSpinRate();
+  const bgSpin = currentSpinRate();
 
   interactivity();
 
   let {
     statements = [],
+    leaps,
     topologyStatements = null,
     flooredStatementIds = null,
     selected = null,
@@ -69,6 +79,8 @@
     onready = () => {}
   } = $props<{
     statements?: Statement[];
+    /** Keys of the entities with a leap. The page leaves those facts out of `statements`, so it names them here. */
+    leaps?: string[];
     /**
      * Statements allowed to create visible edges. `statements` remains the complete input so
      * labels, rdf:type styling and presentation metadata still work. When omitted, every normal
@@ -163,7 +175,10 @@
   });
 
   /** Set of node keys that have a KB Leap defined. */
-  const leapKeys = $derived(leapNodeKeys(statements as Statement[]));
+  const leapKeys = $derived(leaps ? new Set<string>(leaps) : leapNodeKeys(statements as Statement[]));
+
+  /** F342: hubs that ask for a moving object, with how many leaps each one shows. */
+  const hubs = $derived(new Map<string, { look: HubLook; parts: number }>([...hubLooksFrom(statements as Statement[])].map(([k, look]) => [k, { look, parts: hubParts(statements as Statement[], k, leapKeys) }])));
 
   /**
    * INTRINSIC WORLD RADIUS OF EACH DISTINCT GLB, measured once per URL.
@@ -241,7 +256,7 @@
         });
         continue;
       }
-      items.push({ key: n.key, url, orientation: splatOrientationFor(statements as Statement[], url), radius: Math.max(1.6, markerWorldRadius(n.degree) * 3), position: () => n.pos, spin: 0.35, occludes: true, deferrable: true });
+      items.push({ key: n.key, url, orientation: splatOrientationFor(statements as Statement[], url), radius: Math.max(1.6, markerWorldRadius(n.degree) * 3), position: () => n.pos, spin: nodeSpin, occludes: true, deferrable: true });
     }
     const bg = backgroundSplatFrom(statements as Statement[]);
     if (bg) {
@@ -264,7 +279,7 @@
         // Sized to the graph and sat beneath it, so the graph floats above the scene whatever the
         // space's size; recomputed each frame because the layout keeps moving.
         items.push({
-          key: 'background', url: bg, orientation, radius: 10, opacity: set.opacity, spin: 0.02, quaternion: () => quat,
+          key: 'background', url: bg, orientation, radius: 10, opacity: set.opacity, spin: bgSpin, quaternion: () => quat,
           // size() runs first each frame (SplatLayer), so the frame is computed once per frame.
           size: () => graphFrame().radius * set.scale,
           position: () => bgRoomCentre.copy(bgFrame.anchor).add(bgOffset.set(set.offset[0], set.offset[1], set.offset[2])),
@@ -415,7 +430,9 @@
     if (direction.lengthSq() === 0) direction.set(0, 0, 1);
     direction.normalize();
     const verticalFov = THREE.MathUtils.degToRad(cam.fov);
-    const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * Math.max(cam.aspect, 0.1));
+    // The timeline is as wide as its frame, so the width the panels cover has to come off.
+    const free = layout === 'timeline' ? Math.max(0.4, 1 - coveredWidth / Math.max(1, previousCanvasWidth || window.innerWidth)) : 1;
+    const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * Math.max(cam.aspect * free, 0.1));
     const limitingHalfFov = Math.max(0.05, Math.min(verticalFov, horizontalFov) / 2);
     const distance = Math.max(8, (sphere.radius / Math.sin(limitingHalfFov)) * 1.18);
 
@@ -430,6 +447,36 @@
       orbitRef.update?.();
     }
   }
+
+  const coveredWidth = $derived((viewportInsets?.left ?? 0) + (viewportInsets?.right ?? 0));
+  let timelineFrame: Map<string, THREE.Vector3> | null = null;
+  let timelineEnteredAt = 0;
+
+  /**
+   * F332: frame the whole axis, its labels and the undated lane when the timeline opens. Without
+   * this the axis ran under the nav bar and undated things sat below the screen, unmentioned.
+   * Once per visit: zooming in time re-runs the layout and must not pull the camera back. The frame
+   * is the fixed axis, not the anchors, which a time zoom pushes far outside it on purpose.
+   */
+  function frameTimelineOnEntry(anchors: Map<string, THREE.Vector3>, markers: LayoutMarker[]) {
+    if (timelineFrame || anchors.size === 0) return;
+    const ys = [...anchors.values()].map((a) => a.y).concat(markers.map((m) => m.pos.y));
+    timelineFrame = new Map([
+      ['start', new THREE.Vector3(-20, Math.min(...ys), 0)],
+      ['end', new THREE.Vector3(20, Math.max(...ys), 0)],
+    ]);
+    timelineEnteredAt = performance.now();
+    fitStructuredCamera3D(timelineFrame);
+  }
+  $effect(() => { if (layout !== 'timeline') timelineFrame = null; });
+  // On a direct link the panels are measured just after the first frame. Fit once more for those,
+  // but not for a panel opened later, when the camera may be where the person put it.
+  $effect(() => {
+    if (coveredWidth > 0 && timelineFrame && performance.now() - timelineEnteredAt < 1500) {
+      const frame = timelineFrame;
+      untrack(() => fitStructuredCamera3D(frame));
+    }
+  });
 
   // ── Semantic distance heuristic ─────────────────────────────────────────────
   /**
@@ -559,6 +606,14 @@
 
   // ── Layout builders ─────────────────────────────────────────────────────────
 
+  /** The radius of what stands in for the marker, at its own size; 0 when the marker itself is drawn. */
+  const HUB_RADIUS = 1.15;
+  function intrinsicRadius(key: string): number {
+    if (hubs.has(key)) return HUB_RADIUS;
+    const url = entityIcon3dMap.get(key);
+    return url ? (glbRadius.get(url) ?? 0) : 0;
+  }
+
   /**
    * WORLD UNITS BETWEEN HOP RINGS, sized to the biggest thing on them.
    *
@@ -572,8 +627,7 @@
   const focusRingR = $derived.by(() => {
     let maxR = 0.32;
     for (const n of nodes) {
-      const url = entityIcon3dMap.get(n.key);
-      const intrinsic = url ? (glbRadius.get(url) ?? 0) : 0;
+      const intrinsic = intrinsicRadius(n.key);
       const r = intrinsic > 0 ? glbWorldRadius(intrinsic, n.degree) : markerWorldRadius(n.degree);
       if (r > maxR) maxR = r;
     }
@@ -601,8 +655,7 @@
      */
     const RING_GAP = 4.2;
     const nodeRadiusOf = (key: string, degree: number) => {
-      const url = entityIcon3dMap.get(key);
-      const intrinsic = url ? (glbRadius.get(url) ?? 0) : 0;
+      const intrinsic = intrinsicRadius(key);
       const base = intrinsic > 0 ? glbWorldRadius(intrinsic, degree) : markerWorldRadius(degree);
       return key === selected ? base * SELECTED_NODE_SCALE : base;
     };
@@ -1189,7 +1242,11 @@
     let tickInterval: number;
     let formatTick: (d: Date) => string;
 
-    if (visibleRange <= MS_DAY * 2) {
+    const fine = fineTickInterval(visibleRange);
+    if (fine !== null) {
+      tickInterval = fine;
+      formatTick = (d) => fineTickLabel(d, fine);
+    } else if (visibleRange <= MS_DAY * 2) {
       // ≤2 days: show hours
       tickInterval = MS_HOUR * (visibleRange <= MS_HOUR * 12 ? 1 : 3);
       formatTick = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
@@ -1223,6 +1280,15 @@
         label: formatTick(new Date(ts)),
         color: '#7a8a9d',
         kind: 'sector'
+      });
+    }
+
+    // Name the undated lane, as the 2D renderer does.
+    const undated = undatedCount(nodes.map((n) => n.key), nodeTime);
+    if (undated > 0) {
+      markers.push({
+        key: 'undated-lane', pos: new THREE.Vector3(-SPREAD_X / 2, -SPREAD_Y * 1.15 + 1.2, 0),
+        label: `no date (${undated})`, color: '#6b7a8f', kind: 'sector',
       });
     }
 
@@ -1298,6 +1364,7 @@
       const { anchors, markers } = buildTimelineAnchors();
       activeAnchors = anchors;
       layoutMarkers = markers;
+      untrack(() => frameTimelineOnEntry(anchors, markers));
       layoutRingRadii = [];
       anchorStrength = 0.85;
       nodeColorMap = new Map();
@@ -1437,8 +1504,7 @@
     // rendered at scale * 0.8 in GraphNode, so the world radius is the model's own bounding
     // radius times that — which is what the springs and the collision pass below both read.
     for (const n of nodes) {
-      const url = entityIcon3dMap.get(n.key);
-      const intrinsic = url ? (glbRadius.get(url) ?? 0) : 0;
+      const intrinsic = intrinsicRadius(n.key);
       if (intrinsic > 0) {
         /**
          * THE GLB RADIUS WAS 0.32x TOO SMALL, AND THAT IS WHY MODELS STILL TOUCHED (Matt,
@@ -1721,7 +1787,7 @@
         // renderer resize (including rotation and split panes) without reheating the simulation.
         if ((layout === 'hierarchy' || layout === 'source' || layout === 'compare') && activeAnchors.size > 0) {
           fitStructuredCamera3D(activeAnchors);
-        }
+        } else if (timelineFrame) fitStructuredCamera3D(timelineFrame);
       }
 
       if (!reportedReady && nodes.length > 0 && canvas.width > 0 && canvas.height > 0) {
@@ -2122,6 +2188,7 @@
     colorOverride={nodeColorMap.get(n.key) ?? null}
     tripleRank={nodeTypeRankMap.get(n.key) ?? 0.5}
     isLeapNode={leapKeys.has(n.key)}
+    hub={hubs.get(n.key) ?? null}
     standing={n.questionEnd ? 'question' : n.standing === 'proposed' ? 'proposed' : null}
     hideShape={splatDrawnKeys.has(n.key)}
     onhover={(k) => (isHistoryMode ? onhover(null) : onhover(k))}

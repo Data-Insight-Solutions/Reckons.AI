@@ -8,6 +8,7 @@ import adapter from '@sveltejs/adapter-static';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { mdsvex } from 'mdsvex';
 import { deviceBridge } from './scripts/dev-server/device-bridge.ts';
+import { standaloneGames } from './scripts/game/standalone.ts';
 
 /**
  * THE VERSION HAS ONE SOURCE, AND IT IS package.json.
@@ -63,6 +64,7 @@ function isOptInRuntimeAsset(url: string): boolean {
  * custom transform is supplied). */
 function toPublicPrecacheUrl(url: string): string | null {
   if (url === 'prerendered/fallback.html') return null;
+  if (/^(client\/)?play\//.test(url)) return null; // Megabytes that only somebody who sends a game needs.
   if (url.startsWith('client/')) url = url.slice(7);
   else if (url.startsWith('prerendered/dependencies/')) url = url.slice(25);
   else if (url.startsWith('prerendered/pages/')) url = url.slice(18);
@@ -84,6 +86,8 @@ export default defineConfig({
     tailwindcss(),
     // Settings → This Device: agent watch, host specs, installed models. Dev server only.
     deviceBridge(),
+    // Each game as one file that plays by itself, at /play/.
+    standaloneGames(),
     ...withPwa(
     // F27 Phase 2 (Graph Publishing): mdsvex compiles content/**/*.md (frontmatter + markdown
     // body written by src/lib/publish/site-export.ts) into Svelte components so the /docs route

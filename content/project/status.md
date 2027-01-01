@@ -14,7 +14,7 @@ generated: "docs-kb"
 
 Every capability these docs describe, grouped by whether it works today. Nothing on this list is written by hand: each capability's status is read from the project roadmap when the site is built, so this page changes when the roadmap does. Where a capability has no page of its own, the link goes to the page that describes it.
 
-## Works today (57)
+## Works today (63)
 
 <p class="derived">Built and working. Production means also tested and in daily use.</p>
 
@@ -25,6 +25,7 @@ Every capability these docs describe, grouped by whether it works today. Nothing
 - [A showcase whose story plays from a link](../features/showcase-example) · functional
 - [A signed package proves what it is before you open it](../features/signed-share-manifest) · functional
 - [A space file that carries its evidence](../features/space-file-passages) · functional
+- [Aim at something by pointing to examples](../features/aim-with-examples) · functional
 - [Cameras in a space](../features/cameras-in-a-space) · functional
 - [Compare — finding out where two people actually disagree](../features/compare) · production
 - [Compare two documents side by side as a Venn diagram](../features/compare-two-documents) · functional
@@ -36,6 +37,7 @@ Every capability these docs describe, grouped by whether it works today. Nothing
 - [Entity Normalization](../features/entity-normalization) · production
 - [Entity Type System](../guide/what-is-reckons-ai) · production — on the What Is Reckons.AI page
 - [Every example story shows something different](../features/story-variety) · functional
+- [Files and notes](../features/files-and-notes) · functional
 - [Generation tools and setup](../features/generation-setup) · functional
 - [Getting started arrives already reviewed](../features/starter-reviewed) · functional
 - [Git Analysis](../features/git-analysis-features) · production
@@ -51,16 +53,19 @@ Every capability these docs describe, grouped by whether it works today. Nothing
 - [MCP Workspace](../features/mcp-workspace) · production
 - [Model Cache Management](../features/llm-backends) · production — on the LLM Backends page
 - [Multi-Graph Management](../features/multi-kb) · production
+- [Music and a voice](../features/music-and-voice) · functional
 - [Open a .ttl file from a GitHub link](../features/open-from-github) · functional
 - [Open a fact's source at the exact words](../features/open-in-source) · functional
 - [Open questions answered from what you already decided](../features/question-presettle) · functional
 - [Passage Grounding](../features/passage-grounding) · production
 - [Persona System](../features/shelly) · functional — on the Shelly (AI Assistant) page
+- [Plugins, and working with no AI](../features/plugins) · functional
 - [Predicate Manager](../guide/what-is-reckons-ai) · production — on the What Is Reckons.AI page
 - [Prefer-Local Routing](../features/prefer-local) · production
 - [Release Notes](../features/published-docs) · functional — on the Published Graph Site page
 - [Review — where your graph gets smaller and truer](../features/review-system) · production
 - [Review Workbench](../features/review-workbench) · functional
+- [See your things on a map](../features/map) · functional
 - [Shelly (AI Assistant)](../features/shelly) · production
 - [Source Monitoring](../features/source-refresh) · production — on the Source Refresh page
 - [Source Refresh](../features/source-refresh) · production
@@ -69,6 +74,7 @@ Every capability these docs describe, grouped by whether it works today. Nothing
 - [Story System](../features/story-system) · production
 - [The add menu](../features/add-menu) · functional
 - [The reckoning simulator, first part](../features/reckoning-simulator) · functional
+- [The studio: a game, its pictures and the computer that makes them](../features/studio) · functional
 - [Trust checks for work done by a local helper](../features/agent-trust-checks) · functional
 - [Turn a phone scan of a room into a splat, on your own machine](../features/room-scan) · functional
 - [Turtle Export](../features/ttl-export) · production
@@ -76,7 +82,7 @@ Every capability these docs describe, grouped by whether it works today. Nothing
 - [Where a node's facts came from](../features/node-sources) · functional
 - [Whisper STT](../features/shelly) · production — on the Shelly (AI Assistant) page
 
-## Partly built (18)
+## Partly built (27)
 
 <p class="derived">Started, with parts missing. Expect gaps.</p>
 
@@ -88,11 +94,20 @@ Every capability these docs describe, grouped by whether it works today. Nothing
 - [Generated media: checks, retries, settings and what it costs](../features/generation-quality) · scaffolded
 - [Local jobs through MCP](../features/local-jobs-mcp) · in-progress
 - [Local jobs: the one queue, This device and the memory guard](../features/local-jobs-on-this-device) · scaffolded
+- [Make a picture book](../features/picture-books) · scaffolded
+- [Make something new from what you know](../features/make-something-new) · scaffolded
+- [Make your own game by answering questions](../features/game-maker) · in-progress
 - [Making assets: a part you can cut, a tool you can start, a check with a known answer](../features/making-assets) · scaffolded
+- [Measured, not guessed: numbers for people who build with us](../features/measured-not-guessed) · scaffolded
+- [Mesh radio](../features/mesh-radio) · in-progress
 - [Physical scene simulator (early, command line only)](../features/physical-scene-simulator) · in-progress
+- [Play a game you downloaded](../features/play-a-downloaded-game) · scaffolded
 - [Pod View](../features/pod-view) · scaffolded
+- [Point at a thing to see what it is](../features/canvas-at-a-glance) · scaffolded
 - [Published Graph Site](../features/published-docs) · in-progress
+- [Reckons.AI and itch.io, for people who make games](../features/games-and-itch-io) · scaffolded
 - [Scanning real objects and places, more carefully](../features/scan-real-objects) · scaffolded
+- [Simplify with AI, or do it by hand](../features/with-ai-or-by-hand) · scaffolded
 - [Text Chunking](../features/text-chunking) · scaffolded
 - [The Your room example space](../features/your-room) · scaffolded
 - [Three.js examples on nodes](../features/threejs-examples) · in-progress

@@ -134,6 +134,10 @@ export type SettingsRecord = {
   turtleSettings: TurtleSettings;
   /** Run KB re-analysis automatically after each source import */
   autoAnalyzeOnImport?: boolean;
+  /** "I'll do it by hand": no language or matching model runs in this space (F333.1, ai-setup/ai-switch.ts). */
+  byHandMode?: boolean;
+  /** Single AI jobs turned off in this space while the others may run (F334.1). */
+  aiFeaturesOff?: import('../plugins/ai-features').AiFeatureId[];
   /** Periodic re-analysis interval in minutes. 0 or absent = disabled. */
   autoAnalyzeIntervalMinutes?: number;
   /** Google OAuth client ID (from Google Cloud Console) */
@@ -678,6 +682,8 @@ export async function saveSettings(patch: Partial<SettingsRecord>): Promise<void
       googleClientId: m.googleClientId,
       googleCalendarId: m.googleCalendarId,
       autoAnalyzeOnImport: m.autoAnalyzeOnImport,
+      byHandMode: m.byHandMode,
+      aiFeaturesOff: m.aiFeaturesOff,
       autoAnalyzeIntervalMinutes: m.autoAnalyzeIntervalMinutes,
       kbTitle: m.kbTitle,
       kbDescription: m.kbDescription,

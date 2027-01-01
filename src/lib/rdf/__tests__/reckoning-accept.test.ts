@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Statement } from '../types';
 import { ACTION_STATUS, advanceProposal } from '../proposal';
-import { reckoningStatements, readReckoning } from '../reckoning-entity';
+import { reckoningStatements, readReckoning, NO_TARGET } from '../reckoning-entity';
 import { parseProposalReply, buildProposalRows, optionId, PROPOSED_JOB_STATE } from '../reckoning-proposal';
 import {
   readStoredProposal, acceptOption, rejectOption, describeAccept, settleIfReached, optionState, reckoningOfOption,
@@ -27,7 +27,7 @@ const opt = (label: string, extra: Record<string, unknown> = {}) => ({
 function world() {
   const parsed = parseProposalReply(JSON.stringify({ recommended: 'a', options: [opt('Wordmark'), opt('Refresh')] }), ['st-1']);
   if (!parsed.ok) throw new Error(parsed.reason);
-  const target = { statementId: 'q-1', assetType: null, note: '' };
+  const target = { ...NO_TARGET, statementIds: ['q-1'] };
   const base = [...situation, ...reckoningStatements('r1', ['st-1'], 'rebrand', 5, target)];
   const reckoning = readReckoning(base, 'r1')!;
   const built = buildProposalRows(parsed.proposal, { reckoning, at: 9, all: base });

@@ -34,7 +34,8 @@ export function defaultsInSource(file: string, text: string): Expectation[] {
   const out: Expectation[] = [];
   text.split('\n').forEach((line, i) => {
     if (!/model/i.test(line) || /^\s*(\*|\/\/|\/\*)/.test(line)) return; // any comment line, including one opening with a doc comment (2026-11-13: a doc comment in model-routing.ts was reported as a missing model)
-    for (const m of line.matchAll(TAGGED)) {
+    // A device-capability term such as { term: 'os:macos' } has a tag's shape but is not a model (2026-12-28).
+    for (const m of line.replace(/\bterm:\s*(['"`])[^'"`]*\1/g, '').matchAll(TAGGED)) {
       if (/^(https?|urn|file|node):/i.test(m[1])) continue;
       out.push({ model: m[1], where: `${file}:${i + 1}` });
     }
@@ -42,13 +43,16 @@ export function defaultsInSource(file: string, text: string): Expectation[] {
   return out;
 }
 
-/** `--model=x` and `--models=a,b` flags in a schedule or job command file. Pure. */
+/** `--model=x` and `--models=a,b` flags, and `kpred:model "x"` routes, in a schedule or job file. Pure. */
 export function flagsInConfig(file: string, text: string): Expectation[] {
   const out: Expectation[] = [];
   text.split('\n').forEach((line, i) => {
     for (const m of line.matchAll(/--models?=([\w.:,\-]+)/g)) {
       for (const model of m[1].split(',').filter(Boolean)) out.push({ model: withTag(model), where: `${file}:${i + 1}` });
     }
+    // The routing table's rungs: dead ones went unreported from 2026-12-22 to 12-27 because only flags were read.
+    const route = /^\s*kpred:model\s+"([^"]+)"/.exec(line);
+    if (route) out.push({ model: withTag(route[1]), where: `${file}:${i + 1}` });
   });
   return out;
 }

@@ -28,12 +28,10 @@ test('always-on previews render local node photos', async ({ page }) => {
   await seedStarter(page);
 
   await test.step('enable always-on previews in Settings', async () => {
-    await page.goto(`${APP}/settings`);
-    await page.waitForTimeout(1000);
-    const toggle = page.locator('.field', { hasText: 'always-on previews' }).locator('.toggle-btn');
-    await toggle.scrollIntoViewIfNeeded();
-    if ((await toggle.innerText()).trim() !== 'on') await toggle.click();
-    await expect(toggle).toHaveText('on');
+    await page.goto(`${APP}/settings#s-previews`);
+    const always = page.locator('#s-previews').getByRole('button', { name: 'preview all', exact: true });
+    await always.click();
+    await expect(always).toHaveClass(/on/);
   });
 
   await test.step('photos render on the person nodes without hovering', async () => {

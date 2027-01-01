@@ -97,8 +97,8 @@ feat:Reckoning
     kpred:principle     "EVERY OPTION SHOWS ITS WORKING. An option that cites three facts you recognise is one you can act on. An option that cites a fact you had forgotten is the useful kind of surprise. An option that cites nothing does not appear, because a proposal with no grounding is a guess with better formatting." ;
     kpred:constraint    "IT IS ONLY AS GOOD AS WHAT YOU PUT IN, and the product does not pretend otherwise. A reckoning over a graph of nine facts will say very little of value. This is the honest cost of the approach: the review step that makes the answer trustworthy is also the step that makes it slow to get started, and no amount of automation removes it without also removing the reason to believe the result." ;
     kpred:constraint    "IT PROPOSES. YOU DECIDE. A reckoning does not act, schedule, send, or change anything — it hands you options and the reasoning behind them. Nothing in this product does something on your behalf because it concluded that it should." ;
-    kpred:description   "THE FLOW HAS FOUR STEPS, AND EACH STEP LEAVES SOMETHING BEHIND YOU CAN COME BACK TO. First you choose the situation: the Reckoning page lists your statements by standing — the ones you hold, the ones still pending, the ones you are still asking — with search, and you pick which of them the reckoning should reason from. You can also select things on the canvas and ask to 'Reckon with these' (it takes the statements that touch them, up to 40, the held ones first), or add a sentence of your own on top. Then you choose the target: an open question you want answered, an asset you want made (an image, a video, a 3D model, or a splat), or words of your own. Then you ask for the proposal. It comes back as two to four options, each one written down as pending so you can look it over: the statements each option would add (drawn dashed on the canvas), the assets each option would like to make (listed, not queued — a job in a proposed state is not read by anything that runs work), the places where a citation is still missing (left as open questions with a blank), and the statements each option rests on. A reply that is not in the agreed shape is refused and nothing is written; a model that cannot give the shape at all falls back to a plain summary that says so, and it also writes nothing. Last, you decide: each option has Accept and Reject buttons that ask first and say what will happen. Accepting an option confirms its statements, hands its asset jobs to your connected generation tool in one approval, and marks the other options as superseded (they stay readable); questions an option left open stay open until you answer them. When the target you chose is reached by statements you have confirmed, the proposal is marked completed." ;
-    kpred:honest-note   "WHAT IS NOT BUILT OR NOT PROVEN YET. The card with the Accept button appears only in the session that generated the proposal; after a reload, use Show on the canvas, where the same buttons appear beside the option. If no generation tool is connected, accepting fails and nothing changes. Rejecting is final (a rejected option cannot be brought back), and rejecting every option does not mark the proposal failed. A job that fails later does not reopen anything. Answering a question about missing support takes plain text, not an upload. Accepting was checked only against a synthetic stand-in for the generation tool, never a real graphics-card job. Canvas selection takes whole things (everything that touches what you selected), not individual statements; the reckoning itself is not yet drawn or filtered specially on the canvas; and voice mode does not use the list." ;
+    kpred:description   "THE FLOW HAS FOUR STEPS, AND EACH STEP LEAVES SOMETHING BEHIND YOU CAN COME BACK TO. First you choose the situation: the Reckoning page lists your statements by standing — the ones you hold, the ones still pending, the ones you are still asking — with search, and you pick which of them the reckoning should reason from. You can also select things on the canvas and ask to 'Reckon with these' (it takes the statements that touch them, up to 40, the held ones first), or add a sentence of your own on top. Then you choose the target, which is what should be true when you are done. It can have several parts: open questions to answer, statements that are not true yet, statements that must stay true, an asset you want made (an image, a video, a 3D model, or a splat), real examples to be like, and words of your own. A real example is the most exact way to say what you want. Name it, list the ways yours should be like it, one on each line, say what you do not want from it, and say how much it counts next to the others: 40% like one game in how it plays, 60% like another in how it looks. The percentages say what to work on first and which example wins where two disagree. They are not a score, because every way you listed still has to be met. A target you started and left is listed on the Reckoning page, so you can pick it up again. Then you ask for the proposal. It comes back as two to four options, each one written down as pending so you can look it over: the statements each option would add (drawn dashed on the canvas), the assets each option would like to make (listed, not queued — a job in a proposed state is not read by anything that runs work), the places where a citation is still missing (left as open questions with a blank), and the statements each option rests on. A reply that is not in the agreed shape is refused and nothing is written; a model that cannot give the shape at all falls back to a plain summary that says so, and it also writes nothing. Last, you decide: each option has Accept and Reject buttons that ask first and say what will happen. Accepting an option confirms its statements, hands its asset jobs to your connected generation tool in one approval, and marks the other options as superseded (they stay readable); questions an option left open stay open until you answer them. When the target you chose is reached by statements you have confirmed, the proposal is marked completed." ;
+    kpred:honest-note   "WHAT IS NOT BUILT OR NOT PROVEN YET. Nothing compares your work with a real example yet, and nothing marks a way as met, so a proposal whose target has examples stays open. The card with the Accept button appears only in the session that generated the proposal; after a reload, use Show on the canvas, where the same buttons appear beside the option. If no generation tool is connected, accepting fails and nothing changes. Rejecting is final (a rejected option cannot be brought back), and rejecting every option does not mark the proposal failed. A job that fails later does not reopen anything. Answering a question about missing support takes plain text, not an upload. Accepting was checked only against a synthetic stand-in for the generation tool, never a real graphics-card job. Canvas selection takes whole things (everything that touches what you selected), not individual statements; the reckoning itself is not yet drawn or filtered specially on the canvas; and voice mode does not use the list." ;
     kpred:relates-to    kb:reckoning-select-situation ;
     kpred:relates-to    kb:reckoning-select-target ;
     kpred:relates-to    kb:reckoning-proposal-in-space ;
@@ -691,7 +691,72 @@ feat:AddMenu
     skos:definition     "The + button at the top of every page opens a short menu of what you can add. Under New: a source (a whole document), a single statement, a set or a new space. Under From: a note, a link, a folder, a code repository, a calendar, a reminder or a space file. Each choice opens the right page already set up for it. The arrow keys move through the menu and Escape closes it." ;
     skos:broader        feat:Ingest ;
     skos:exactMatch     kb:add-quick-menu ;
-    kpred:relates-to    kb:add-quick-menu .
+    kpred:relates-to    kb:add-quick-menu ;
+    kpred:description "Add is where Context Rooting begins: bring a document you already have, a note about your circumstances or a statement you can support. Review what it contributes, then choose the relevant parts for your next Reckoning. [See Context Rooting](/docs/features/context-rooting) for a small resume example." .
+
+feat:ContextRooting
+    rdf:type ktype:Concept ;
+    rdfs:label "Context Rooting — give the output something to stand on" ;
+    kpred:page-slug "context-rooting" ;
+    kpred:video "/video/demos/context-rooting.mp4" ;
+    kpred:video-captions "/video/demos/context-rooting.vtt" ;
+    kpred:video-poster "/video/demos/context-rooting.webp" ;
+    kpred:relates-to kb:context-rooting, kb:context-rooting-explainer ;
+    skos:broader feat:AddMenu ;
+    kpred:status-not-applicable "A way to use existing Add, Review and Reckoning capabilities; not a claim that a new model or automatic personalization system has shipped." ;
+    skos:definition "A model can know how a resume usually reads. It cannot know which work you did, what you want next or which claims you can support from the request ‘generate my resume’. Context Rooting connects a task to those specifics: your sources, experience, goals and constraints. **Add gives an output its roots.** Start with something you already have; you do not need to describe your whole life." ;
+    kpred:description """### Watch the idea in 72 seconds
+
+This captioned explainer combines actual Add and Review screen captures with clearly labelled illustrative drafts. The person and documents are fictional. It shows document selection and a separate manual-statement path; it does not show automated extraction or a model benchmark.
+
+[Read the transcript](/video/demos/context-rooting-transcript.txt) · [Download the video](/video/demos/context-rooting.mp4)
+
+### Start with one useful root
+
+Open **Add → source** and bring a relevant document, or **Add → note** and write the detail the model would otherwise have to ask you for. For a resume, start with your work history and the role you want. Review the extracted statements against the source. In Reckoning, choose the relevant situation and describe the target, such as a concise, factual introduction for that role.
+
+Adding a source alone does not mean every answer will use every fact in it. Select the context for the task. Keep unrelated personal details out. A source can also be incomplete, wrong or out of date; confirming an extracted statement does not independently prove it true.
+
+| Add choice | What it roots the task in | Example |
+| --- | --- | --- |
+| Source or link | Evidence you can return to | Work history, project report or the job description |
+| Note | Your situation and intentions | The responsibility you want next; a detail absent from a formal document |
+| Statement | One explicit, editable claim | Trained four new volunteers |
+| Folder or repository | Related material already collected | A project portfolio or the code the change must fit |
+| Calendar or reminder | Timing and commitments | An application deadline |
+| Set or space | A useful boundary | Keep the few things for this application together |
+
+### The difference is in the specifics
+
+The example person below is fictional. These are **illustrative drafts**, not results of a model comparison.
+
+**Request alone:** ‘Generate my resume.’ A responsible draft needs placeholders or follow-up questions: `[your role]`, `[your experience]`, `[an achievement you can support]`.
+
+**Add the roots:** Riley Brooks coordinated a weekly rota for 12 volunteers and trained four new starters. The target role asks for volunteer scheduling and onboarding. Riley wants a concise, factual tone. The supplied material contains no budget responsibility or measured retention improvement.
+
+**A supported draft can now say:** ‘Coordinated a weekly rota for 12 volunteers and trained four new starters.’ It can explain why that experience fits scheduling and onboarding. It should leave budget experience unanswered and avoid inventing a retention percentage. Each concrete claim has a source to inspect.
+
+The work is reusable: correct the experience once, then choose it again for a cover letter or interview preparation. The benefit comes from relevant, checkable context, not from filling every field or adding more files.
+
+### A tree is the picture
+
+![Sources, experience, goals and constraints root the chosen situation and target, which branch into a supported draft and open questions.](/examples/context-rooting.svg)
+
+Roots stand for connected evidence and circumstances. The trunk is the situation and goal you chose. Branches are possible approaches; the resulting draft is something you can inspect and revise. A visible gap is a missing root to investigate. A larger tree is not an accuracy score, and an accepted proposal is not proof that it helped someone.
+
+[Casmo/tree.js](https://github.com/Casmo/tree.js) is the tree-generation visual reference for future forest-theme work. This explanation does not add an animated tree or switch the app's theme.
+
+### Specificity helps development too
+
+ThreeNative offers a useful scope example: a specific 3D-game purpose, asset formats, platform targets and playtesting conventions give development a concrete frame. Reckons.AI serves more kinds of work, so each task needs its own small frame. ‘Improve the game’ becomes ‘editing this entity's position changes this object in the open room, survives reload, and passes this check’. That is a testable target. It is not evidence that one project or model is universally better.
+
+Model choice still matters. Choose a model that can do the task, then supply the relevant evidence and constraints it cannot recover from general training. This is Reckons.AI's product emphasis; it is not a measured ranking of every factor that affects AI quality.
+
+### Try it
+
+Use the [fictional work-history example](/examples/context-rooting-resume.txt) or the [short task brief](/examples/context-rooting-brief.txt). Add one useful source, check one claim against it, then describe the output you need. Ask what is still missing before accepting the draft.
+""" ;
+    kpred:relates-to kb:context-rooting, kb:add-quick-menu, kb:statement-to-passage-jump .
 
 feat:NodeSources
     rdf:type            ktype:Concept ;
@@ -822,6 +887,7 @@ feat:GenerationSetup rdf:type ktype:Concept ;
 | Prompt to image | Story interface | stable-diffusion.cpp with Z-Image-Turbo weights and the local runner |
 | Image to video | Story interface | stable-diffusion.cpp with Wan2.2 TI2V-5B weights and the local runner |
 | Image to Gaussian splat | Story interface | TripoSplat, Python/CUDA dependencies and the local runner |
+| Description to music | Music and voice page | acestep.cpp with the ACE-Step 1.5 model and the local runner |
 | Generate GLB meshes or other derivations | Not implemented in this story | A future adapter; importing/viewing GLB does not generate one |
 | Install tools/plugins through an agent | No installer bundled in the story | An external agent you configure and explicitly authorize |
 
@@ -879,6 +945,10 @@ Leave that terminal open; the runner works only while it runs. It takes one requ
 
 Open Reckons.AI in desktop Chrome or Edge, open the Generated assets example, choose **Create an asset with Shelly**, and connect the same folder. The runner tells the app which kinds of file this computer can make, and the app offers only those: on a Mac, there is no splat choice. Type what picture you want; when it arrives, choose a video and describe its motion, or (on Linux) a Gaussian splat. A splat invents the sides the picture does not show; it is not a measured scan.
 
+#### Music has its own setup
+
+Music does not come with the script above. On Linux, also run `bash scripts/content/gen-setup-music.sh`. It needs `cmake` and a C++ compiler (`sudo apt install cmake g++`), downloads about 5.7 GB, and builds the music program on your computer, which takes a few minutes. Then open [Music and voice](/sound), connect the same folder, and describe the music you want. Nobody has tried it on a Mac or on Windows.
+
 #### If something goes wrong
 
 - *The setup script says something is missing*: install what it names and run it again.
@@ -923,13 +993,16 @@ Measured on 2x RTX 3090 (24 GB each, one card used per run), driver 575.57.08, R
 | Video (49 frames, 512 px, 20 steps) | 17,356 MiB (16.9 GiB) | 1.5 GiB | 58.8 s | 12.9 GB (Wan2.2 weights) |
 | Splat, standard (32,768 Gaussians, 20 steps) | 6,998 MiB (6.8 GiB) | 5.3 GiB | 31.5 s (11.2 s load + 20.3 s generate) | 4.5 GB (TripoSplat weights) |
 | Splat, showcase (262,144 Gaussians, 20 steps) | 7,000 MiB (6.8 GiB) | 5.3 GiB | 33.7 s (11.0 s load + 22.7 s generate) | the same files |
+| Music, 30 seconds long | 4.2 GiB | not measured | 7 to 14 s; 30 s the first time | 5.6 GB (ACE-Step 1.5 weights) |
+| Music, 2 minutes long | 4.2 GiB | not measured | 17 s | the same files |
 
-All three models' weights together are 28.5 GB. Smaller GPUs are untested: nothing here was run on a card below 24 GB, so no minimum is claimed. The splat stage's peak is about 7 GB at both quality levels, because the Gaussian count only changes how many points the decoder writes out, so the video stage (about 17 GB) is the one a smaller card is most likely to fail. The image numbers include 1024 px because the splat model resizes its input to 1024 px anyway. System RAM was read as the largest single process, so a machine that also runs a browser and other tools needs more than this column alone.
+The picture, video and splat weights together are 28.5 GB. Music was measured on the same computer on 2026-12-29 and 2026-12-30. Smaller GPUs are untested: nothing here was run on a card below 24 GB, so no minimum is claimed. The splat stage's peak is about 7 GB at both quality levels, because the Gaussian count only changes how many points the decoder writes out, so the video stage (about 17 GB) is the one a smaller card is most likely to fail. The image numbers include 1024 px because the splat model resizes its input to 1024 px anyway. System RAM was read as the largest single process, so a machine that also runs a browser and other tools needs more than this column alone.
 
 ### Tools and integration guides
 
 - [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) and [Z-Image-Turbo weights](https://huggingface.co/leejet/Z-Image-Turbo-GGUF).
 - [Wan2.2 weights](https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF).
+- [acestep.cpp](https://github.com/ServeurpersoCom/acestep.cpp) and [ACE-Step 1.5 weights](https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF).
 - [TripoSplat](https://github.com/VAST-AI-Research/TripoSplat).
 - [Agent setup and permissions](/docs/features/agent-setup).
 - [Integration settings](/settings/integrations), [MCP setup](/docs/integrations-tech/mcp-server), and [Ollama setup](/docs/integrations-tech/ollama).
@@ -953,7 +1026,7 @@ Reckons.AI includes a developer task runner at `scripts/agent/runner.ts`. For a 
 
 ### Optional service setup
 
-[Indico installation](https://docs.getindico.io/en/stable/installation/) and [n8n hosting](https://docs.n8n.io/deploy/host-n8n/) are service-specific guides. An authorized external agent with appropriate SSH access can follow them on a server you control; server provisioning is not a built-in Reckons.AI feature. Connect the resulting service through [Integrations settings](/settings/integrations). These services are optional and per-user. Reckons.AI remains usable without either server.
+[Indico installation](https://docs.getindico.io/en/stable/installation/) and [n8n hosting](https://docs.n8n.io/deploy/host-n8n/) are service-specific guides. An authorized external agent with appropriate SSH access can follow them on a server you control; server provisioning is not a built-in Reckons.AI feature. Connect the resulting service through [Settings](/settings?by=provider). These services are optional and per-user. Reckons.AI remains usable without either server.
 
 For model jobs, see [the local agent tier](/docs/coding-workflow/agent-tier). The broader [portable orchestration design](/docs/coding-workflow/agent-orchestration) and in-app agent dashboard remain planned; they are not prerequisites for an external agent helping you with an approved install.""" .
 
@@ -1003,10 +1076,69 @@ To try it, run `npm run sim:run -- --file=static/starter-sim-ramp-cup.ttl`. The 
 
 The physics engine is Rapier. The same run with the same inputs gives the same positions on the same build, which is tested; this is not a promise across different builds or browsers. Runs are limited in length and in the number of bodies. Later phases are planned to let a reckoning propose changes to a scene and test each one here, and to replay a run in the 3D view.""" .
 
+feat:Plugins a ktype:Concept, skos:Concept ;
+    rdfs:label "Plugins, and working with no AI" ; skos:broader guide:WhatIsReckonsAI ;
+    kpred:page-section "features" ;
+    kpred:page-slug "plugins" ;
+    skos:broadMatch kb:ai-jobs-as-plugins ;
+    kpred:relates-to kb:ai-jobs-as-plugins, kb:transparent-sourcing, kb:settings-search, kb:settings-unified-integrations, kb:discover-plugins ;
+    skos:definition """Reckons.AI works by itself. You can keep documents and notes, write down what they say, link it, sort it, search it and share it, and no AI takes part in any of that. Everything else is a plugin: something you add because you want it.
+
+The first setting to know is AI on or off, for the space you are in: No AI, or AI where I allow it. With No AI, nothing is read, suggested or summarized for you, and no model is downloaded. You can change your mind at any time, and nothing you made is lost either way.
+
+With AI allowed, you still decide job by job. There are seven: simplify sources, suggest improvements, summarize what changed, advise on duplicates, match similar names, ask Shelly, and draft options for a decision. Each one says why you might want it, what the AI is shown, when it runs, who does it, and how to do the same thing yourself. Switch one off and its buttons leave the other screens.
+
+**Finding a setting.** Settings is one page with a search box. Type what you want to change, such as text size or backup, and change it right there. Or choose what it is for, or who provides it: choosing Google shows its AI, its Drive and its calendar together. A setting with two uses is listed under both.
+
+**Who does the work.** Under AI and its models is every AI the app can use: who makes it, where your text goes, what it costs and under what license. Three run on your own computer. Five belong to companies, and for those there is a link to the company's own page on what it does with your text. Those rules can change, so the app links to them and does not retell them.
+
+**Settings lists what you have.** That is the core and the plugins you added. Search for something you do not have yet and it appears under Not added yet, with a link to it.
+
+**Discover plugins** is the other half, linked from the top of Settings. It holds every optional part, with the same search and filters. Each one says what it does, where it runs, what it sends, what it costs and what it needs. Press Add and its settings appear in Settings. Press Remove and they leave; if a key is saved with it, you are told that the key is deleted before it happens.
+
+**Will it work on this device?** Some plugins need a certain system, browser or graphics card. Press Check this device and the page looks at what your browser can tell, and at nothing before you press it. Then each plugin says that it works, that it does not, that a program is still missing, or that it could not be checked, always with the reason. A browser cannot see the memory of a graphics card and shows only one card, so you can fill those in yourself. When something cannot work, the page names what does the same job instead. The answers stay in your browser.""" ;
+    kpred:honest-note "Three things still use a small model with No AI, because you start them yourself and they only change the form of your own words: dictation, reading aloud, and reading printed text in a photo. The app can tell that a key is saved, not that it still works." .
+
+feat:FilesAndNotes a ktype:Concept, skos:Concept ;
+    rdfs:label "Files and notes" ; skos:broader guide:WhatIsReckonsAI ;
+    kpred:page-section "features" ;
+    kpred:page-slug "files-and-notes" ;
+    skos:exactMatch kb:files-and-notes ;
+    kpred:relates-to kb:files-and-notes ;
+    skos:definition """Everything you add is a file or a note first. Open Sources and choose Files to look after them the way you would on your own computer.
+
+Write a note, or add files: one, many, or a whole folder, which keeps its folders. You can also drop them on the page. Text and PDF files work. Anything that cannot be read is named and left out, and so is a file you already have.
+
+Tick one or more to move, rename or delete them, or to save a copy back to your computer. To make a folder, move something into a name that does not exist yet. Write Trips/2026 for a folder inside another.
+
+You can change a note at any time. If you or an AI already wrote statements from it, those stay as they were, because they record what the note said then.
+
+Deleting a file also deletes the statements that came from it. You are told how many before you agree, and Undo brings them all back.""" ;
+    kpred:honest-note "Find looks at names, not inside the text. Pictures, Word files and spreadsheets cannot be added here yet." .
+
+feat:MeshRadio a ktype:Concept, skos:Concept ;
+    rdfs:label "Mesh radio" ; skos:broader guide:WhatIsReckonsAI ;
+    kpred:page-section "features" ;
+    kpred:page-slug "mesh-radio" ;
+    skos:broadMatch kb:mesh-radio-places ;   # status shown is that of the least finished feature the page covers
+    kpred:relates-to kb:mesh-radio-plugin, kb:mesh-radio-places ;
+    skos:definition """Meshtastic radios are small, cheap boxes that pass short texts to each other over long distances, with no internet, no phone network and no bill. If you have one, Reckons.AI can use it.
+
+Open Settings, search for Mesh radio, and open it. Plug the radio in, press Connect by cable, and pick it from the list your browser shows. Or press Connect by Bluetooth; the radio then asks for its PIN. A radio talks to one device at a time, so disconnect it from your phone first. You see who else is on the mesh, what they write, and whether your own texts arrived.
+
+**What the words under a text mean.** Delivered: the radio it was for confirmed it. Passed on: another radio was heard repeating it. Sent: it went out, and nobody confirmed anything, which is normal for a text to everyone. Not sent comes with the reason.
+
+Messages stay on the page until you close it. Save to Sources keeps them as a note, in a folder of their own, where you can write statements from them like any other note. No AI reads them unless you ask.
+
+**Who can read them.** A text to everyone can be read by anyone in range with the same channel, and every new radio starts on the same public one. A text to one person is encrypted for that person by the radio. To talk with a few people only, make a channel with a key of its own in the Meshtastic app and give it to them. Your answer goes to the channel the last message came from, and a channel that anyone can read says public beside its name.
+
+**Where the radios are.** The list shows the position each radio reported, where that position came from, and how far off it may be. Put them on the map shows them with a circle of that size. On a public channel the radios round their position on purpose, often by a few kilometers, so two radios on one table can look far apart. An exact position is something you choose, for a channel only your own people have.""" ;
+    kpred:honest-note "AS OF 2026-12-31. Needs Chrome or Edge on a computer, or Chrome on an Android phone for Bluetooth; iPhones, Firefox and Safari cannot reach a radio. Texts were sent and answered between real radios on a private channel. Reading a position over Bluetooth has not been seen working yet. Messages you do not save are gone when you close the page." .
+
 feat:TripleCheck a ktype:Concept, skos:Concept ;
     rdfs:label "Triple Check" ; skos:broader guide:WhatIsReckonsAI ;
     skos:definition "Optional continuous checking of statements against your other spaces and, if you allow it, cited web pages. What it finds arrives in Review as pending statements from a new source." ;
-    kpred:description "Open Settings → Triple Check and enable checking for this space. While the app is open it checks one statement about once a minute. A page or another space that says the same thing becomes the same statement from that source, which you can accept as an extra citation. One that says something different becomes its own statement beside yours. A page that disputes a statement without saying what is true instead becomes a question. Nothing is accepted for you, and a proposal you rejected is not made again. In Review, group by source to accept or reject everything one source added at once; statements that disagree are held back for their own decision. All local spaces are compared, excluding archives. Optional meaning comparison uses your Ollama endpoint. Web checking sends each checked statement to the search service and model you chose, and can be turned off for sensitive content. To try it, open the walkthrough from Settings → Triple Check." ;
+    kpred:description "Open Settings, find Triple Check among the plugins, choose Set it up, and enable checking for this space. While the app is open it checks one statement about once a minute. A page or another space that says the same thing becomes the same statement from that source, which you can accept as an extra citation. One that says something different becomes its own statement beside yours. A page that disputes a statement without saying what is true instead becomes a question. Nothing is accepted for you, and a proposal you rejected is not made again. In Review, group by source to accept or reject everything one source added at once; statements that disagree are held back for their own decision. All local spaces are compared, excluding archives. Optional meaning comparison uses your Ollama endpoint. Web checking sends each checked statement to the search service and model you chose, and can be turned off for sensitive content. To try it, open the walkthrough from Settings → Triple Check." ;
     kpred:description "Each check retains dated citations. A likely true or false label summarizes a small sample of distinct publisher passages; it is not proof or a calibrated probability. Copied pages do not establish independence. You may ignore suggestions, mark evidence reviewed, or decide whether to refine a statement. Checking never accepts or rewrites your assertions automatically." ;
     kpred:description "Repository comparison views show a selected shortlist, dated GitHub metrics and cited qualitative proposals. Save selected entities, relationships or specific assertions as a space view. The canvas limits visible entities by default and discloses hidden statements; expanding the view changes only the display. Analyze can explicitly apply purpose-based organization with a recovery snapshot. The bundled synthetic research space demonstrates conflicting document corpora." ;
     kpred:honest-note "Evidence is stored in this browser and is not currently exported with the space. Paid provider accuracy and cost have not been calibrated. Enterprise SME discovery, RBAC and approved evidence projections remain planned; local checking provides no enterprise access enforcement." .
@@ -1234,7 +1366,7 @@ feat:SpellCanvas rdf:type ktype:Concept ;
     kpred:relates-to    kb:spell-canvas ;
     kpred:relates-to    kb:spell-space-binding ;
     kpred:relates-to    kb:spell-canvas-example ;
-    skos:definition """Spell Canvas is an early example of an application built from editable spaces. Open `/interact` to visit the Moon Study, Ember Workshop or Glass Grove. The spellbook is a fourth space holding spells, lessons, achievement records, treasure powers and shared settings. The game is still a draft; physical iPhone, iPad and headset acceptance is outstanding.
+    skos:definition """Spell Canvas is an early example of an application built from editable spaces. Open `/spells` to visit the Moon Study, Ember Workshop or Glass Grove. The spellbook is a fourth space holding spells, lessons, achievement records, treasure powers and shared settings. The game is still a draft; physical iPhone, iPad and headset acceptance is outstanding.
 
 Choose **Spells**, then **Edit space** to open the space graph. Select a room or object and expand **Game attributes** in its node panel to change dimensions, colours, lighting, gravity or placement. Click the entity name to rename it; use its 3D model control to change appearance. **Edit in another tab** keeps the game open while editing. Game scenes, objects, spells, lessons, rewards, achievements and controls have portable entity types with editable fields. Accepted edits to supported attributes update the running game without a page reload. Room changes start a fresh practice attempt, preserving earned achievements. Pending or rejected proposals are not played. An invalid room definition shows an error and retains the last valid room until corrected.
 
@@ -1246,17 +1378,209 @@ The optional microphone responds to local sound energy, not recognized incantati
 
 feat:SpellCanvas kpred:description "Level editing happens in the space graph. Choose Edit space in the game, open the graph in the same tab or another tab, select an entity and expand Game attributes. Game scene, Game object, Game spell, Game lesson, Game reward, Game achievement and the settings types are portable EntityType definitions with schema-predicate fields. Position is x y z; object-scale and rotation-y control size and orientation. The regular entity model upload changes the game representation too. These types describe the current Spell Canvas adapter, not a general game-engine schema." .
 
+feat:GameMaker rdf:type ktype:Concept ;
+    rdfs:label "Make your own game by answering questions" ;
+    kpred:page-slug "game-maker" ; skos:broader feat:StorySystem ;
+    skos:exactMatch kb:game-outcome ;
+    kpred:relates-to kb:game-outcome, kb:claw-game, kb:soccer-diorama ;
+    skos:definition """Open `/interact` and press **Start**. Shelly asks one question at a time: what kind of game, where it happens, which things are in it, what the winner gets, and who will play it. Every question already has an answer picked, so you can go straight to the end and still have a game.
+
+Two kinds can be made so far: a **claw machine**, where you lift things off moving carts, and a **penalty shootout**. Younger players get slower, wider and more forgiving levels. For the things and the prize you can keep the pictures that come with the look, choose an emoji, or use a photo of your own. Photos stay in your browser.
+
+Your game is saved as a space. Its answers are facts you can read and edit like any others, and the game is built from them each time it opens: change the prize there and the prize in the game changes. Shelly tells the story of how it was made in four steps. **Change it** on the game maker page brings the questions back.
+
+To give your game to somebody, press **Send it**. The link opens it on this site. The file plays by itself, also without the internet: [how to play it](/docs/features/play-a-downloaded-game). To show it to the world, see [Reckons.AI and itch.io](/docs/features/games-and-itch-io).
+
+None of this needs AI. If you have set up picture drawing on your own computer, you can also ask for a new picture. It waits for your yes before the game uses it.""" ;
+    kpred:honest-note "AS OF 2026-12-30. A made game stays in the browser it was made in; to give it to somebody, press Send it. What you say inspires the game is kept with it and guides pictures drawn later, and changes nothing else. Every made game uses the sounds and music of its kind. Drawing a picture from this page was tested with a stand-in for the drawing program, and the games have not been tried on a real phone." .
+
+feat:PlayGameFile rdf:type ktype:Concept ;
+    rdfs:label "Play a game you downloaded" ;
+    kpred:page-slug "play-a-downloaded-game" ; skos:broader feat:StorySystem ;
+    skos:exactMatch kb:standalone-game ;
+    kpred:relates-to kb:standalone-game, kb:private-sending, feat:GameMaker ;
+    skos:definition """A game from Reckons.AI is one file that ends in **.html**. It is a web page with the whole game inside, so there is nothing to install, no account to make, and no internet needed once you have it.
+
+## Play it on a computer
+
+1. Find the file. Your browser puts it in the **Downloads** folder.
+2. Double-click it. The game opens in your web browser.
+3. Press **Play** if it asks. Sound starts after your first click or key.
+
+If it opens as text or in another program, right-click the file, choose **Open with**, and pick Chrome, Edge, Firefox or Safari.
+
+## Play it on a phone or tablet
+
+- **Android:** open the **Files** app, tap the game, and choose Chrome.
+- **iPhone and iPad:** a tapped file shows only a still page, because the preview there does not run games. Ask the sender for the link, or press **Play in the browser** on the page where you found the game.
+
+## If the game does not start
+
+| What you see | What to do |
+|---|---|
+| A page of text or code | Open the file with a web browser, as above |
+| "The game cannot be drawn here" | The browser's 3D graphics are off. Turn on **hardware acceleration** in its settings, or try another browser |
+| A white page that stays white | The download may be incomplete. Download it once more; a game is about 3 MB |
+| No sound | Click once in the game, then check the speaker button in its top corner |
+
+Your level is kept by the browser you play in. Another browser, or a private window, starts at level 1.
+
+## Change the game
+
+You only need Reckons.AI for this. If somebody made the game with the game maker:
+
+1. Go to [Make a game](/interact).
+2. Press **Open a game somebody sent you** and pick the file.
+3. Press **Play it**. That keeps your own copy; the file you were sent stays as it is.
+4. Go back to [Make a game](/interact). Under **Your games**, press **Change it**, then **Change my answers**.
+
+The two games that come with Reckons.AI, Candy claw and Soccer shootout, have no answers inside to change. [Make your own](/docs/features/game-maker) of the same kind instead.
+
+## What is in the file
+
+The pictures, sounds and code are all inside, and the file is not able to send or load anything. Who made each part is listed in the game, under **Who made the pictures and sounds**.""" ;
+    kpred:honest-note "AS OF 2026-12-31. Tried from disk with the network off in Chrome, Firefox and Safari's engine on a computer. Not yet tried on a phone in the hand. Only the claw machine and the shootout can be a file; the fox adventure and Spell Canvas play on this site." .
+
+feat:GamesAndItch rdf:type ktype:Concept ;
+    rdfs:label "Reckons.AI and itch.io, for people who make games" ;
+    kpred:page-slug "games-and-itch-io" ; skos:broader feat:StorySystem ;
+    skos:exactMatch kb:standalone-game ;
+    kpred:relates-to kb:standalone-game, kb:game-outcome, feat:GameMaker, feat:PlayGameFile ;
+    skos:definition """**Make the game here. Show it to the world on itch.io.** The two do different jobs, and they fit together.
+
+[itch.io](https://itch.io) is a place to publish and sell games, with more than two million of them listed. It does not make games: you bring one you built with another program. Reckons.AI makes a small game with you, in a few minutes and without code, and gives it to you as one file.
+
+## Side by side
+
+| | Reckons.AI | itch.io |
+|---|---|---|
+| What it is for | Making a game and passing it on | Publishing, finding and selling games |
+| Making the game | You answer questions; no code | Not part of it. It lists engines such as Godot and Unity |
+| Kinds of games | Two so far: a claw machine and a penalty shootout | Any kind |
+| Account | None | Needed to publish |
+| Who owns your game | You | You. Its terms say publishers keep all ownership rights |
+| Where the game lives | In your browser, and in the file you save | On its servers, until you or itch.io remove it |
+| Changing it later | Open the file, change an answer, save it again | Change it in the program you made it with, and upload it again |
+| People who find it | Only those you send it to | Everybody who looks for games there, with ratings, comments and game jams |
+| Selling | Not on this site | Yes. You choose its part of the price, 10% unless you change it, and it can be 0% |
+
+## Where Reckons.AI is better
+
+- **From an idea to a game.** You do not need an engine, a programming language or an artist to start.
+- **The file is the whole game.** Pictures, sounds and code are inside, and it plays without the internet. No website has to stay open for it to keep working.
+- **You can see what it is made of.** Your game is a list of facts you can read: the place, the things, the prize, and what inspired it. Change one, and the game changes.
+- **Nobody has to know about it.** Send it to your family and nothing is ever published.
+
+## Where itch.io is better
+
+- **Being found.** We have no audience to offer you. itch.io is where people go to look for games.
+- **Every other kind of game.** If you want a platformer, a story with choices or a multiplayer game, use an engine and publish there.
+- **Selling and feedback today.** Payments, reviews, statistics and game jams have worked there for years.
+
+## What owning a game means here
+
+You own what you put in: your words, your photos, and the choices that make the game yours. Two things are worth knowing:
+
+- **The parts we supply stay free for everybody.** The code is under the MIT license, so you may change and even sell a game made with it, as long as the notices in the file stay in. Somebody else may use the same parts.
+- **Pictures drawn by AI may not be protected.** In the United States, a picture made by AI alone generally has no copyright. The ready-made pictures were drawn that way. Your own photos and drawings are yours.
+
+## Put your game on itch.io
+
+1. In your game, press **Send it**, then **Save the file**.
+2. On itch.io, create a new project and choose the kind **HTML**.
+3. Upload the file and mark it to be played in the browser. itch.io accepts a single .html file.
+4. In the AI section, say that the game contains AI-made pictures, unless you replaced them all. itch.io asks for this.
+
+To **sell** it there, choose the kind **Downloadable**: games played in the browser on itch.io can take donations only. Your buyer then opens the file as described in [Play a game you downloaded](/docs/features/play-a-downloaded-game).
+
+## Where the facts about itch.io come from
+
+Read on December 31, 2026: its [terms](https://itch.io/docs/legal/terms), [payments](https://itch.io/docs/creators/payments), [HTML games](https://itch.io/docs/creators/html5), [quality guidelines](https://itch.io/docs/creators/quality-guidelines) and [list of games](https://itch.io/games). They can change, so check there before you decide.""" ;
+    kpred:honest-note "AS OF 2026-12-31. We make one of the two, so read this with that in mind. We have not uploaded a game to itch.io ourselves yet; the steps follow its own instructions. This page is not legal advice." .
+
+feat:BookMaker rdf:type ktype:Concept ;
+    rdfs:label "Make a picture book" ;
+    kpred:page-slug "picture-books" ; skos:broader feat:StorySystem ;
+    skos:exactMatch kb:storybook-outcome ;
+    kpred:relates-to kb:storybook-outcome, kb:private-sending, kb:picture-maker-everywhere, feat:GameMaker ;
+    skos:definition """You can make an eight-page picture book in a few minutes, without an account and without AI. If your computer has a good graphics card, it can also write a story and draw a new character from one sentence. Start with the first way: the second builds on the same pages.
+
+## Make a book by answering three questions
+
+1. Open [the book page](/book) and press **Start**.
+2. Pick a story, give the badger a name, and say who made it. You can skip the last two.
+3. Turn the pages. The book is finished already, and everything in it can be changed.
+
+![A page of a book open for changes: a badger under an oak, the words of the page, and rows of small pictures to choose another place or another pose.](/assets/book-help/page.webp)
+
+## Change it until it is yours
+
+- **Change this page** lets you write other words, pick another place, or choose what the badger does. You can also use a drawing of your own, move a page, add one or take one out.
+- **Tell Shelly what to change** does the same in your own words. Try "page 3 at the lake, running", "call him Otto" or "take out page 5". **Undo** takes a change back. These need no AI. Asking for something open, such as a whole new story, uses the AI you have chosen in Settings, if any.
+- **Read it to me** reads aloud and lights up the sentence it is reading.
+
+Changes are saved in your browser as you make them. Your books wait for you at the bottom of the book page.
+
+## Give it to somebody
+
+**Send it** offers two ways. A **link** holds the whole book inside it, so the book is not kept on a website, and anybody who has the link can open it. A **file** opens in any browser, also without the internet, and carries your own drawings too. Whoever gets it can keep a copy and change it. **Print** puts it on paper.
+
+## A new character, from one sentence
+
+For this, your own computer does the writing and the drawing. Nothing you type leaves it. The six drawings below are one sheet as it came out. The dragon stays the same, but the poses are not always right: the last one was asked to wave, and it cries as well.
+
+![Six drawings of the same small green dragon with orange wings, a red scarf and blue boots: with a lantern, looking down, cheering, asleep, sitting and crying.](/assets/book-help/drawn.webp)
+
+### What you need
+
+- Windows 10 or 11 on a normal (x64) computer, a Mac with Apple silicon, or Linux
+- A graphics card with about 8 GB of memory
+- [Node.js](https://nodejs.org) 20 or newer. The normal installer is fine
+- 8 GB free on the drive. The first start downloads about 7 GB
+- Chrome, Edge or Firefox
+
+### Setting it up on Windows
+
+1. Install Node.js, then open **PowerShell** from the Start menu.
+2. On [the book page](/book), find **A new character, from one sentence** and press **Copy**. Paste the two lines into PowerShell and press Enter. The first fetches one readable file, `runner.mjs`. The second starts it.
+3. It lists what it found and what it wants to download, with the maker and license of each part. Type `y` to go on. If the download breaks off, run the second line again and it continues.
+4. The book page opens again, connected. If the browser asks to reach your local network, say yes: that is how the page talks to the program on your computer.
+5. Write one sentence, such as "a small dragon who is afraid of the dark", and press **Make the book**. You can read the story while the pictures are made.
+
+Leave the PowerShell window open while you make books, and press Ctrl+C in it to stop. Next time, only the second line is needed. To see what would happen without downloading anything, add `--check` to it. To remove everything, delete `runner.mjs` and the folder `%LOCALAPPDATA%\\Reckons\\runner`.
+
+On a Mac or Linux the steps are the same, in a terminal.
+
+### If something goes wrong
+
+- **It stops when a picture starts.** Update the graphics driver first. A card with little memory can be too small.
+- **The page does not connect.** Copy the address the program prints into Chrome or Edge. It holds a private code, so do not send that address to anybody.
+- **It says the port is taken.** The program is probably open in another window already.
+
+## If you are trying this for us
+
+We would most like to know:
+
+1. Did you finish a book without help? Where did you stop and wonder what to do?
+2. On Windows: which graphics card do you have, did a picture appear, and about how long did the whole book take?
+3. Was the story good enough to read to a child? Did a page show the wrong pose?
+
+Tell whoever sent you this page, or [open an issue on GitHub](https://github.com/Data-Insight-Solutions/Reckons.AI/issues), which everybody can read. If something failed, copy the last lines from the PowerShell window.""" ;
+    kpred:honest-note "AS OF 2026-12-30. On Windows and on a Mac, the programs that write and draw were started on test machines, and nobody has made a picture there yet. On Linux, with a 24 GB card held to 7 GB, one sentence became a finished book in 108 seconds, on one try. The writer is a small model: its stories hold together but are plain, and a grown-up should read them first. A page sometimes shows another pose than the one asked for. Books stay in the browser they were made in, so clearing its data removes them: save the file of one you want to keep. Reading aloud and sending have not been tried on a real phone." .
+
 feat:InteractiveMode
     rdf:type            ktype:Concept ;
     skos:broadMatch     kb:interactive-space ;   # status shown is that of the least finished feature the page covers
     rdfs:label          "Interactive mode: place the facts, then move among them and act" ;
     skos:definition     "A space's free layout can become a place you move in. Drag a marker to where it belongs and the position is kept on its entity: it survives a reload, a saved copy keeps it, and no other layout moves it. Beside the layout control there is one switch, interactive. Flipped on, the connections between entities are hidden and only the entities that have a preview — an image, a GIF, a video or a 3D model — or that declare an action are drawn; each shows its thumbnail, labeled, ready to click. Toggling changes what is shown and never where anything is; the rest stay in the arrangement underneath. A space with nothing to preview says 'nothing here has a preview yet' rather than drawing an empty view. Two actions exist so far, both read-only: open shows the preview large, or opens the entity's panel when it has none, and leap takes you where the entity links — another space, a page or a website — falling back to open when there is nowhere to go. Each thumbnail says what a click will do. An entity declares its action with one fact; an unknown value is ignored, so a typo opens rather than doing something unexpected, and when an entity carries the action twice the later one wins. Whatever a click does, a result that would change a fact goes through the review path as a proposal, never a silent write — though no writing action exists yet." ;
+    kpred:description   "PHYSICS. With interactive on, a second switch, physics, turns the previews into solid cards. They fall and pile up; pick one up and throw it, press Shake to stir them all, or Start again to drop them afresh. Touch a card and the bar at the bottom says how it moves: falls, bounces, floats, swings or stays put. Your choice is kept as a fact about that thing. A click still opens it. Turn physics off and everything is back where it was." ;
     kpred:honest-note   "WORKS IN 2D ONLY, AS OF 2026-12-18. The 3D view has no interactive mode and does not place markers; the walkable 3D world was planned for this family and moved to a later 0.3.x (decision, 2026-12-01). Positions are pinned by dragging in the 2D force layout; an automatic layout never writes one, and every other layout ignores placements. Only entities are kept in a position — a dragged literal stays put for the session only. The marker still draws beneath its thumbnail, because the marker is the handle a person drags to place it; replacing the marker with the picture needs dragging on the picture first, and thumbnails can overlap until a person drags them apart. Actions are declared per entity, not per type: an entity type that declares an action for all its members is not built. No action that writes exists yet; when one is added it must record a proposal through review. The switch appears only in the free layout of the 2D view. Tested with 6 unit tests and browser cases on desktop Chrome (interactive mode, free layout, interactions); nothing has been checked on a phone or a headset yet. One question was answered for now and marked to revisit: when an entity has several previews, the one shown is the one the app already ranks first (GIF over photo over icon)." ;
     skos:broader        feat:Graph3D ;
     kpred:relates-to    kb:interactive-space ;
     kpred:relates-to    kb:free-layout-positions ;
     kpred:relates-to    kb:interactive-mode-toggle ;
-    kpred:relates-to    kb:interactive-actions .
+    kpred:relates-to    kb:interactive-actions ;
+    kpred:relates-to    kb:interactive-physics .
 
 feat:SignedShareManifest
     rdf:type            ktype:Concept ;
@@ -1266,3 +1590,136 @@ feat:SignedShareManifest
     kpred:honest-note   "ONE SPACE PER PACKAGE, AS OF 2026-12-18. A publication of several spaces released together, and its profile field, are not built; the single-file 'full copy for another device' .ttl and the published website are not signed. The signature result is shown before import and stored on the import's record, but not yet shown in Review. The private key is stored unencrypted in this browser profile: anyone using the profile can sign as it. A signature proves a key, not a person; binding a key to an identity is later work. A lost key cannot sign an update to an old listing — the backup file is the recovery, and it needs its passphrase. Tested with 31 unit tests and 2 browser cases on desktop Chrome as of 2026-12-02; the visual check of the settings page, the space list and the ingest page showed no page errors." ;
     skos:broader        feat:PublishedDocs ;
     kpred:relates-to    kb:signed-share-manifest .
+
+
+## =============================================================================
+## Owed for the v0.3.1 release gate, written 2026-12-31 from each feature's own record in the
+## roadmap and from the words on its screens. Each page relates (kpred:relates-to) to every feature
+## it covers; that link is what the release docs gate counts.
+## =============================================================================
+
+feat:WithAiOrByHand rdf:type ktype:Concept ;
+    rdfs:label "Simplify with AI, or do it by hand" ;
+    kpred:page-slug "with-ai-or-by-hand" ; skos:broader feat:Ingest ;
+    skos:broadMatch kb:chrome-built-in-reader ;   # status shown is that of the least finished feature the page covers
+    kpred:relates-to kb:source-first-space, kb:ai-or-by-hand, kb:by-hand-mode, kb:chrome-built-in-reader ;
+    skos:definition """You can start with a document and decide later what happens to it. Press the + button at the top and add it: text you paste under a title, a text file or a PDF. It is kept as it is. Nothing reads it, and nothing leaves your computer.
+
+Then the document asks what is next, and there are two buttons.
+
+**Simplify with AI** has a model read it and draft short statements from it. They wait in Review until you accept them. The line under the button says which AI would read it and whether your text leaves this computer.
+
+**I'll do it by hand** turns AI off here and opens a form. Select some words in the document and write what they say; your statement keeps those words as its quote. You can turn AI on again at any time, and nothing you wrote is lost.
+
+**No AI yet?** The first button then opens a short guide. It helps you install Ollama, a free program that runs a model on your own computer, asks how much memory you have and suggests a model that fits. If your Chrome brings its own small model, the guide offers that too. When you are done, it leads back to the document you came from.
+
+**See your documents side by side.** In the free layout, every document is on the canvas, up to 200 of them. Drag one where you want it, and it stays there.
+
+With AI off you can still make a PDF, a meme, a picture book or a game. See [Make something new](/docs/features/make-something-new).""" ;
+    kpred:honest-note "AS OF 2026-12-31. The setup steps for macOS and Windows follow Ollama's own instructions and have not been run on those systems. Chrome's own model was tested with a stand-in, never in a real Chrome. How well the smaller models read has not been measured, and the guide says so. Dragging documents to a place works in the flat view only." .
+
+feat:MakeSomethingNew rdf:type ktype:Concept ;
+    rdfs:label "Make something new from what you know" ;
+    kpred:page-slug "make-something-new" ; skos:broader guide:WhatIsReckonsAI ;
+    skos:broadMatch kb:output-editors ;
+    kpred:relates-to kb:output-editors, kb:meme-with-context, kb:model-library-search ;
+    skos:definition """What you collected can become something you can hand to somebody. Open Reckoning and press Make something new. Or select a thing on the canvas first and choose Reckon with these, and the maker starts from that.
+
+There are nine makers: a PDF, a meme, a picture book, a game, music, spoken text, a picture, a 3D model and a video. Each one opens in a panel beside the canvas, so you can still see what you are working from.
+
+**Some work right away.** The PDF, the meme, the book, the game, simple music and spoken text need nothing else. A picture, a video or a new 3D model needs a program on your own computer with a strong graphics card. Until that is connected the maker is gray, and opening it says what to connect.
+
+**A meme that says what you mean.** Pick one of nine drawings or bring your own picture. Write what happened and what you want to say, and drag the words until they fit. Send it as a picture, or as a link or a file: with those two, whoever gets it can also read what you meant. There is no public list of memes.
+
+**A 3D model somebody already made.** Choose 3D model, then Find a ready-made one. Poly Haven is free and is searched right there. Sketchfab is searched there and downloaded on its own site. From other libraries and shops you bring the file yourself. The maker's name, the license and the page it came from are kept with the object, and Take it off again puts back what was there.
+
+For books and games there are longer guides: [make a picture book](/docs/features/picture-books) and [make a game](/docs/features/game-maker).""" ;
+    kpred:honest-note "AS OF 2026-12-31. Books and games do not use the selected thing yet; each is kept on its own. A meme saved as a picture carries no explanation with it. Nobody with legal training has looked at the drawings. Pictures, video and new 3D models were only made on Linux with a 24 GB graphics card. Before you publish an object from a shop, check its license: the app warns you and does not stop you." .
+
+feat:MusicAndVoice rdf:type ktype:Concept ;
+    rdfs:label "Music and a voice" ;
+    kpred:page-slug "music-and-voice" ; skos:broader feat:MakeSomethingNew ;
+    skos:broadMatch kb:music-from-a-model ;
+    kpred:relates-to kb:music-and-voice-page, kb:music-from-a-model ;
+    skos:definition """Choose Music or Spoken text under Make something new, or search the settings for music.
+
+**A simple tune** is made by rule, with no AI and nothing to download. Choose one of five moods and 15, 30 or 60 seconds. It goes round without a gap, so it can play behind a story.
+
+**Read a text aloud** uses the voice that Shelly uses. Paste up to 1500 characters and choose a voice. The first time it downloads about 88 MB, which then stay in your browser. After that it works without the internet.
+
+**Music from a description** is a plugin. You say in words what it should sound like, and a model on your own computer makes it. The plugin's card tells you the license, the size of the download and the memory it needs.
+
+Play the result, download it, or keep it with your other things. A saved sound says how it was made.""" ;
+    kpred:honest-note "AS OF 2026-12-31. The voice reads English only. Music from a description was tried on one Linux computer with a 24 GB graphics card, and on nothing else. One person has listened to three of its tracks; whether a tune is pleasant is for you to judge. Sounds are saved uncompressed, about 3 MB a minute." .
+
+feat:Studio rdf:type ktype:Concept ;
+    rdfs:label "The studio: a game, its pictures and the computer that makes them" ;
+    kpred:page-slug "studio" ; skos:broader feat:GameMaker ;
+    skos:broadMatch kb:studio ;
+    kpred:relates-to kb:studio ;
+    skos:definition """The studio is one page about what you are making. Open it from a game you made, or from the list of everything you have.
+
+At the top you see how much is in it, where it is kept, and whether something waits for your yes or no. For a game there are two buttons: Play, and Change the game.
+
+**The gallery** has one row for each part of the game that has a picture. Ask for 1, 2, 4 or 8 more versions, look at them large, go through them with the arrow keys and choose the one you like. The old one is kept, so you can go back.
+
+**The jobs** are the things you asked your computer to make. You can stop one, or try it again if it failed.
+
+**The computer** part shows its processor, memory and graphics card, and what else waits for them.""" ;
+    kpred:honest-note "AS OF 2026-12-31. The computer part is complete only when the app runs on your own computer; on the public site a browser may tell only a little. The gallery holds pictures, not sounds or 3D models yet. Every version takes 50 to 200 KB, and there is no button yet to delete the ones you do not want." .
+
+feat:MapView rdf:type ktype:Concept ;
+    rdfs:label "See your things on a map" ;
+    kpred:page-slug "map" ; skos:broader feat:Graph3D ;
+    skos:broadMatch kb:map-basemap ;
+    kpred:relates-to kb:map-basemap ;
+    skos:definition """If your things have a latitude and a longitude, choose map as the layout. Each one stands exactly where it is, with north up. What has no place is listed by name beside the map, so nothing goes missing.
+
+Use + and − or your fingers to come closer, and Show all to see everything again. The bar shows the distance in meters and in feet. When a position may be off, as with a [mesh radio](/docs/features/mesh-radio), a circle shows by how much.
+
+**The picture behind it is your choice.** It starts with lines only, and then no map service is asked for anything. Choose Map or Satellite and the pictures come from the US Geological Survey and from NASA. They are free and need no account, and they can see which area you look at.""" ;
+    kpred:honest-note "AS OF 2026-12-31. Close-up pictures exist for the United States only; the rest of the world is coarse. There is no map you can download for use without the internet, but the lines and the positions work without it." .
+
+feat:CanvasAtAGlance rdf:type ktype:Concept ;
+    rdfs:label "Point at a thing to see what it is" ;
+    kpred:page-slug "canvas-at-a-glance" ; skos:broader feat:Graph3D ;
+    skos:broadMatch kb:hub-previews ;
+    kpred:relates-to kb:entity-hover-description, kb:hub-previews ;
+    skos:definition """Rest the pointer on a marker and you see its picture. If it has none, you see its description. Only what you have accepted is shown: a suggestion that still waits in Review is not yet what the thing is.
+
+**Hubs that show how much hangs off them.** Some things lead somewhere else. Such a hub can be drawn as a tree, a reef, a small world or a doorway, moving gently, with one branch, arm, moon or lamp for every place it leads to. [See all four](/hubs) and turn them around.""" ;
+    kpred:honest-note "AS OF 2026-12-31. The four hub looks are a preview. None of our own examples uses one yet, and there is no button to choose one. They appear in the 3D view only, and how smoothly several of them run on a phone has not been measured. Resting the pointer needs a mouse; on a touch screen, tap the thing to open it." .
+
+feat:AimWithExamples rdf:type ktype:Concept ;
+    rdfs:label "Aim at something by pointing to examples" ;
+    kpred:page-slug "aim-with-examples" ; skos:broader feat:Reckoning ;
+    skos:broadMatch kb:reference-target-data ;
+    kpred:relates-to kb:reference-target-data ;
+    skos:definition """It is often easier to say "like this, but" than to describe a goal from nothing. In the target step of a Reckoning you can do both: choose the statements that should become true, and add examples.
+
+For each example you answer a few short questions. Like what? A game, a website, a photo, a building. In which ways? One on each line. What do you not want from it? Where can it be seen?
+
+**How much each one counts.** With two or more examples, give each a percentage. It says what to work on first and which one wins where they disagree. It is not a score: every way you listed still has to be met.
+
+Say, a garden: 60% like the courtyard in a photo, for its shade and its one path; 40% like a neighbor's vegetable beds, for their height; and from the courtyard, not the fountain.
+
+All of this works by hand, with no AI.""" ;
+    kpred:honest-note "AS OF 2026-12-31. The app does not yet mark the ways of an example as met, so a proposal with examples stays open. It does not ask for the license of an example, and the spoken version of Reckoning does not know about examples." .
+
+feat:MeasuredNotGuessed rdf:type ktype:Concept ;
+    rdfs:label "Measured, not guessed: numbers for people who build with us" ;
+    kpred:page-slug "measured-not-guessed" ; skos:broader feat:LocalJobsMCP ;
+    skos:broadMatch kb:review-producer-state ;
+    kpred:relates-to kb:video-frame-sampling, kb:local-compute-share, kb:review-producer-state, kb:space-data-buildout, kb:payload-hostinger-spike ;
+    skos:definition """This page is for developers. None of it is a button in the app. Each tool answers a question with a count, so that nobody has to go by feeling.
+
+**How complete is a collection?** `npm run offline:spaces` counts how many things are named, described, connected or waiting for an answer. It prints numbers and never the contents, so a private one can be measured too.
+
+**How much AI work ran on this computer?** `npm run local:share` prints one table per day: how much text local models and the cloud model read and wrote, and the local part of the total. It counts tokens, the small pieces of text a model works with.
+
+**Is a helper worth listening to?** Programs and local models send suggestions to Review. For each of them we count how many were accepted and how many could be decided at all. After ten decisions, one whose suggestions are accepted less than three times in ten is paused. One with 50 suggestions still waiting is held until somebody looks at them.
+
+**Does a video show what it should?** One sampler takes still pictures from a video at chosen times, and rules look for blank pictures, unwanted margins and pictures that do not change. It needs ffmpeg.
+
+**Will it run on a small web plan?** Before building on Payload, a system for managing websites, we ran it on an ordinary small web plan. It kept its pages through a restart and a new version, and answered again in about two seconds.""" ;
+    kpred:honest-note "AS OF 2026-12-31. Tokens are not effort: the size of a cloud model is not published, so nobody can honestly say which part of the computing was local. The Payload test was made on one plan on one day, and its restart was forced by us, not caused by the web company's own idle stop. Only a person can retire a helper for good." .

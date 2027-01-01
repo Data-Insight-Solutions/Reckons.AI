@@ -1,6 +1,7 @@
 """Package reviewed Kenney GLBs from local upstream archives, embedding their colour maps.
 
-No geometry is changed. Inputs are the three original CC0 zip archives plus the 1K Poly Haven
+Since 2026-12-30 only the five simple plants and stones come from here; the spell rooms use scripts/game/spell-props.py.
+No geometry is changed. Inputs are the two original CC0 zip archives plus the 1K Poly Haven
 HDRI. Network acquisition is separate; source pages, authors, hashes and licences are graph data.
 Usage: python3 scripts/game/vendor-assets.py /path/to/reviewed-downloads
 """
@@ -13,8 +14,7 @@ import sys
 import zipfile
 
 PACKS = {
-    'pirate-kit': {'crate': 'crate', 'bottle': 'bottle', 'chest': 'chest', 'barrel': 'barrel'},
-    'furniture-kit': {'books': 'books', 'table': 'tableRound', 'chair': 'chairRounded', 'bookcase': 'bookcaseClosedWide', 'plant': 'pottedPlant'},
+    'furniture-kit': {'plant': 'pottedPlant'},
     'nature-kit': {'oak': 'tree_oak', 'pine': 'tree_pineTallA', 'rock': 'rock_largeA', 'flowers': 'flower_purpleA'},
 }
 

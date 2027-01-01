@@ -8,6 +8,7 @@ import { DEFAULT_GEMINI_MODEL } from '../integrations/llm/cloud-models';
 import type { Diff, DiffEntry } from './diff';
 import { ollamaModelFor } from '../integrations/llm/model-for-task';
 import type { Statement } from './types';
+import { aiFeatureEnabled } from '$lib/plugins/ai-features';
 import { chatClaude, chatOpenAI, chatGemini, chatOllama, chatOpenRouter, chatReckons, chatChromeAI, type ChatMessage } from '$lib/integrations/llm/providers';
 import { chatWithWasm } from '$lib/integrations/llm/wasm';
 import type { SettingsRecord } from '$lib/storage/db';
@@ -88,7 +89,7 @@ export async function generateDiffSummary(
   // If nothing meaningful to summarize, return counts-only fallback
   const total = diff.summary.new + diff.summary.reinforces + diff.summary.conflicts
     + diff.summary.refines + diff.summary.synonymReinforces + diff.summary.antonymConflicts;
-  if (total === 0) return fallbackSummary(diff);
+  if (total === 0 || !aiFeatureEnabled(s, 'summarize')) return fallbackSummary(diff); // by hand: the counts, no model (F333.1)
 
   const explicit = s.diffSummaryBackend ?? s.analyzeBackend;
   const provider = explicit ?? (await preferLocalBackend(s, explicit)) ?? s.preferredBackend;

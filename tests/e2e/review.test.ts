@@ -13,7 +13,7 @@ async function seedPendingStatement(page: Page) {
   await page.goto('/ingest');
   await page.getByPlaceholder(/what is this about/i).first().fill('Company Alpha');
   await page.locator('textarea').first().fill('Company Alpha has 50 employees and was founded in 2020.');
-  const submitBtn = page.getByRole('button', { name: /extract statements/i });
+  const submitBtn = page.getByRole('button', { name: /simplify with ai/i });
   await expect(submitBtn).not.toBeDisabled({ timeout: 5_000 });
   await submitBtn.click();
   // Mock backend completes fast and navigates to Review's compare mode.
@@ -151,7 +151,7 @@ async function seedBookkeepingFacts(page: Page) {
     'The package upgrade shipped on 2026-08-16. The lint fix shipped on 2026-08-16. ' +
     'The test refresh shipped on 2026-08-16. The build guard shipped on 2026-08-16.',
   );
-  const submitBtn = page.getByRole('button', { name: /extract statements/i });
+  const submitBtn = page.getByRole('button', { name: /simplify with ai/i });
   await expect(submitBtn).not.toBeDisabled({ timeout: 5_000 });
   await submitBtn.click();
   await page.waitForURL((url) => !url.pathname.startsWith('/ingest'), { timeout: 30_000 });

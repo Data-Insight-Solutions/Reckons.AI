@@ -1,0 +1,132 @@
+{
+  "date": "2026-12-30",
+  "model": "qwen2.5vl:7b",
+  "checks": [
+    {
+      "reference": "2",
+      "aspect": "Land in large flat facets with hard edges",
+      "instrument": "a vision model on this computer (qwen2.5vl:7b)",
+      "asks": "Is the land in this picture made of large flat triangles with visible hard edges (faceted low-poly), rather than smooth or textured?",
+      "onReference": {
+        "yes": 4,
+        "of": 4
+      },
+      "onDifferent": {
+        "yes": 0,
+        "of": 8
+      },
+      "onOurs": {
+        "yes": 5,
+        "of": 5
+      }
+    },
+    {
+      "reference": "2",
+      "aspect": "Round leafy trees and pointed pines crowd together",
+      "instrument": "a vision model on this computer (qwen2.5vl:7b)",
+      "asks": "Are there both rounded leafy trees and pointed pine trees in this picture?",
+      "onReference": {
+        "yes": 3,
+        "of": 4
+      },
+      "onDifferent": {
+        "yes": 2,
+        "of": 8
+      },
+      "onOurs": {
+        "yes": 4,
+        "of": 5
+      }
+    },
+    {
+      "reference": "2",
+      "aspect": "Strong daylight colors, with almost nothing dark",
+      "instrument": "a color count, by rule",
+      "asks": "At least 40% of the picture strongly colored and at most 10% dark",
+      "onReference": {
+        "yes": 4,
+        "of": 4
+      },
+      "onDifferent": {
+        "yes": 0,
+        "of": 8
+      },
+      "onOurs": {
+        "yes": 5,
+        "of": 5
+      }
+    },
+    {
+      "reference": "2",
+      "aspect": "The land is read from above like a map",
+      "instrument": "a vision model on this computer (qwen2.5vl:7b)",
+      "asks": "Is the land seen from high above at an angle, so that its layout can be read like a map?",
+      "onReference": {
+        "yes": 4,
+        "of": 4
+      },
+      "onDifferent": {
+        "yes": 4,
+        "of": 8
+      },
+      "onOurs": {
+        "yes": 3,
+        "of": 4
+      }
+    },
+    {
+      "reference": "2",
+      "aspect": "Water turns pale along the shore",
+      "instrument": "a vision model on this computer (qwen2.5vl:7b)",
+      "asks": "Does the water get visibly lighter in a rim along the shore?",
+      "onReference": {
+        "yes": 4,
+        "of": 4
+      },
+      "onDifferent": {
+        "yes": 4,
+        "of": 8
+      },
+      "onOurs": {
+        "yes": 4,
+        "of": 4
+      }
+    },
+    {
+      "reference": "3",
+      "aspect": "A bit closer to real: detailed ground, clouds and reflections",
+      "instrument": "a vision model on this computer (qwen2.5vl:7b)",
+      "asks": "Does this look close to realistic, with detailed textures, clouds or reflections, rather than a simple toy-like style?",
+      "onReference": {
+        "yes": 6,
+        "of": 6
+      },
+      "onDifferent": {
+        "yes": 0,
+        "of": 6
+      },
+      "onOurs": {
+        "yes": 0,
+        "of": 5
+      }
+    },
+    {
+      "reference": "1",
+      "aspect": "Seen from a fixed high angle that hides places behind things",
+      "instrument": "a test of the game's rules",
+      "asks": "The third page cannot be seen from the view, and the first two can. Passes",
+      "onReference": null,
+      "onDifferent": null,
+      "onOurs": null
+    },
+    {
+      "reference": "1",
+      "aspect": "Knowing is the key: a page opens nothing, understanding it does",
+      "instrument": "a test of the game's rules",
+      "asks": "The game is finished with no page found, and finding a page changes nothing else. Passes",
+      "onReference": null,
+      "onDifferent": null,
+      "onOurs": null
+    }
+  ]
+}

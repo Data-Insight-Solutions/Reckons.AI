@@ -12,7 +12,7 @@ async function seed(page: Page) {
   await page.goto('/ingest');
   await page.getByPlaceholder(/what is this about/i).first().fill('Company Alpha');
   await page.locator('textarea').first().fill('Company Alpha has 50 employees, was founded in 2020 by Jane Doe in Seattle, and makes battery software.');
-  const submit = page.getByRole('button', { name: /extract (facts|statements)/i });
+  const submit = page.getByRole('button', { name: /simplify with ai/i });
   await expect(submit).not.toBeDisabled({ timeout: 5_000 });
   await submit.click();
   await page.waitForURL((u) => !u.pathname.startsWith('/ingest'), { timeout: 30_000 });
@@ -112,8 +112,8 @@ test('accepting option A confirms its statement, queues its job once, supersedes
   await page.locator('.btn-next').click();
   await expect(page).toHaveURL(/[?&]r=/);
   const id = new URL(page.url()).searchParams.get('r')!;
-  await page.getByLabel('Answer a question').check();
-  const choice = page.locator('[data-testid="target-picker"] input[type="radio"]').first();
+  await page.getByLabel('Statements that must be true').check();
+  const choice = page.locator('[data-testid="target-picker"] input[type="checkbox"]').first();
   await expect(choice).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('What does Sample Company still need?')).toBeVisible();
   await choice.check();

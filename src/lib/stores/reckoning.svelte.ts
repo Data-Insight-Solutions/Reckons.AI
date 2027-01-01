@@ -5,6 +5,8 @@ import type { Statement } from '$lib/rdf/types';
 import { acceptOption, rejectOption, readStoredProposal, settleIfReached, type StoredProposal } from '$lib/rdf/reckoning-accept';
 import { officialKbActive } from '$lib/stores/official-kb.svelte';
 import { buildProposalRows, proposalRowPrefix, PROPOSAL_PREDICATES, type BuiltProposal, type ParsedProposal } from '$lib/rdf/reckoning-proposal';
+import { ASPECT_MET, REFERENCE_PREDICATES } from '$lib/rdf/reckoning-references';
+import { JUDGED, readVersions, type Verdict } from '$lib/rdf/track-record';
 import { readReckoning, reckoningSource, reckoningSourceId, reckoningStatements, NO_TARGET, type ReckoningTarget } from '$lib/rdf/reckoning-entity';
 
 /**
@@ -143,4 +145,33 @@ export async function answerOpenQuestion(reckoningId: string, statementId: strin
   await updateStatement(statementId, { o: { kind: 'literal', value: text }, needsObject: false, gloss: undefined });
   await setStatuses([{ id: statementId, status: 'confirmed' }]);
   return closeProposalIfReached(reckoningId);
+}
+
+// ── F336.3: a person's verdict on a version ─────────────────────────────────────────
+
+/**
+ * What a person says of one aspect of one version, kept as its own confirmed fact beside what an instrument
+ * read. On the newest version "like" also settles the aspect as met, and anything else takes that back.
+ */
+export async function judgeVersion(reckoningId: string, entity: string, version: string, aspect: string, verdict: Verdict | null): Promise<void> {
+  if (officialKbActive()) return;
+  const at = Date.now(), sourceId = `review-${reckoningId}`;
+  const row = (key: string, s: string, p: string, o: Statement['o']): Statement => ({
+    id: `${sourceId}-${key}`, s: { kind: 'iri', value: s }, p: { kind: 'iri', value: p }, o, g: { kind: 'iri', value: `urn:kbase:source/${sourceId}` },
+    sourceId, status: 'confirmed', confidence: 1, createdAt: at, updatedAt: at,
+  });
+  const tail = (iri: string) => iri.slice(iri.lastIndexOf('/') + 1), key = `${tail(version)}-${tail(aspect)}`;
+  for (const old of statements().filter((s) => s.id === `${sourceId}-${key}`)) await deleteStatement(old.id);
+  const rows = verdict ? [row(key, version, JUDGED[verdict], { kind: 'iri', value: aspect })] : [];
+
+  const versions = readVersions(statements(), entity), newest = versions[versions.length - 1]?.iri === version;
+  const met = statements().filter((s) => s.s.value === aspect && s.p.value === REFERENCE_PREDICATES.result && s.o.value === ASPECT_MET && s.status !== 'superseded');
+  if (newest && verdict === 'like') {
+    if (!met.length) rows.push(row(`met-${tail(aspect)}`, aspect, REFERENCE_PREDICATES.result, { kind: 'literal', value: ASPECT_MET }));
+    await setStatuses(met.filter((s) => s.status !== 'confirmed').map((s) => ({ id: s.id, status: 'confirmed' as const })));
+  } else if (newest) {
+    // A check's proposal goes back to waiting; a line written from an earlier verdict is taken away.
+    for (const s of met) { if (s.sourceId === sourceId) await deleteStatement(s.id); else if (s.status === 'confirmed') await updateStatement(s.id, { status: 'pending' }); }
+  }
+  if (rows.length) await persistSourceBatch({ id: sourceId, title: 'What you said about the versions', uri: `note://review/${reckoningId}`, kind: 'note', ingestedAt: at }, await prepareStatementsForWrite(rows, sourceId, { origin: 'manual' }));
 }

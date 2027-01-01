@@ -196,14 +196,18 @@ export async function loadWorkspace(): Promise<void> {
 async function loadWorkspaceInner(): Promise<void> {
   // App-level, with a one-time adoption of any handle an older version left in this graph's
   // own database. See app-db.ts: the handle describes the browser, not the graph.
+  const before = _handle;
   const row = await getWorkspaceRow(legacyWorkspaceStores());
-  if (!row) { state = 'none'; return; }
+  // A folder linked while startup was still looking stays linked: this late answer must not undo it.
+  if (_handle && _handle !== before) return;
+  if (!row) { if (!_handle) state = 'none'; return; }
   name = row.name;
   // Restore the last-seen revision baseline BEFORE the initial pull, so a reconnect skips files
   // that have not changed on disk instead of re-importing every KB.
   loadSeenHashes();
   try {
     const perm = await (row.handle as any).queryPermission({ mode: 'readwrite' });
+    if (_handle && _handle !== before) return;
     if (perm === 'granted') {
       _handle = row.handle;
       state = 'connected';

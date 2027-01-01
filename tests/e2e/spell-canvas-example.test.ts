@@ -11,13 +11,13 @@ test('the About page lists Spell Canvas and its card opens the game', async ({ p
   await expect(card).toContainText('Spell Canvas');
   await expect(card).toContainText('play →');
   await card.click();
-  await page.waitForURL(/\/interact$/);
+  await page.waitForURL(/\/spells$/);
   await expect(enterSpace(page)).toBeVisible({ timeout: 30_000 });
 });
 
 test('/about?example=spell-canvas opens the game', async ({ page }) => {
   await page.goto('/about?example=spell-canvas');
-  await page.waitForURL(/\/interact$/, { timeout: 20_000 });
+  await page.waitForURL(/\/spells$/, { timeout: 20_000 });
   await expect(enterSpace(page)).toBeVisible({ timeout: 30_000 });
 });
 
@@ -28,6 +28,6 @@ test('the landing page offers Spell Canvas and its card opens the game', async (
   await expect(card).toBeVisible({ timeout: 10_000 });
   await expect(card).toContainText('Spell Canvas');
   await card.click();
-  await page.waitForURL(/\/interact$/);
+  await page.waitForURL(/\/spells$/);
   await expect(enterSpace(page)).toBeVisible({ timeout: 30_000 });
 });

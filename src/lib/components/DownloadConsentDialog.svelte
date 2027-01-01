@@ -7,12 +7,17 @@
    */
   import { Dialog } from 'bits-ui';
   import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import { pendingConsent, resolveConsent } from '$lib/stores/download-consent.svelte';
   import { updateSettings } from '$lib/stores/settings.svelte';
   import { pushNotification } from '$lib/stores/notifications.svelte';
   import { TINY_WASM_MODEL } from '$lib/integrations/llm/device-capability';
 
   const pending = $derived(pendingConsent());
+  // The search and speech models are small and have no better alternative to set up. Only the reading
+  // and chat model does (F333).
+  const readsText = $derived(!!pending && pending.approxMB > 150);
+  const adding = $derived(page.url.pathname === '/ingest');
 
   function shortName(model: string): string {
     const parts = model.split('/');
@@ -33,8 +38,9 @@
     });
   }
   function goSettings(path: string) {
+    // Leave first: answering lets the waiting work carry on, and it may navigate (F333).
+    void goto(path);
     resolveConsent(false);
-    goto(path);
   }
 </script>
 
@@ -52,10 +58,10 @@
           crash the tab. Pick a path that fits:
         </Dialog.Description>
         <div class="consent-stack">
-          <button type="button" class="consent-btn" onclick={() => goSettings('/settings/integrations#s-ollama')}>
+          <button type="button" class="consent-btn" onclick={() => goSettings('/settings/local-ai')}>
             Connect your own Ollama server
           </button>
-          <button type="button" class="consent-btn" onclick={() => goSettings('/settings')}>
+          <button type="button" class="consent-btn" onclick={() => goSettings('/settings?for=ai')}>
             Add an API key (cloud)
           </button>
           <button type="button" class="consent-btn" onclick={tryTiny}>
@@ -81,12 +87,15 @@
           <button type="button" class="consent-btn primary" onclick={() => resolveConsent(true)}>
             Download ({pending.approxMB} MB)
           </button>
-          <button type="button" class="consent-btn" onclick={() => resolveConsent(false)}>
-            Not now
+          <button type="button" class="consent-btn" onclick={() => { if (adding && readsText) void updateSettings({ byHandMode: true }); resolveConsent(false); }}>
+            {adding && readsText ? 'Not now, I’ll do it by hand' : 'Not now'}
           </button>
         </div>
+        {#if readsText}
+          <p class="consent-hint">This one is small and misses a lot. <a href="/settings/local-ai" onclick={(e) => { e.preventDefault(); goSettings('/settings/local-ai'); }}>Set up a better AI on your computer</a> instead.</p>
+        {/if}
         <p class="consent-hint">
-          You can also sideload models from disk in <a href="/settings/integrations#s-models">Settings</a>.
+          You can also sideload models from disk in <a href="/settings#s-models">Settings</a>.
         </p>
       {/if}
     </Dialog.Content>

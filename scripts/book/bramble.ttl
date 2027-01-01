@@ -1,0 +1,19 @@
+@prefix kb: <urn:kbase:concept/> . @prefix p: <urn:kbase:predicate/> .
+# WHO: never changes from page to page.
+kb:bramble p:species "badger cub" ; p:build "small and chubby" ; p:face "black and white striped face, round black nose" ; p:mark "a notch in the left ear" .
+# WHAT THEY WEAR: one entity for each outfit.
+kb:rainwear p:worn-by kb:bramble ; p:coat "teal raincoat with three big round wooden buttons" ; p:head "orange knitted hat with a white pompom" ; p:feet "shiny red rubber boots" .
+kb:pajamas p:worn-by kb:bramble ; p:coat "pale yellow pajamas with small blue stars" ; p:head "no hat" ; p:feet "bare paws" .
+kb:snow-clothes p:worn-by kb:bramble ; p:coat "thick purple snowsuit with a gray zipper" ; p:head "green earmuffs" ; p:feet "brown snow boots" .
+kb:party-clothes p:worn-by kb:bramble ; p:coat "red velvet vest and a white bow tie" ; p:head "small gold paper crown" ; p:feet "black shoes" .
+kb:swim-clothes p:worn-by kb:bramble ; p:coat "blue and white striped swimsuit" ; p:head "yellow swimming goggles" ; p:feet "bare paws" .
+# WHERE: light and weather belong to the place, so every picture there agrees.
+kb:bedroom p:place "a cozy burrow bedroom with a patchwork bed and a round window" ; p:light "early morning sun from the window" .
+kb:lane p:place "a muddy village lane with puddles and stone cottages" ; p:light "gray rainy daylight" .
+kb:forest-floor p:place "a mossy forest floor with ferns and mushrooms" ; p:light "soft green shade" .
+kb:hill p:place "a green hill with tall grass and flying leaves" ; p:light "bright windy afternoon" .
+kb:dark-forest p:place "a foggy forest with bare trees and a fallen log" ; p:light "dim blue dusk" .
+kb:night-path p:place "a forest path with fireflies" ; p:light "dark night" .
+kb:lake p:place "a calm lake with reeds" ; p:light "moonlight" .
+kb:oak p:place "a clearing under an old oak tree" ; p:light "pink sunrise" .
+kb:hearth p:place "a cozy burrow with a fireplace" ; p:light "warm firelight" .

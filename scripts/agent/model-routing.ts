@@ -173,16 +173,17 @@ export function chooseRoute(i: RouteInput): RouteChoice {
     if (!k.local) return { ok: false, code: 'no-local-route', reason: `kind ${k.kind} has no local route${k.note ? `: ${k.note}` : ''}`, skipped };
     k.candidates.forEach((c, n) => cands.push({ model: c.model, rung: n + 1, grade: c.grade }));
   }
-  let installedButFull: string | null = null;
+  const full: string[] = [];
+  const gone: string[] = [];
   for (const c of cands) {
     const size = i.sizes.get(normalizeModel(c.model));
-    if (size === undefined) { skipped.push(`${c.model}: not installed`); continue; }
+    if (size === undefined) { skipped.push(`${c.model}: not installed`); gone.push(c.model); continue; }
     const g = modelStartVerdict(i.availMiB, size, floor, i.resident?.has(normalizeModel(c.model)) ?? false, i.vramFreeMiB ?? null);
     if (g.ok) return { ok: true, model: c.model, rung: c.rung, grade: c.grade, needMiB: g.needMiB, skipped };
     skipped.push(`${c.model}: ${g.reason}`);
-    installedButFull ??= g.reason;
+    full.push(`${c.model}: ${g.reason}`);
   }
-  if (installedButFull) return { ok: false, code: 'wait', reason: `waiting for room: ${skipped.join('; ')}`, skipped };
+  if (full.length) return { ok: false, code: 'wait', reason: `waiting for room: ${full.join('; ')}${gone.length ? ` (not installed, never will fit: ${gone.join(', ')})` : ''}`, skipped };
   return { ok: false, code: 'not-installed', reason: `no candidate installed: ${skipped.join('; ')}`, skipped };
 }
 

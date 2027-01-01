@@ -401,3 +401,11 @@ site:release-notes-v0-3-0 a schema:WebPage ;
     schema:url <https://reckons.ai/docs/releases/v0-3-0> ;
     schema:position 97 ;
     schema:abstract "The interactive release: your knowledge base becomes a place you move in and act on, a spell game whose world changes when you change a document, two documents compared as a plugin, a signed package you can verify byte for byte, and PDF text read on your own device." .
+
+site:release-notes-v0-3-1 a schema:WebPage ;
+    schema:isPartOf site:docs ;
+    dcterms:isPartOf "Releases" ;
+    schema:name "Reckons.AI v0.3.1" ;
+    schema:url <https://reckons.ai/docs/releases/v0-3-1> ;
+    schema:position 98 ;
+    schema:abstract "The games release: four games to play in the browser, a game of your own from a few answered questions, picture books, memes, previews that fall and swing, a real map, and everything without AI if you want it that way." .

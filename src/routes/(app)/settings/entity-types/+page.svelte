@@ -104,7 +104,7 @@
 
   async function generateMeshy(t: EntityTypeDef) {
     const apiKey = meshyKey;
-    if (!apiKey) { meshyError[t.iri] = 'Add Meshy.AI API key in Settings → backends first.'; return; }
+    if (!apiKey) { meshyError[t.iri] = 'Add Meshy.AI API key in Settings → Meshy first.'; return; }
     const prompt = meshyPrompts[t.iri]?.trim() || `${t.label} icon, single object, centered, clean`;
     meshyGenerating[t.iri] = true;
     meshyError[t.iri] = '';
@@ -153,7 +153,7 @@
   }
 </script>
 
-<SettingsHeader />
+<SettingsHeader title="Types of thing" />
 
 <!-- ── Built-in types ──────────────────────────────────────────────────── -->
 <section class="card">
@@ -211,7 +211,7 @@
                 placeholder="{t.label} icon, single object…" />
               <button class="sm" onclick={() => generateMeshy(t)}
                 disabled={meshyGenerating[t.iri] || !meshyKey}
-                title={!meshyKey ? 'Add Meshy.AI key in Settings → backends' : ''}>
+                title={!meshyKey ? 'Add Meshy.AI key in Settings → Meshy' : ''}>
                 {meshyGenerating[t.iri] ? `generating… (${t.meshyStatus ?? ''})` : 'gen 3D'}
               </button>
             </div>
