@@ -14,6 +14,7 @@
   import { KINDS, inWords, isEmoji, readPlan, safePlan, startPlan, type GamePlan, type Kind } from '$lib/game/maker/plan';
   import { fit, readHere, soFar, type Progress } from '$lib/game/progress';
   import { LOOKS } from '$lib/game/maker/looks';
+  import { GAMES } from '$lib/game/shelf';
   import { inHash, openFile, unpack } from '$lib/send/pack';
   import GameQuiz from '$lib/game/maker/GameQuiz.svelte';
   import GameStudio from '$lib/game/maker/GameStudio.svelte';
@@ -25,12 +26,6 @@
   async function keep() { if (busy || !sent) return; busy = 'Opening it…'; try { const id = await makeGame($state.snapshot(sent) as GamePlan); switchToKb(id, { to: kbUrl(id, KINDS[sent.kind].page) }); } catch (e) { busy = ''; problem = `The game could not be saved. ${e instanceof Error ? e.message : String(e)}`; } }
 
   const DRAFT = 'reckons:game-draft';
-  const GAMES: { href: string; name: string; say: string; picture: string; by: string; make?: Kind }[] = [
-    { href: '/fox', name: 'Fox adventure', say: 'Explore an island, follow scents and solve its puzzles.', picture: '/assets/maker/play-fox.webp', by: 'Aspen Roe and Matthew Roe' },
-    { href: '/soccer', name: 'Soccer shootout', say: 'Aim, hold for power, let go in the green.', picture: '/assets/maker/play-soccer.webp', by: 'Orion Roe', make: 'soccer' },
-    { href: '/claw', name: 'Candy claw', say: 'Lift sweets off moving carts and carry them to the chute.', picture: '/assets/maker/play-claw.webp', by: 'Skylar Roe', make: 'claw' },
-    { href: '/spells', name: 'Spell Canvas', say: 'Draw or say a spell in three rooms, which are spaces you can edit.', picture: '/assets/maker/play-spells.webp', by: 'Aspen Roe and Matthew Roe' },
-  ];
   /** How far this browser's player is in the games that come with the app. */
   let been = $state<Record<string, string>>({});
   let mine = $state.raw<MadeGame[]>([]), plan = $state<GamePlan>(startPlan()), changing = $state(false), busy = $state(''), problem = $state(''), away = $state(false);

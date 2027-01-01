@@ -1,4 +1,5 @@
 <script lang="ts">
+  import GamesHighlight from '$lib/components/GamesHighlight.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { ONBOARDING_TEMPLATES, BLANK_TEMPLATE } from '$lib/onboarding/templates';
@@ -7,7 +8,7 @@
   import { activateOfficialKb, preloadOfficialKb, officialKbError } from '$lib/stores/official-kb.svelte';
   import { importTurtleFull } from '$lib/rdf/import-ttl';
   import { openExampleSpace } from '$lib/storage/example-space';
-  import { findExampleKb } from '$lib/storage/example-kbs';
+  import { listedExampleKbs } from '$lib/storage/example-kbs';
   import type { Source } from '$lib/rdf/types';
   import { retainSourceCorpus } from '$lib/stores/source-corpus';
   import { startStory, startExplore } from '$lib/stores/shelly-bridge.svelte';
@@ -34,8 +35,8 @@
   const EXAMPLE_KBS = [
     { id: 'quickstart', icon: '🚀', title: 'Quick-Start Example', body: 'People, projects, decisions, metrics', file: '/starter-quickstart.ttl' },
   ];
-  // F314.2: the same entry the About page lists, so its words live in one place.
-  const GAME_EXAMPLE = findExampleKb('spell-canvas')!;
+  // The same entries that About lists, so their words live in one place. The others have a card of their own here.
+  const MORE_EXAMPLES = listedExampleKbs().filter((k) => !['quickstart', 'generated-assets', 'spell-canvas'].includes(k.id));
 
   const GUIDE_STORY_ID = 'urn:reckons:story/ReckonsPhilosophy';
 
@@ -518,6 +519,7 @@
           {loadingDocs ? 'loading…' : 'Or explore the full concept graph →'}
         </button>
       </p>
+      <p class="jump"><a href="#play">Play or make a game</a> <a href="#start">See the examples</a></p>
       {#if docsError}
         <p class="docs-error mono" role="alert">Couldn't open the documentation graph — {docsError}</p>
       {/if}
@@ -537,11 +539,12 @@
     <div class="scroll-hint" aria-hidden="true">↓</div>
   </section>
 
+  <GamesHighlight />
+
   <!-- Getting Started -->
   <section class="section starter-section" id="start">
-    <p class="section-kicker mono">getting started</p>
-    <h2>Learn by exploring.</h2>
-    <p class="section-sub">The documentation is itself a knowledge graph — browse it in 3D, talk to Shelly, play the guided story. Or import example data to see how your own graph will look.</p>
+    <h2>Open an example space.</h2>
+    <p class="section-sub">Each one shows something different. Look around, change it, or follow its story with Shelly.</p>
 
     <div class="template-grid">
       <button
@@ -578,25 +581,15 @@
         </button>
       {/each}
 
-      <button class="template-card" data-testid="landing-games" onclick={() => goto('/interact')}>
-        <span class="tmpl-icon">🎮</span>
-        <strong class="tmpl-label">Play or make a game</strong>
-        <p class="tmpl-desc">Four small games to play, and a few questions from Shelly that turn two of them into your own.</p>
-        <span class="tmpl-scenario mono">works on this device</span>
-        <span class="tmpl-cta">Open →</span>
-      </button>
-
-      <button
-        class="template-card"
-        data-testid="landing-example-{GAME_EXAMPLE.id}"
-        onclick={() => goto(GAME_EXAMPLE.href!)}
-      >
-        <span class="tmpl-icon">{GAME_EXAMPLE.icon}</span>
-        <strong class="tmpl-label">{GAME_EXAMPLE.title}</strong>
-        <p class="tmpl-desc">{GAME_EXAMPLE.body}</p>
-        <span class="tmpl-scenario mono">example game · rooms you can edit</span>
-        <span class="tmpl-cta">Play →</span>
-      </button>
+      {#each MORE_EXAMPLES as kb (kb.id)}
+        <a class="template-card" href="/about?example={kb.id}" data-testid="landing-example-{kb.id}">
+          <span class="tmpl-icon">{kb.icon}</span>
+          <strong class="tmpl-label">{kb.title}</strong>
+          <p class="tmpl-desc">{kb.body}</p>
+          <span class="tmpl-scenario mono">{kb.label ?? 'opens on its own'}</span>
+          <span class="tmpl-cta">Open it →</span>
+        </a>
+      {/each}
 
       <button
         class="template-card"
@@ -622,11 +615,11 @@
         <span class="tmpl-icon">✦</span>
         <strong class="tmpl-label">Generated assets</strong>
         <p class="tmpl-desc">Pictures, clips and 3D Gaussian splats made by local models from made-up prompts, each linked to what it was made from. Set a splat as the background.</p>
-        <span class="tmpl-scenario mono">opens as its own space · made on one machine</span>
+        <span class="tmpl-scenario mono">opens on its own · made on one machine</span>
         {#if loadingGenerated}
           <span class="tmpl-loading mono">opening...</span>
         {:else}
-          <span class="tmpl-cta">Open the space →</span>
+          <span class="tmpl-cta">Open it →</span>
         {/if}
       </button>
 
@@ -1200,6 +1193,8 @@
     border-top: 1px solid var(--line);
   }
 
+  .jump { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.6rem; margin: 0.4rem 0 0; } .jump a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-underline-offset: 4px; }
+  a.template-card { color: inherit; text-decoration: none; }
   .template-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

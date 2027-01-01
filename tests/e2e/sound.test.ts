@@ -81,6 +81,7 @@ test('music from a description is asked of the runner, arrives, and is kept unti
   await music.getByRole('button', { name: 'Make music' }).click();
   const piece = page.getByTestId('piece');
   await expect(piece).toContainText('Waiting for its turn');
+  await expect.poll(async () => (await jobRequests(page)).length).toBe(1); // the request is written just after the words appear
   const [job] = await jobRequests(page);
   expect(job).toMatchObject({ stage: 'music', prompt: 'Calm piano and strings', seconds: 60 });
   await finishJob(page, job.id);

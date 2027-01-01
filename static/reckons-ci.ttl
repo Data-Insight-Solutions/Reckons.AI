@@ -134,7 +134,7 @@ ci:check-e2e-desktop-chrome rdf:type ktype:CiCheck ;
     kpred:can-block-merge "true" ;
     kpred:required-by ci:ruleset-main-merge-protection ;
     kpred:depends-on ci:check-e2e-part-matrix-part ;
-    kpred:runs-when "always()" ;
+    kpred:runs-when "always() && (github.event_name != 'pull_request' || github.base_ref != 'dev')" ;
     skos:definition "Required by Main merge protection: a merge to main waits for it to pass." .
 
 ci:check-e2e-part-matrix-part rdf:type ktype:CiCheck ;
@@ -143,6 +143,7 @@ ci:check-e2e-part-matrix-part rdf:type ktype:CiCheck ;
     kpred:job-id "e2e-part" ;
     kpred:can-block-merge "false" ;
     kpred:depends-on ci:check-type-check-unit-tests-build ;
+    kpred:runs-when "github.event_name != 'pull_request' || github.base_ref != 'dev'" ;
     skos:definition "Advisory: no ruleset requires it, so it reports but cannot stop a merge." .
 
 ci:check-local-job-queue-macos-latest rdf:type ktype:CiCheck ;

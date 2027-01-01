@@ -217,6 +217,9 @@ jobs:
     name: E2E part (${{ matrix.part }})
     runs-on: ubuntu-latest
     needs: check
+    # A pull request into dev does not wait for these: whoever merges ran the ones for the change on
+    # their own computer (AGENTS.md, 2026-12-31). The full set runs on dev after the merge, and before staging and main.
+    if: github.event_name != 'pull_request' || github.base_ref != 'dev'
     strategy:
       fail-fast: false
       matrix:
@@ -248,7 +251,7 @@ jobs:
     name: E2E (Desktop Chrome)
     runs-on: ubuntu-latest
     needs: e2e-part
-    if: always()
+    if: always() && (github.event_name != 'pull_request' || github.base_ref != 'dev')
     steps:
       - run: test "${{ needs.e2e-part.result }}" = success
 
