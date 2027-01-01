@@ -126,8 +126,8 @@ export const EXAMPLE_KBS: ExampleKb[] = [
     body: 'The main workflows of v0.3.1 as visual tests: each step with its screenshot and what the test checks, ready for you to mark pass, fail or a note.',
     file: '/review-0.3.1.ttl',
     space: 'Review 0.3.1',
-    entities: 23,
-    triples: 95
+    entities: 22,
+    triples: 91
   },
   {
     // F300.5: UNLISTED, because the Getting started space is offered by the welcome page's own button, not as a card.

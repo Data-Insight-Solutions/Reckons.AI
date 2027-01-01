@@ -1,6 +1,7 @@
 import { connect, type Socket } from 'node:net';
 import { test, expect, type Page } from '@playwright/test';
 import { clearStorage } from './helpers';
+import { writeBytes, writeFixed32, writeVarint } from '../../src/lib/mesh/wire';
 import { askForConfig, EVERYONE, frame, readFromRadio, textMessage, Unframer, type RadioEvent } from '../../src/lib/mesh/meshtastic';
 
 /**
@@ -61,6 +62,28 @@ test('choosing no radio says what to try, instead of nothing at all', async ({ p
   await page.getByRole('button', { name: 'Connect by cable' }).click();
   await expect(page.getByRole('status')).toContainText('try another USB cable');
   await expect(page.getByRole('button', { name: 'Connect by cable' })).toBeEnabled();
+});
+
+test('an answer goes where the message came from, and says who can read it', async ({ page }) => {
+  const utf = (s: string) => [...new TextEncoder().encode(s)], out = (m: number[]) => [...frame(new Uint8Array(m))];
+  const channel = (index: number, name: string, key: number[]) => writeBytes(10, [...writeVarint(1, index), ...writeBytes(2, [...writeBytes(2, key), ...writeBytes(3, utf(name))]), ...writeVarint(3, index ? 2 : 1)]);
+  const text = (id: number, on: number, s: string) => out(writeBytes(2, [...writeFixed32(1, 2), ...writeFixed32(2, EVERYONE), ...(on ? writeVarint(3, on) : []), ...writeBytes(4, [...writeVarint(1, 1), ...writeBytes(2, utf(s))]), ...writeFixed32(6, id)]));
+  const hello = [...out(writeBytes(3, writeVarint(1, 1))), ...out(channel(0, '', [1])), ...out(channel(1, 'Barnyard', Array(32).fill(7)))];
+  await page.addInitScript(({ hello }) => {
+    let say: (b: number[]) => void; const port = { readable: null as unknown, writable: null as unknown, async open() {
+      port.readable = new ReadableStream({ start(c) { say = (window as any).__say = (b: number[]) => c.enqueue(new Uint8Array(b)); } });
+      // It answers the question for its settings (field 3, the number it was asked with) and hears the rest.
+      port.writable = new WritableStream({ write(b: Uint8Array) { if (b.length > 4 && b.length < 12 && b[4] === 0x18) say([...hello, 0x94, 0xc3, 0, b.length - 4, 0x38, ...b.slice(5)]); } });
+    }, async close() {} };
+    Object.defineProperty(navigator, 'serial', { configurable: true, value: { requestPort: async () => port } });
+  }, { hello });
+  await page.goto('/mesh'); await page.getByRole('button', { name: 'Connect by cable' }).click();
+  const form = page.getByRole('form', { name: 'Send a message' }), to = form.getByLabel('To'); await expect(to).toHaveValue('c0', { timeout: 20_000 }); await expect(to.locator('option').first()).toHaveText('Everyone on Main channel (public)'); await expect(page.getByText('Public: any Meshtastic radio in range can read it')).toBeVisible();
+  const say = (b: number[]) => page.evaluate((x) => (window as any).__say(x), b);
+  await say(text(5, 1, 'Are you there?')); await expect(to).toHaveValue('c1'); await expect(page.getByText('Only radios that have this channel can read it.')).toBeVisible();
+  // While a person is writing, or once they picked, a new message moves nothing.
+  await form.getByLabel('Message').fill('Yes'); await say(text(6, 0, 'Hello all')); await expect(page.getByText('Hello all')).toBeVisible(); await expect(to).toHaveValue('c1');
+  await to.selectOption('c0'); await form.getByLabel('Message').fill(''); await say(text(7, 1, 'Still here?')); await expect(page.getByText('Still here?')).toBeVisible(); await expect(to).toHaveValue('c0');
 });
 
 test('two radios: connect, receive, send to everyone and to one, save as a note, lose the cable', async ({ page }, info) => {
