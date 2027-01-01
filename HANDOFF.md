@@ -3,6 +3,14 @@
 Everything before 2026-10-28 is in `HANDOFF-ARCHIVE.md`, verbatim (top section). Grep it for history;
 the graph holds what was decided.
 
+## 2026-12-31 (Claude, Opus 5.6) — v0.3.1 cut for staging
+
+The plan and its parts: `kb:release-0-3-1`. Notes: `content/releases/v0-3-1.md`.
+
+- **Into dev**: GitHub no longer runs the browser tests on a pull request; run those for your change first (AGENTS.md, Branch + PR workflow).
+- **Before main**: 28 features have no documentation page; `scripts/offline/release-notes.ts --check-docs` lists them and blocks the promotion.
+- **Next to build**: the "gone quiet" rule of `kb:mesh-orchestration`, then painting a new place in the browser for picture books.
+
 ## 2026-12-29 (Claude, Opus 5.6) — F332: a space by hand, starting from its sources
 
 Branch `feat/f332-no-model-space`, for dev, not merged. The plan and what remains: `kb:source-first-space`.
