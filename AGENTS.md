@@ -133,6 +133,11 @@ The alignment score is a composite of 4 dimensions (30% coverage, 30% status ali
 1. Feature branch (`fix/…`, `feat/…`, `chore/…`) or agent worktree branch
 2. Push the branch, open a PR (`gh pr create`)
 3. CI green (unit tests, build, md-align; visual smoke once available) before merge
+   **Into `dev`** (Matt, 2026-12-31): CI does not run the browser tests on the pull request. Run the ones for
+   what you changed on your own computer first (`npx playwright test <files> --project=desktop-chrome`, Node 24),
+   and name them in the PR with the count and the date. CI runs the full set on `dev` after the merge; a failure
+   there is fixed before anything else is merged.
+   **Into `staging` and `main`** the full set runs on the pull request, and must be green.
 4. The user merges, or explicitly approves a merge
 
 Production deploys from `main` on every push — an unreviewed push is an unreviewed deploy.

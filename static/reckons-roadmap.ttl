@@ -16397,3 +16397,11 @@ kb:hub-previews rdf:type ktype:Feature ;
     kpred:honest-note "Nothing uses a look yet: which one is for Matt to choose, and there is no button for it. The 2D view keeps its flat marker. Not measured: frame time with several hubs on a phone." ;
     kpred:tested-by "src/lib/3d/hub/__tests__/hub.test.ts", "tests/e2e/hub-looks.test.ts" ;
     kpred:has-file "src/lib/3d/hub/looks.ts", "src/lib/3d/hub/names.ts", "src/lib/3d/hub/HubShape.svelte", "src/routes/hubs/+page.svelte" .
+
+# ── Games and examples up front, and lighter checks into dev (Matt, 2026-12-31) ──
+kb:fox-exploration kpred:decided "MATT, 2026-12-31 (chat): 'Pteradactyle needs to fixes, but these games are looking largely done. Interactive page should be a highlight on the landing and about pages. The current example spaces lists should be more prominent, the example list is way down about page.'" ;
+    kpred:progress "2026-12-31: the pterodactyl is redrawn in src/lib/game/fox/finale-scene.ts. The welcome page and About show the four games near the top, followed by the example spaces, before any explanation. One list, src/lib/game/shelf.ts, feeds both and the games page." ;
+    kpred:has-file "src/lib/game/shelf.ts", "src/lib/components/GamesHighlight.svelte" ;
+    kpred:tested-by "tests/e2e/games-up-front.test.ts" .
+kb:release-pipeline kpred:decided "2026-12-31, after Matt asked why dev is slow and whether building locally would save time: a pull request into dev no longer waits for the browser tests. The ones for the change run on the developer's computer first, the full set runs on dev after the merge, and a failure there is fixed before anything else is merged. Staging and main still wait for the full set." ;
+    kpred:honest-note "2026-12-31: this trades certainty for speed. A change that breaks something unrelated is seen on dev after the merge instead of before it. Nothing but the rule in AGENTS.md holds back the next merge while dev is red." .

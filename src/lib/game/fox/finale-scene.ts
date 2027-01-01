@@ -6,34 +6,92 @@ import { crumple, dice, ease, flat, paint } from './kit';
 const clamp = THREE.MathUtils.clamp, soft = (v: number) => { const k = clamp(v, 0, 1); return k * k * (3 - 2 * k); };
 
 export interface Beast { group: THREE.Group; /** `open` spreads the wings, `rise` lifts it up, `look` turns the head down to the nest, `gape` opens the beak, all 0..1. */ pose(p: { open: number; rise: number; look: number; gape: number; eyes: number }): void }
+/** How the wing goes: arm, forearm and one long finger, each as [length, angle folded, angle open], outward from the shoulder. */
+const LIMB = [[1.25, -0.75, 0.42], [1.5, 1.25, 0.72], [4.1, -1.5, -0.16]] as const;
+const ALONG = 24, DOWN = 5;
+/** One wing: a single skin from the shoulder to the fingertip and down to the hip, that stretches with the bones, so that nothing can tear at a joint. */
+function wing(web: string, bone: THREE.Material): { group: THREE.Group; fold(open: number, wave: number): void } {
+  const group = new THREE.Group(), g = new THREE.BufferGeometry(), at = new Float32Array((ALONG + 1) * (DOWN + 1) * 3), colors = new Float32Array(at.length), index: number[] = [];
+  const base = new THREE.Color(web), deep = base.clone().offsetHSL(-0.03, 0.02, -0.13), pale = base.clone().offsetHSL(0.02, 0.06, 0.1), c = new THREE.Color();
+  for (let u = 0; u <= ALONG; u++) for (let v = 0; v <= DOWN; v++) {
+    const rib = Math.abs(Math.sin((u / ALONG) * Math.PI * 5)); // dark along the folds, paler where the light comes through
+    c.copy(deep).lerp(pale, 0.2 + rib * 0.45 + (v / DOWN) * 0.25).toArray(colors, (u * (DOWN + 1) + v) * 3);
+    if (u < ALONG && v < DOWN) { const a = u * (DOWN + 1) + v, b = a + DOWN + 1; index.push(a, b, a + 1, b, b + 1, a + 1); }
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('color', new THREE.BufferAttribute(colors, 3)); g.setIndex(index);
+  const skin = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, emissive: web, emissiveIntensity: 0.22 })); skin.castShadow = true; skin.frustumCulled = false; group.add(skin);
+  const bones = LIMB.map(([long], n) => { const m = new THREE.Mesh(new THREE.CylinderGeometry([0.15, 0.1, 0.025][n], [0.24, 0.15, 0.1][n], long, 6).translate(0, long / 2, 0), bone); m.castShadow = true; group.add(m); return m; });
+  const joint = [0.23, 0.17].map((r, n) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), bone); m.castShadow = true; group.add(m); return m; });
+  const claws = [-0.5, 0, 0.5].map((turn) => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.42, 5).translate(0, 0.2, 0), bone); m.userData.turn = turn; group.add(m); return m; });
+  const joints = [0, 1, 2, 3].map(() => new THREE.Vector3()), lead = new THREE.Vector3(), trail = new THREE.Vector3(), hip = new THREE.Vector3(-0.35, -1.75, 0.05), pull = new THREE.Vector3(), total = LIMB.reduce((a, [l]) => a + l, 0);
+  return { group, fold(open, wave) {
+    LIMB.forEach(([long, shut, wide], n) => {
+      const angle = shut + (wide - shut) * open + wave * [0.5, 0.8, 1.3][n] * open, from = joints[n], to = joints[n + 1];
+      to.set(from.x + Math.cos(angle) * long, from.y + Math.sin(angle) * long, from.z + [-0.06, 0.12, -0.2][n] * long * (1.3 - open));
+      bones[n].position.copy(from); bones[n].quaternion.setFromUnitVectors(UP, lead.copy(to).sub(from).normalize());
+    });
+    joint[0].position.copy(joints[1]); joint[1].position.copy(joints[2]);
+    for (const m of claws) { m.position.copy(joints[2]); m.position.z += 0.1; m.rotation.set(0.5, 0, m.userData.turn - 0.5 + open * 0.4); }
+    // The free edge hangs from the fingertip to the hip and is drawn in toward the wrist, scalloped between five folds.
+    pull.copy(joints[2]).lerp(hip, 0.62); pull.y -= 0.25;
+    for (let u = 0; u <= ALONG; u++) {
+      const k = u / ALONG; let left = k * total, n = 0; while (n < 2 && left > LIMB[n][0]) left -= LIMB[n++][0];
+      lead.copy(joints[n]).lerp(joints[n + 1], Math.min(1, left / LIMB[n][0]));
+      const q = 1 - k; trail.set(0, 0, 0).addScaledVector(hip, q * q).addScaledVector(pull, 2 * q * k).addScaledVector(joints[3], k * k);
+      trail.lerp(lead, Math.abs(Math.sin(k * Math.PI * 5)) * 0.13);
+      for (let v = 0; v <= DOWN; v++) {
+        const w = v / DOWN, o = (u * (DOWN + 1) + v) * 3;
+        at[o] = lead.x + (trail.x - lead.x) * w; at[o + 1] = lead.y + (trail.y - lead.y) * w; at[o + 2] = lead.z + (trail.z - lead.z) * w - Math.sin(w * Math.PI) * (0.12 + Math.abs(Math.sin(k * Math.PI * 5)) * 0.22);
+      }
+    }
+    g.attributes.position.needsUpdate = true;
+  } };
+}
+const UP = new THREE.Vector3(0, 1, 0);
+/** A tube along a line of points, thick at one end. */
+function taper(points: [number, number, number][], from: number, to: number, sides = 8, steps = 10): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), g = new THREE.TubeGeometry(curve, steps, 1, sides, false), a = g.attributes.position, p = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < a.count; i++) { const k = Math.floor(i / (sides + 1)) / steps; curve.getPointAt(k, c); p.fromBufferAttribute(a, i).sub(c).multiplyScalar(from + (to - from) * k).add(c); a.setXYZ(i, p.x, p.y, p.z); }
+  g.deleteAttribute('uv'); g.computeVertexNormals(); return g;
+}
+
 /** A pterodactyl facing the viewer, about 4 tall and 12 across with its wings open. */
 export function pterodactyl(body: string, belly: string, web: string): Beast {
-  const group = new THREE.Group(), tall = new THREE.Group(), hide = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: body, emissiveIntensity: 0.28 }), skin = flat(web, { side: THREE.DoubleSide, emissive: web, emissiveIntensity: 0.3 }), bone = flat(body), grain = dice(12);
-  const part = (g: THREE.BufferGeometry, seed: number, by = 0.08) => { const a = new THREE.Color(body), b = new THREE.Color(belly); const m = new THREE.Mesh(paint(crumple(g, by, seed), (at, _up, c) => { c.copy(at.z > 0.35 ? b : a).offsetHSL(0, 0, (grain() - 0.5) * 0.06); }), hide); m.castShadow = true; return m; };
-  const chest = part(new THREE.IcosahedronGeometry(1, 1).scale(0.95, 1.35, 0.8), 3); chest.position.y = 1.5; tall.add(chest);
-  for (const s of [1, -1]) { const leg = part(new THREE.CylinderGeometry(0.2, 0.12, 0.9, 5), s + 5); leg.position.set(s * 0.45, 0.35, 0.15); group.add(leg); for (const k of [-1, 0, 1]) { const toe = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.4, 4).rotateX(Math.PI / 2), bone); toe.position.set(s * 0.45 + k * 0.16, 0.05, 0.4); toe.rotation.y = k * 0.5; group.add(toe); } }
+  const group = new THREE.Group(), tall = new THREE.Group(), hide = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: body, emissiveIntensity: 0.24 }), bone = flat(new THREE.Color(body).offsetHSL(0, 0.02, -0.06).getStyle()), horn = flat('#e3a765', { emissive: '#8a4a20', emissiveIntensity: 0.25 }), grain = dice(12);
+  const part = (g: THREE.BufferGeometry, seed: number, by = 0.05, pale = 0.3) => { const a = new THREE.Color(body), b = new THREE.Color(belly); const m = new THREE.Mesh(paint(crumple(g, by, seed), (at, _up, c) => { c.copy(a).lerp(b, soft((at.z - pale) * 3)).offsetHSL(0, 0, (grain() - 0.5) * 0.06); }), hide); m.castShadow = true; return m; };
+  const plain = (g: THREE.BufferGeometry, m: THREE.Material) => { const x = new THREE.Mesh(g, m); x.castShadow = true; return x; };
 
-  // Neck and head turn as one; the head looks to the right, along x.
-  const neck = new THREE.Group(), head = new THREE.Group(), jaw = new THREE.Group(); neck.position.set(0.1, 2.5, 0.25);
-  const stem = part(new THREE.CylinderGeometry(0.24, 0.45, 1.5, 7, 2).translate(0, 0.65, 0), 8); stem.rotation.z = -0.35; neck.add(stem);
-  head.position.set(0.55, 1.4, 0.1); head.add(part(new THREE.IcosahedronGeometry(0.46, 1).scale(1.15, 0.85, 0.8), 6, 0.04));
-  const beak = part(new THREE.ConeGeometry(0.27, 1.9, 5).rotateZ(-Math.PI / 2).translate(1.2, 0.06, 0), 2, 0.02), crest = part(new THREE.ConeGeometry(0.24, 1.7, 4).rotateZ(Math.PI / 2 - 0.5).translate(-0.95, 0.55, 0), 4, 0.03);
-  jaw.add(part(new THREE.ConeGeometry(0.16, 1.5, 5).rotateZ(-Math.PI / 2).translate(0.85, 0, 0), 9, 0.02)); jaw.position.set(0.2, -0.2, 0); head.add(beak, crest, jaw);
-  const glow = new THREE.MeshBasicMaterial({ color: '#ffd766', fog: false }), dark = new THREE.MeshBasicMaterial({ color: '#1b1026', fog: false }), lids = [0.33, -0.33].map((z) => { const e = new THREE.Group(), pupil = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), dark); pupil.position.set(0.02, 0, Math.sign(z) * 0.09); e.add(new THREE.Mesh(new THREE.SphereGeometry(0.115, 8, 6), glow), pupil); e.position.set(0.2, 0.14, z); head.add(e); return e; });
+  // Broad at the shoulders with a deep breast, narrow at the hips.
+  const trunk = new THREE.IcosahedronGeometry(1, 2), a = trunk.attributes.position;
+  for (let i = 0; i < a.count; i++) { const y = a.getY(i), wide = y > 0 ? 1.08 - y * y * 0.35 : 1.08 + y * 0.52; a.setXYZ(i, a.getX(i) * wide * 0.92, y * 1.4, a.getZ(i) * (wide * 0.78 + Math.max(0, 0.5 - Math.abs(y - 0.25)) * 0.3)); }
+  const chest = part(trunk, 3); chest.position.y = 1.55; tall.add(chest);
+  for (const s of [1, -1]) { const shoulder = part(new THREE.IcosahedronGeometry(0.42, 1).scale(1.25, 1, 0.95), 11, 0.03); shoulder.position.set(s * 0.68, 2.3, 0); shoulder.rotation.z = s * -0.35; tall.add(shoulder); }
+  for (const s of [1, -1]) {
+    const leg = part(taper([[s * 0.4, 0.95, 0.1], [s * 0.62, 0.55, 0.38], [s * 0.5, 0.08, 0.2]], 0.3, 0.09, 6, 6), s + 5, 0.02); group.add(leg);
+    for (const k of [-1, 0, 1]) { const toe = plain(new THREE.ConeGeometry(0.075, 0.5, 5).rotateX(Math.PI / 2), horn); toe.position.set(s * 0.5 + k * 0.17, 0.06, 0.45); toe.rotation.y = k * 0.5; group.add(toe); }
+  }
+
+  // The neck bends like an S out of the shoulders; the head looks to the right, along x.
+  const neck = new THREE.Group(), head = new THREE.Group(), jaw = new THREE.Group(); neck.position.set(0.1, 2.5, 0.2);
+  neck.add(part(taper([[-0.1, -0.55, -0.1], [-0.22, 0.2, 0.05], [0.0, 0.85, 0.15], [0.5, 1.35, 0.1]], 0.6, 0.27, 9), 8, 0.03, 0.34));
+  head.position.set(0.55, 1.4, 0.1); head.add(part(taper([[-0.42, 0.04, 0], [0.05, 0.1, 0], [0.5, 0.05, 0], [0.95, -0.02, 0]], 0.4, 0.23, 8, 6), 6, 0.02, 0.5), part(new THREE.IcosahedronGeometry(0.42, 1).scale(1, 0.95, 0.9), 7, 0.03, 0.5));
+  // A long bill, a little bent down at the tip, and a blade of a crest with a bright edge.
+  const bill = plain(taper([[0.7, 0.03, 0], [1.4, 0.04, 0], [2.05, -0.02, 0], [2.5, -0.16, 0]], 0.25, 0.02, 7), horn); bill.scale.z = 0.8;
+  const blade = (pts: number[][], m: THREE.Material, thick: number) => { const shape = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))); return plain(new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.04, bevelSegments: 1, steps: 1 }).translate(0, 0, -thick / 2), m); };
+  head.add(bill, blade([[0.32, 0.28], [-0.05, 0.56], [-0.8, 0.78], [-1.7, 0.72], [-1.05, 0.38], [-0.38, 0.0]], bone, 0.12), blade([[-0.05, 0.56], [-0.8, 0.78], [-1.7, 0.72], [-0.9, 0.62], [-0.2, 0.4]], flat(web, { emissive: web, emissiveIntensity: 0.45 }), 0.17));
+  const low = plain(taper([[0.1, 0, 0], [0.8, -0.03, 0], [1.5, -0.02, 0], [1.95, -0.06, 0]], 0.19, 0.02, 7), horn); low.scale.z = 0.8; jaw.add(low, part(new THREE.IcosahedronGeometry(0.24, 1).scale(1.5, 0.6, 1), 9, 0.02)); jaw.position.set(0.2, -0.22, 0); head.add(jaw);
+  const glow = new THREE.MeshBasicMaterial({ color: '#ffd766', fog: false }), dark = new THREE.MeshBasicMaterial({ color: '#1b1026', fog: false });
+  const lids = [1, -1].map((side) => {
+    const e = new THREE.Group(), slit = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6).scale(0.55, 1.35, 0.6), dark); slit.position.set(0.02, 0, side * 0.1); e.add(new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 8), glow), slit); e.position.set(0.26, 0.16, side * 0.33); head.add(e);
+    const brow = plain(new THREE.SphereGeometry(0.17, 9, 5, 0, Math.PI * 2, 0, Math.PI * 0.42).scale(1.25, 0.8, 1), bone); brow.position.set(0.26, 0.17, side * 0.32); brow.rotation.z = -0.32; head.add(brow); return e;
+  });
   neck.add(head); tall.add(neck);
 
-  const tri = (...p: number[][]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p.flat(), 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, skin); m.castShadow = true; return m; };
-  const arm = (x: number, y: number, thick: number) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(thick * 0.6, thick, Math.hypot(x, y), 5).translate(0, Math.hypot(x, y) / 2, 0), bone); m.rotation.z = -Math.atan2(x, y); m.castShadow = true; return m; };
-  const wings = [1, -1].map((s) => {
-    const inner = new THREE.Group(), outer = new THREE.Group();
-    inner.add(tri([0, 0.1, 0], [2.3, 1.1, 0.1], [1.7, -1.5, -0.1], [0, 0.1, 0], [1.7, -1.5, -0.1], [0, -1.6, 0]), arm(2.3, 1.1, 0.16)); inner.position.set(0.55, 2.25, -0.1);
-    outer.add(tri([0, 0, 0], [3.6, -0.5, 0.1], [1.5, -1.5, 0], [0, 0, 0], [1.5, -1.5, 0], [-0.6, -2.6, -0.2]), arm(3.6, -0.5, 0.1)); outer.position.set(2.3, 1.1, 0.1); inner.add(outer);
-    const side = new THREE.Group(); side.scale.x = s; side.add(inner); tall.add(side); return { inner, outer };
-  });
+  const wings = [1, -1].map((s) => { const w = wing(web, bone), side = new THREE.Group(); w.group.position.set(0.85, 2.35, -0.12); side.scale.x = s; side.add(w.group); tall.add(side); return w; });
   group.add(tall);
   return { group, pose({ open, rise, look, gape, eyes }) {
-    for (const w of wings) { w.inner.rotation.z = -1.25 + open * 1.35; w.outer.rotation.z = -1.9 + open * 1.95; w.inner.rotation.y = (1 - open) * 0.5; }
-    tall.position.y = -1.1 + rise * 1.1; tall.rotation.x = (1 - rise) * 0.5; neck.rotation.z = 0.25 - look * 0.75; head.rotation.z = -0.1 - look * 0.45; jaw.rotation.z = -gape * 0.5;
+    const flap = clamp(open, 0, 1.1); for (const w of wings) w.fold(flap, (open - flap) + Math.max(0, open - 0.95) * 1.2);
+    tall.position.y = -1.1 + rise * 1.1; tall.rotation.x = (1 - rise) * 0.5; neck.rotation.z = 0.18 - look * 0.75; head.rotation.z = -0.1 - look * 0.45; jaw.rotation.z = -gape * 0.5;
     for (const e of lids) e.scale.set(1, Math.max(0.05, eyes), 1);
   } };
 }
