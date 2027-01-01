@@ -135,7 +135,7 @@ test('a .sog whose archive is not a real SOG is refused with the reason, not sto
 });
 
 // F58.9.16: background settings in the graph view's filters panel, and placement without the large preview.
-test('Your room: set surround and scale from the filters panel, place the turtle with the bar, the large preview is gone', async ({ page }) => {
+test('Your room: set surround, scale and focal point from the filters panel', async ({ page }) => {
   test.setTimeout(240_000);
   await openYourRoom(page);
   await expect(page.locator('main canvas[data-splats]').first()).toHaveAttribute('data-splats', '2/0', { timeout: 60_000 });
@@ -165,6 +165,13 @@ test('Your room: set surround and scale from the filters panel, place the turtle
   await page.locator('main canvas').first().click({ position: { x: 760, y: 420 } });
   await expect(panel.getByTestId('focal-readout')).toBeVisible({ timeout: 15_000 });
   await expect(panel.getByTestId('background-message')).toContainText(/focal point set|floor plane/i);
+});
+
+// Apart from the settings above: together they took 2.8 to 4.2 min on CI's machines, which draw 3D without a graphics card (2026-12-31).
+test('Your room: place the turtle with the bar, the large preview is gone', async ({ page }) => {
+  test.setTimeout(240_000);
+  await openYourRoom(page);
+  await expect(page.locator('main canvas[data-splats]').first()).toHaveAttribute('data-splats', '2/0', { timeout: 60_000 });
 
   // Open the turtle's splat (selected nodes always show their preview), then start placing.
   await page.goto('/?sel=' + encodeURIComponent('i:urn:reckons:room/turtle'));
