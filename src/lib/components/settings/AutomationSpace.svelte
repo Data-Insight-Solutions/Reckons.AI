@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Listeners and actions (F343): pick the space that defines them, and see what it says. It shows;
+   * Listeners and actions (F343): pick where they are defined, and see what is there. It shows;
    * it does not run or edit. The listener runs on a computer that stays on, and the work is n8n's.
    */
   import { readAutomations, type Automations } from '$lib/automation/listeners';
@@ -8,7 +8,7 @@
   import { getRegistry } from '$lib/storage/kb-registry';
   import { settings, updateSettings } from '$lib/stores/settings.svelte';
 
-  const spaces = getRegistry();
+  const choices = getRegistry();
   const chosen = $derived(settings().automationSpaceId ?? '');
   let found = $state<Automations | null>(null);
   let error = $state('');
@@ -17,7 +17,7 @@
     const id = chosen;
     found = null; error = '';
     if (!id) return;
-    if (!spaces.some((s) => s.id === id)) { error = 'That space is no longer on this browser. Pick another.'; return; }
+    if (!choices.some((s) => s.id === id)) { error = 'That space is no longer on this browser. Pick another.'; return; }
     void (async () => {
       const db = new KBaseDB(id);
       try {
@@ -31,11 +31,11 @@
 
 <section aria-label="Listeners and actions" data-testid="automation-space">
   <h3>Listeners and actions</h3>
-  <p>A listener hears something, such as a text on your mesh radio, and hands it to a workflow in your n8n. Both are defined in a space. This shows what that space says; the listener itself runs on a computer that stays on.</p>
+  <p>A listener hears something, such as a text on your mesh radio, and hands it to a workflow in your n8n. Both are defined in a space. This shows what is defined; the listener itself runs on a computer that stays on.</p>
   <label>Space that defines them
     <select value={chosen} onchange={(e) => void updateSettings({ automationSpaceId: e.currentTarget.value || undefined })}>
       <option value="">None</option>
-      {#each spaces as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
+      {#each choices as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
     </select>
   </label>
   {#if error}<p role="alert">{error}</p>{/if}
@@ -57,7 +57,7 @@
         {/each}
       </ul>
       {#each found.problems as p (p)}<p class="warn">⚠ {p}</p>{/each}
-      <p>On and off here is what the space says. Whether a listener is running is known only on its own computer.</p>
+      <p>On and off here is what was written down. Whether a listener is running is known only on its own computer.</p>
     {/if}
   {/if}
 </section>

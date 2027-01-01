@@ -10,7 +10,7 @@ const thing = (id: string, type: string, label: string, rest: Record<string, str
 const action = (over = {}) => thing('ask', 'Action', 'Ask', { 'runs-in': 'n8n', 'webhook-path': '/webhook/mesh', 'is-on': 'yes', ...over });
 const listener = (over = {}) => thing('ears', 'Listener', 'Ears', { 'listens-to': 'mesh-radio', 'at-address': '/dev/ttyUSB2', hears: ['message', 'silent'], 'on-channel': 'Family', 'hands-to': `${C}ask`, 'is-on': 'yes', ...over });
 
-describe('reading listeners and actions from a space', () => {
+describe('reading listeners and actions from statements', () => {
   it('reads what is defined', () => {
     const a = readAutomations([...action(), ...listener(), ...thing('mesh-radio-000000ab', 'Radio', 'Coop', { 'heard-every-minutes': '15' })]);
     expect(a.problems).toEqual([]);
@@ -43,7 +43,7 @@ describe('reading listeners and actions from a space', () => {
 });
 
 describe('where an event may go', () => {
-  it('joins this computer’s server with the space’s path', () => {
+  it('joins this computer’s server with the defined path', () => {
     expect(webhookUrl('https://n8n.example.com/', '/webhook/mesh')).toBe('https://n8n.example.com/webhook/mesh');
     expect(webhookUrl('http://192.168.1.5:5678', '/webhook/mesh')).toBe('http://192.168.1.5:5678/webhook/mesh');
   });

@@ -269,7 +269,7 @@ export type SettingsRecord = {
   n8nBaseUrl?: string;
   /** Explicit local opt-in for Currents delivery; deliberately not imported from graph metadata. */
   n8nCurrentsEnabled?: boolean;
-  /** The space whose listeners and actions Settings shows (F343). Only a choice of what to show: the listener is told its space when it is started. */
+  /** Where the listeners and actions shown in Settings are defined (F343). A choice of what to show only: a listener is given its definitions when it is started. */
   automationSpaceId?: string;
   /**
    * When set, POST a small summary to the n8n review webhook

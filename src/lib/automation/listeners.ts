@@ -1,5 +1,5 @@
 /**
- * Listeners and actions, defined in a space (F343). Deliberately small: a listener says what to hear
+ * Listeners and actions, defined as statements (F343). Deliberately small: a listener says what to hear
  * and who gets it, and an action names a workflow in the person's own n8n. Deciding, scheduling and
  * reaching other services is n8n's work, not ours.
  *
@@ -19,7 +19,7 @@ export type Listener = { iri: string; name: string; on: boolean; source: 'mesh-r
 export type Device = { iri: string; name: string; num: number; everyMs: number };
 export type Automations = { listeners: Listener[]; actions: Action[]; devices: Device[]; /** What was left out, and why. */ problems: string[] };
 
-/** What goes to n8n. The sender is what the radio claimed: on a shared channel it can be forged. */
+/** What goes to n8n. The sender is what the radio claimed: on a group channel it can be forged. */
 export type ListenerEvent = {
   id: string; kind: EventKind; at: string; listener: string;
   from: { id: string; name: string }; channel?: string; direct?: boolean; text?: string;
@@ -50,7 +50,7 @@ export function readAutomations(facts: readonly Fact[]): Automations {
 
   const listeners = typed('Listener').flatMap((iri): Listener[] => {
     const source = all(iri, 'listens-to'), address = all(iri, 'at-address'), hears = all(iri, 'hears'), to = all(iri, 'hands-to');
-    // Other kinds of listener share the type (F313); they are not broken, only not ours.
+    // Other kinds of listener have the same type (F313); they are not broken, only not ours.
     if (!source.includes('mesh-radio')) return [];
     const bad = (why: string) => { problems.push(`${name(iri)}: ${why}`); return []; };
     if (source.length !== 1 || address.length !== 1) return bad('needs exactly one listens-to and one at-address');
@@ -73,8 +73,8 @@ export function readAutomations(facts: readonly Fact[]): Automations {
 }
 
 /**
- * The address to call. The server comes from this computer's own settings and the space gives only the
- * path, so a changed or shared space cannot send messages, or the key that goes with them, elsewhere.
+ * The address to call. The server comes from this computer's own settings and the definitions give only
+ * the path, so changed or borrowed definitions cannot send messages, or the key that goes with them, elsewhere.
  */
 export function webhookUrl(base: string, path: string): string {
   const u = new URL(base);
@@ -103,7 +103,7 @@ export function answerText(reply: unknown, maxBytes: number): string | null {
   return out.trim() || null;
 }
 
-/** At most `max` in any `windowMs`: air time is shared, and two answering machines must not talk forever. */
+/** At most `max` in any `windowMs`: air time is scarce, and two answering machines must not talk forever. */
 export class Limit {
   private sent: number[] = [];
   constructor(private max: number, private windowMs: number) {}
